@@ -502,3 +502,4 @@ operational status.
 - [T170bh](T170bh.md): enable native position edits from Select Squad (#915).
 - [T170bi](T170bi.md): produce standalone squad moves and pool exchanges (#918).
 - [T170bj](T170bj.md): carry standalone roster moves over the cancellable PyPy pipe (#921).
+- [T170bk](T170bk.md): enable Enter moves in native Select Squad (#924).
