@@ -22,7 +22,7 @@ from goal2.tests.ui_assertions import assert_fits
 requires.require(modules=("PySide6",))
 
 from PySide6.QtCore import Qt  # noqa: E402
-from PySide6.QtGui import QFontDatabase  # noqa: E402
+from PySide6.QtGui import QFontDatabase, QPalette  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
@@ -187,6 +187,19 @@ class Stack(App):
         self.assertIs(window.current(), home)
         self.assertEqual(window.stack, [home])
         self.assertEqual(log, [])
+
+    def test_the_key_line_joins_keys_and_words_in_the_originals_cyan(self):
+        """[confirmed: t156-013-hub.png; #679, T246] joined KEYword, no box, on the last row, in the palette's cyan;
+        the Enter plate keeps the highlight's own text colour."""
+        window = self.window()
+        window.replace_home(HomeScreen(window))
+        probe = window.push(Probe(window, []))
+        labels = [label for label in probe.key_bar.findChildren(type(probe.enter_text)) if label.isVisibleTo(probe)]
+        self.assertGreaterEqual(len(labels), 5)
+        for label in labels:
+            inside = probe.enter_hint.isAncestorOf(label)
+            self.assertEqual(label.palette().color(QPalette.ColorRole.WindowText).name(),
+                             theme.ON_HIGHLIGHT if inside else theme.HEADING, label.text())
 
     def test_the_enter_hint_is_the_highlighted_options_action(self):
         window = self.window()
