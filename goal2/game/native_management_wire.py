@@ -3,7 +3,7 @@
 from goal2.engine.original_match import Image
 from goal2.game import engine_tables
 from goal2.game.native_position import position_codes, position_goal
-from goal2.game.native_roster_move import move_context
+from goal2.game.native_roster_move import move_context, pool_pick_context
 from goal2.game.native_squad_menu import manager_roster
 
 
@@ -45,5 +45,15 @@ def roster_check(source, first, second):
         actual_squad, actual_pool = roster.words(lambda at, size: image.memory[at:at + size])
         if tuple(sorted(block) for block in (actual_squad[:11], actual_squad[11:], actual_pool)) != expected:
             raise ValueError('returned roster membership differs from the requested move')
+
+    return verify
+
+
+def pool_pick_check(source, player):
+    pool_pick_context(Image.from_state(source, engine_tables.load()), player)
+
+    def verify(state, fields):
+        if set(fields) != {'refusal'} or fields['refusal'] not in (None, 'finals', 'tour') or state is not None:
+            raise ValueError('invalid pool permission result')
 
     return verify

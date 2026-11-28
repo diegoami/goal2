@@ -1,4 +1,4 @@
-"""[designed: T170bh] One detached edit on the native career owner's shared pipe."""
+"""[designed: T170bh/T170bk] One detached edit on the native career owner's shared pipe."""
 
 from queue import Empty, Queue
 from threading import Event, Thread
@@ -6,10 +6,19 @@ from threading import Event, Thread
 from goal2.game.watched_jobs import MatchEngine
 
 
-class NativePositionJob:
+_OPERATIONS = {
+    'position': ('edit_position', 'cancel_position'),
+    'pool_pick': ('check_pool_pick', 'cancel_pool_pick'),
+    'roster_move': ('move_roster', 'cancel_roster_move'),
+}
+
+
+class NativeSquadJob:
     """Hold the lease through terminal delivery, independent of the screen's lifetime."""
 
-    def __init__(self, owner, state, revision, player, key):
+    def __init__(self, owner, state, revision, operation, **selection):
+        self.operation = operation
+        self._send, self._cancel = _OPERATIONS[operation]
         self.replies = Queue()
         self.results = Queue()
         self.cancelled = Event()
@@ -17,14 +26,14 @@ class NativePositionJob:
         self.shared = MatchEngine.join(owner, self)
         try:
             self.shared.claim(self)
-            Thread(target=self._run, args=(state, revision, player, key),
-                   name='goal2-native-position', daemon=False).start()
+            Thread(target=self._run, args=(state, revision, selection),
+                   name='goal2-native-squad', daemon=False).start()
         except Exception:
             self._release()
             raise
 
     def put(self, kind, value):
-        if kind in ('position', 'position_error', 'position_cancelled', 'death'):
+        if kind in (self.operation, self.operation + '_error', self.operation + '_cancelled', 'death'):
             self.replies.put((kind, value))
 
     def cancel(self):
@@ -40,21 +49,21 @@ class NativePositionJob:
         self.shared.release(self)
         self.shared.leave(self.owner, self)
 
-    def _run(self, state, revision, player, key):
-        result = ('position_cancelled', None)
+    def _run(self, state, revision, selection):
+        result = (self.operation + '_cancelled', None)
         try:
             if not self.cancelled.is_set():
-                result = self._request(state, revision, player, key)
+                result = self._request(state, revision, selection)
         except Exception as exc:
-            result = ('position_error', {'error': str(exc)})
+            result = (self.operation + '_error', {'error': str(exc)})
         finally:
             self._release()
         self.results.put(result)
 
-    def _request(self, state, revision, player, key):
+    def _request(self, state, revision, selection):
         engine = self.shared.engine
         try:
-            request = engine.edit_position(state, revision=revision, player=player, key=key)
+            request = getattr(engine, self._send)(state, revision=revision, **selection)
         except OSError:
             # A partial write makes the stream unusable. Retire the child before freeing the lease.
             process = engine.process
@@ -69,12 +78,12 @@ class NativePositionJob:
         cancelling = False
         while True:
             if not cancelling and self.cancelled.is_set():
-                engine.cancel_position(request)
+                getattr(engine, self._cancel)(request)
                 cancelling = True
             try:
                 kind, value = self.replies.get(timeout=.05)
             except Empty:
                 continue
             if self.cancelled.is_set():
-                return 'position_cancelled', None
+                return self.operation + '_cancelled', None
             return kind, value

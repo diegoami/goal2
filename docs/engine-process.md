@@ -745,5 +745,13 @@ and the requested membership of the XI, bench and pool while retaining the
 original's final order. The finals and tour refusals send no binary payload or
 output hash. A malformed request returns `roster_move_error`; invalid replies
 end the child. `cancel_roster_move(request)` fences a pending result until a
-terminal reply or worker death. The owner still publishes explicitly. The
-on-screen pick sequence follows separately.
+terminal reply or worker death. The owner still publishes explicitly.
+
+[designed: T170bk/#924] Native S08 uses `check_pool_pick` on the shared lease
+before showing a first pool mark or Put here. The worker runs the original
+first Enter and discards its private state. The `pool_pick` reply binds the
+player, revision and input hash and carries only the permission or named
+refusal. A second pick submits `move_roster` in the actual pick order, including
+the original pool check when the squad was picked first. Only a successful
+current-revision move reaches the management ledger. Escape clears a mark,
+and departure cancels pending work. The R/C controls use the same lease.

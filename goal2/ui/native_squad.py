@@ -1,4 +1,4 @@
-"""[designed: T170bd/T170bh] Browse and edit positions in the committed native squad and pool."""
+"""[designed: T170bd/T170bh/T170bk] Browse and edit players in the committed native squad and pool."""
 
 from types import SimpleNamespace
 
@@ -8,10 +8,14 @@ from goal2.core.views import Memory, pool, squad
 from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
 from goal2.game.campaign_pool import fold
-from goal2.game.native_position_job import NativePositionJob
+from goal2.game.native_squad_job import NativeSquadJob
 from goal2.ui.s08_squad import SquadScreen
 
 
+_WAIT = {'position': 'Changing position…', 'pool_pick': 'Checking pool selection…',
+         'roster_move': 'Moving players…'}
+_REFUSALS = {'finals': 'Cannot alter squad during finals.', 'tour': 'Cannot alter squad whilst on tour.'}
+_ACTIONS = {'position': 'player-position', 'roster_move': 'squad-move'}
 _DEFERRED_KEYS = {Qt.Key.Key_A, Qt.Key.Key_Insert, Qt.Key.Key_T, Qt.Key.Key_F2}
 
 
@@ -69,12 +73,12 @@ class NativeSquadScreen(SquadScreen):
 
     def __init__(self, window, owner):
         self.owner = owner
-        self.position_edit = None
+        self.squad_job = None
         self.revision = owner.campaign.revision
         super().__init__(window, _NativeSquadModel(owner.campaign), back='desk')
-        self.position_timer = QTimer(self)
-        self.position_timer.setInterval(20)
-        self.position_timer.timeout.connect(self._poll_position)
+        self.squad_timer = QTimer(self)
+        self.squad_timer.setInterval(20)
+        self.squad_timer.timeout.connect(self._poll_squad)
         for binding in self.bindings:
             if _DEFERRED_KEYS.intersection(binding.keys):
                 binding.shown = False
@@ -82,15 +86,42 @@ class NativeSquadScreen(SquadScreen):
 
     def refresh(self):
         super().refresh()
-        self.note.setText('Changing position…' if self.position_edit is not None else self.message)
+        self.note.setText(_WAIT[self.squad_job.operation] if self.squad_job is not None else self.message)
 
     def enter_hint_text(self):
-        return super().enter_hint_text() if self.searching else ''
+        if self.searching:
+            return super().enter_hint_text()
+        if self.squad_job is not None:
+            return 'Please wait'
+        return super().enter_hint_text() if self.enter_action and self.current() is not None else ''
 
     def _unavailable(self, *_):
         self.say('This squad action is unavailable.')
 
-    press_move = assistant = his_tactics = new_name = _unavailable
+    assistant = his_tactics = new_name = _unavailable
+
+    def _edit_ready(self):
+        if (self.squad_job is not None or self.searching or self.window_.current() is not self
+                or self.window_.career is not self.owner):
+            return False
+        if self.revision != self.owner.campaign.revision:
+            self._stale()
+            return False
+        return True
+
+    def press_move(self):
+        if not self._edit_ready() or (word := self.current()) is None:
+            return
+        here = self.side, word
+        if self.picked == here:
+            self.picked = None
+            return self.say('')
+        if self.picked is None or self.picked[0] == self.side == 'pool':
+            if self.side == 'pool':
+                return self._submit('pool_pick', player=word)
+            self.picked = here
+            return self.say('')
+        self._submit('roster_move', first=self.picked[1], second=word)
 
     def reposition(self, step):
         if step == 1:
@@ -101,47 +132,66 @@ class NativeSquadScreen(SquadScreen):
         return self._edit_position('C')
 
     def _edit_position(self, key):
-        if (self.position_edit is not None or self.searching or self.window_.current() is not self
-                or self.window_.career is not self.owner):
-            return
-        campaign = self.owner.campaign
-        if self.revision != campaign.revision:
-            self._reload()
-            return self.say('The squad changed. Check the selected player and try again.')
-        if (word := self.current()) is None:
-            return
+        if self._edit_ready() and (word := self.current()) is not None:
+            self._submit('position', player=word, key=key)
+
+    def _submit(self, operation, **selection):
         try:
-            self.position_edit = NativePositionJob(self.owner, campaign.state, self.revision, word, key)
+            self.squad_job = NativeSquadJob(self.owner, self.owner.campaign.state, self.revision,
+                                            operation, **selection)
         except (OSError, RuntimeError, ValueError) as exc:
             return self.say(str(exc))
         self.message = ''
-        self.position_timer.start()
+        self.squad_timer.start()
         self.refresh()
 
-    def _poll_position(self):
+    def _poll_squad(self):
         if self.window_.current() is not self:
             return
         if self.window_.career is not self.owner:
-            self.cancel_position_edit()
+            self.cancel_squad_edit()
             return
-        result = self.position_edit.poll() if self.position_edit is not None else None
+        job = self.squad_job
+        result = job.poll() if job is not None else None
         if result is None:
             return
-        self.position_timer.stop()
-        self.position_edit = None
+        self.squad_timer.stop()
+        self.squad_job = None
         kind, reply = result
-        if kind != 'position':
+        if kind != job.operation:
             error = reply.get('error') if reply is not None else None
-            return self.say(error or 'The position edit was not completed.')
+            return self.say(error or 'The squad action was not completed.')
+        campaign = self.owner.campaign
+        if reply['revision'] != campaign.revision or reply['input_hash'] != campaign.canonical_hash:
+            return self._stale()
+        if (refusal := reply.get('refusal')) is not None:
+            return self.say(_REFUSALS[refusal])
+        if kind == 'pool_pick':
+            # [confirmed: F031/DEA6] A pool-first Enter may mark only after the native gate.
+            self.picked = 'pool', reply['player']
+            return self.say('')
         try:
-            self.owner.campaign.publish_management(
-                reply['state'], action='player-position', revision=reply['revision'],
-                input_hash=reply['input_hash'], output_hash=reply['output_hash'])
+            campaign.publish_management(reply['state'], action=_ACTIONS[kind], revision=reply['revision'],
+                                        input_hash=reply['input_hash'], output_hash=reply['output_hash'])
         except (RuntimeError, ValueError) as exc:
+            self.picked = None
             self._reload()
             return self.say(str(exc))
+        if kind == 'roster_move':
+            self.picked = None
         self._reload()
         self.say('')
+
+    def _stale(self):
+        self.picked = None
+        self._reload()
+        self.say('The squad action is stale. Check the current selection and try again.')
+
+    def escape(self):
+        if self.picked is not None:
+            self.cancel_squad_edit()
+            return self.say('')
+        return super().escape()
 
     def _reload(self):
         # [designed: T170bh] Keep the current word on each pane across native reordering.
@@ -156,9 +206,10 @@ class NativeSquadScreen(SquadScreen):
         for side, word in selected.items():
             self.cursor[side] = next((i for i, row in enumerate(self.rows(side)) if row['id'] == word), 0)
 
-    def cancel_position_edit(self):
-        if self.position_edit is not None:
-            self.position_edit.cancel()
-            self.position_edit = None
-            self.position_timer.stop()
-            self.message = ''
+    def cancel_squad_edit(self):
+        if self.squad_job is not None:
+            self.squad_job.cancel()
+            self.squad_job = None
+            self.squad_timer.stop()
+        self.picked = None
+        self.message = ''

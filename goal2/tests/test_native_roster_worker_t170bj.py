@@ -33,6 +33,11 @@ def controlled_worker():
         return
 
     state = json.loads(raw)
+    if mode == 'pool_payload':
+        binding = {key: header[key] for key in ('request', 'revision', 'input_hash', 'player')}
+        value = dict(binding, output_hash=canonical_hash(state), refusal=None)
+        write_packet(outgoing, {'kind': 'pool_pick', 'value': value}, raw)
+        return
     binding = {key: header[key] for key in ('request', 'revision', 'input_hash', 'players')}
     value = dict(binding, output_hash=canonical_hash(state), refusal=None)
     if mode == 'wrong_operation':
@@ -178,6 +183,10 @@ class Worker(unittest.TestCase):
         source = records(image)
         worker, replies = self.engine()
         pair = source['squad'][12], source['pool'][4]
+        request = worker.check_pool_pick(state, revision=0, player=pair[1])
+        self.assertEqual(self.reply(replies, 'pool_pick'),
+                         dict(request=request, revision=0, input_hash=canonical_hash(state), output_hash=None,
+                              player=pair[1], refusal=reason, state=None))
         for first, second in (pair, pair[::-1]):
             request = worker.move_roster(state, revision=0, first=first, second=second)
             expected = call('goal2.tests.test_native_roster_move_t170bi:native', state, first, second)
@@ -187,6 +196,12 @@ class Worker(unittest.TestCase):
             self.assertEqual(self.reply(replies, 'roster_move'), dict(expected, request=request, revision=0))
         self.assertEqual(campaign.committed_snapshot(), (state, ()))
         self.assertEqual(worker.generation, 1)
+
+    def test_pool_permission_reply_rejects_even_a_correctly_hashed_payload(self):
+        worker, replies = self.engine([sys.executable, '-m', __name__, 'pool_payload'])
+        worker.check_pool_pick(self.state, revision=0, player=self.pool[0])
+        self.assertIn('invalid pool_pick result', self.reply(replies, 'death')['error'])
+        self.assertFalse(worker.busy)
 
     @requires.need(modules=('unicorn',), files=(FIXTURE, 'GOAL.DAT'))
     def test_real_finals_refusal_is_bound_and_carries_no_state(self):
