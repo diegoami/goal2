@@ -37,7 +37,8 @@ CANCEL_DEADLINE = 10.0
 # [designed: T159] How long close() waits for the engine to leave after `quit`.
 QUIT_WAIT = 2.0
 STDERR_TAIL = 4096
-_MANAGEMENT_REPLIES = ('position', 'position_error', 'roster_move', 'roster_move_error')
+_MANAGEMENT_REPLIES = ('position', 'position_error', 'roster_move', 'roster_move_error',
+                       'pool_pick', 'pool_pick_error')
 
 
 class _Life:
@@ -130,6 +131,15 @@ class EngineProcess:
         return self._request_management('roster_move', state, revision, lambda source: roster_check(source, first, second),
                                         players=[first, second])
 
+    def check_pool_pick(self, state, *, revision, player):
+        """[designed: T170bk] Ask whether the original would mark this first pool pick."""
+        from goal2.game.native_management_wire import pool_pick_check
+        from goal2.game.native_roster_move import validate_pool_player
+
+        validate_pool_player(player)
+        return self._request_management('pool_pick', state, revision, lambda source: pool_pick_check(source, player),
+                                        player=player)
+
     def _request_management(self, operation, state, revision, prepare, **fields):
         import json
         from goal2.game.season import canonical_hash
@@ -161,6 +171,10 @@ class EngineProcess:
     def cancel_roster_move(self, number):
         """Fence the move, including a refusal or candidate already in transit."""
         return self._cancel_management('roster_move', number)
+
+    def cancel_pool_pick(self, number):
+        """Fence the result of a pool permission query."""
+        return self._cancel_management('pool_pick', number)
 
     def _cancel_management(self, operation, number):
         with self._lock:

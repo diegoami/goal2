@@ -174,7 +174,7 @@ class Journey(unittest.TestCase):
             self.assertIsNone(page.current())
             self.key(Qt.Key.Key_Left)
             self.assertEqual(page.current(), roster[1]['player'])
-            for key in (Qt.Key.Key_Return, Qt.Key.Key_A, Qt.Key.Key_Insert, Qt.Key.Key_T, Qt.Key.Key_F2):
+            for key in (Qt.Key.Key_A, Qt.Key.Key_Insert, Qt.Key.Key_T, Qt.Key.Key_F2):
                 self.key(key)
                 self.assertIs(self.window.current(), page)
                 self.assertIn('unavailable', page.note.text())
@@ -201,6 +201,149 @@ class Journey(unittest.TestCase):
         desk = self.window.current()
         self.key(Qt.Key.Key_Space)
         return desk, self.window.current()
+
+    def test_native_enter_moves_squad_and_exchanges_in_both_orders(self):
+        from goal2.tests.pypy_engine import call
+
+        desk, page = self.open_position_screen()
+        campaign = desk.model.campaign
+        self.assertEqual(page.enter_hint_text(), 'Move player')
+        for first_side, second_side in (('squad', 'squad'), ('pool', 'squad'), ('squad', 'pool')):
+            with self.subTest(order=(first_side, second_side)):
+                before, revision = campaign.state, campaign.revision
+                page.show_side(first_side)
+                first = page.current()
+                self.key(Qt.Key.Key_Return)
+                self.wait_for(lambda: page.picked == (first_side, first))
+                self.assertEqual(page.enter_hint_text(), 'Put here')
+                self.assertEqual(campaign.state, before)
+                if first_side == second_side:
+                    self.key(Qt.Key.Key_Down)
+                else:
+                    self.key(Qt.Key.Key_Left if second_side == 'squad' else Qt.Key.Key_Right)
+                second = page.current()
+                expected = call('goal2.tests.test_native_roster_move_t170bi:native', before, first, second)
+                self.click(page.strip.rows[page.cursor[second_side] - page.page() * page.strip.PAGE])
+                self.wait_for(lambda: campaign.revision == revision + 1)
+                self.assertEqual(campaign.state, expected['state'])
+                if first_side == second_side:
+                    self.assertEqual(page.current(), second)
+                self.assertIsNone(page.picked)
+                self.assertEqual(page.enter_hint_text(), 'Move player')
+                self.assertEqual(campaign.committed_snapshot()[1][-1].action, 'squad-move')
+        self.key(Qt.Key.Key_Escape)
+        self.assertIs(self.window.current(), desk)
+        self.key(Qt.Key.Key_F7)
+        self.key(Qt.Key.Key_Return)
+        restored = saves.load(desk.model.save_path, self.target.goal_dat, native=True)
+        self.assertEqual(restored.campaign.committed_snapshot(), campaign.committed_snapshot())
+
+    def test_native_enter_clears_mark_before_escape_returns_to_desk(self):
+        desk, page = self.open_position_screen()
+        before = desk.model.campaign.committed_snapshot()
+        first = page.current()
+        with patch('goal2.game.engine_process.EngineProcess.__init__',
+                   side_effect=AssertionError('a local squad mark must not open a worker')):
+            self.key(Qt.Key.Key_Return)
+            self.assertEqual(page.picked, ('squad', first))
+            self.key(Qt.Key.Key_Return)
+            self.assertIsNone(page.picked)
+            self.key(Qt.Key.Key_Return)
+            self.key(Qt.Key.Key_Escape)
+            self.assertIs(self.window.current(), page)
+            self.assertIsNone(page.picked)
+            self.key(Qt.Key.Key_Escape)
+            self.assertIs(self.window.current(), desk)
+        self.assertEqual(desk.model.campaign.committed_snapshot(), before)
+
+    def test_native_enter_finals_gate_refuses_before_pool_mark_or_swap(self):
+        import hashlib
+        import json
+        from goal2.core import Core
+        from goal2.core.driver import Driver
+        from goal2.tests.test_best_twenty_finals_t183d import FIXTURE, REPORT
+
+        requires.require(modules=('unicorn',), files=(FIXTURE,))
+        raw = (requires.CACHE / FIXTURE).read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), json.loads(REPORT.read_text())['fixture']['sha256'])
+        driver = Driver(Core.load(raw, goal_dat=requires.CACHE / 'GOAL.DAT'))
+        image = Image.from_memory_component(driver.wait.state.memory_component())
+        campaign = SeasonCampaign(image.state(engine_tables.load()))
+        desk = self.window.open_career(NativeSaveOwner(campaign))
+        page = desk.select_squad()
+        before = campaign.committed_snapshot()
+        self.key(Qt.Key.Key_Right)
+        self.key(Qt.Key.Key_Return)
+        self.wait_for(lambda: page.squad_job is None)
+        self.assertIn('during finals', page.note.text())
+        self.assertIsNone(page.picked)
+        self.assertEqual(page.enter_hint_text(), 'Move player')
+        self.key(Qt.Key.Key_Left)
+        marked = ('squad', page.current())
+        self.key(Qt.Key.Key_Return)
+        self.assertEqual(page.picked, marked)
+        self.key(Qt.Key.Key_Right)
+        self.key(Qt.Key.Key_Return)
+        self.wait_for(lambda: page.squad_job is None)
+        self.assertIn('during finals', page.note.text())
+        self.assertEqual(page.picked, marked)
+        self.assertEqual(page.enter_hint_text(), 'Put here')
+        self.assertEqual(campaign.committed_snapshot(), before)
+
+    def test_escape_drops_late_pool_permission_and_roster_candidate(self):
+        from goal2.game.native_squad_job import NativeSquadJob
+
+        desk, page = self.open_position_screen()
+        before = desk.model.campaign.committed_snapshot()
+        self.key(Qt.Key.Key_Right)
+        with patch.object(NativeSquadJob, 'poll', return_value=None):
+            self.key(Qt.Key.Key_Return)
+            job = page.squad_job
+            self.assertEqual(job.operation, 'pool_pick')
+            self.assertIsNone(page.picked)
+            self.assertEqual(page.enter_hint_text(), 'Please wait')
+            self.wait_for(lambda: not job.results.empty())
+            self.key(Qt.Key.Key_Escape)
+            self.assertIs(self.window.current(), desk)
+            self.assertTrue(job.cancelled.is_set())
+        self.assertEqual(desk.model.campaign.committed_snapshot(), before)
+        fresh = desk.select_squad()
+        self.assertIsNone(fresh.picked)
+        with patch.object(NativeSquadJob, 'poll', return_value=None):
+            self.key(Qt.Key.Key_Return)
+            self.key(Qt.Key.Key_Down)
+            self.key(Qt.Key.Key_Return)
+            job = fresh.squad_job
+            self.assertEqual(job.operation, 'roster_move')
+            self.wait_for(lambda: not job.results.empty())
+            self.key(Qt.Key.Key_Escape)
+            self.assertIs(self.window.current(), fresh)
+            self.assertTrue(job.cancelled.is_set())
+            self.assertIsNone(fresh.picked)
+        self.assertEqual(desk.model.campaign.committed_snapshot(), before)
+
+    def test_roster_candidate_cannot_publish_over_a_newer_position(self):
+        from goal2.game.native_squad_job import NativeSquadJob
+        from goal2.tests.pypy_engine import call
+
+        desk, page = self.open_position_screen()
+        campaign = desk.model.campaign
+        other = page.rows()[2]['id']
+        rival = call('goal2.tests.test_native_position_t170bf:produce', campaign.state, other, 'R')
+        with patch.object(NativeSquadJob, 'poll', return_value=None):
+            self.key(Qt.Key.Key_Return)
+            self.key(Qt.Key.Key_Down)
+            self.key(Qt.Key.Key_Return)
+            job = page.squad_job
+            self.assertEqual(job.operation, 'roster_move')
+            self.wait_for(lambda: not job.results.empty())
+            campaign.publish_management(rival['state'], action='player-position', revision=0,
+                                        input_hash=rival['input_hash'], output_hash=rival['output_hash'])
+        self.wait_for(lambda: page.squad_job is None)
+        self.assertIn('stale', page.note.text())
+        self.assertIsNone(page.picked)
+        self.assertEqual(campaign.revision, 1)
+        self.assertEqual(campaign.state, rival['state'])
 
     def test_native_squad_and_pool_positions_commit_from_keyboard_and_mouse(self):
         from goal2.core.views import pool
@@ -236,7 +379,7 @@ class Journey(unittest.TestCase):
                     item = next(widget for widget in page.key_bar.findChildren(Clickable, 'keyItem')
                                 if Qt.Key.Key_C in widget.binding.keys)
                     self.click(item)
-                self.wait_for(lambda: page.position_edit is None)
+                self.wait_for(lambda: page.squad_job is None)
                 self.assertEqual(campaign.state, result['state'])
                 self.assertEqual(campaign.revision, before + 1)
                 self.assertEqual(page.current(), word)
@@ -252,24 +395,24 @@ class Journey(unittest.TestCase):
         self.assertEqual(restored.campaign.committed_snapshot(), campaign.committed_snapshot())
 
     def test_native_position_discards_stale_candidate_and_reloads_current_roster(self):
-        from goal2.game.native_position_job import NativePositionJob
+        from goal2.game.native_squad_job import NativeSquadJob
         from goal2.tests.pypy_engine import call
 
         desk, page = self.open_position_screen()
         campaign = desk.model.campaign
         other = page.rows()[1]['id']
         rival = call('goal2.tests.test_native_position_t170bf:produce', campaign.state, other, 'R')
-        with patch.object(NativePositionJob, 'poll', return_value=None):
+        with patch.object(NativeSquadJob, 'poll', return_value=None):
             self.key(Qt.Key.Key_R)
-            job = page.position_edit
+            job = page.squad_job
             self.assertIsNotNone(job)
             self.key(Qt.Key.Key_C)
-            self.assertIs(page.position_edit, job)
+            self.assertIs(page.squad_job, job)
             self.wait_for(lambda: not job.results.empty())
             self.assertEqual(campaign.revision, 0)
             campaign.publish_management(rival['state'], action='player-position', revision=0,
                                         input_hash=rival['input_hash'], output_hash=rival['output_hash'])
-        self.wait_for(lambda: page.position_edit is None)
+        self.wait_for(lambda: page.squad_job is None)
         self.assertIn('stale', page.note.text())
         self.assertEqual(campaign.revision, 1)
         self.assertEqual(campaign.state, rival['state'])
@@ -277,7 +420,7 @@ class Journey(unittest.TestCase):
 
     def test_departure_fences_late_worker_delivery_and_keeps_shared_lease(self):
         from threading import Event
-        from goal2.game.native_position_job import NativePositionJob
+        from goal2.game.native_squad_job import NativeSquadJob
 
         for departure in ('escape', 'replace', 'close'):
             with self.subTest(departure=departure):
@@ -285,7 +428,7 @@ class Journey(unittest.TestCase):
                 campaign = desk.model.campaign
                 before = campaign.committed_snapshot()
                 waiting, release = Event(), Event()
-                actual_put = NativePositionJob.put
+                actual_put = NativeSquadJob.put
 
                 def defer_position(job, kind, value):
                     if kind == 'position':
@@ -293,10 +436,10 @@ class Journey(unittest.TestCase):
                         release.wait(30)
                     actual_put(job, kind, value)
 
-                with patch.object(NativePositionJob, 'put', defer_position):
+                with patch.object(NativeSquadJob, 'put', defer_position):
                     try:
                         self.key(Qt.Key.Key_R)
-                        job = page.position_edit
+                        job = page.squad_job
                         self.assertIsNotNone(job)
                         self.wait_for(waiting.is_set)
                         self.assertIs(job.shared.match, job)
@@ -330,7 +473,7 @@ class Journey(unittest.TestCase):
         card = page.card.card
         before = campaign.committed_snapshot()
         self.key(Qt.Key.Key_R)
-        self.wait_for(lambda: page.position_edit is None)
+        self.wait_for(lambda: page.squad_job is None)
         self.assertIn('active native manager', page.note.text())
         self.assertEqual(page.card.card, card)
         self.assertEqual(campaign.committed_snapshot(), before)

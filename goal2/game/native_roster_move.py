@@ -74,13 +74,38 @@ def move_context(image, players):
     return roster, squad, pool
 
 
+def validate_pool_player(player):
+    if type(player) is not int or not 1 <= player < N_PLAYERS:
+        raise ValueError('Select a native pool player.')
+
+
+def pool_pick_context(image, player):
+    roster = manager_roster(image)
+    squad, pool = roster.words(lambda at, size: image.memory[at:at + size])
+    if player in squad or pool.count(player) != 1:
+        raise ValueError('Select a player in the current native pool.')
+    return roster
+
+
+def check_pool_pick(state, player):
+    """[designed: T170bk] Run only the original pool mark and discard its private state."""
+    validate_pool_player(player)
+    return _roster_action(state, [player])
+
+
 def move_player(state, first, second):
     """Run both original Enter operations, returning a private candidate or refusal."""
     validate_pair(first, second)
-    players = [first, second]
+    return _roster_action(state, [first, second])
+
+
+def _roster_action(state, players):
+    first = players[0]
+    pick_only = len(players) == 1
     tables = engine_tables.load()
     image = Image.from_state(state, tables)
-    roster, _, _ = move_context(image, players)
+    roster = pool_pick_context(image, first) if pick_only else move_context(image, players)[0]
+    selection = {'player': first} if pick_only else {'players': players}
 
     machine = PortMachine(image.memory, image.load)
     installed = install_menu_ports(machine, keys=_Acknowledgement(machine))
@@ -102,29 +127,33 @@ def move_player(state, first, second):
     far_menu_call(machine, PREPARE, (roster.country,), '0791:E491')
     prepared = roster.words(machine.read)
     side_a, index_a = _locate(prepared, first)
-    side_b, index_b = _locate(prepared, second)
-    expected = [list(pane) for pane in prepared]
-    expected[side_a][index_a] = second
-    expected[side_b][index_b] = first
-
     parent = machine.seg(STACK_SEGMENT) * 16 + _PARENT_BP
     machine.write(parent - 18, bytes(18))
     _write_word(machine, parent + 6, roster.country)
     _enter(machine, parent, roster, side_a, index_a)
+    expected = None
     if not refusals:
         marked_index = index_a + 1 if side_a == 0 else roster.pool_base + index_a
         if (machine.read(parent - 1, 1) != b'\x01' or machine.word_at(parent - 7) != side_a + 1
                 or machine.word_at(parent - 9) != marked_index):
             raise RuntimeError('The original first Enter did not mark the selected word.')
-        _enter(machine, parent, roster, side_b, index_b)
-    if installed.calls.get('0791:DBFA', 0) != int(side_a != side_b):
+        if not pick_only:
+            second = players[1]
+            side_b, index_b = _locate(prepared, second)
+            expected = [list(pane) for pane in prepared]
+            expected[side_a][index_a] = second
+            expected[side_b][index_b] = first
+            _enter(machine, parent, roster, side_b, index_b)
+    pool_involved = pick_only or any(word in prepared[1] for word in players)
+    if installed.calls.get('0791:DBFA', 0) != int(pool_involved):
         raise RuntimeError('The original pool gate was not reached exactly once.')
 
     input_hash = canonical_hash(state)
-    if refusals:
-        if len(refusals) != 1 or swaps or roster.words(machine.read) != prepared:
-            raise RuntimeError('The original pool refusal changed the roster.')
-        return dict(state=None, players=players, refusal=refusals[0], input_hash=input_hash, output_hash=None)
+    if pick_only or refusals:
+        if len(refusals) > 1 or swaps or roster.words(machine.read) != prepared:
+            raise RuntimeError('The original pool permission check changed the roster.')
+        return dict(state=None, refusal=next(iter(refusals), None), input_hash=input_hash, output_hash=None,
+                    **selection)
     if swaps != [tuple(tuple(pane) for pane in expected)] or machine.read(parent - 1, 1) != b'\x00':
         raise RuntimeError('The original word swap differs from the requested pair.')
 
@@ -141,5 +170,5 @@ def move_player(state, first, second):
         machine.write(at, image.memory[at:at + 2])
     image.memory[:MEM_SIZE] = machine.read(0, MEM_SIZE)
     candidate = image.state(tables)
-    return dict(state=candidate, players=players, refusal=None, input_hash=input_hash,
-                output_hash=canonical_hash(candidate))
+    return dict(state=candidate, refusal=None, input_hash=input_hash, output_hash=canonical_hash(candidate),
+                **selection)

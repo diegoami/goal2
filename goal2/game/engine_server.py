@@ -265,7 +265,7 @@ class Server:
                     self._season(header, payload)
                 elif op == "assistant":
                     self._assistant(header, payload)
-                elif op in ("position", "roster_move"):
+                elif op in ("position", "roster_move", "pool_pick"):
                     self._management(op, header, payload)
                 elif op == "open":
                     self._open(payload)
@@ -342,13 +342,13 @@ class Server:
     def _management(self, operation, header, payload):
         """[designed: T170bg/T170bj] Compute a standalone candidate without retaining its state."""
         from goal2.game.native_position import edit_position
-        from goal2.game.native_roster_move import move_player
+        from goal2.game.native_roster_move import check_pool_pick, move_player
         from goal2.game.season import canonical_hash
 
         number = header.get('request')
         try:
-            arguments = ('player', 'key') if operation == 'position' else ('players',)
-            fields = ('request', 'revision', 'input_hash', *arguments)
+            arguments = {'position': ('player', 'key'), 'roster_move': ('players',), 'pool_pick': ('player',)}
+            fields = ('request', 'revision', 'input_hash', *arguments[operation])
             if (set(header) != {*fields, 'op', 'size'} or type(number) is not int or number < 1
                     or type(header['revision']) is not int or header['revision'] < 0):
                 raise ValueError(f'invalid {operation} request')
@@ -360,6 +360,8 @@ class Server:
             if operation == 'position':
                 result = edit_position(state, header['player'], header['key'])
                 result['key'] = header['key']
+            elif operation == 'pool_pick':
+                result = check_pool_pick(state, header['player'])
             else:
                 players = header['players']
                 if not isinstance(players, list) or len(players) != 2:
