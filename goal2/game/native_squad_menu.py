@@ -54,12 +54,12 @@ def manager_roster(image):
     return ManagerRoster(country, manager, game, squad_at, pool_at, base)
 
 
-def install_menu_ports(machine, *, keys=None):
+def install_menu_ports(machine, *, keys=None, display_stubs=()):
     specs = []
     for registry, variant in port.load(['all']):
         real = port.Registry(registry.name, registry.doc)
         for entry in registry.entries.values():
-            if entry.stub is None:
+            if entry.stub is None or entry.address in display_stubs:
                 real._add(entry)
         specs.append((real, variant))
     return port.install(machine, specs, keys=keys)

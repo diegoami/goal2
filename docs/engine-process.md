@@ -755,3 +755,15 @@ refusal. A second pick submits `move_roster` in the actual pick order, including
 the original pool check when the squad was picked first. Only a successful
 current-revision move reaches the management ledger. Escape clears a mark,
 and departure cancels pending work. The R/C controls use the same lease.
+
+## Standalone personal tactic candidates
+
+[confirmed: F008/F010, M244-G1A-04, T136; designed: T170bl/#927]
+`goal2.game.native_own_tactic.cycle_own_tactic(state, player, element)` takes
+one squad or pool word and a line from 1 through 4. It runs one Enter and
+Escape in the original standalone editor, checks the next setting and returns
+a detached candidate. The cycle is inherited, explicit off, explicit on, and
+back to inherited using that player's country default. The invocation uses
+the existing card-display stub at 3947 and the real tactic routines. It keeps
+host cursor inputs and returns hashes for explicit `player-tactic` publication.
+The worker and the S09 binding are separate.
