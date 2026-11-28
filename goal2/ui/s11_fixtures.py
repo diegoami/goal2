@@ -29,8 +29,10 @@ from PySide6.QtCore import Qt
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
 from goal2.ui.cells import CellPara, Cells
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import framed
 from goal2.ui.screen import Screen
+from goal2.ui.stencil import StencilTitle
 from goal2.ui.squad_card import colour, last_on_the_bar
 
 # [confirmed: docs/original-game/images/fixtures-watch.png, t156-224-fixture-list.png: the original's list shows sixteen rows]
@@ -47,8 +49,8 @@ LATER_WATCH = ("Watching another country's match comes later (#570): this route'
 LATER_FRIENDLY = ("Cancelling or rearranging your own friendly comes later (#571): this route has no "
                   "call for it yet.")
 OWN_WATCHED = "Your own matches are always watched: play next game on the desk kicks this one off."
-NOTE = ("✓ marks a match you will watch: your own, always. The column on the right says what happens at kick-off. "
-        "Watching another country's match, and cancelling or rearranging your own friendly, come later.")
+NOTE = ("✓ marks a match you will watch: your own, always. The right column says what happens at kick-off; the rest "
+        "comes later.")
 
 
 def action(row):
@@ -64,12 +66,19 @@ def action(row):
     return "auto result", "Watch match: later", LATER_WATCH
 
 
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 3   # the 90 x 25 cells between the title row and the key rows
+BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 2   # no title bar: #673's corner block and stencil title take its row
+# [designed: owner, 2026-11-28, #673/#674; T247; confirmed: fixtures-watch.png] The corner block at the top left, the
+# stencil title beside it with the cyan subtitle under it, the original's magenta hints at the top right whose room the
+# Enter note takes, and the list under them all.
+TITLE_AT, TITLE_COLS, TITLE_ROWS = 14, 20, 3
+HINT_AT, HINT_COLS = 52, BODY_COLS - 52
+LIST_AT = TITLE_ROWS + 2
 
 
 class FixturesScreen(Screen):
     GRID = True   # [designed: T211b] laid out on the 16 x 32 grid, no card
     title = "fixture list"
+    shows_title_bar = False   # [designed: owner, 2026-11-28, #673; T247] the corner block and the stencil title
 
     def __init__(self, window, model, country=None, back="desk"):
         self.escape_text = back
@@ -93,11 +102,24 @@ class FixturesScreen(Screen):
 
     def _build(self):
         """[designed: owner, 2026-11-08, #667; T211b; docs/design/ui-2026-11/proposal/README.md, s11-fixtures] The list in a frame (a rule
-        with its lowercase label, the heading) across the 90 columns of the page: the column names in brown over the rows, the
-        fourteen rows, then the count, what the ✓ means and what Enter said, in rows of cells under it."""
+        with its lowercase label, the round) across the 90 columns of the page: the column names in brown over the rows,
+        the sixteen rows, then the count and what the ✓ means, in rows of cells under it. [designed: T247; confirmed:
+        fixtures-watch.png] The corner block, the stencil title with its cyan subtitle and the Enter note in the hints'
+        magenta take the top five rows, as the original's corner, title and hints do."""
         body = Cells(BODY_COLS, BODY_ROWS, "fixturesBody")
         self.body_layout.addWidget(body, 1)
         self.area = body
+        # [confirmed: fixtures-watch.png] the corner block, the title and the hints across the top.
+        self.corner = CornerBlock()
+        body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        self.stencil = StencilTitle("Fixtures", TITLE_ROWS, columns=TITLE_COLS)
+        body.put(self.stencil, TITLE_AT, 0, TITLE_COLS, TITLE_ROWS)
+        subtitle = "and results" if self.country is None else f"and results · {self.model.goaldat.country_names[self.country]}"
+        self.subtitle = body.text(subtitle, "heading", TITLE_AT, TITLE_ROWS)
+        self.note = CellPara("", "hint")   # the Enter note, in the hints' magenta, where the original keeps them
+        colour(self.note, theme.KEY_HINT)
+        self.note.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        body.put(self.note, HINT_AT, 1, HINT_COLS, TITLE_ROWS + 1)
         frame, inner = framed(self.heading(), BODY_COLS, VISIBLE + 1)
         header = CellTableRow(-1, WIDTHS, ALIGNS)
         header.set(("watch", "", "", "", "match", "at kick-off"), (theme.CARD_LABEL,) * len(WIDTHS))
@@ -109,20 +131,19 @@ class FixturesScreen(Screen):
             row.chosen.connect(self.click_row)
             inner.put(row, 0, i + 1, BODY_COLS)
             self.rows.append(row)
-        body.put(frame, 0, 0, BODY_COLS, VISIBLE + 2)
+        body.put(frame, 0, LIST_AT, BODY_COLS, VISIBLE + 2)
         self.empty = CellPara("", "sub")   # the count, or why there is no list: 86 characters at most, a row
-        body.put(self.empty, 0, VISIBLE + 2, BODY_COLS)
-        body.put(CellPara(NOTE, "sub"), 0, VISIBLE + 3, BODY_COLS, 3)
-        self.note = CellPara("", "sub")
-        colour(self.note, theme.VALUE)
-        body.put(self.note, 0, VISIBLE + 6, BODY_COLS, 2)
+        body.put(self.empty, 0, LIST_AT + VISIBLE + 2, BODY_COLS)
+        body.put(CellPara(NOTE, "sub"), 0, LIST_AT + VISIBLE + 3, BODY_COLS, 2)
 
     def heading(self):
+        """The rule's lowercase label: the round, or whose fixtures these are. [designed: T247] The stencil title above
+        says `Fixtures`, so the rule does not say it again."""
         if self.listing is None:
-            return "Fixtures and results"
+            return "the coming matches"
         if self.country is not None:
-            return f"Fixtures · {self.model.goaldat.country_names[self.country]} · the coming matches"
-        return f"Fixtures and results · round {self.listing['round']}"
+            return f"{self.model.goaldat.country_names[self.country]} · the coming matches"
+        return f"round {self.listing['round']}"
 
     # What is shown.
     def _show(self):

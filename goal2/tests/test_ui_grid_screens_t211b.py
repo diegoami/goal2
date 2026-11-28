@@ -25,11 +25,15 @@ from goal2.tests.test_ui_grid_screens_t211 import SIZES, Base as GridBase
 
 requires.require(modules=("PySide6",))
 
+from PySide6.QtCore import QPoint  # noqa: E402
+from PySide6.QtGui import QPalette  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 from goal2.desktop import data_setup, fixed_page  # noqa: E402
 from goal2.game.country_card import card as country_card  # noqa: E402
 from goal2.ui import cells, grid_check, s11_fixtures, theme  # noqa: E402
+from goal2.ui.corner_block import CornerBlock  # noqa: E402
+from goal2.ui.stencil import StencilTitle  # noqa: E402
 from goal2.ui.cells import CellLabel, CellPara  # noqa: E402
 from goal2.ui.frame import Frame  # noqa: E402
 from goal2.ui.s04_country import GROUP, LIST_COLS, NAME_NOTE, CountryCard, CountryScreen  # noqa: E402
@@ -103,7 +107,10 @@ class Base(GridBase):
 
     def key_bar_is_two_rows(self, window, screen):
         self.assertEqual(screen.key_bar.height(), cells.span_px(screen, 2), "two rows, the page's own")
-        self.assertEqual(screen.body.height(), window.page.height() - cells.row_px(screen) - screen.key_bar.height())
+        # [designed: owner, 2026-11-28, #673] A screen whose title bar the corner block replaces gives the bar's row to the body.
+        title = cells.row_px(screen) if screen.shows_title_bar else 0
+        self.assertEqual(screen.body.height(),
+                         window.page.height() - title - screen.key_bar.height())
 
     def not_pending(self, name, kind):
         ui_assertions.assert_no_exemptions(self)
@@ -216,6 +223,30 @@ class CountryOnTheGrid(Base):
             self.assertLessEqual(len(screen.name_note.lines()), self.rows_of(screen.name_note), message)
         self.assertEqual(self.rows_of(screen.name_note), 3)
 
+    def test_the_originals_corner_stencil_title_and_hints_carry_the_top(self):
+        """[designed: owner, 2026-11-28, #673/#674; T247; confirmed: fixtures-watch.png] the corner block at the top left,
+        `Fixtures` in outline beside it with `and results` in cyan under it, and the Enter note in the hints' magenta at
+        the top right, where the original puts `Use ↑↓ to scroll`."""
+        window, screen = self.canonical(self.make)
+        corner = screen.findChild(CornerBlock)
+        self.assertIs(screen.corner, corner)
+        self.assertEqual((corner.x(), corner.y()), (0, 0), "the corner block at the page's top left")
+        self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
+        self.assertIsInstance(screen.stencil, StencilTitle)
+        self.assertEqual(screen.stencil.text, "Fixtures")
+        self.assertEqual(screen.subtitle.text(), "and results")
+        self.assertGreaterEqual(screen.stencil.x(), corner.x() + corner.width(), "the title beside the corner")
+        self.assertGreaterEqual(screen.subtitle.y(), screen.stencil.y() + screen.stencil.height(), "the subtitle under it")
+        first_row = screen.rows[0].mapTo(screen, QPoint(0, 0)).y()
+        self.assertGreaterEqual(first_row, corner.mapTo(screen, QPoint(0, 0)).y() + corner.height(), "the list below both")
+        self.assertGreaterEqual(first_row, screen.subtitle.mapTo(screen, QPoint(0, 0)).y() + screen.subtitle.height())
+        self.assertEqual(screen.note.palette().color(QPalette.ColorRole.WindowText).name(), theme.KEY_HINT,
+                         "the Enter note in the hints' magenta")
+        self.assertGreaterEqual(screen.note.x(), screen.subtitle.x() + screen.subtitle.width() * 2,
+                                "the note at the top right, clear of the title")
+        window_country, country_screen = self.canonical(lambda w: self.make(w, country=20, back="team info"))
+        self.assertIn("Holland", country_screen.subtitle.text(), "a country's fixtures name it under the title")
+
     def test_the_bar_keeps_its_two_rows_for_each_enter_hint(self):
         window, screen = self.canonical(self.make)
         self.key_bar_is_two_rows(window, screen)
@@ -326,6 +357,30 @@ class TeamInfoOnTheGrid(Base):
         label.setText(prefix + "X")
         self.assertNotEqual(label.grab().toImage(), blank)
 
+    def test_the_originals_corner_stencil_title_and_hints_carry_the_top(self):
+        """[designed: owner, 2026-11-28, #673/#674; T247; confirmed: fixtures-watch.png] the corner block at the top left,
+        `Fixtures` in outline beside it with `and results` in cyan under it, and the Enter note in the hints' magenta at
+        the top right, where the original puts `Use ↑↓ to scroll`."""
+        window, screen = self.canonical(self.make)
+        corner = screen.findChild(CornerBlock)
+        self.assertIs(screen.corner, corner)
+        self.assertEqual((corner.x(), corner.y()), (0, 0), "the corner block at the page's top left")
+        self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
+        self.assertIsInstance(screen.stencil, StencilTitle)
+        self.assertEqual(screen.stencil.text, "Fixtures")
+        self.assertEqual(screen.subtitle.text(), "and results")
+        self.assertGreaterEqual(screen.stencil.x(), corner.x() + corner.width(), "the title beside the corner")
+        self.assertGreaterEqual(screen.subtitle.y(), screen.stencil.y() + screen.stencil.height(), "the subtitle under it")
+        first_row = screen.rows[0].mapTo(screen, QPoint(0, 0)).y()
+        self.assertGreaterEqual(first_row, corner.mapTo(screen, QPoint(0, 0)).y() + corner.height(), "the list below both")
+        self.assertGreaterEqual(first_row, screen.subtitle.mapTo(screen, QPoint(0, 0)).y() + screen.subtitle.height())
+        self.assertEqual(screen.note.palette().color(QPalette.ColorRole.WindowText).name(), theme.KEY_HINT,
+                         "the Enter note in the hints' magenta")
+        self.assertGreaterEqual(screen.note.x(), screen.subtitle.x() + screen.subtitle.width() * 2,
+                                "the note at the top right, clear of the title")
+        window_country, country_screen = self.canonical(lambda w: self.make(w, country=20, back="team info"))
+        self.assertIn("Holland", country_screen.subtitle.text(), "a country's fixtures name it under the title")
+
     def test_the_bar_keeps_its_two_rows_for_each_enter_hint(self):
         window, screen = self.canonical(self.make)
         self.key_bar_is_two_rows(window, screen)
@@ -403,7 +458,8 @@ class FixturesOnTheGrid(Base):
         window, screen = self.canonical(self.make)
         frames = screen.findChildren(Frame)
         self.assertEqual([frame.label for frame in frames], [screen.heading().lower()])
-        self.assertEqual(frames[0].rule.text()[:8], "-fixture")
+        # [designed: T247] the stencil title above the list says `Fixtures`: the rule names the round instead
+        self.assertEqual(frames[0].rule.text()[:6], "-round")
         self.assertEqual(grid_check.cards(window), [])
         header = [w for w in screen.findChildren(Clickable, "listRow") if w.index == -1][0]
         self.assertEqual(header.texts(), ["watch", "", "", "", "match", "at kick-off"])
@@ -435,6 +491,30 @@ class FixturesOnTheGrid(Base):
         self.assertLessEqual(len("No coming fixtures: the stage is complete, and the next one is not reached yet (T170)."), theme.COLS)
         note = [w for w in screen.findChildren(CellPara) if w.text().startswith(s11_fixtures.NOTE[:10])][0]
         self.assertLessEqual(len(note.lines()), self.rows_of(note))
+
+    def test_the_originals_corner_stencil_title_and_hints_carry_the_top(self):
+        """[designed: owner, 2026-11-28, #673/#674; T247; confirmed: fixtures-watch.png] the corner block at the top left,
+        `Fixtures` in outline beside it with `and results` in cyan under it, and the Enter note in the hints' magenta at
+        the top right, where the original puts `Use ↑↓ to scroll`."""
+        window, screen = self.canonical(self.make)
+        corner = screen.findChild(CornerBlock)
+        self.assertIs(screen.corner, corner)
+        self.assertEqual((corner.x(), corner.y()), (0, 0), "the corner block at the page's top left")
+        self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
+        self.assertIsInstance(screen.stencil, StencilTitle)
+        self.assertEqual(screen.stencil.text, "Fixtures")
+        self.assertEqual(screen.subtitle.text(), "and results")
+        self.assertGreaterEqual(screen.stencil.x(), corner.x() + corner.width(), "the title beside the corner")
+        self.assertGreaterEqual(screen.subtitle.y(), screen.stencil.y() + screen.stencil.height(), "the subtitle under it")
+        first_row = screen.rows[0].mapTo(screen, QPoint(0, 0)).y()
+        self.assertGreaterEqual(first_row, corner.mapTo(screen, QPoint(0, 0)).y() + corner.height(), "the list below both")
+        self.assertGreaterEqual(first_row, screen.subtitle.mapTo(screen, QPoint(0, 0)).y() + screen.subtitle.height())
+        self.assertEqual(screen.note.palette().color(QPalette.ColorRole.WindowText).name(), theme.KEY_HINT,
+                         "the Enter note in the hints' magenta")
+        self.assertGreaterEqual(screen.note.x(), screen.subtitle.x() + screen.subtitle.width() * 2,
+                                "the note at the top right, clear of the title")
+        window_country, country_screen = self.canonical(lambda w: self.make(w, country=20, back="team info"))
+        self.assertIn("Holland", country_screen.subtitle.text(), "a country's fixtures name it under the title")
 
     def test_the_bar_keeps_its_two_rows_for_each_enter_hint(self):
         window, screen = self.canonical(self.make)

@@ -179,6 +179,9 @@ class Screen(QWidget):
     offers_help = True    # F1 opens the help (S22) from this screen
     GRID = True           # [designed: T215] every screen uses the cell layout
     KEY_ROWS = 2          # on the grid: the rows the bottom bar always has, so the page does not move with the Enter hint
+    # [designed: owner, 2026-11-28, #673] The original has no title bar: the corner block and the screen's own
+    # title take its place, and the body gains the row. S02, the desk and the fixture list say False.
+    shows_title_bar = True
 
     def __init__(self, window):
         super().__init__()
@@ -241,6 +244,8 @@ class Screen(QWidget):
         return cells.CellLabel(caption, "keyCap")
 
     def _title_bar(self):
+        """The GOAL2 corner and the screen's name. [designed: #673] A screen with `shows_title_bar = False` hides it and its body
+        takes the row, as the original's screens do."""
         bar = QFrame()
         bar.setObjectName("titleRow")
         bar.setFixedHeight(theme.CELL_H)   # one row on the grid
@@ -257,6 +262,7 @@ class Screen(QWidget):
         self.name_label = make(self.title, "crumb" if self.pre_game else "who")
         layout.addWidget(self.name_label)
         layout.addStretch(1)
+        bar.setVisible(self.shows_title_bar)
         return bar
 
     def _wait_box(self):

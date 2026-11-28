@@ -125,6 +125,20 @@ original asks. [confirmed: T156-R1 steps 36–45, 262–266; designed: owner dec
 | 27 | Round two: results, menu, captain C, R quick result (steps 262–313) | quick result | S14, S15, S16, S17, S20 | Same; R on the pitch, as in the original. |
 | 28 | Group table, bulletin, hub (steps 316–318) | — | S12, S05, S06 | Same. |
 
+**Stencil titles.** [confirmed: fixtures-watch.png, m244-tournament-group-f.png, m244-history.png, team-tactics.png]
+Four of the original's screens are named in large monoline outline letters, and they are a large part of its
+personality at no cost in information: the titles sit where the screens already leave room. goal2 draws them as
+line-art with `goal2/ui/stencil.py` — never the body font scaled up, as the corner block is drawn — and adds none
+where the original has none [designed: owner, 2026-11-28, #674].
+
+| Screen | The original's title, where it puts it | State |
+| --- | --- | --- |
+| S11 Fixtures | `Fixtures` at the top left, `and results` in cyan beneath it | T247 |
+| S10 Team tactics | `Tactics` over the right-hand column | to come |
+| S12 Tournament | `RESULTS` at the top right | to come |
+| S13 History | `History` above the bottom right corner | to come |
+| S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
+
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
 original shows the remaining results, winners and a new stage on the desk (E031 C54–C56, M244-G1E-06 steps
 14–19): goal2 shows them on S14, S12 and S05 in the same order. [confirmed: T156-R1 steps 0–321; E031 C54–C56;
@@ -307,7 +321,11 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Purpose**: the coming round, and which other matches to watch.
 - **Shows**: each fixture with its kind, **✓** on the matches to watch, and for the highlighted row what Enter
   will do: *Play next game on the desk* on your own match (this route starts it there), *Watch match: later* on
-  another country's, *Cancel or rearrange: later* on your own friendly. [designed: T242]
+  another country's, *Cancel or rearrange: later* on your own friendly. [designed: T242] [designed: owner,
+  2026-11-28, #673/#674/T247; confirmed: fixtures-watch.png] Under the corner block the screen is named
+  **Fixtures** in the original's stencil line-art, with *and results* in cyan beneath it; the Enter note sits in
+  the original's magenta hints' place at the top right, and the list's rule names the round instead of repeating
+  the title.
 - **Actions**: **↑↓** scroll, **Enter** the named action, **Esc** desk.
 - **Replaces**: `fixtures-watch`, `fixtures-auto`, `m244-fixtures`, `m244-fixtures-watch`,
   `t156-224-fixture-list`. [confirmed: T156-R1 step 224; M244-G1A-03 steps 4–5; E031 C17–C18]
