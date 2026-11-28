@@ -66,12 +66,8 @@ class StartScreen(Screen):
         self._build()
         self.read()
 
-    # The screen.
-    def _title_bar(self):
-        """[designed: owner, 2026-11-28, #673; T244] The original has no title bar: the corner block replaces it."""
-        bar = super()._title_bar()
-        bar.hide()
-        return bar
+    # [designed: owner, 2026-11-28, #673; T244] The original has no title bar: the corner block replaces it.
+    shows_title_bar = False
 
     def _build(self):
         """[designed: #862; confirmed: T156-R1 step 0; designed: owner, 2026-11-28, #673/T244] Keep the title's

@@ -123,6 +123,7 @@ class DeskScreen(Screen):
     title = "manager's desk"
     escape_text = None   # the home: nothing under it [designed: §3 "Navigation"]
     naming = False       # the manager's name line is open [designed: T177]
+    shows_title_bar = False   # [designed: owner, 2026-11-28, #673; T245] the corner block and the banner carry it
 
     def __init__(self, window, model):
         super().__init__(window)
@@ -143,12 +144,6 @@ class DeskScreen(Screen):
         self.banner = CellLabel("", "who")
         self.banner.setTextFormat(Qt.TextFormat.RichText)
         self.banner.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
-
-    def _title_bar(self):
-        """[designed: owner, 2026-11-28, #673] The original has no title bar: the corner block and banner carry it."""
-        bar = super()._title_bar()
-        bar.hide()
-        return bar
 
     def _build(self):
         """[designed: owner, 2026-11-08, #667; T211; docs/design/ui-2026-11/proposal/README.md, s06-hub] The desk on the 90 x 25
