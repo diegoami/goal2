@@ -1,7 +1,9 @@
 """[designed: T170bj] Host validation of private standalone native edit replies."""
 
 from goal2.engine.original_match import Image
+from goal2.engine.original_match.image import PLAYER_SIZE
 from goal2.game import engine_tables
+from goal2.game.native_own_tactic import next_tactics, tactic_context
 from goal2.game.native_position import position_codes, position_goal
 from goal2.game.native_roster_move import move_context, pool_pick_context
 from goal2.game.native_squad_menu import manager_roster
@@ -55,5 +57,27 @@ def pool_pick_check(source, player):
     def verify(state, fields):
         if set(fields) != {'refusal'} or fields['refusal'] not in (None, 'finals', 'tour') or state is not None:
             raise ValueError('invalid pool permission result')
+
+    return verify
+
+
+def own_tactic_check(source, player, element):
+    tables = engine_tables.load()
+    image = Image.from_state(source, tables)
+    context = tactic_context(image, player)
+    _, _, player_at, country_at = context
+    expected_record = image.memory[player_at:player_at + PLAYER_SIZE]
+    default = image.memory[country_at + 0x2D]
+    expected_record[0x0F], setting = next_tactics(expected_record[0x0F], default, element)
+
+    def verify(state, fields):
+        if set(fields) != {'setting'} or fields['setting'] is not setting:
+            raise ValueError('the personal setting differs from the expected cycle')
+        edited = Image.from_state(state, tables)
+        if tactic_context(edited, player) != context:
+            raise ValueError('the tactic manager or player context differs')
+        if (edited.memory[player_at:player_at + PLAYER_SIZE] != expected_record
+                or edited.memory[country_at + 0x2D] != default):
+            raise ValueError('the saved personal tactic record differs')
 
     return verify

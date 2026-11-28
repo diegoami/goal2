@@ -38,7 +38,7 @@ CANCEL_DEADLINE = 10.0
 QUIT_WAIT = 2.0
 STDERR_TAIL = 4096
 _MANAGEMENT_REPLIES = ('position', 'position_error', 'roster_move', 'roster_move_error',
-                       'pool_pick', 'pool_pick_error')
+                       'pool_pick', 'pool_pick_error', 'own_tactic', 'own_tactic_error')
 
 
 class _Life:
@@ -140,6 +140,16 @@ class EngineProcess:
         return self._request_management('pool_pick', state, revision, lambda source: pool_pick_check(source, player),
                                         player=player)
 
+    def cycle_own_tactic(self, state, *, revision, player, element):
+        """[designed: T170bm] Ask for one original standalone personal tactic cycle."""
+        from goal2.game.native_management_wire import own_tactic_check
+        from goal2.game.native_own_tactic import validate_tactic_selection
+
+        validate_tactic_selection(player, element)
+        return self._request_management('own_tactic', state, revision,
+                                        lambda source: own_tactic_check(source, player, element),
+                                        player=player, element=element)
+
     def _request_management(self, operation, state, revision, prepare, **fields):
         import json
         from goal2.game.season import canonical_hash
@@ -175,6 +185,10 @@ class EngineProcess:
     def cancel_pool_pick(self, number):
         """Fence the result of a pool permission query."""
         return self._cancel_management('pool_pick', number)
+
+    def cancel_own_tactic(self, number):
+        """Fence the pending personal tactic result through terminal delivery."""
+        return self._cancel_management('own_tactic', number)
 
     def _cancel_management(self, operation, number):
         with self._lock:
