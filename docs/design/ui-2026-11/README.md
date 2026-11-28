@@ -136,7 +136,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S11 Fixtures | `Fixtures` at the top left, `and results` in cyan beneath it | T247 |
 | S10 Team tactics | `Tactics` over the right-hand column | to come |
 | S12 Tournament | `RESULTS` at the top right | T248 |
-| S13 History | `History` above the bottom right corner | to come |
+| S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
@@ -356,7 +356,11 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 
 - **Purpose**: how the country has done over the seasons.
 - **Shows**: runs of wins and defeats home, away and all, now and top; successes; results by season with
-  the best place; top scorers and caps; the biggest wins and defeats.
+  the best place; top scorers and caps; the biggest wins and defeats. [designed: owner, 2026-11-28,
+  #673/#674/T249; confirmed: m244-history.png] The original's page: the corner block at the top left, the stat
+  panels beside it, the results across the page under them, the records box at the bottom left and **History** in
+  stencil line-art at the bottom right, above the key line. One layout in every state: the page does not move as
+  the career grows.
 - **Actions**: **Esc** desk. Read only.
 - **Replaces**: `m244-history`. [confirmed: M244-G1A-03 step 12]
 
