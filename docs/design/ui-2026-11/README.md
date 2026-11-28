@@ -572,7 +572,6 @@ we can keep the rest"]
   | card headings, red | `#aa0000` | t156-014-squad.png (8, 160, 60, 174) | 'skills' on the squad card |
   | card labels, brown | `#aa5500` | t156-014-squad.png (8, 177, 70, 190) | 'keeping' on the squad card |
   | key hints, magenta | `#aa00aa` | t156-013-hub.png (205, 270, 300, 305) | 'Use ↑↓ to find option' on the hub |
-  | key line, cyan | `#00aaaa` | t156-013-hub.png (the last row) | `F1help F3load goal …`, key and word joined [designed: T246/#679] |
   | highlight bar | `#aaaaaa` | t156-013-hub.png (362, 103, 442, 127) | the highlighted 'team info' option |
   | values, yellow | `#ffff55` | t156-224-fixture-list.png (104, 130, 530, 370) | the team names of the fixture list |
   | title banner, light red | `#ff5555` | t156-013-hub.png (100, 5, 440, 90) | the 'European Championship' banner |
