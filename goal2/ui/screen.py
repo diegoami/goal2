@@ -262,7 +262,8 @@ class Screen(QWidget):
         self.name_label = make(self.title, "crumb" if self.pre_game else "who")
         layout.addWidget(self.name_label)
         layout.addStretch(1)
-        bar.setVisible(self.shows_title_bar)
+        if not self.shows_title_bar:
+            bar.setVisible(False)
         return bar
 
     def _wait_box(self):
