@@ -39,6 +39,7 @@ from goal2.ui.frame import Frame  # noqa: E402
 from goal2.ui.s04_country import GROUP, LIST_COLS, NAME_NOTE, CountryCard, CountryScreen  # noqa: E402
 from goal2.ui.s07_team_info import MARK, TeamInfoScreen  # noqa: E402
 from goal2.ui.s11_fixtures import (LATER_FRIENDLY, LATER_WATCH, OWN_WATCHED, VISIBLE, FixturesScreen)  # noqa: E402
+from goal2.ui.s12_tournament import TournamentScreen  # noqa: E402
 from goal2.ui.screen import Clickable  # noqa: E402
 
 SCREENS = ("CountryScreen", "TeamInfoScreen", "FixturesScreen")
@@ -475,6 +476,67 @@ class FixturesOnTheGrid(Base):
             screen.move(1)
             self.relayout(window)
             self.key_bar_is_two_rows(window, screen)
+
+
+@CAREER
+class TournamentOnTheGrid(Base):
+    """S12: the groups and their matches, on the continents and the displays, and the top band the original has."""
+
+    EMPTY = ("finals", "championship")
+
+    def make(self, window):
+        model = played_round(career())
+        window.open_career(model)
+        return window.push(TournamentScreen(window, model))
+
+    def states(self):
+        def display(index):
+            return lambda screen: (screen.choose_display(index), screen.championship_results())
+
+        def continent(tab):
+            return lambda screen: screen.choose_continent(tab)
+
+        def group(index):
+            def put(screen):
+                screen.group = index
+                screen._show()
+            return put
+        return (("qualifying", lambda screen: None), ("finals", display(1)), ("championship", display(2)),
+                ("africa", continent(1)), ("americas", continent(2)), ("asia", continent(3)),
+                ("last group", group(7)))
+
+    def test_the_tournament_fits_in_every_state_at_every_size_and_is_on_the_grid(self):
+        self.every_state_fits()
+
+    def test_the_originals_corner_banner_and_results_carry_the_top(self):
+        """[designed: owner, 2026-11-28, #673/#674; T248; confirmed: m244-tournament-group-f.png] the corner block at
+        the top left, the competition's banner beside it and `RESULTS` in outline at the top right, with the tabs under
+        them and the two frames below the tabs."""
+        window, screen = self.canonical(self.make)
+        corner = screen.findChild(CornerBlock)
+        self.assertIs(screen.corner, corner)
+        self.assertEqual((corner.x(), corner.y()), (0, 0), "the corner block at the page's top left")
+        self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
+        self.assertIsInstance(screen.stencil, StencilTitle)
+        self.assertEqual(screen.stencil.text, "RESULTS")
+        self.assertIn("European Championship", screen.banner.text())
+        self.assertGreaterEqual(screen.banner.x(), corner.x() + corner.width(), "the banner beside the corner")
+        self.assertGreater(screen.stencil.x(), screen.banner.x() + screen.banner.width() - 1, "RESULTS to the right")
+        self.assertLessEqual(screen.stencil.x() + screen.stencil.width(), window.page.width(), "inside the page")
+        tab_y = screen.display_tabs[0].mapTo(screen, QPoint(0, 0)).y()
+        self.assertGreaterEqual(tab_y, corner.mapTo(screen, QPoint(0, 0)).y() + corner.height(), "the tabs under the corner")
+        self.assertGreaterEqual(screen.table_rows[0].mapTo(screen, QPoint(0, 0)).y(), tab_y, "the frames under the tabs")
+
+    def test_the_table_and_the_matches_are_consecutive_rows(self):
+        """[confirmed: m244-tournament-group-f.png] the original's four teams and its twelve matches are one row each,
+        under their headings, not spread across the frame."""
+        window, screen = self.canonical(self.make)
+        row = cells.row_px(screen)
+        for name, rows in (("table", screen.table_rows), ("matches", screen.match_rows)):
+            ys = [w.mapTo(screen, QPoint(0, 0)).y() for w in rows if not w.isHidden()]
+            self.assertEqual(len(ys), len(rows), f"{name}: {len(rows)} rows")
+            self.assertEqual([round(y / row) for y in ys],
+                             list(range(round(ys[0] / row), round(ys[0] / row) + len(ys))), f"{name} in consecutive rows")
 
 
 def holland_countries():

@@ -112,7 +112,7 @@ A screen subclasses `Screen` and fills `self.body_layout`. The base class gives 
   #673/T244, T245, T247] A screen with `shows_title_bar = False` hides it and gives its row to the body: the
   original has no title bar, and the corner block (`goal2/ui/corner_block.py`) with the screen's **stencil title**
   (`goal2/ui/stencil.py`: the original's outline letters, drawn as line-art) or the competition's banner takes its
-  place. S02, the desk and the fixture list say so; the other screens keep it until their #673 task;
+  place. S02, the desk, the fixture list and the tournament say so; the other screens keep it until their #673 task;
 - **the bottom bar**: every key the screen binds, with `bind(keys, text, handler)`, joined as the original's
   `KEYword` and painted in the headings' cyan [confirmed: t156-013-hub.png; designed: T211; T246/#679]; at its
   right end the Enter hint, drawn as the original's highlight bar, saying what Enter does now: the highlighted

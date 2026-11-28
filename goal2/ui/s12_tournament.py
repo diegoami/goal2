@@ -2,7 +2,8 @@
 
 [designed: owner, 2026-11-03, #526; docs/design/ui-2026-11, S12 and its mockup s12-tournament.html; T178, #560] The
 display (Qualifying, Finals, Championship) and the continent as tabs; the group's table, P W D L F A T, beside the
-group's matches; the competition's banner at the title bar's right end [confirmed: T156-R1 steps 227–231, 316;
+group's matches, one row a line; the competition's banner over them, with the corner block and `RESULTS` in outline
+[designed: owner, 2026-11-28, #673/#674; T248; confirmed: T156-R1 steps 227–231, 316;
 docs/original-game/images/t156-227-tournament-europe.png, t156-228-tournament-americas.png (the banner names the
 continent shown: "American Championship"), t156-229-tournament-finals.png and t156-230-tournament-championship.png
 (the Finals and Championship displays print FINALS), t156-316-group-table.png; M244-G1A-03 step 8]:
@@ -42,6 +43,10 @@ LETTERS = "ABCDEFGH"   # [confirmed: t156-227 "Group C"]
 TABLE = (17, 4, 4, 4, 4, 4, 4, 4)   # team, P W D L F A T [designed: s12-tournament.html]
 MATCH = (17, 10, 17)   # first side, score or v, second side
 MATCH_ROWS = 12   # [confirmed: F023 §3, a double round robin of four: twelve matches; t156-227 lists twelve]
+BODY_ROWS = theme.ROWS - 2   # [designed: owner, 2026-11-28, #673; T248] no title bar: the corner block takes its row
+TABS_AT = 6                  # the tabs' row, under the top band: the corner block is five rows and a cell
+LIST_AT = TABS_AT + 1        # the two frames' first row
+LIST_ROWS = theme.ROWS - 2 - LIST_AT - 1   # the frames' inner rows: 18, a rule row each above them
 NOT_REACHED = "not reached yet"
 LATER = ("The {display} display is not reached yet: this route plays only the opening stage until T170, and keeps "
          "no finals.")
@@ -71,6 +76,7 @@ class TournamentScreen(Screen):
     GRID = True   # [designed: owner, #667; T213]
     title = "tournament"
     escape_text = "desk"
+    shows_title_bar = False   # [designed: owner, 2026-11-28, #673/#674; T248] the corner block and `RESULTS`
 
     def __init__(self, window, model):
         super().__init__(window)
@@ -85,7 +91,6 @@ class TournamentScreen(Screen):
         from goal2.ui.cells import CellLabel
         self.banner = CellLabel("", "who")
         self.banner.setTextFormat(Qt.TextFormat.RichText)
-        self.name_label.parentWidget().layout().addWidget(self.banner)
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move_group(-1), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move_group(1), shown=False)
         self.bind((), "group", None, captions=("↑", "↓"))
@@ -104,14 +109,24 @@ class TournamentScreen(Screen):
         self._show()
 
     def _build(self):
-        """[designed: owner, #667; T213] Tabs over the table and the twelve matches, in two framed cell columns."""
+        """[designed: owner, #667; T213; T248] The original's top band (the corner block, the competition's banner and
+        `RESULTS` in outline), the tabs under it, then the table and the twelve matches in two framed cell columns."""
         from goal2.ui.cells import Cells, CellPara, CellLabel
         from goal2.ui.cell_parts import CellTableRow
+        from goal2.ui.corner_block import CornerBlock
         from goal2.ui.country_parts import framed
-        body = Cells(90, 25, "tournamentBody")
+        from goal2.ui.stencil import StencilTitle
+        body = Cells(90, BODY_ROWS, "tournamentBody")
         self.body_layout.addWidget(body, 1)
-        body.text("display", "sub", 0, 0, 8)
-        body.text("continent", "sub", 45, 0, 9)
+        # [confirmed: m244-tournament-group-f.png, m244-world-qualifying-a.png] the corner block at the top left, the
+        # competition's banner beside it, `RESULTS` in outline at the top right.
+        self.corner = CornerBlock()
+        body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        body.put(self.banner, 14, 1, 50)
+        self.stencil = StencilTitle("RESULTS", 3, columns=22)
+        body.put(self.stencil, 66, 1, 22, 3)
+        body.text("display", "sub", 0, TABS_AT - 1, 8)
+        body.text("continent", "sub", 45, TABS_AT - 1, 9)
         self.display_tabs = []
         self.continent_tabs = []
         for labels, store, start, step, width, choose in (
@@ -127,9 +142,9 @@ class TournamentScreen(Screen):
                 old.deleteLater()
                 tab.text_label = CellLabel(text,"optionText")
                 tab.layout().addWidget(tab.text_label)
-                body.put(tab,start+i*step,1,width)
+                body.put(tab,start+i*step,TABS_AT,width)
                 store.append(tab)
-        table, inner = framed("", 45, 19)
+        table, inner = framed("", 45, LIST_ROWS)
         self.table_area = inner
         self.table_heading = table.rule
         self.header = CellTableRow(-1,TABLE)
@@ -142,23 +157,23 @@ class TournamentScreen(Screen):
             row = CellTableRow(i,TABLE)
             row.setCursor(Qt.CursorShape.ArrowCursor)
             self._centre(row)
-            inner.put(row,0,(2,6,10,18)[i],45)
+            inner.put(row,0,i+1,45)   # [designed: T248] four teams in four consecutive rows, as the original's table
             self.table_rows.append(row)
         self.note = CellPara("","sub")
         inner.put(self.note,0,14,45,3)
         self.message_label = CellPara("","sub")
         colour(self.message_label,theme.VALUE)
         inner.put(self.message_label,0,11,45,3)
-        body.put(table,0,4,45,20)
-        matches, inner = framed("",44,19)
+        body.put(table,0,LIST_AT,45,LIST_ROWS+1)
+        matches, inner = framed("",44,LIST_ROWS)
         self.matches_heading = matches.rule
         self.match_rows = []
         for i in range(MATCH_ROWS):
             row = CellTableRow(i,MATCH,aligns=(Qt.AlignmentFlag.AlignRight,Qt.AlignmentFlag.AlignHCenter,None))
             row.setCursor(Qt.CursorShape.ArrowCursor)
-            inner.put(row,0,round(i*18/11),44)
+            inner.put(row,0,i+1,44)   # [designed: T248] the group's matches in consecutive rows
             self.match_rows.append(row)
-        body.put(matches,46,4,44,20)
+        body.put(matches,46,LIST_AT,44,LIST_ROWS+1)
 
     @staticmethod
     def _centre(row):
