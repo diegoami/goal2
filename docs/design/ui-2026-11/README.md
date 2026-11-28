@@ -135,7 +135,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | --- | --- | --- |
 | S11 Fixtures | `Fixtures` at the top left, `and results` in cyan beneath it | T247 |
 | S10 Team tactics | `Tactics` over the right-hand column | to come |
-| S12 Tournament | `RESULTS` at the top right | to come |
+| S12 Tournament | `RESULTS` at the top right | T248 |
 | S13 History | `History` above the bottom right corner | to come |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
 
@@ -337,6 +337,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Purpose**: the groups, their tables and matches, the finals and the bracket.
 - **Shows**: the display (Qualifying, Finals, Championship) and the continent, as tabs; the group table
   (P W D L F A T) beside the group's matches; on Finals the top scorers; on Championship the bracket.
+  [designed: owner, 2026-11-28, #673/#674/T248; confirmed: m244-tournament-group-f.png] The original's top band:
+  the corner block at the top left, the competition's banner beside it, **RESULTS** in stencil line-art at the top
+  right, the tabs under them and the two frames below. The four teams and the group's twelve matches are one row
+  each under their headings, as the original's are, not spread across the frame.
 - **Actions**: **↑↓** group, **Space** continent, **←→** display, **Ins** Championship results on the Finals
   display only, where the original prints that line (M244-G4C-05 step 9; t156-229 and t156-230 print none), **Esc**
   desk. Read only. [designed: T242]
