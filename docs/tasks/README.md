@@ -504,3 +504,4 @@ operational status.
 - [T170bj](T170bj.md): carry standalone roster moves over the cancellable PyPy pipe (#921).
 - [T170bk](T170bk.md): enable Enter moves in native Select Squad (#924).
 - [T170bl](T170bl.md): produce standalone personal tactic edits (#927).
+- [T170bm](T170bm.md): carry standalone personal tactics through the PyPy worker (#930).
