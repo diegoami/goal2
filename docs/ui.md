@@ -112,7 +112,8 @@ A screen subclasses `Screen` and fills `self.body_layout`. The base class gives 
   #673/T244–T245] S02 and the desk hide it: the original has no title bar, and the corner block
   (`goal2/ui/corner_block.py`) and the competition's banner take its place. The other screens keep it until their
   #673 task;
-- **the bottom bar**: every key the screen binds, with `bind(keys, text, handler)`, in the key-hint colour; at its
+- **the bottom bar**: every key the screen binds, with `bind(keys, text, handler)`, joined as the original's
+  `KEYword` and painted in the headings' cyan [confirmed: t156-013-hub.png; designed: T211; T246/#679]; at its
   right end the Enter hint, drawn as the original's highlight bar, saying what Enter does now: the highlighted
   option's `enter` text, or the screen's `set_enter(text, handler)`;
 - **options**: `add_option(text, handler, key=None, enter=None)` returns a clickable option; ↑↓ move the highlight,
