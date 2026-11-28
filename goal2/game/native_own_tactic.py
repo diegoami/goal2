@@ -34,7 +34,7 @@ class _TacticKeys:
         return self.presses < 2
 
 
-def _next_tactics(current, default, element):
+def next_tactics(current, default, element):
     """[confirmed: F010 / 4B61] Inherited, explicit off, explicit on, then inherit."""
     option = 1 << (element - 1)
     personal = option << 4
@@ -45,15 +45,14 @@ def _next_tactics(current, default, element):
     return (current & ~(personal | option)) | (default & option), None
 
 
-def cycle_own_tactic(state, player, element):
-    """Return one verified detached tactic candidate for a native squad or pool word."""
+def validate_tactic_selection(player, element):
     if type(player) is not int or not 1 <= player < N_PLAYERS:
         raise ValueError('Select a native player.')
     if type(element) is not int or element not in (1, 2, 3, 4):
         raise ValueError('Select a personal tactic from 1 through 4.')
 
-    tables = engine_tables.load()
-    image = Image.from_state(state, tables)
+
+def tactic_context(image, player):
     roster = manager_roster(image)
     squad, pool = roster.words(lambda at, size: image.memory[at:at + size])
     if squad.count(player) + pool.count(player) != 1:
@@ -65,9 +64,18 @@ def cycle_own_tactic(state, player, element):
     country_at = image.far(COUNTRIES_PTR) + COUNTRY_SIZE * country
     if not 1 <= country < N_COUNTRIES or country_at + COUNTRY_SIZE > MEM_SIZE:
         raise ValueError('The player has no valid native country default.')
+    return roster, int(player in squad), player_at, country_at
+
+
+def cycle_own_tactic(state, player, element):
+    """Return one verified detached tactic candidate for a native squad or pool word."""
+    validate_tactic_selection(player, element)
+    tables = engine_tables.load()
+    image = Image.from_state(state, tables)
+    roster, pane, player_at, country_at = tactic_context(image, player)
     before = image.memory[player_at + 0x0F]
     default = image.memory[country_at + 0x2D]
-    expected, setting = _next_tactics(before, default, element)
+    expected, setting = next_tactics(before, default, element)
 
     machine = PortMachine(image.memory, image.load)
     keys = _TacticKeys(machine, element)
@@ -82,7 +90,6 @@ def cycle_own_tactic(state, player, element):
     machine.at(_EDIT, witness)
     machine.wr(0xC20, 0, 1)
     far_menu_call(machine, PREPARE, (roster.country,), '0791:E491')
-    pane = int(player in squad)
     machine.wr(_LINE, element)
     machine.wr(_KEY, 0x5454)
     far_menu_call(machine, _EDIT, (player, pane), '0791:E75D')

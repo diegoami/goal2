@@ -766,4 +766,12 @@ a detached candidate. The cycle is inherited, explicit off, explicit on, and
 back to inherited using that player's country default. The invocation uses
 the existing card-display stub at 3947 and the real tactic routines. It keeps
 host cursor inputs and returns hashes for explicit `player-tactic` publication.
-The worker and the S09 binding are separate.
+
+[designed: T170bm/#930] `EngineProcess.cycle_own_tactic(state, revision=...,
+player=..., element=...)` uses the same cancellable management request slot.
+An `own_tactic` reply carries a private state/2 and a verified `setting` of
+`null`, `false`, or `true`. The parent checks the exact binding, output hash,
+manager and player context, and the saved personal tactic byte. The original
+player record and country default stay intact outside the selected setting.
+`cancel_own_tactic(request)` fences a pending candidate until terminal delivery
+or death. The owner chooses whether to publish. S09 activation follows separately.
