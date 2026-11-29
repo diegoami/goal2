@@ -3,6 +3,7 @@
 from goal2.desktop.native_team_info import read
 from goal2.ui.native_desk_tactics import NativeDeskTacticsScreen
 from goal2.ui.s07_team_info import CountryTacticsScreen, TeamInfoScreen, TeamPlayersScreen
+from goal2.ui.s11_fixtures import FixturesScreen
 
 
 class NativeTeamInfoScreen(TeamInfoScreen):
@@ -63,7 +64,15 @@ class NativeTeamInfoScreen(TeamInfoScreen):
         return self.window_.push(screen)
 
     def fixtures(self):
-        self.say('Country fixtures are unavailable from native Team info.')
+        if self.window_.current() is not self or self.window_.career is not self.model:
+            return None
+        self.settle()
+        country, name = self.chosen()
+        try:
+            screen = FixturesScreen(self.window_, self.snapshot, country=country, back='team info', country_name=name)
+        except (IndexError, KeyError, TypeError, ValueError) as exc:
+            return self.say(f'Cannot open native country fixtures: {exc}')
+        return self.window_.push(screen)
 
 
 class NativeCountryTacticsScreen(CountryTacticsScreen):

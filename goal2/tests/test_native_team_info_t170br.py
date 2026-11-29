@@ -22,6 +22,33 @@ from goal2.ui import saves
 
 @requires.need(files=(REFERENCE['asset'], 'GOAL.DAT'))
 class Projection(unittest.TestCase):
+    def test_country_schedule_keeps_its_order_and_excludes_rows_outside_the_coming_calendar(self):
+        from goal2.desktop.native_team_info import read
+
+        tables = engine_tables.load()
+        image = Image.from_bytes(reference_raw())
+        memory = views.Memory(image)
+        country = 27
+        original = read(SeasonCampaign(image.state(tables))).fixture_list(country)['rows']
+        old, played, cancelled, first, second = [row['fixture_id'] for row in original[:5]]
+        cursor = memory.far(views.GAME) + 0x26
+        image.memory[cursor:cursor + 2] = played.to_bytes(2, 'little')
+        records = memory.far(views.FIXTURES)
+        image.memory[records + 8 * (played - 1)] = 0
+        image.memory[records + 8 * (cancelled - 1) + 2] = 0
+        slots_at = memory.far(views.FIXTURE_LISTS) + 72 * country
+        numbers = [memory.word(slots_at + 2 * i) for i in range(36)]
+        for old_word, new_word in ((first, second), (second, first)):
+            slot = slots_at + 2 * numbers.index(old_word)
+            image.memory[slot:slot + 2] = new_word.to_bytes(2, 'little')
+        campaign = SeasonCampaign(image.state(tables))
+        before = campaign.committed_snapshot()
+        rows = read(campaign).fixture_list(country)['rows']
+        self.assertEqual([row['fixture_id'] for row in rows],
+                         [second, first] + [row['fixture_id'] for row in original[5:]])
+        self.assertNotIn(old, [row['fixture_id'] for row in rows])
+        self.assertEqual(campaign.committed_snapshot(), before)
+
     def test_cards_and_orders_are_detached_and_round_trip_the_named_save(self):
         from goal2.desktop.native_team_info import read
 
@@ -94,6 +121,39 @@ class Projection(unittest.TestCase):
 
 @requires.need(modules=('unicorn',), files=('e006-r0001-main.sav', 'GOAL.DAT'))
 class Original(unittest.TestCase):
+    def test_own_and_competitor_upcoming_fixtures_match_the_original_enter_page(self):
+        from goal2.desktop.native_team_info import read
+
+        for own in (True, False):
+            with self.subTest(own=own):
+                driver = start()
+                while driver.wait.view['item'] != 1:
+                    driver.press(UP, expect=('manager-menu',))
+                source = Image.from_memory_component(driver.wait.state.memory_component())
+                snapshot = read(SeasonCampaign(source.state(engine_tables.load())))
+                driver.press(RETURN, expect=('team-info',))
+                wait = driver.core.press(HOME)
+                for _ in range(128):
+                    if (wait.view['country'] == snapshot.managed_country) == own:
+                        break
+                    wait = driver.press(DOWN, expect=('team-info',))
+                country = wait.view['country']
+                self.assertEqual(country == snapshot.managed_country, own)
+                listing = snapshot.fixture_list(country)
+                with self.assertRaises(UnknownScreen) as caught:
+                    driver.core.press(RETURN)
+                self.assertEqual(caught.exception.site, '1771:7D9F')
+                observed = []
+                for line in caught.exception.text.splitlines()[7:23]:
+                    body, check = line.split('│')[1:3]
+                    if body.strip():
+                        first, details = body.split('   v   ')
+                        second, kind = details.split('   ', 1)
+                        observed.append((first.strip(' -'), second.strip(' -'), kind.strip(), check == '√'))
+                expected = [(r['first_name'], r['second_name'], r['kind_name'].strip(), r['watch'])
+                            for r in listing['rows'][:16]]
+                self.assertEqual(observed, expected)
+
     def test_managed_and_competitor_player_cards_match_the_actual_space_view(self):
         from goal2.desktop.native_team_info import read
 

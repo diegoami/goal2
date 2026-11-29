@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from contextvars import ContextVar
 from contextlib import contextmanager
+from struct import unpack
 
 from goal2.engine.original_match.image import Image
 from goal2.core.runner import CP437_LOW
@@ -319,16 +320,45 @@ def _row(mem, f):
             "played": played, "score": (f["score_b"], f["mark"]) if played else None}
 
 
+def _fixture_window(mem):
+    start = mem.game(0x26, 2)
+    if mem.game(0x40) and mem.game(0x38, 2) == 0 and start < mem.ds_word(CLASS_FIRST_FIXTURE + 2):
+        start = mem.ds_word(CLASS_FIRST_FIXTURE + 2)
+    return start, mem.game(0x28, 2)
+
+
 def fixture_list(state):
     """The fixture list (000E:0000): the fixtures from the index +0x26 (from the class's first fixture DS:6938 when
     the class +0x40 is set, the year word +0x38 is 0 and the index is below it) to the count +0x28 less one, each as
     the row 1771:7812 draws ([confirmed: named/seg_000E_01.c f_000E_0000; seg_1771_05.c 7812, 77C3, 76FA])."""
     mem = Memory(state)
-    start = mem.game(0x26, 2)
-    if mem.game(0x40) and mem.game(0x38, 2) == 0 and start < mem.ds_word(CLASS_FIRST_FIXTURE + 2):
-        start = mem.ds_word(CLASS_FIRST_FIXTURE + 2)
-    last = mem.game(0x28, 2) - 1
-    return {"first": start, "rows": [_row(mem, mem.fixture(n)) for n in range(start, last + 1)]}
+    start, end = _fixture_window(mem)
+    return {"first": start, "rows": [_row(mem, mem.fixture(n)) for n in range(start, end)]}
+
+
+def country_fixtures(state, country):
+    """[derived: 1771:7BA2; designed: T170bu] The selected country's coming fixtures in stored order."""
+    if type(country) is not int or not 1 <= country <= 128:
+        raise ValueError('Country must be 1 through 128.')
+    mem = Memory(state)
+    address = mem.far(FIXTURE_LISTS) + 72 * country
+    entries = unpack('<36H', mem.read_bytes(address, 72))
+    start, end = _fixture_window(mem)
+    rows = []
+    seen = set()
+    for number in entries:
+        if number == 0 or not start <= number < end:
+            continue
+        fixture = mem.fixture(number)
+        if fixture['kind'] == 0 or fixture['mark'] < 0xFE:
+            continue
+        first, second = fixture['a'], fixture['b']
+        if (number in seen or country not in (first, second)
+                or not (1 <= first <= 128 and 1 <= second <= 128)):
+            raise ValueError('The native country schedule contains an invalid fixture.')
+        seen.add(number)
+        rows.append(_row(mem, fixture))
+    return rows
 
 
 def tournament(state, country=None, world=None, display=None):

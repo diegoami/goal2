@@ -56,6 +56,15 @@ class NativeTeamInfoView:
         return [dict(player_card(state, row['player'], names), role=row['code'], line=row['line'])
                 for row in roster]
 
+    def fixture_list(self, country):
+        rows = []
+        for fixture in views.country_fixtures(self._image, country):
+            own = self.managed_country in (fixture['first'], fixture['second'])
+            # [designed: owner #526, #570] The managed side is watched
+            # and the other fixtures are automatic on this route.
+            rows.append(dict(fixture, fixture_id=fixture['number'], own=own, watch=own))
+        return {'round': None, 'country': country, 'rows': rows}
+
 
 def read(campaign):
     state, ledger = campaign.committed_snapshot()
