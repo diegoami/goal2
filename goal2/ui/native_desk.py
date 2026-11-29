@@ -158,6 +158,16 @@ class NativeDeskScreen(DeskScreen):
             return self.say(f'Cannot open native Team info: {exc}')
         return self.window_.push(screen)
 
+    def fixture_list(self):
+        if self.window_.current() is not self or self.window_.career is not self.model:
+            return None
+        from goal2.ui.s11_fixtures import FixturesScreen
+        try:
+            screen = FixturesScreen(self.window_, self.model)
+        except (IndexError, KeyError, TypeError, ValueError) as exc:
+            return self.say(f'Cannot open native fixtures: {exc}')
+        return self.window_.push(screen)
+
     def closing(self):
         self.close_native_round()
         super().closing()
@@ -166,5 +176,5 @@ class NativeDeskScreen(DeskScreen):
         self.say('This action is unavailable for the native campaign.')
 
     # [designed: T170bb/#817] Keep S06's controls and focus order while each action gets its native owner.
-    fixture_list = tournament = history = _unavailable
+    tournament = history = _unavailable
     recordings = rename = _unavailable

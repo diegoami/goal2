@@ -88,6 +88,7 @@ progress stays unsaved. `model.save_name` is the name a career was last saved or
 | `goal2/ui/s07_team_info.py` | S07 Team info (T164; on the 16 × 32 grid, T211b): S04's card for any country, the list, the next opponent marked; a country's twenty and its tactics, read only. |
 | `goal2/ui/native_team_info.py` | [designed: T170bs/T170bt/T170bu] The native Desk opens S07 with committed rankings and cards. T opens the verified editor for the managed country and a read-only view for competitors. Space opens the selected country's twenty and player cards read only. Enter opens that country's coming fixtures. |
 | `goal2/ui/s11_fixtures.py` | S11 Fixtures (T178; on the 16 × 32 grid, T211b): the coming round, or a country's coming fixtures. |
+| `goal2/desktop/native_desk_fixtures.py` | [designed: T170bv] The native Desk's S11 reads the committed fixtures for the next Play call. It counts published calls for the round label. |
 | `goal2/ui/s12_tournament.py` | S12 Tournament (T178): the displays and continents as tabs, a group's table beside its matches, the banner. |
 | `goal2/ui/s13_history.py` | S13 History (T178): this career's results by season; the boxes without a source. |
 | `goal2/ui/match_day.py` | The match day (T167): `MatchDay`, the window's bridges and the order of S14, S15, S16, S17 and S20; the desk's `play_next_game`; the watch question's rule (`asks_watch`). |

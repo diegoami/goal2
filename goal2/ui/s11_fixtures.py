@@ -146,7 +146,8 @@ class FixturesScreen(Screen):
             return "the coming matches"
         if self.country is not None:
             return f"{self.country_name} · the coming matches"
-        return f"round {self.listing['round']}"
+        number = self.listing["round"]
+        return "the coming matches" if number is None else f"round {number}"
 
     # What is shown.
     def _show(self):
@@ -170,7 +171,9 @@ class FixturesScreen(Screen):
         elif not self.items and self.country is not None:
             empty = f"No coming fixtures for {self.country_name}."
         elif not self.items:
-            empty = "No coming fixtures: the stage is complete, and the next one is not reached yet (T170)."
+            empty = self.listing.get(
+                "empty_text", "No coming fixtures: the stage is complete, and the next one is not reached yet (T170)."
+            )
         else:
             empty = f"{self.index + 1} of {len(self.items)}"
         self.empty.setText(empty)

@@ -115,7 +115,7 @@ class Journey(unittest.TestCase):
                 self.key(key)
                 self.assertIs(self.window.current(), desk)
                 self.assertIn('unavailable', desk.note.text())
-            for option in desk.options[1:4] + [desk.options[6]]:
+            for option in desk.options[2:4] + [desk.options[6]]:
                 self.click(option)
                 self.assertIs(self.window.current(), desk)
                 self.assertIn('unavailable', desk.note.text())
@@ -193,6 +193,61 @@ class Journey(unittest.TestCase):
         while not predicate() and monotonic() < deadline:
             QTest.qWait(5)
         self.assertTrue(predicate())
+
+    def test_native_desk_fixture_list_opens_the_coming_round_by_keyboard_and_pointer(self):
+        from goal2.ui.s11_fixtures import CHECK, FixturesScreen, LATER_WATCH, OWN_WATCHED
+
+        tables = engine_tables.load()
+        image = Image.from_bytes(reference_raw())
+        cursor = image.far(GAME_PTR) + 0x26
+        image.memory[cursor:cursor + 2] = (2).to_bytes(2, 'little')
+        self.owner = NativeSaveOwner(SeasonCampaign(image.state(tables)))
+        desk = self.window.open_career(self.owner)
+        campaign = self.owner.campaign
+        before = campaign.committed_snapshot()
+        with patch('goal2.game.engine_process.EngineProcess.__init__',
+                   side_effect=AssertionError('viewing the round cannot launch the worker')):
+            for pointer in (False, True):
+                with self.subTest(pointer=pointer):
+                    if pointer:
+                        self.click(desk.options[1])
+                    else:
+                        self.key(Qt.Key.Key_Down)
+                        self.key(Qt.Key.Key_Return)
+                    page = self.window.current()
+                    self.assertIsInstance(page, FixturesScreen)
+                    self.assertEqual(page.heading(), 'round 1')
+                    self.assertEqual([row['fixture_id'] for row in page.items], [2, 3, 4, 5])
+                    self.assertEqual([row[0] for row in page.shown_rows()], ['', '', '', CHECK])
+                    self.key(Qt.Key.Key_Return)
+                    self.assertEqual(page.note.text(), LATER_WATCH)
+                    self.key(Qt.Key.Key_Down)
+                    self.assertEqual(page.index, 1)
+                    self.click(page.rows[3])
+                    self.key(Qt.Key.Key_Return)
+                    self.assertEqual(page.note.text(), OWN_WATCHED)
+                    self.key(Qt.Key.Key_Escape)
+                    self.assertIs(self.window.current(), desk)
+        self.assertEqual(campaign.committed_snapshot(), before)
+
+    def test_native_desk_fixture_list_explains_dismissal(self):
+        from goal2.ui.s11_fixtures import FixturesScreen
+
+        tables = engine_tables.load()
+        image = Image.from_bytes(reference_raw())
+        memory = Memory(image)
+        image.memory[image.far(GAME_PTR) + 0x47 + memory.game(1)] = 1
+        self.owner = NativeSaveOwner(SeasonCampaign(image.state(tables)))
+        desk = self.window.open_career(self.owner)
+        self.click(desk.options[1])
+        page = self.window.current()
+        self.assertIsInstance(page, FixturesScreen)
+        self.assertEqual(page.shown_rows(), [])
+        self.assertIn('dismissed', page.empty.text())
+        self.assertEqual(page.heading(), 'the coming matches')
+        self.assertEqual(page.enter_hint_text(), '')
+        self.key(Qt.Key.Key_Escape)
+        self.assertIs(self.window.current(), desk)
 
     def open_team_info(self, *, pointer=False):
         from goal2.ui.s07_team_info import TeamInfoScreen
