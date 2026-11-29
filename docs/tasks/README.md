@@ -505,3 +505,4 @@ operational status.
 - [T170bk](T170bk.md): enable Enter moves in native Select Squad (#924).
 - [T170bl](T170bl.md): produce standalone personal tactic edits (#927).
 - [T170bm](T170bm.md): carry standalone personal tactics through the PyPy worker (#930).
+- [T170bn](T170bn.md): enable native personal tactics from Select Squad (#934).
