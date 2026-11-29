@@ -57,6 +57,7 @@ from goal2.desktop.match_view import MAX_BACKLOG, PLAYBACK_RATE, Display
 from goal2.desktop.pygame_viewer import MARKS
 from goal2.ui import cells, theme
 from goal2.ui.cells import CellLabel, CellPara, Cells
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.frame import Frame
 from goal2.ui.kits import for_fixture
 from goal2.ui.pitch import HOME, PitchWidget, side_colour
@@ -73,17 +74,18 @@ COMMENTARY_ROWS = 15   # the lines the commentary box shows [designed: s17-pitch
 # the mockup's 1000 x 560 to the cell, and the three rows it gains are surround: no dead band above the key line), and the commentary in
 # a frame at its right (25 columns, a cell apart, a row lower), what the bench or a key said and your side's colour at its foot. The
 # reading pause's banner takes the band's rows.
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 3
+BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - Screen.KEY_ROWS
 HEAD_ROWS = 4             # the rule, then the home side, `versus`, the away side beside the last three events; the clock's height
 EVENT_ROWS = HEAD_ROWS - 1
 SIDE_COLS = 15            # a country's name: the longest is 15 characters, run out with dashes to 15 (`NORWAY---------`)
 DIGIT_COLS = 3
 SCORE_COLS = SIDE_COLS + 1 + DIGIT_COLS + 1   # the name, a cell, the goals' box, a cell for the frame's side
+SCORE_AT = CornerBlock.COLS + 1
 CLOCK_COLS = 7            # two digits of three cells a cell apart (t156-045-kick-off.png: the two boxes)
 KIND_AT = SCORE_COLS      # the frame of the kind of match touches the score box, as the original's (t156-045-kick-off.png)
-KIND_COLS = BODY_COLS - SCORE_COLS - CLOCK_COLS
-PITCH_AT = HEAD_ROWS
-PITCH_COLS, PITCH_ROWS = 64, BODY_ROWS - HEAD_ROWS
+KIND_COLS = BODY_COLS - SCORE_AT - SCORE_COLS - CLOCK_COLS
+PITCH_AT = CornerBlock.ROWS
+PITCH_COLS, PITCH_ROWS = 64, BODY_ROWS - PITCH_AT
 FIELD_ROWS = 18           # the rows the field's drawing takes, centred in the pitch's (T212's size, T179/#573 own the drawing)
 COMMENTARY_AT = PITCH_COLS + 1
 COMMENTARY_COLS = BODY_COLS - COMMENTARY_AT
@@ -604,6 +606,7 @@ class PitchScreen(Screen):
     GRID = True   # [designed: T212] laid out on the 16 x 32 grid, no card
     title = "watching"
     escape_text = "bench"
+    shows_title_bar = False   # [designed: #673, T258] The corner and score identify the match.
 
     def __init__(self, window, model, controller, day=None):
         super().__init__(window)
@@ -653,7 +656,9 @@ class PitchScreen(Screen):
         self.body_layout.addWidget(body, 1)
         self.area = body
         self.kits = getattr(self.controller, 'kits', None) or for_fixture(self.model, self.controller.pending)
-        head = Cells(BODY_COLS, HEAD_ROWS, "scoreHead")
+        # [derived: t156-045-kick-off.png] The corner stays at the left of the score, events and clock.
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        head = Cells(BODY_COLS - SCORE_AT, HEAD_ROWS, "scoreHead")
         # The score box: the home side, `versus`, the away side, each name run out with dashes and its goals boxed on its row.
         # [derived: t156-045-kick-off.png (Norway at home), match-commentary.png (Italy at home, its kit blue),
         # e031-shootout-start.png (Belgium at home): the home name is light red and the away name white whatever the kits;
@@ -687,12 +692,12 @@ class PitchScreen(Screen):
             shown.put(widget, 0, number, shown.cols)
         head.put(self.kind, KIND_AT, 0, KIND_COLS, HEAD_ROWS)
         self.clock = Clock()
-        head.put(self.clock, BODY_COLS - CLOCK_COLS, 0, CLOCK_COLS, HEAD_ROWS)
+        head.put(self.clock, head.cols - CLOCK_COLS, 0, CLOCK_COLS, HEAD_ROWS)
         self.score_head = head
-        body.put(head, 0, 0, BODY_COLS, HEAD_ROWS)
-        # The reading pause's banner (`wait_for`) is on the band's rows: the band hides while it shows.
+        body.put(head, SCORE_AT, 0, head.cols, HEAD_ROWS)
+        # [designed: T258] Reading pause replaces the score band and keeps the corner visible.
         self.main_layout.removeWidget(self.wait_box)
-        body.put(self.wait_box, 0, 0, BODY_COLS, 2)
+        body.put(self.wait_box, SCORE_AT, 0, head.cols, 2)
         # The pitch, under the band and down to the key line; the field keeps its 18 rows' size, the rest is surround.
         self.pitch = PitchWidget(self.display, self.painted, self.window_.family)
         self.pitch.kits = self.kits

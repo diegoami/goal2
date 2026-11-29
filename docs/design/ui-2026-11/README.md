@@ -145,11 +145,11 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02, S04, S06, S07, S10–S16** [designed: #673; T244, T245, T247–T249,
-T251, T253–T257]. Each remaining screen needs its own layout decision to find five rows.
+that row. It is on **S02, S04, S06, S07, S10–S18** [designed: #673; T244, T245, T247–T249,
+T251, T253–T258]. Each remaining screen needs its own layout decision to find five rows.
 
-- **S01, S03, S05, S08/S09, S17–S22** (import, new game, bulletins, squad, player tactics, the pitch,
-  the stops, the boards, the save box, the help) have no block either; the match-day
+- **S01, S03, S05, S08/S09, S19–S22** (import, new game, bulletins, squad, player tactics, the bench,
+  the boards, the save box, the help) have no block either; the match-day
   ones are full to the last row.
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
@@ -472,6 +472,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   line, as the original prints them (`↔-speed»»»»»»`). [confirmed: t156-045-kick-off.png, t156-066-injury-and-booking.png;
   derived: t156-045, match-commentary.png and e031-shootout-start.png show the home name light red and the away name white
   whatever the kits; designed: #862]
+- [designed: #673, T258] The score, events and clock fit beside the corner. A player can still read the complete
+  events in the commentary, and the field uses the same screen area. The corner stays in view during reading pause.
 - **Actions**: **↑↓** display (marks), **←→** speed, **R** result (quick result; it still stops at half time,
   injuries, extra time and the shoot-out), **Space** pauses and enlarges commentary; Space/Enter resumes [designed: owner #597], **F9** sound, **Esc** / **Enter**
   bench. A replay shows *REPLAY* where *R result* is.
@@ -492,8 +494,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   penalty shoot-out.
 - **Shows**: the stop on the key line at the foot of the screen, as the original does: a grey label with a magenta
   *press any key* for a notice, a cyan line with its Y/N answer for a question. The pitch and the top band stay
-  in view. The substitution notice blinks in its colours, so it is as prominent as the owner's playtest asked
-  (#426). [confirmed: T156-R1 steps 67, 175; designed: owner, 2026-11-27, #862]
+  in view with the pitch's corner block [designed: #673, T258]. The substitution notice blinks in its colours,
+  so it is as prominent as the owner's playtest asked (#426).
+  [confirmed: T156-R1 steps 67, 175; designed: owner, 2026-11-27, #862]
 - **Actions**: **Y** / **N** for a question; any key for a notice (the substitution opportunity's key opens
   the match menu, as in the original); the file name as in S21.
 - **Replaces**: `t156-067-substitution-opportunity`, `t156-149-opponent-substitution`,
