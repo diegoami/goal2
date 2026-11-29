@@ -19,6 +19,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 
 from goal2.ui import theme
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.s08_squad import SquadStrip
 from goal2.ui.screen import LINE_HEIGHT, Screen
 from goal2.ui.squad_card import (NOT_DECODED, full_name, last_on_the_bar, rich,
@@ -80,19 +81,25 @@ class TeamTacticsScreen(Screen):
         from goal2.ui.stencil import StencilTitle
         body = Cells(BODY_COLS, BODY_ROWS, "tacticsBody")
         self.body_layout.addWidget(body, 1)
+        # [designed: #673, T254] Keep match context beside the corner, with all performance rows below it.
+        team_at = CornerBlock.ROWS
+        facts_at = CornerBlock.COLS + 1
+        team_cols = CellTeamHeader.COLS
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        self.facts = CellPara("", "sub")
+        body.put(self.facts, facts_at, 0, team_cols - facts_at, team_at)
         self.team_header = CellTeamHeader(self.window_.family)
         self.country = self.team_header.name
-        body.put(self.team_header, 0, 0, 34, 11)
-        skills, inner = framed("skills", 34, 4)
+        body.put(self.team_header, 0, team_at, team_cols, CellTeamHeader.ROWS)
+        skills_at = team_at + CellTeamHeader.ROWS
+        skills, inner = framed("skills", team_cols, 4)
         self.skills = CellLineBars(segmented=True)
-        inner.put(self.skills, 0, 0, 34, 4)
-        body.put(skills, 0, 11, 34, 5)
-        self.performance_heading, inner = framed("performance", 34, 4)
+        inner.put(self.skills, 0, 0, team_cols, 4)
+        body.put(skills, 0, skills_at, team_cols, 5)
+        self.performance_heading, inner = framed("performance", team_cols, 4)
         self.performance = CellLineBars(segmented=True)
-        inner.put(self.performance, 0, 0, 34, 4)
-        body.put(self.performance_heading, 0, 16, 34, 5)
-        self.facts = CellPara("", "sub")
-        body.put(self.facts, 0, 21, 34, 4)
+        inner.put(self.performance, 0, 0, team_cols, 4)
+        body.put(self.performance_heading, 0, skills_at + 5, team_cols, 5)
         self.rows = []
         for caption, first, count, row in (("team tactics", 0, 3, 0), ("player defaults", 3, 5, 5)):
             frame, inner = framed(caption, 34, count)

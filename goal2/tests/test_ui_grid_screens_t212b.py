@@ -8,6 +8,7 @@ from goal2.ui.s07_team_info import CountryTacticsScreen, TeamPlayersScreen
 from goal2.ui.s09_player_tactics import PlayerTacticsScreen
 from goal2.ui.s10_team_tactics import TeamTacticsScreen
 from goal2.ui.cells import CellPara
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.stencil import StencilTitle
 from PySide6.QtCore import QPoint
 
@@ -147,6 +148,26 @@ class TacticsOnTheGrid(Base):
                                 screen.stencil.mapTo(screen, QPoint(0, 0)).y() + screen.stencil.height())
         self.assertLessEqual(screen.strip.mapTo(screen, QPoint(0, 0)).y() + screen.strip.height(),
                              window.page.height() - screen.key_bar.height())
+
+    def test_the_corner_and_match_facts_fit_above_the_team_and_performance(self):
+        self.live = self.complete = True
+        window, screen = self.canonical(self.make)
+        corner = screen.findChild(CornerBlock)
+        self.assertIsNotNone(corner)
+        self.assertEqual(corner.pos(), QPoint(0, 0))
+        self.assertGreaterEqual(screen.facts.x(), corner.width())
+        self.assertEqual(screen.facts.y(), corner.y())
+        self.assertEqual(screen.team_header.y(), corner.height())
+        fixture = screen.model.state.campaign.next_fixture
+        screen.answer.team_context = {"match_set_up": 1, "in_match_menu_used": 1,
+                                      "sides": (fixture.side_a, fixture.side_b)}
+        screen.refresh()
+        self.relayout(window)
+        self.assertFalse(screen.performance_heading.isHidden())
+        self.assertLessEqual(screen.performance_heading.mapTo(screen, QPoint(0, 0)).y() + screen.performance_heading.height(),
+                             screen.key_bar.mapTo(screen, QPoint(0, 0)).y())
+        screen.facts.setText("formation 4-4-2 · next Trinidad/Tobago · SUBSTITUTION OPPORTUNITY · * injured")
+        self.assertLessEqual(len(screen.facts.lines()), self.rows_of(screen.facts))
 
     def test_other_countries_values_are_read_only_and_the_longest_heading_fits(self):
         import copy
