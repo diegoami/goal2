@@ -143,11 +143,9 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02, S04, S06, S07, S11, S12 and S13** [designed: owner, 2026-11-28, #673; T244, T245,
-T247–T249, T251, T253]. Each remaining screen needs its own layout decision to find five rows.
+that row. It is on **S02, S04, S06, S07, S10, S11, S12 and S13** [designed: #673; T244, T245, T247–T249,
+T251, T253, T254]. Each remaining screen needs its own layout decision to find five rows.
 
-- **S10 team tactics** has no title bar either — `Tactics` names it — but its left column (team panel, skills,
-  performance, facts) is full to the last row, so the block awaits that column's compression.
 - **S01, S03, S05, S08/S09, S14–S22** (import, new game, bulletins, squad, player tactics, the round, the match
   menu, the captain, the pitch, the stops, the boards, the save box, the help) have no block either; the match-day
   ones are full to the last row.
@@ -332,6 +330,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   line-art over the right-hand column, with the squad under it. The two original captures put the title there when
   the column is free and the players there when it is not; the rebuild always has the players, so the title takes
   the column's top three rows and the strip the rest.
+  [designed: #673, T254] The corner block and match facts share the top of the left column. This keeps the
+  opponent and substitution status visible during tactic changes and leaves room for every performance bar.
 - **Actions**: **↑↓** line, **Enter** change, **Esc** desk.
 - **Replaces**: `team-tactics`, `m244-team-tactics`, `t156-033-team-tactics`, `t156-034-team-tactic-changed`.
   [confirmed: T156-R1 steps 33–35; M244-G1A-02 step 11; E031 C07]
