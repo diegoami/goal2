@@ -5,33 +5,15 @@ from goal2.engine.original_match.image import COUNTRIES_PTR, COUNTRY_SIZE, N_COU
 from goal2.engine.original_match.machine import MEM_SIZE
 from goal2.engine.original_match.port.engine import PortMachine
 from goal2.game import engine_tables
-from goal2.game.native_squad_menu import EXIT, PREPARE, far_menu_call, install_menu_ports, manager_roster
+from goal2.game.native_squad_menu import (
+    EXIT, KEY_ADDRESS, PREPARE, TacticMenuKeys, far_menu_call, install_menu_ports, manager_roster,
+)
 from goal2.game.season import canonical_hash
 
 
 _EDIT = '1771:4B61'
 _CARD_DISPLAY = '1771:3947'
-_KEY = 0xA976
 _LINE = 0xF38
-
-
-class _TacticKeys:
-    def __init__(self, machine, element):
-        self.machine = machine
-        self.element = element
-        self.presses = 0
-
-    def key(self, site):
-        # [confirmed: 4C0A / 214B:1560] Enter once on this row, then leave the editor.
-        if site != '214B:157C' or self.machine.rd(_LINE) != self.element or self.presses >= 2:
-            raise RuntimeError('The original tactic editor asked for an unexpected key.')
-        key = (13, 27)[self.presses]
-        self.presses += 1
-        self.machine.wr(_KEY, key | (key << 8))
-        return key
-
-    def keypressed(self, site):
-        return self.presses < 2
 
 
 def next_tactics(current, default, element):
@@ -78,20 +60,20 @@ def cycle_own_tactic(state, player, element):
     expected, setting = next_tactics(before, default, element)
 
     machine = PortMachine(image.memory, image.load)
-    keys = _TacticKeys(machine, element)
+    keys = TacticMenuKeys(machine, _LINE, element)
     # [confirmed: 42BC / 4654] This existing stub is confined to card presentation.
     install_menu_ports(machine, keys=keys, display_stubs=(_CARD_DISPLAY,))
     entries = []
 
     def witness(replay):
         if not replay:
-            entries.append((machine.stack_word(6), machine.stack_word(4), machine.rd(_KEY, 1)))
+            entries.append((machine.stack_word(6), machine.stack_word(4), machine.rd(KEY_ADDRESS, 1)))
 
     machine.at(_EDIT, witness)
     machine.wr(0xC20, 0, 1)
     far_menu_call(machine, PREPARE, (roster.country,), '0791:E491')
     machine.wr(_LINE, element)
-    machine.wr(_KEY, 0x5454)
+    machine.wr(KEY_ADDRESS, 0x5454)
     far_menu_call(machine, _EDIT, (player, pane), '0791:E75D')
     if entries != [(player, pane, ord('T'))] or keys.presses != 2:
         raise RuntimeError('The original tactic edit did not visit the selected player and row.')

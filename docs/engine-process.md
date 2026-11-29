@@ -782,3 +782,14 @@ the native owner's shared lease. The visible editor commits one verified
 current-revision tactic and refreshes both S09 and the parent card from
 committed state. Help pauses publication until the editor is visible again.
 Escape, replacement and close abandon pending work.
+
+## Standalone team tactic candidates
+
+[confirmed: F010, T156-R1 steps 33–35, 000E:7662, 1771:1981; designed: T170bo/#937]
+`goal2.game.native_team_tactic.toggle_team_tactic(state, element)` accepts
+elements 1 through 8. It uses the original Desk entry, verifies the native
+row-to-bit mapping and the country-record write, and retains the original
+return flag. The host retains its selected row. Two existing display stubs
+provide the presentation boundary. The verified detached result is eligible
+for explicit `team-tactic` publication. Worker transport and S10 activation
+follow separately.
