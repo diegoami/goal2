@@ -512,3 +512,4 @@ operational status.
 - [T170br](T170br.md): read the native Team info rankings and country card (#945).
 - [T170bs](T170bs.md): open native Team info and its tactics from the Desk (#948).
 - [T170bt](T170bt.md): open native Team info player cards with Space (#950).
+- [T170bu](T170bu.md): open native Team info country fixtures with Enter (#947).
