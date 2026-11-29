@@ -1,6 +1,6 @@
 """[fix #682] The taker screen's roster heading is whole at the taker view's width.
 
-`docs/current-game/images/boot-round-taker.png`: the corner-taker screen's roster heading read
+`docs/current-game/desktop-v0.1/images/boot-round-taker.png`: the corner-taker screen's roster heading read
 "FIRST ELEVEN 11 / XI 11 / BE", clipped mid-word — the taker roster is fixed at 300 page
 pixels while the counted heading was neither elided nor shortened. The roster holds the first
 eleven only (11 rows, XI 11, bench 0), so the counts are constants; the caption (T95's

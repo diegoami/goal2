@@ -1,113 +1,50 @@
-# The player's journey through the build
+# First start and management
 
-[designed: T204] This is the route a player actually walks, in order, on the route the portable
-build gives them (`python3 -m goal2.desktop` with no flags). Every image is a grab of that run.
-The original's own journey, for comparison, is [docs/original-game/flow.md](../original-game/flow.md)
-and the playthrough [T156-R1](../original-game/playthrough.md).
+## Import and start a career
 
-```mermaid
-flowchart TD
-  imp[Import your data folder] --> launch[Launch: Start or resume]
-  launch -->|Resume| win
-  launch -->|New career >| country[Choose your country]
-  country -->|Space| players[That country's players]
-  country -->|Enter| review[Review before starting, and the name]
-  review -->|Start career| news[Bulletins 1..n]
-  news -->|Next| win[The main window, on Country]
-  win -->|side bar / Ctrl+1-5| win
-  win -->|PLAY NEXT GAME >| round[Fixtures & match: the round]
-  round --> captain[Choose the captain]
-  captain -->|Enter: watch| pitch[The pitch window, a second window]
-  captain -->|Q: quick result| half
-  pitch -.->|Enter in the pitch window| bench
-  pitch --> half[Half time: the bench]
-  half -->|Start second half| pages[Full time, then the summary pages]
-  pages -->|Next| win
-```
+[confirmed: T262 capture] Open `goal2/ui` with an empty data folder. On
+[first-import](images/first-import.png), **Enter** opens the folder chooser. Once the files are checked
+and imported, [fresh-start](images/fresh-start.png) offers a new game. **N** opens the manager-count
+page. One manager is available in the captured build.
 
-## 1. First start: the data folder
+![First import](images/first-import.png)
 
-goal2 ships with no original file, so the first start asks for the folder that has them
-(`goal2/desktop/data_setup.py`, T153). A folder it cannot take is named, and the dialog stays open.
+[confirmed: T262 capture] On [new-game](images/new-game.png), **Tab** activates the optional year field.
+The example enters 2026 and starts in 2028. **Enter** opens [choose-country](images/choose-country.png).
+**↑/↓** select a country, **←/→** move through groups and **Ins** swaps rankings. **Enter** accepts
+Holland. Type the manager's name on [name-manager](images/name-manager.png) and confirm it with
+**Enter** to reach the desk.
 
-![The import dialog](images/import-data-folder.png)
+![The country browser with Holland selected](images/choose-country.png)
 
-![A refused folder](images/import-data-refused.png)
+## Prepare the team
 
-## 2. Launch: start or resume
+[confirmed: T262 capture] The [desk](images/desk.png) shows the next opponent, the fixture kind and six
+main choices. **↑/↓** moves the cursor and **Enter** opens the highlighted choice. **F1** opens
+[desk-help](images/desk-help.png). **Esc** returns to the screen underneath.
 
-One window with two panels: the saved career on the left, the new game on the right. With no save
-the left panel says so and *Resume* is disabled.
+![The manager's desk before the opening friendly](images/desk.png)
 
-![Start or resume, with no save](images/boot-launch-start.png)
-
-## 3. Choose your country
-
-The 128 countries with world and continent rank on the left, the chosen country's card on the
-right: team, rankings, formation with its role codes, strips, team tactics, player defaults, team
-skills, performance and characteristics. *Start year* is a drop-down of 1990 or 1992. What the
-build has not decoded says so in place ("not decoded yet (G05)").
-
-![Choosing a country](images/boot-launch-country.png)
-
-## 4. Review, and the manager's name
-
-The choice is restated, the name is typed on this page (initial and surname, 14 characters), and
-*Start career* runs the original's own new game.
-
-![Review before starting](images/boot-launch-review.png)
-
-## 5. The bulletins
-
-The original's three stories, read from its page buffer, one page at a time.
-
-![The first bulletin](images/boot-bulletin-1.png)
-
-## 6. The main window: Country
-
-The landing destination. The top bar carries the country, the manager, the campaign and the next
-fixture; the side bar the five destinations and *SHOW MATCH (F8)*; the page the manager's panels,
-the original's six routes and the squad strip. *PLAY NEXT GAME >* is the yellow action.
-
-![The Country page](images/boot-country.png)
-
-## 7. Team, Pool, Fixtures, Save
-
-Each is one destination of the side bar, `Ctrl+1`–`Ctrl+5`. They are in
-[the screen inventory](screen-inventory.md); the squad card, the team tactics, the fixture list and
-the tournament table are the four a player meets every round.
-
-![The Team page](images/boot-team.png)
-
-## 8. The round
-
-*PLAY NEXT GAME >* hands the window to the round. It shows the pages the original shows, stops
-where the original stops, and comes back to Country when the round is over. The match itself is
-[its own chapter](match.md).
-
-![The round's results](images/boot-round-01-captain.png)
-
-![Choosing the captain](images/boot-round-02-captain.png)
-
-![Half time](images/boot-round-03-half-time.png)
-
-![Full time](images/boot-round-04-menu.png)
-
-And then the window is back on Country, with the next opponent in the panel and the top bar.
-
-![After the round](images/boot-round-after.png)
-
-## Where this differs from the original's journey
-
-These are differences of **route**, not of look; the look is in
-[the screen inventory](screen-inventory.md).
-
-| In the original (T156-R1) | In the build today |
+| Open from the desk | What to look for |
 | --- | --- |
-| The title asks *load a saved game?* (Y/N), then for a file name | Launch shows the one save's summary with *Resume*, and a path field for another |
-| 1–6 managers, each choosing a country in turn | One manager; the *Managers* board shows 1 filled and 2–6 empty |
-| The country card, then the name typed over the card | The card on the browse page, the name on a separate review page |
-| The hub lists six routes and the cursor starts on *team info* | The five destinations are a side bar; the six routes are buttons on the Country page |
-| The whole round is screens of the one window | The round is views of the *Fixtures & match* destination |
-| The match is the same screen as everything else | The match is a **second window**, and the main window shows two lines of text while it runs |
-| Esc returns from every screen | Esc returns within a destination; the side bar is how a destination is left |
+| [team-info](images/team-info.png) | Browse the national team cards and switch rankings with **Ins**. |
+| [fixtures](images/fixtures.png) | See the coming matches and the Enter action for the highlighted row. |
+| [tournament](images/tournament.png) | Open standings and results. The tabs identify the current view. |
+| [history](images/history.png) | Review the selected team's history and records. |
+| [squad](images/squad.png) | Select a player. **Right** opens the [pool](images/pool.png). **T** opens [player-tactics](images/player-tactics.png). |
+| [team-tactics](images/team-tactics.png) | Press **T** at the desk to open the eight team tactics. |
+
+[confirmed: T262 capture] Choose **Play next game** and follow [the watched match](match.md).
+
+## Save and return
+
+[confirmed: T262 capture] After the round, **F7** opens [save-career](images/save-career.png).
+Type a save name and confirm it with **Enter**. **F10** opens [quit](images/quit.png).
+Confirm with **Y**, then reopen the window. [continue-career](images/continue-career.png) lists
+the save. **Enter** opens [reopened-desk](images/reopened-desk.png) at the next fixture.
+
+![The career save dialog](images/save-career.png)
+
+[confirmed: T262 capture] The reopened desk offers [saved-goals](images/saved-goals.png) on **F3**
+and [saved-summaries](images/saved-summaries.png) on **F4**. **Enter** on the match's summary opens
+[reopened-summary](images/reopened-summary.png).

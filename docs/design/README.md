@@ -17,7 +17,7 @@ and keys, and the owner's tagged departures listed below. Nothing else is a targ
 - the six screens of `ui-2026-11/proposal/`, which illustrate the grammar. Where they differ from the original's capture,
   the capture wins;
 - vision-266's nineteen illustrations, football-gui and the other directions under "Earlier directions" below;
-- `docs/current-game`, the older `goal2/desktop` window that v0.1 ships.
+- [The v0.1 manual](../current-game/desktop-v0.1/README.md), which records the earlier `goal2/desktop` window.
 
 **Already redrawn**: #862's after-captures in [review-862/](ui-2026-11/review-862/README.md). A slice extends them.
 Don't redo a screen there without a new owner direction. **What comes next**: the newest comment on #862.
@@ -125,12 +125,10 @@ If a comparison shows no benefit, keep the original pattern. [designed: owner, 2
   the owner's machine.
 - **Renders of each screen as first built** are in the `T1*-screens/` and `T215-*` folders of
   [ui-2026-11](ui-2026-11/). Each folder records the build it was taken from.
-- **The rebuild's illustrated manual, [docs/current-game](../current-game/README.md), shows the
-  older window.** It was captured from `goal2/desktop` (the core route and the pygame match window)
-  at 1440 × 900 on 2026-11-09, before T215 and #862. It records what v0.1 ships, not `goal2/ui`.
-  For the redesigned window, use the captures above. [designed: owner, 2026-11-27] The manual is to be
-  recaptured from `goal2/ui` once S17–S18 merges, with the old-window manual kept as history in
-  `docs/current-game/desktop-v0.1/`.
+- **The rebuild's illustrated manual, [docs/current-game](../current-game/README.md), follows `goal2/ui`.**
+  [confirmed: T262 capture] It covers the opening from import through a watched match, a confirmed half-time
+  substitution, and saving and reopening at the next fixture. The [v0.1 archive](../current-game/desktop-v0.1/README.md)
+  retains the earlier desktop and pygame capture set.
 
 ## Earlier directions: history only
 

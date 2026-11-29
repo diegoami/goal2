@@ -1,81 +1,46 @@
-# How these screens were made
+# Reproducing the redesigned-window captures
 
-[designed: T204] The original's screens are rendered from DOSBox-X savestates
-([the original's method](../original-game/capture-method.md)). The rebuild's are **grabs of its own
-windows**: the real `QMainWindow`, built by the real model over the real game, drawn offscreen at
-the fixed page's own 1440×900 and saved with `QWidget.grab()`. The pitch is the real pygame viewer,
-saving its own post-flip surface. Nothing is mocked and no screen is drawn for the picture.
+[designed: T262] The reviewed application is `goal2/ui` at
+[`55e437ef`](https://github.com/diegoami/goal2/tree/55e437ef8360e21affd80dc9e524915dbbaa3828).
+[redesigned-manual.py](../../tools/desktop-ui/redesigned-manual.py) drives the Qt window with key
+events. It supplies the import chooser with a temporary source folder containing the verified
+window manifest. The match uses the ordinary PyPy worker. The driver waits for a painted sample,
+makes a confirmed substitution, and compares the reopened career with the saved view before
+capturing the next fixture.
 
-## The tool
-
-[`tools/desktop-ui/manual-screens.py`](../../tools/desktop-ui/manual-screens.py) walks the build
-and writes `images/` and `image-provenance.tsv`. It needs the desktop extra and the original files
-in `.cache/` ([docs/artifacts.md](../artifacts.md)):
-
-```sh
-python3 -m venv .venv && . .venv/bin/activate
-python3 -m pip install '.[desktop,match-view,watched]'
-python3 tools/artifacts.py pull GOAL.DAT e039-r0005-date-call.sav e010-r0008-halftime.sav e006-r0001-main.sav
-```
-
-Then, one route per run (the provenance table merges the runs):
+The runner is delivered with this manual. Run it on the manual's branch, which adds capture and
+documentation files to the pinned application:
 
 ```sh
-# the player's own route: the import dialog, Launch, the original's new game, a whole round
-python3 tools/desktop-ui/manual-screens.py --data .cache/GOAL.DAT \
-    --core-boot .cache/e039-r0005-date-call.sav --round --import-dialog \
-    --out docs/current-game/images
-
-# the same round, watched, so the pitch window saves its own frames into ../pitch-frames
-python3 tools/desktop-ui/manual-screens.py --data .cache/GOAL.DAT \
-    --core-boot .cache/e039-r0005-date-call.sav --round --pitch \
-    --out docs/current-game/images
-
-# the two script routes
-python3 tools/desktop-ui/manual-screens.py --data .cache/GOAL.DAT \
-    --template .cache/e010-r0008-halftime.sav --core .cache/e006-r0001-main.sav \
-    --out docs/current-game/images
+source .cache/cloud.env
+python tools/desktop-ui/redesigned-manual.py --out /tmp/goal2-manual-linux
 ```
 
-`QT_QPA_PLATFORM` defaults to `offscreen` and `--pitch` sets `SDL_VIDEODRIVER=dummy`, so a run
-needs no display. A run takes minutes, not seconds: `--core-boot` makes the original play its own
-new game, and `--round` makes it play a match.
+[designed: T262] On Windows, run the same tool in the [prepared runtime](../cloud.md) or an
+environment with the desktop extra. Setup and management are sufficient for the native Windows
+images in this manual:
 
-## How a screen is reached
+```powershell
+python tools/desktop-ui/redesigned-manual.py --platform windows --setup-only --out manual-windows
+```
 
-Each capture drives the window the way a player does, and records it:
+Supply `--cache DIR` if the verified files live outside the checkout's `.cache`.
+Use a fresh output directory for each run. The two title-to-desk sequences use the same country,
+manager and starting year. After setup, the Linux run continues through the watched match, saves,
+quit and reopen. The [review gallery](../design/ui-2026-11/review-862/README.md) provides native
+Windows match examples, including the pitch, match stops and Bench variants.
 
-- A **destination** is `window.navigate(i)`, which is what the side bar's button and `Ctrl+<i>` do.
-- A **view** of a destination is its `QStackedWidget` (T101: a page never scrolls, so a part that
-  does not fit is a view reached by a route). The capture walks every view by name.
-- A **round** is *Play next game*, then the action each screen advertises, as a player pressing
-  Enter does: `Q` at the captain (the original's quick result) unless `--pitch` asked for a watched
-  match, *Start second half* at half time, *Next* through the pages.
-- The **pitch** is the shipped viewer with one line changed from outside: `pygame.display.flip` also
-  saves the surface, every 150th frame. The renderer, the font and the pixels are the build's own.
+[confirmed: T262 capture] The runner requests 1440×1080 and grabs the actual Qt window. Each row of
+[image-provenance.tsv](image-provenance.tsv) identifies the image, Qt platform, action and PNG
+SHA-256. Use the 15 Windows setup and management rows and the 21 Linux match and return rows.
+Copy each PNG with its provenance row and keep the relative paths. The capture checks the visible
+layout, including the opaque match stop where it covers the underlying key controls. Data and
+session files stay in the temporary folder.
 
-A screen the capture cannot reach is **reported, not invented**: the run prints it and
-[the inventory](screen-inventory.md) lists it under "not captured" with the reason.
+```sh
+python3 docs/current-game/check_manual.py
+python3 docs/current-game/desktop-v0.1/check_manual.py
+```
 
-## Provenance
-
-`image-provenance.tsv` has one row per image:
-
-| column | meaning |
-| --- | --- |
-| `screen` | the name used in this manual |
-| `image` | the path under this folder |
-| `route` | `first start`, `boot`, `core` or `template` (see the [README](README.md)) |
-| `reached` | the action that opened it |
-| `png_sha256` | the SHA-256 of the committed PNG |
-
-[`check_manual.py`](check_manual.py) exits 0 only when every row's image is there with that hash,
-every PNG has a row, and every screen is written up in the inventory. Run it after a re-capture:
-the hashes change whenever the build's drawing changes, which is the point.
-
-## What the images are not
-
-They are 1440×900, the fixed page's design size. The window scales the whole page to other sizes
-(T101), so a screen at another size looks the same, smaller or larger; `window-small` is the one
-example of that, at 900×640. Font rendering is Linux's; a Windows grab of the same screen differs
-in its glyph shapes and spacing.
+[designed: T262] The checker verifies the PNG hashes and chapter references for all captured screens.
+The historical [v0.1 method](desktop-v0.1/capture-method.md) documents its own 60 images.

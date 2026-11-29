@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """[designed: owner, 2026-11-08] Capture every screen of the build as it ships, for the
-current-game manual (docs/current-game/README.md).
+v0.1 manual (docs/current-game/desktop-v0.1/README.md).
 
 It is the rebuild's counterpart of the original's capture method
 (docs/original-game/capture-method.md): the original's screens are rendered from DOSBox-X
