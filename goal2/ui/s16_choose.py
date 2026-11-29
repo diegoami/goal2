@@ -30,6 +30,7 @@ from PySide6.QtCore import Qt, QTimer
 from goal2.ui import theme
 from goal2.ui.cell_parts import GridCard, GridStrip
 from goal2.ui.cells import Cells
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import framed
 from goal2.ui.frame import PanelOutline
 from goal2.ui.screen import Screen
@@ -40,8 +41,8 @@ ROLES = {1: "captain", 2: "corner", 3: "penalty", 4: "free kick", 5: "goal kick"
 
 # [derived: T156-R1 steps 43 and 56; M244-G4C-07 step 56] A decision above the card, the eleven
 # at its right, and the numbered kick order below the roster when the shoot-out needs it.
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 3
-WAIT_ROWS = 4
+BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - Screen.KEY_ROWS
+WAIT_ROWS = CornerBlock.ROWS
 STRIP_COLS = 20
 STRIP_ROWS = 12   # its rule and the eleven
 STRIP_AT = BODY_COLS - STRIP_COLS
@@ -51,6 +52,7 @@ ORDER_ROW = BODY_ROWS - STRIP_ROWS
 
 class ChooseScreen(Screen):
     GRID = True   # [designed: T212] laid out on the 16 x 32 grid, no card
+    shows_title_bar = False   # [designed: #673, T257] Match context and the decision name the page beside the corner.
     # `mode`: 'captain', 'taker' or 'order'. `eleven`: the player words in the strip's order; `current` where the highlight starts;
     # `available`: who can be chosen; `answer(value)` gets the choice once: a player word (or None for no key / C on a taker), or
     # the order's list.
@@ -88,7 +90,7 @@ class ChooseScreen(Screen):
         body = Cells(BODY_COLS, BODY_ROWS, "chooseBody")
         self.body_layout.addWidget(body, 1)
         self.area = body
-        self._place_prompt(body)
+        self._place_prompt(body, match)
         self.card = GridCard(segmented_bars=True)
         body.put(self.card, 0, WAIT_ROWS, GridCard.COLS, GridCard.ROWS)
         self.strip = GridStrip(STRIP_COLS, count=11)
@@ -115,11 +117,17 @@ class ChooseScreen(Screen):
             self.timer.start()
         self._show()
 
-    def _place_prompt(self, body):
-        panel = Cells(GridCard.COLS, WAIT_ROWS, "choicePrompt")
-        body.put(panel, 0, 0, GridCard.COLS, WAIT_ROWS)
+    def _place_prompt(self, body, match):
+        # [derived: captain-select.png] The match context and decision sit beside the corner, above the player card.
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        prompt_at = CornerBlock.COLS + 2
+        prompt_cols = GridCard.COLS - prompt_at
+        panel = Cells(prompt_cols, WAIT_ROWS, "choicePrompt")
+        body.put(panel, prompt_at, 0, prompt_cols, WAIT_ROWS)
+        if match:
+            panel.text(match, "sub", 1, 0, prompt_cols - 2)
         self.main_layout.removeWidget(self.wait_box)
-        panel.put(self.wait_box, 1, 1, GridCard.COLS - 2, WAIT_ROWS - 1)
+        panel.put(self.wait_box, 1, 1, prompt_cols - 2, WAIT_ROWS - 1)
         self.wait_box.layout().addStretch(1)
         colour(self.wait_detail, theme.TEXT_BRIGHT)
 

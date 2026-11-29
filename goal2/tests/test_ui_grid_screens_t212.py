@@ -38,6 +38,7 @@ from goal2.ui.cell_parts import GridCard, GridStrip  # noqa: E402
 from goal2.ui.cells import CellLabel  # noqa: E402
 from goal2.ui.frame import Frame  # noqa: E402
 from goal2.ui.s16_choose import ChooseScreen  # noqa: E402
+from goal2.ui.corner_block import CornerBlock  # noqa: E402
 
 TRINIDAD = "Trinidad/Tobago"   # fifteen characters: the longest country name
 
@@ -183,8 +184,13 @@ class ChooseOnTheGrid(Base):
         panel = screen.findChild(cells.Cells, "choicePrompt")
         self.assertIsNotNone(panel)
         self.assertIs(screen.wait_box.parentWidget(), panel)
-        self.assertEqual(panel.height(), row * 4)
-        self.assertEqual(panel.width(), screen.card.width())
+        self.assertFalse(screen.name_label.isVisibleTo(screen))
+        corner = screen.findChild(CornerBlock)
+        self.assertEqual((corner.x(), corner.y()), (0, 0))
+        self.assertGreater(panel.x(), corner.width())
+        self.assertEqual(panel.height(), row * CornerBlock.ROWS)
+        self.assertEqual(panel.x() + panel.width(), screen.card.width())
+        self.assertIn("Holland v Norway", [label.text() for label in panel.findChildren(QLabel)])
         self.assertEqual(panel.geometry().bottom() + 1, screen.card.y())
         self.assertEqual(screen.strip.y() + screen.strip.height(), screen.card.y() + screen.card.height(),
                          "the eleven is level with the card's foot (no region of the page is left empty)")
@@ -204,7 +210,7 @@ class ChooseOnTheGrid(Base):
                 self.mode = mode
                 window, screen = self.canonical(self.make)
                 self.assertEqual(screen.key_bar.height(), cells.span_px(screen, 2), "two rows, the page's own")
-                self.assertEqual(screen.body.height(), window.page.height() - cells.row_px(screen) - screen.key_bar.height())
+                self.assertEqual(screen.body.height(), window.page.height() - screen.key_bar.height())
 
     def test_the_order_shows_eleven_numbered_slots_and_undo_clears_only_the_last_pick(self):
         self.mode = "order"
