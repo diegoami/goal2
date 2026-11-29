@@ -146,12 +146,11 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02, S04, S06, S07, S10–S19** [designed: #673; T244, T245, T247–T249,
-T251, T253–T259]. Each remaining screen needs its own layout decision to find five rows.
+that row. It is on **S02, S04, S06, S07, S10–S20** [designed: #673; T244, T245, T247–T249,
+T251, T253–T260]. Each remaining screen needs its own layout decision to find five rows.
 
-- **S01, S03, S05, S08/S09, S20–S22** (import, new game, bulletins, squad, player tactics,
-  the boards, the save box, the help) have no block either; the match-day
-  ones are full to the last row.
+- **S01, S03, S05, S08/S09, S21 and S22** (import, new game, bulletins, squad, player tactics, the save box,
+  and help) still need individual decisions about where the corner belongs.
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
 original shows the remaining results, winners and a new stage on the desk (E031 C54–C56, M244-G1E-06 steps
@@ -540,6 +539,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Shows**: the score and half-time score, scorers and minutes, man of the match; corners, free kicks,
   penalties, shots, on target, saves, fouls, bookings, red cards, possession, territory. After a quick result
   a QUICK RESULT banner stands in place of the statistics, as in the original.
+- [designed: #673, T260] The corner and score share the top band. The statistics and all scorer names stay in
+  view, with one row for the summary question at the foot even on the dense board.
 - **Actions**: **Enter** (hit any key) continue, **Esc** bench. After a watched match, *exit* asks
   *save the match summary?* (**Y**/**N**) and a name of the player's choosing (S21's box).
 - **Replaces**: `t156-119-halftime-board`, `t156-192-fulltime-board`, `t156-270-quick-halftime`,
