@@ -15,6 +15,7 @@ from goal2.ui.friendly import FriendlyScreen
 from goal2.ui.s04_country import PlayersScreen
 from goal2.ui.cells import CellLabel, CellPara, Cells
 from goal2.ui.corner_block import CornerBlock
+from goal2.ui.frame import Frame
 from goal2.ui import saves
 
 @CAREER
@@ -115,6 +116,18 @@ class StartOnTheGrid(Base):
             self.assertEqual(screen.folder_label.text(),folder)
         self.fitting(make,complete)
         window,screen=self.canonical(make);complete(window,screen);self.on_the_grid(window,20)
+
+    def test_new_game_places_the_corner_beside_the_manager_and_year_choices(self):
+        self.kind = NewGameScreen
+        window, screen = self.canonical(self.make)
+        self.assertFalse(screen.name_label.isVisibleTo(screen))
+        corner = screen.findChild(CornerBlock)
+        self.assertEqual((corner.x(), corner.y()), (0, 0))
+        frame = next(frame for frame in screen.findChildren(Frame) if frame.label == screen.title)
+        self.assertGreater(frame.x(), corner.geometry().right())
+        self.assertTrue(frame.isAncestorOf(screen.year_field))
+        self.assertTrue(all(frame.isAncestorOf(digit) for digit in screen.digits))
+        self.key_bar_is_two_rows(window, screen)
 
     def test_all_year_and_manager_messages_fit_and_the_year_remains_editable(self):
         self.kind=NewGameScreen
