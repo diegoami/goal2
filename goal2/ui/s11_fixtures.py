@@ -80,18 +80,21 @@ class FixturesScreen(Screen):
     title = "fixture list"
     shows_title_bar = False   # [designed: owner, 2026-11-28, #673; T247] the corner block and the stencil title
 
-    def __init__(self, window, model, country=None, back="desk"):
+    def __init__(self, window, model, country=None, back="desk", *, country_name=None):
         self.escape_text = back
         super().__init__(window)
         self.model = model
         self.country = country
+        if country is not None and country_name is None:
+            country_name = model.goaldat.country_names[country]
+        self.country_name = country_name
         self.listing = model.fixture_list(country)
         self.items = self.listing["rows"] if self.listing else []
         self.index = 0
         self.top = 0
         self.message = ""
         if country is not None:
-            self.name_label.setText(f"fixture list · {model.goaldat.country_names[country]}")
+            self.name_label.setText(f"fixture list · {self.country_name}")
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move(-1), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), shown=False)
         self.bind((), "scroll", None, captions=("↑", "↓"))
@@ -114,7 +117,7 @@ class FixturesScreen(Screen):
         body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
         self.stencil = StencilTitle("Fixtures", TITLE_ROWS, columns=TITLE_COLS)
         body.put(self.stencil, TITLE_AT, 0, TITLE_COLS, TITLE_ROWS)
-        subtitle = "and results" if self.country is None else f"and results · {self.model.goaldat.country_names[self.country]}"
+        subtitle = "and results" if self.country is None else f"and results · {self.country_name}"
         self.subtitle = body.text(subtitle, "heading", TITLE_AT, TITLE_ROWS)
         self.note = CellPara("", "hint")   # the Enter note, in the hints' magenta, where the original keeps them
         colour(self.note, theme.KEY_HINT)
@@ -142,7 +145,7 @@ class FixturesScreen(Screen):
         if self.listing is None:
             return "the coming matches"
         if self.country is not None:
-            return f"{self.model.goaldat.country_names[self.country]} · the coming matches"
+            return f"{self.country_name} · the coming matches"
         return f"round {self.listing['round']}"
 
     # What is shown.
@@ -164,6 +167,8 @@ class FixturesScreen(Screen):
             row.show()
         if self.listing is None:
             empty = "This career has no fixture schedule (a standalone friendly or an older save)."
+        elif not self.items and self.country is not None:
+            empty = f"No coming fixtures for {self.country_name}."
         elif not self.items:
             empty = "No coming fixtures: the stage is complete, and the next one is not reached yet (T170)."
         else:

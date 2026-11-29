@@ -242,12 +242,72 @@ class Journey(unittest.TestCase):
                     self.click(browser.rows[0])
                     self.wait_for(lambda: browser.card['country'] == ranking[page].country)
                     self.assertEqual(browser.card_view.name.text(), ranking[page].name)
-                    self.key(Qt.Key.Key_Return)
-                    self.assertIs(self.window.current(), browser)
-                    self.assertIn('unavailable', browser.note.text())
                     self.key(Qt.Key.Key_Escape)
                     self.assertIs(self.window.current(), desk)
         self.assertEqual(campaign.committed_snapshot(), before)
+
+    def test_native_team_info_enters_the_selected_countrys_fixtures(self):
+        from goal2.ui.s11_fixtures import CHECK, FixturesScreen, LATER_FRIENDLY, LATER_WATCH
+
+        desk, browser = self.open_team_info()
+        campaign = self.owner.campaign
+        before = campaign.committed_snapshot()
+        self.key(Qt.Key.Key_Insert)
+        with patch('goal2.game.engine_process.EngineProcess.__init__',
+                   side_effect=AssertionError('viewing fixtures cannot launch a worker')):
+            for pointer in (False, True):
+                with self.subTest(pointer=pointer):
+                    if pointer:
+                        own = browser.snapshot.managed_country
+                        target = next(i for i, row in enumerate(browser.order) if row[0] == own)
+                        pages = target // 16 - browser.index // 16
+                        for _ in range(abs(pages)):
+                            self.key(Qt.Key.Key_Left if pages < 0 else Qt.Key.Key_Right)
+                        self.click(browser.rows[target % 16])
+                        self.click(browser.enter_hint)
+                    else:
+                        self.key(Qt.Key.Key_Return)
+                    country, name = browser.chosen()
+                    page = self.window.current()
+                    self.assertIsInstance(page, FixturesScreen)
+                    self.assertEqual(page.country, country)
+                    self.assertIn(name, page.heading())
+                    self.assertEqual(page.items, browser.snapshot.fixture_list(country)['rows'])
+                    self.assertEqual(page.shown_rows()[0][:5], (CHECK, 'Denmark', 'v', 'Sweden', 'friendly'))
+                    self.key(Qt.Key.Key_Return)
+                    self.assertEqual(page.note.text(), LATER_FRIENDLY)
+                    self.key(Qt.Key.Key_Down)
+                    self.assertEqual(page.index, 1)
+                    if not pointer:
+                        self.assertEqual(page.shown_rows()[1][0], '')
+                        self.click(page.rows[1])
+                        self.assertEqual(page.note.text(), LATER_WATCH)
+                    self.key(Qt.Key.Key_Escape)
+                    self.assertIs(self.window.current(), browser)
+                    self.assertEqual(browser.chosen(), (country, name))
+                    self.assertTrue(browser.continental)
+            self.key(Qt.Key.Key_Escape)
+            self.assertIs(self.window.current(), desk)
+        self.assertEqual(campaign.committed_snapshot(), before)
+
+    def test_native_team_info_fixtures_show_a_country_specific_empty_state(self):
+        from goal2.ui.s11_fixtures import FixturesScreen
+
+        tables = engine_tables.load()
+        image = Image.from_bytes(reference_raw())
+        game = image.far(GAME_PTR)
+        image.memory[game + 0x26:game + 0x28] = image.memory[game + 0x28:game + 0x2A]
+        self.owner = NativeSaveOwner(SeasonCampaign(image.state(tables)))
+        _, browser = self.open_team_info()
+        _, name = browser.chosen()
+        self.key(Qt.Key.Key_Return)
+        page = self.window.current()
+        self.assertIsInstance(page, FixturesScreen)
+        self.assertEqual(page.shown_rows(), [])
+        self.assertEqual(page.empty.text(), f'No coming fixtures for {name}.')
+        self.assertEqual(page.enter_hint_text(), '')
+        self.key(Qt.Key.Key_Escape)
+        self.assertIs(self.window.current(), browser)
 
     def test_native_team_info_space_browses_both_squads_read_only(self):
         from goal2.core.views import player_card, squad
