@@ -86,7 +86,7 @@ progress stays unsaved. `model.save_name` is the name a career was last saved or
 | `goal2/ui/s05_bulletin.py` | S05 Bulletin: pages *n of m*, any key onward. |
 | `goal2/ui/s06_desk.py` | S06 The manager's desk (T164), its *manager's name* and *new career* (T177), and `ReimportScreen`, S01 over the data folder. |
 | `goal2/ui/s07_team_info.py` | S07 Team info (T164; on the 16 × 32 grid, T211b): S04's card for any country, the list, the next opponent marked; a country's twenty and its tactics, read only. |
-| `goal2/ui/native_team_info.py` | [designed: T170bs] The native Desk opens S07 with committed rankings and cards. T opens the supervised editor for the managed country and a read-only view for competitors. Native player cards and country fixtures are tracked in #947. |
+| `goal2/ui/native_team_info.py` | [designed: T170bs/T170bt] The native Desk opens S07 with committed rankings and cards. T opens the verified editor for the managed country and a read-only view for competitors. Space opens the selected country's twenty and player cards read only. Country fixtures are tracked in #947. |
 | `goal2/ui/s11_fixtures.py` | S11 Fixtures (T178; on the 16 × 32 grid, T211b): the coming round, or a country's coming fixtures. |
 | `goal2/ui/s12_tournament.py` | S12 Tournament (T178): the displays and continents as tabs, a group's table beside its matches, the banner. |
 | `goal2/ui/s13_history.py` | S13 History (T178): this career's results by season; the boxes without a source. |

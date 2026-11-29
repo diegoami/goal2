@@ -1,10 +1,9 @@
 """[designed: T170bd/T170bh/T170bk] Browse and edit players in the committed native squad and pool."""
 
-from types import SimpleNamespace
-
 from PySide6.QtCore import Qt, QTimer
 
 from goal2.core.views import Memory, pool, squad
+from goal2.desktop.native_player_cards import read_player_data
 from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
 from goal2.game.campaign_pool import fold
@@ -36,26 +35,12 @@ class _NativeSquadModel:
             raise ValueError('The current manager differs from the saved country.')
         roster = squad(memory, managed)
         words = tuple(row['player'] for row in roster)
-        players = tuple(image.players())
-        countries = tuple(image.countries())
-        if len(set(words)) != 20 or any(not 1 <= word < len(players) for word in words):
-            raise ValueError('The native squad does not contain twenty distinct players.')
-        initial_and_surname = [('', '')]
-        initial_and_surname.extend(memory.raw_player_name(word).split(' ', 1) for word in range(1, len(players)))
-        self.goaldat = SimpleNamespace(
-            player_initials=tuple(initial for initial, _ in initial_and_surname),
-            player_names=tuple(surname for _, surname in initial_and_surname),
-        )
-        self.state = SimpleNamespace(
-            players=players, countries=countries, managed_country=managed, managed_squad=words,
-            starting_eleven=words[:11], country_tactics=countries[managed][0x2D],
-            mem=image.memory_component(), vga=b'',
-        )
+        self.state, self.goaldat = read_player_data(image, managed, words)
         self._country_name = memory.country_name(managed)
         self._squad = tuple(roster)
         # [confirmed: F011, Core pool reader] Read the manager's actual A927 list.
         self._pool = tuple(row for row in pool(image)['rows'] if row['player'])
-        if any(not 1 <= row['player'] < len(players) for row in self._pool):
+        if any(not 1 <= row['player'] < len(self.state.players) for row in self._pool):
             raise ValueError('The native pool contains an invalid player.')
 
     def view(self):
