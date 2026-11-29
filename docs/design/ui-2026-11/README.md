@@ -145,11 +145,11 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02, S04, S06, S07, S10–S15** [designed: #673; T244, T245, T247–T249,
-T251, T253–T256]. Each remaining screen needs its own layout decision to find five rows.
+that row. It is on **S02, S04, S06, S07, S10–S16** [designed: #673; T244, T245, T247–T249,
+T251, T253–T257]. Each remaining screen needs its own layout decision to find five rows.
 
-- **S01, S03, S05, S08/S09, S16–S22** (import, new game, bulletins, squad, player tactics, the captain,
-  the pitch, the stops, the boards, the save box, the help) have no block either; the match-day
+- **S01, S03, S05, S08/S09, S17–S22** (import, new game, bulletins, squad, player tactics, the pitch,
+  the stops, the boards, the save box, the help) have no block either; the match-day
   ones are full to the last row.
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
@@ -445,6 +445,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   above the card. The shoot-out shows the required numbered slots under the roster, using the players'
   line colours as slots fill. The roster stays browsable so earlier picks' cards can still be checked.
   [derived: M244-G4C-07 step 56 and M244-G4C-08 step 5; designed: #862]
+  [designed: #673, T257] The corner and framed prompt share the top band. The prompt keeps the match context and
+  tells the player which selection lets play continue, leaving the complete card and roster in view.
 - **Actions**: **↑↓** player, **Enter** choose ("Captain: kick off"), **C** computer select; no key:
   the computer's pick stands after the original's wait (6–12 s for a taker in T156-R1). For the penalty
   order, **Esc** undoes a pick.
