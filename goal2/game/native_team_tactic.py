@@ -16,21 +16,30 @@ _ROW_MAP = 0x6BBF
 _DISPLAY_STUBS = ('1771:0AF8', '1771:1527')
 
 
-def toggle_team_tactic(state, element):
-    """Return a verified private candidate after one Enter in the original Desk editor."""
+def validate_team_element(element):
     if type(element) is not int or not 1 <= element <= 8:
         raise ValueError('Select a team tactic from 1 through 8.')
 
-    tables = engine_tables.load()
-    image = Image.from_state(state, tables)
-    country, _, _, country_at = active_manager(image)
+
+def team_tactic_context(image, element, country=None):
+    context = active_manager(image)
+    if country is not None and (type(country) is not int or country != context[0]):
+        raise ValueError('Select the current native manager country.')
     if image.rd(0xC20, 1):
         raise ValueError('These team tactics are for viewing only.')
     # [confirmed: F010, 1981/1A4C] The native display order indexes the bit elements.
     elements = [image.rd(_ROW_MAP + row, 1) for row in range(1, 9)]
     if sorted(elements) != list(range(1, 9)):
         raise ValueError('The native team tactic row map is invalid.')
-    row = elements.index(element) + 1
+    return context, elements.index(element) + 1
+
+
+def toggle_team_tactic(state, element, *, country=None):
+    """Return a verified private candidate after one Enter in the original Desk editor."""
+    validate_team_element(element)
+    tables = engine_tables.load()
+    image = Image.from_state(state, tables)
+    (country, _, _, country_at), row = team_tactic_context(image, element, country)
     target = country_at + 0x2D
     bit = 1 << (element - 1)
     expected = image.memory[target] ^ bit
