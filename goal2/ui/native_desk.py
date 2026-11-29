@@ -138,6 +138,16 @@ class NativeDeskScreen(DeskScreen):
             return self.say(f'Cannot read the native squad: {exc}')
         return self.window_.push(screen)
 
+    def team_tactics(self):
+        if self.window_.current() is not self or self.window_.career is not self.model:
+            return None
+        from goal2.ui.native_desk_tactics import NativeDeskTacticsScreen
+        try:
+            screen = NativeDeskTacticsScreen(self.window_, self.model)
+        except (IndexError, KeyError, TypeError, ValueError) as exc:
+            return self.say(f'Cannot open native Team tactics: {exc}')
+        return self.window_.push(screen)
+
     def closing(self):
         self.close_native_round()
         super().closing()
@@ -147,4 +157,4 @@ class NativeDeskScreen(DeskScreen):
 
     # [designed: T170bb/#817] Keep S06's controls and focus order while each action gets its native owner.
     team_info = fixture_list = tournament = history = _unavailable
-    team_tactics = recordings = rename = _unavailable
+    recordings = rename = _unavailable

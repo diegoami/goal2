@@ -1,4 +1,4 @@
-"""[designed: T170bh/T170bk/T170bn] One detached edit on the native career owner's shared pipe."""
+"""[designed: T170bh/T170bk/T170bn/T170bq] One detached edit on the native career owner's shared pipe."""
 
 from queue import Empty, Queue
 from threading import Event, Thread
@@ -11,6 +11,7 @@ _OPERATIONS = {
     'pool_pick': ('check_pool_pick', 'cancel_pool_pick'),
     'roster_move': ('move_roster', 'cancel_roster_move'),
     'own_tactic': ('cycle_own_tactic', 'cancel_own_tactic'),
+    'team_tactic': ('toggle_team_tactic', 'cancel_team_tactic'),
 }
 
 

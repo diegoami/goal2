@@ -177,6 +177,7 @@ the name (`rename_player`). A later task puts them on the desk: `goal2.ui.s08_sq
 | `goal2/ui/s08_squad.py` | S08 Squad and pool. [designed: T211] On the 16 × 32 grid: the card (`cell_parts.GridCard`: the name and the facts as rules with their values under them, the skills, the tactics over the characteristics) and the twenty (`GridStrip`) side by side, a cell apart; the pool's filters and the goal2 addition's tag above the card; the message under it and what a pick waits for across the foot. |
 | `goal2/ui/s09_player_tactics.py` | S09 Player tactics. |
 | `goal2/ui/s10_team_tactics.py` | S10 Team tactics. |
+| `goal2/ui/native_desk_tactics.py` | [designed: T170bq] Native Desk T opens S10 on the committed country. A verified PyPy toggle publishes once while the editor is visible. |
 
 - **S08**: ↑↓ the player, ←→ the squad or the pool. The pool's eighty are paged twenty at a time, as the original's
   pool list; ↑↓ go on to the next or previous page. Enter on a pool player picks him; the Enter hint then reads
