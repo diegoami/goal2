@@ -1,12 +1,13 @@
 """[designed: T170bj] Host validation of private standalone native edit replies."""
 
 from goal2.engine.original_match import Image
-from goal2.engine.original_match.image import PLAYER_SIZE
+from goal2.engine.original_match.image import COUNTRY_SIZE, PLAYER_SIZE
 from goal2.game import engine_tables
 from goal2.game.native_own_tactic import next_tactics, tactic_context
 from goal2.game.native_position import position_codes, position_goal
 from goal2.game.native_roster_move import move_context, pool_pick_context
 from goal2.game.native_squad_menu import manager_roster
+from goal2.game.native_team_tactic import team_tactic_context
 
 
 def position_check(source, player, key):
@@ -79,5 +80,27 @@ def own_tactic_check(source, player, element):
         if (edited.memory[player_at:player_at + PLAYER_SIZE] != expected_record
                 or edited.memory[country_at + 0x2D] != default):
             raise ValueError('the saved personal tactic record differs')
+
+    return verify
+
+
+def team_tactic_check(source, country, element):
+    tables = engine_tables.load()
+    image = Image.from_state(source, tables)
+    context, row = team_tactic_context(image, element, country)
+    country_at = context[3]
+    expected_record = image.memory[country_at:country_at + COUNTRY_SIZE]
+    bit = 1 << (element - 1)
+    expected_record[0x2D] ^= bit
+    enabled = bool(expected_record[0x2D] & bit)
+
+    def verify(state, fields):
+        if set(fields) != {'enabled'} or fields['enabled'] is not enabled:
+            raise ValueError('the team tactic outcome differs from the expected toggle')
+        edited = Image.from_state(state, tables)
+        if team_tactic_context(edited, element, country) != (context, row):
+            raise ValueError('the team tactic manager or row differs')
+        if edited.memory[country_at:country_at + COUNTRY_SIZE] != expected_record:
+            raise ValueError('the saved country record differs from the expected toggle')
 
     return verify

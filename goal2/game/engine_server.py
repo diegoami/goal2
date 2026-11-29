@@ -265,7 +265,7 @@ class Server:
                     self._season(header, payload)
                 elif op == "assistant":
                     self._assistant(header, payload)
-                elif op in ("position", "roster_move", "pool_pick", "own_tactic"):
+                elif op in ("position", "roster_move", "pool_pick", "own_tactic", "team_tactic"):
                     self._management(op, header, payload)
                 elif op == "open":
                     self._open(payload)
@@ -340,16 +340,17 @@ class Server:
             self.send('assistant_error', {'request': number, 'error': f'{type(exc).__name__}: {exc}'})
 
     def _management(self, operation, header, payload):
-        """[designed: T170bg/T170bj/T170bm] Compute a standalone result without retaining its state."""
+        """[designed: T170bg/T170bj/T170bm/T170bp] Compute a detached standalone result."""
         from goal2.game.native_own_tactic import cycle_own_tactic
         from goal2.game.native_position import edit_position
         from goal2.game.native_roster_move import check_pool_pick, move_player
+        from goal2.game.native_team_tactic import toggle_team_tactic
         from goal2.game.season import canonical_hash
 
         number = header.get('request')
         try:
             arguments = {'position': ('player', 'key'), 'roster_move': ('players',), 'pool_pick': ('player',),
-                         'own_tactic': ('player', 'element')}
+                         'own_tactic': ('player', 'element'), 'team_tactic': ('country', 'element')}
             fields = ('request', 'revision', 'input_hash', *arguments[operation])
             if (set(header) != {*fields, 'op', 'size'} or type(number) is not int or number < 1
                     or type(header['revision']) is not int or header['revision'] < 0):
@@ -366,6 +367,10 @@ class Server:
                 result = check_pool_pick(state, header['player'])
             elif operation == 'own_tactic':
                 result = cycle_own_tactic(state, header['player'], header['element'])
+            elif operation == 'team_tactic':
+                if type(header['country']) is not int:
+                    raise ValueError('Select the current native manager country.')
+                result = toggle_team_tactic(state, header['element'], country=header['country'])
             else:
                 players = header['players']
                 if not isinstance(players, list) or len(players) != 2:

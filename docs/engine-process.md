@@ -791,5 +791,13 @@ elements 1 through 8. It uses the original Desk entry, verifies the native
 row-to-bit mapping and the country-record write, and retains the original
 return flag. The host retains its selected row. Two existing display stubs
 provide the presentation boundary. The verified detached result is eligible
-for explicit `team-tactic` publication. Worker transport and S10 activation
-follow separately.
+for explicit `team-tactic` publication.
+
+[designed: T170bp/#939] `EngineProcess.toggle_team_tactic(state, revision=...,
+country=..., element=...)` uses the shared standalone management slot. The
+`team_tactic` reply binds the active country, element, revision and source
+hash, and carries a verified Boolean `enabled` value and state/2. The parent
+checks the output hash, native row and manager context, and the entire
+country record with the expected tactic bit changed. `cancel_team_tactic`
+fences a pending result until terminal delivery or worker death. Publication
+remains explicit. The S10 binding follows separately.

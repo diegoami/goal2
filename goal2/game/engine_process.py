@@ -38,7 +38,8 @@ CANCEL_DEADLINE = 10.0
 QUIT_WAIT = 2.0
 STDERR_TAIL = 4096
 _MANAGEMENT_REPLIES = ('position', 'position_error', 'roster_move', 'roster_move_error',
-                       'pool_pick', 'pool_pick_error', 'own_tactic', 'own_tactic_error')
+                       'pool_pick', 'pool_pick_error', 'own_tactic', 'own_tactic_error',
+                       'team_tactic', 'team_tactic_error')
 
 
 class _Life:
@@ -150,6 +151,18 @@ class EngineProcess:
                                         lambda source: own_tactic_check(source, player, element),
                                         player=player, element=element)
 
+    def toggle_team_tactic(self, state, *, revision, country, element):
+        """[designed: T170bp] Ask the original standalone editor to toggle one team element."""
+        from goal2.game.native_management_wire import team_tactic_check
+        from goal2.game.native_team_tactic import validate_team_element
+
+        validate_team_element(element)
+        if type(country) is not int:
+            raise ValueError('Select the current native manager country.')
+        return self._request_management('team_tactic', state, revision,
+                                        lambda source: team_tactic_check(source, country, element),
+                                        country=country, element=element)
+
     def _request_management(self, operation, state, revision, prepare, **fields):
         import json
         from goal2.game.season import canonical_hash
@@ -189,6 +202,10 @@ class EngineProcess:
     def cancel_own_tactic(self, number):
         """Fence the pending personal tactic result through terminal delivery."""
         return self._cancel_management('own_tactic', number)
+
+    def cancel_team_tactic(self, number):
+        """Fence the pending team tactic through terminal delivery."""
+        return self._cancel_management('team_tactic', number)
 
     def _cancel_management(self, operation, number):
         with self._lock:
