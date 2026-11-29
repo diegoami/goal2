@@ -294,6 +294,32 @@ class TeamInfoOnTheGrid(Base):
     def test_the_team_info_screen_fits_in_every_state_at_every_size_and_is_on_the_grid(self):
         self.every_state_fits()
 
+    def test_the_corner_and_title_sit_above_the_complete_match_card_and_country_list(self):
+        window, screen = self.canonical(self.make)
+        self.assertFalse(screen.shows_title_bar)
+        corner = screen.findChild(CornerBlock)
+        self.assertEqual(corner.pos(), QPoint(0, 0))
+        row_height = cells.row_px(screen)
+        self.assertEqual(screen.card_view.y(), CornerBlock.ROWS * row_height)
+        self.assertEqual(screen.countries_frame.y(), screen.card_view.y())
+        self.assertEqual(screen.card_view.y() + screen.card_view.height(), screen.area.rows * row_height)
+        title = screen.area.findChild(QLabel, "h1")
+        self.assertEqual(title.text(), screen.title)
+        self.assertGreaterEqual(title.x(), corner.width())
+        card = screen.card_view
+        data = dict(screen.card, performance=screen.card["team_skills"])
+        card.match_context = True
+        card.set_card(data)
+        self.relayout(window)
+        self.assertFalse(card.performance_heading.isHidden())
+        self.assertEqual(card.tactics_frame.y(), card.performance_heading.y() + card.performance_heading.height())
+        self.assertEqual(card.tactics_frame.y() + card.tactics_frame.height(), card.height())
+        card.match_context = False
+        card.set_card(data)
+        self.relayout(window)
+        self.assertTrue(card.performance_heading.isHidden())
+        self.assertEqual(card.tactics_frame.y(), card.performance_heading.y())
+
     def test_it_is_not_on_either_pending_list(self):
         self.not_pending("TeamInfoScreen", TeamInfoScreen)
 
