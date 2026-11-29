@@ -507,3 +507,4 @@ operational status.
 - [T170bm](T170bm.md): carry standalone personal tactics through the PyPy worker (#930).
 - [T170bn](T170bn.md): enable native personal tactics from Select Squad (#934).
 - [T170bo](T170bo.md): produce standalone native team-tactic toggles (#937).
+- [T170bp](T170bp.md): carry standalone Team tactics through the PyPy worker (#939).
