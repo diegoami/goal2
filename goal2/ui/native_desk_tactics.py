@@ -16,11 +16,11 @@ class NativeDeskTacticsScreen(TeamTacticsScreen):
     GRID = True
     waiting_message = 'Applying team tactics…'
 
-    def __init__(self, window, owner):
+    def __init__(self, window, owner, *, back='desk'):
         self.owner = owner
         self.job = None
         self._read_committed()
-        super().__init__(window, owner)
+        super().__init__(window, owner, back=back)
         self.timer = QTimer(self)
         self.timer.setInterval(20)
         self.timer.timeout.connect(self._poll)

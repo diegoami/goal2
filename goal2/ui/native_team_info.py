@@ -1,0 +1,68 @@
+"""[designed: T170bs] The accepted Team info screen over a committed native career."""
+
+from goal2.desktop.native_team_info import read
+from goal2.ui.native_desk_tactics import NativeDeskTacticsScreen
+from goal2.ui.s07_team_info import CountryTacticsScreen, TeamInfoScreen
+
+
+class NativeTeamInfoScreen(TeamInfoScreen):
+    GRID = True
+
+    def __init__(self, window, owner):
+        self.snapshot = read(owner.campaign)
+        super().__init__(window, owner)
+
+    def _ranked(self):
+        return [(row.country, row.name) for row in self.snapshot.rankings(continental=self.continental)]
+
+    def _entry_countries(self):
+        opponent = self.snapshot.opponent
+        return self.snapshot.managed_country, opponent.country if opponent is not None else None
+
+    def _card_data(self, number):
+        return self.snapshot.card(number), None
+
+    def shown(self):
+        if self.window_.career is self.model and self.snapshot.revision != self.model.campaign.revision:
+            selected, _ = self.chosen()
+            try:
+                self.snapshot = read(self.model.campaign)
+            except (IndexError, KeyError, TypeError, ValueError) as exc:
+                return self.say(f'Cannot refresh native Team info: {exc}')
+            _, self.opponent = self._entry_countries()
+            self.order = self._ranked()
+            self.index = next(i for i, row in enumerate(self.order) if row[0] == selected)
+            super().shown()
+            self._show()
+        else:
+            super().shown()
+
+    def tactics(self):
+        if self.window_.current() is not self or self.window_.career is not self.model:
+            return None
+        self.settle()
+        country, _ = self.chosen()
+        try:
+            if country == self.snapshot.managed_country:
+                screen = NativeDeskTacticsScreen(self.window_, self.model, back='team info')
+            else:
+                screen = NativeCountryTacticsScreen(self.window_, self.snapshot, country)
+        except (IndexError, KeyError, TypeError, ValueError) as exc:
+            return self.say(f'Cannot open native Team tactics: {exc}')
+        return self.window_.push(screen)
+
+    def players(self):
+        self.say('Player cards are unavailable from native Team info.')
+
+    def fixtures(self):
+        self.say('Country fixtures are unavailable from native Team info.')
+
+
+class NativeCountryTacticsScreen(CountryTacticsScreen):
+    GRID = True
+
+    @staticmethod
+    def _read_data(snapshot, country):
+        card = snapshot.card(country)
+        roster = [(row['code'], row['line'], row['name']) for row in card['squad']]
+        return card, snapshot.tactics(country), roster
