@@ -393,11 +393,15 @@ class PitchOnTheGrid(Base):
         ui_assertions.assert_no_exemptions(self)
 
     def test_the_score_the_pitch_and_the_commentary_are_where_the_cells_put_them(self):
-        """The band in four rows (owner, 2026-11-25, #862: the original's), the pitch 64 x 21 under it down to the key line, the
-        commentary's frame at its right a cell apart and a row lower."""
+        """The four-row score beside the corner, with the pitch and commentary in their existing cells."""
         from goal2.ui.s17_pitch import COMMENTARY_COLS, HEAD_ROWS, PITCH_COLS, PITCH_ROWS
         window, screen = self.canonical(self.make)
         cell, row = cells.cell_w(screen), cells.row_px(screen)
+        self.assertFalse(screen.name_label.isVisibleTo(screen))
+        corner = screen.findChild(CornerBlock)
+        self.assertEqual((corner.x(), corner.y()), (0, 0))
+        self.assertGreaterEqual(screen.score_head.x(), corner.width())
+        self.assertEqual(screen.pitch.y(), corner.height())
         self.assertEqual((HEAD_ROWS, PITCH_ROWS), (4, 21))
         self.assertEqual(round(screen.pitch.width() / cell), PITCH_COLS)
         self.assertEqual(round(screen.pitch.height() / row), PITCH_ROWS)
@@ -437,6 +441,7 @@ class PitchOnTheGrid(Base):
         self.relayout(window)
         self.assertTrue(screen.wait_box.isVisibleTo(screen))
         self.assertFalse(screen.score_head.isVisibleTo(screen))
+        self.assertTrue(screen.findChild(CornerBlock).isVisibleTo(screen))
         self.assertLessEqual(len(screen.wait_detail.lines()), 1)
         screen.toggle_commentary()
         self.relayout(window)
@@ -452,7 +457,7 @@ class PitchOnTheGrid(Base):
             put()
             self.relayout(window)
             self.assertEqual(screen.key_bar.height(), rows)
-            self.assertEqual(screen.body.height(), window.page.height() - cells.row_px(screen) - rows)
+            self.assertEqual(screen.body.height(), window.page.height() - rows)
 
     def test_the_stop_box_is_cells_a_whole_number_of_columns_and_rows_on_the_key_line(self):
         """[designed: owner, 2026-11-27, #862; confirmed: t156-067, t156-149, t156-175] The stop is on the key line, as the original's:
@@ -470,6 +475,7 @@ class PitchOnTheGrid(Base):
                 self.relayout(window)
                 box = screen.stop_box
                 self.assertTrue(box.open)
+                self.assertTrue(screen.findChild(CornerBlock).isVisibleTo(screen))
                 self.assertEqual(box.width(), screen.width())
                 self.assertEqual(round(box.width() / cell), box.cols)
                 self.assertEqual(box.height(), cells.span_px(screen, box.rows()))
