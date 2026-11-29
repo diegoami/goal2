@@ -222,4 +222,4 @@ a list measured from the horizontal projection of its column.
 **The screens** — the original's are `docs/original-game/images/` with their provenance; the
 window's are the `T1*-screens/` folders; the proposal's are rebuilt by
 `python3 docs/design/ui-2026-11/proposal/build.py`; the shipped window's are
-`docs/current-game/images/` with `check_manual.py` over their hashes.
+`docs/current-game/desktop-v0.1/images/` with `check_manual.py` over their hashes.

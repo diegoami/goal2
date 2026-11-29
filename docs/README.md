@@ -46,8 +46,8 @@ on GitHub, not in these files (CLAUDE.md rule 9). [designed: owner, 2026-11-27]
 - [ui.md](ui.md): the redesigned window, `goal2/ui`, module by module.
 - [original-game/](original-game/README.md): the original's illustrated manual and uninterrupted playthrough.
   It is the default for every screen.
-- [current-game/](current-game/README.md): the rebuild's illustrated manual. **It shows the older
-  `goal2/desktop` window**, not `goal2/ui`.
+- [current-game/](current-game/README.md): the redesigned `goal2/ui` walkthrough and screen inventory.
+  The [v0.1 manual](current-game/desktop-v0.1/README.md) records the shipped `goal2/desktop` window.
 
 **The older window and the core route (what v0.1 ships)**
 - [core.md](core.md): the original under Unicorn, now a test oracle only (plan.md). No performance work on it.
