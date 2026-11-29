@@ -1,4 +1,4 @@
-"""[derived: T170bf/T170bi] Shared manager context and private calls for original squad edits."""
+"""[derived: T170bf/T170bi/T170bo] Shared standalone manager context and private menu calls."""
 
 from dataclasses import dataclass
 from struct import unpack
@@ -12,6 +12,7 @@ PREPARE = '1771:52CC'
 EXIT = '1771:5532'
 STACK_SEGMENT = 0x3052
 STACK_POINTER = 0x3000
+KEY_ADDRESS = 0xA976
 
 
 @dataclass(frozen=True)
@@ -27,9 +28,9 @@ class ManagerRoster:
         return unpack('<20H', read(self.squad_at, 40)), unpack('<80H', read(self.pool_at, 160))
 
 
-def manager_roster(image):
+def active_manager(image):
     if image.rd(0xC1E, 1) or image.rd(0xC1F, 1):
-        raise ValueError('A standalone squad edit needs a manager boundary.')
+        raise ValueError('A standalone management edit needs a manager boundary.')
     game = image.far(GAME_PTR)
     # [confirmed: F031, 1771:027B] The saved game block spans 0x10E bytes.
     if game + 0x10E > MEM_SIZE:
@@ -37,21 +38,46 @@ def manager_roster(image):
     manager = image.memory[game + 1]
     managed = image.managed_countries()
     if not 1 <= manager <= 6 or len(managed) != 1:
-        raise ValueError('A standalone squad edit needs one active native manager.')
+        raise ValueError('A standalone management edit needs one active native manager.')
     country, = managed
     squad_at = image.far(COUNTRIES_PTR) + COUNTRY_SIZE * country
     manager_at = image.far(0xA91F) + 3 * (manager + 0x80)
     if (manager_at >= MEM_SIZE or squad_at + COUNTRY_SIZE > MEM_SIZE
             or image.memory[manager_at] != country or image.memory[squad_at + 0x2E] != manager + 0x80
             or image.memory[game + 0x47 + manager]):
-        raise ValueError('A standalone squad edit needs one active native manager.')
+        raise ValueError('A standalone management edit needs one active native manager.')
+    return country, manager, game, squad_at
 
+
+def manager_roster(image):
+    country, manager, game, squad_at = active_manager(image)
     # [confirmed: F011, E44F pool reader] The native manager's actual A927 list.
     base = image.rd(0x6D18 + 2 * manager)
     pool_at = image.far(0xA927) + 2 * base
     if image.rd(0xA927) + 2 * (base + 80) > 65536 or pool_at + 160 > MEM_SIZE:
         raise ValueError('The current manager pool is outside its supported span.')
     return ManagerRoster(country, manager, game, squad_at, pool_at, base)
+
+
+class TacticMenuKeys:
+    """[confirmed: 214B:1560] Enter once on the selected tactic row, then Escape."""
+
+    def __init__(self, machine, cursor, row):
+        self.machine = machine
+        self.cursor = cursor
+        self.row = row
+        self.presses = 0
+
+    def key(self, site):
+        if site != '214B:157C' or self.machine.rd(self.cursor) != self.row or self.presses >= 2:
+            raise RuntimeError('The original tactic editor asked for an unexpected key.')
+        key = (13, 27)[self.presses]
+        self.presses += 1
+        self.machine.wr(KEY_ADDRESS, key | (key << 8))
+        return key
+
+    def keypressed(self, site):
+        return self.presses < 2
 
 
 def install_menu_ports(machine, *, keys=None, display_stubs=()):
