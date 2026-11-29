@@ -1,6 +1,7 @@
 """[designed: T170az] The explicit native campaign's named-save owner."""
 
 from goal2.desktop.model import MANAGER, STAGES
+from goal2.desktop.native_desk_fixtures import read as read_fixtures
 from goal2.desktop.native_desk_view import NativeDeskView, read
 from goal2.game.season_publication import SeasonCampaign
 
@@ -20,6 +21,11 @@ class NativeSaveOwner:
 
     def desk_view(self) -> NativeDeskView:
         return read(self.campaign)
+
+    def fixture_list(self, country=None):
+        if country is not None:
+            raise ValueError('Open country fixtures from Team info.')
+        return read_fixtures(self.campaign)
 
     def summary(self):
         view = self.desk_view()

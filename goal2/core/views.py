@@ -361,6 +361,29 @@ def country_fixtures(state, country):
     return rows
 
 
+def native_round_fixtures(state, country):
+    """[derived: F030, 000E:6CA7; T170bv] Visible fixtures in one native Play call."""
+    mem = Memory(state)
+    start, end = mem.game(0x26, 2), mem.game(0x28, 2)
+    if not 1 <= start <= end:
+        raise ValueError('The native calendar has an invalid fixture range.')
+    rows = []
+    for number in range(start, end):
+        fixture = mem.fixture(number)
+        first, second = fixture['a'], fixture['b']
+        # [confirmed: 000E:6CA7/6C21] The default route declines other
+        # countries' watch questions. A marked managed slot ends the call,
+        # including a cancelled slot that takes 0791:BB2F instead of a Match.
+        managed_stop = fixture['mark'] == 0xFE and country in (first, second)
+        if fixture['kind'] and fixture['mark'] >= 0xFE:
+            if first == second or not (1 <= first <= 128 and 1 <= second <= 128):
+                raise ValueError('The native round contains an invalid fixture.')
+            rows.append(dict(_row(mem, fixture), fixture_id=number, own=managed_stop, watch=managed_stop))
+        if managed_stop:
+            break
+    return rows
+
+
 def tournament(state, country=None, world=None, display=None):
     """The tournament (1771:958D from the manager menu, the managed country's): which display it opens and, for the
     qualifying display's regional tables or the current finals groups.
