@@ -1,41 +1,24 @@
-"""S17's pitch: the original's pitch lines and surround, each player's mark coloured by side, and the ball.
+"""S17's field, match markers and commentary overlay.
 
-[designed: owner, 2026-11-03, #526 decision 2; docs/design/ui-2026-11 S17, its mockup s17-pitch.html; T166, #540] The
-pitch is a widget of the main window, painted from the pitch sample the screen has selected (`Display.frame`,
-goal2/desktop/match_view.py) and nothing else: it reads no game state and drives nothing. Once a sample is painted
-it reports it (`drawn`), and only then does the screen acknowledge it to the bridge (T102's pacing).
+[designed: T261, #573] Paint the selected pitch sample in the main window and acknowledge its sequence
+after painting. A fixed field aspect and distinct marker shapes help players follow crowded play.
 
-- **The geometry** is the in-play grid of the samples, |x| <= 8 rows and |y| <= 37 columns, screen = [y, x]
-  [confirmed: F013, kit424d599 seg_0791_05.asm:535-598; goal2/desktop/pygame_viewer.py `GRID`], with the pygame
-  viewer's margin for positions beyond the lines and its schematic boxes [designed: T94, pygame_viewer.py].
-- **The marks**: the original's five display styles stepped with Up/Down, role codes by default; keepers are always a
-  face, the one on the ball a filled face [confirmed: 0791:9372, 0791:05C6, 0791:0691; pygame_viewer.py `glyph`,
-  `MARKS`]. One character per grid cell, the last drawn in the original's order shows [confirmed: DS:0883,
-  pygame_viewer.py `DRAW_ORDER`].
-- **The colours** [confirmed: 0791:1073, goal2/ui/kits.py; t156-045-kick-off.png; #583]: pitch lines grey, the
-  surround green [confirmed: docs/design/ui-2026-11 §3, the table], and each side in the kit the original computes at
-  kick-off from its country's colour bytes: the outfield players in the shirt, the keepers (slots 1 and 12) in the
-  second colour [confirmed: 0791:045D/0691; pygame_viewer.py `kit_palette`]. The home side is the fixture's side B,
-  team 1 of the samples (`DesktopModel.home`, #562) [confirmed: F031 "Venue"]; home has no colour of its own (T166
-  drew it light red from one capture, where light red was Norway's kit: #583).
-- **The ball** shows only on an empty cell [confirmed: 0791:8F10 draw_ball], as a small bright square, as the mockup
-  draws it [designed: s17-pitch.html].
-- **Space** enlarges the commentary: recent commentary in a larger panel over the right part of the pitch, as the original's
-  commentary page covers it [confirmed: E031 C08, C39c; match-commentary.png].
-
-The officials are not drawn: the palette has no role for their colour [designed: T166; a design question].
+[confirmed: F013, kit424d599 seg_0791_05.asm:535–598] The field uses the sample grid, with row coordinates
+across the width of play and column coordinates along its length. [confirmed: 0791:9372, 0791:05C6]
+The outfield markers use the five existing display styles. [confirmed: T96] Version-two recordings
+include match officials and the ball holder. Version-one recordings still render their field and players.
 """
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPolygon
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from goal2.desktop.pygame_viewer import DEFAULT_MARKS, DRAW_ORDER, GRID, MARGIN, glyph
 from goal2.ui import theme
 
 WIDTH, HEIGHT = 1000, 560   # [designed: s17-pitch.html, `.pitch` 1000x560]
-SURROUND = 14               # the green band's depth, in page pixels [designed: s17-pitch.png]
+FIELD_ASPECT = 2.32         # [derived: #573, match-live.png]
 
 
 # The samples' team that plays at home: the fixture's side B (`DesktopModel.home`) [confirmed: F031 "Venue"; #562].
@@ -50,14 +33,40 @@ def side_colour(team: int, kits, keeper: bool = False) -> str:
     return kits.colour(team, keeper)
 
 
+def _badge_ink(fill):
+    channels = (fill.redF(), fill.greenF(), fill.blueF())
+    linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in channels]
+    luminance = sum(weight * value for weight, value in zip((0.2126, 0.7152, 0.0722), linear))
+    return QColor(theme.GROUND if luminance >= 0.179 else theme.TEXT_BRIGHT)
+
+
+def _marker_box(point, area, size, placed):
+    """Use the sampled centre when clear. Resolve a collision on a nearby badge-sized grid."""
+    x = min(max(point.x() - size // 2, area.left()), area.right() - size + 1)
+    y = min(max(point.y() - size // 2, area.top()), area.bottom() - size + 1)
+    box = QRect(x, y, size, size)
+    if not any(box.intersects(other) for other in placed):
+        return box
+    nearest, best_distance = None, float("inf")
+    step = size + 1
+    for ay in range(area.top(), area.bottom() - size + 2, step):
+        vertical = (ay - y) ** 2
+        for ax in range(area.left(), area.right() - size + 2, step):
+            distance = vertical + (ax - x) ** 2
+            if distance < best_distance:
+                candidate = QRect(ax, ay, size, size)
+                if not any(candidate.intersects(other) for other in placed):
+                    nearest, best_distance = candidate, distance
+    return nearest
+
+
 class PitchWidget(QWidget):
     """Paints `screen.display.frame`; calls `on_drawn(sequence)` once a sample has been painted."""
 
     def __init__(self, display_source, on_drawn, family):
         super().__init__()
         self.setObjectName("pitch")
-        # [designed: T212] The widget is as large as the cells S17 gives it (64 x 18: 1024 x 576, the 1000 x 560 of the mockup rounded up to the
-        # cell) and paints at the scale of its size over `WIDTH` x `HEIGHT`; its drawing is unchanged (T179 owns its look).
+        # [designed: T212, #862] S17 assigns the widget and the drawing envelope inside it.
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.page_painted = True          # repainted when the window rescales (fixed_page.apply)
         self.display_source = display_source
@@ -89,21 +98,20 @@ class PitchWidget(QWidget):
         return self.drawing().height() / HEIGHT
 
     def field(self) -> QRect:
-        inset_x, inset_y = round((SURROUND + 10) * self.scale()), round((SURROUND + 10) * self.scale_y())
-        return self.drawing().adjusted(inset_x, inset_y, -inset_x, -inset_y)
-
-    def cell(self):
-        field = self.field()
-        return field.width() / (2 * (GRID[1] + MARGIN[1])), field.height() / (2 * (GRID[0] + MARGIN[0]))
+        drawing = self.drawing()
+        pad = max(1, round(28 * self.scale()))
+        width = max(1, min(drawing.width() - 2 * pad, round((drawing.height() - 2 * pad) * FIELD_ASPECT)))
+        height = max(1, round(width / FIELD_ASPECT))
+        return QRect(drawing.left() + (drawing.width() - width) // 2,
+                     drawing.top() + (drawing.height() - height) // 2, width, height)
 
     def at(self, gx, gy) -> QPoint:
-        """A grid position (x across, y along) on the widget; beyond the drawn margin, at its edge."""
+        """Map a sample position into the field and its immediate margins."""
         field = self.field()
-        sx, sy = self.cell()
+        sx, sy = (field.width() - 1) / (2 * GRID[1]), (field.height() - 1) / (2 * GRID[0])
         gx = max(-GRID[0] - MARGIN[0], min(GRID[0] + MARGIN[0], gx))
         gy = max(-GRID[1] - MARGIN[1], min(GRID[1] + MARGIN[1], gy))
-        centre = field.center()
-        return QPoint(round(centre.x() + gy * sx), round(centre.y() + gx * sy))
+        return QPoint(round(field.left() + (gy + GRID[1]) * sx), round(field.top() + (gx + GRID[0]) * sy))
 
     def type_at(self, size) -> QFont:
         """The page's text at `size` page pixels: the widget's own font (it carries the page's stretch, so a glyph is
@@ -126,8 +134,9 @@ class PitchWidget(QWidget):
 
     def _paint(self, painter):
         scale = self.scale()
-        painter.fillRect(self.rect(), QColor(theme.GROUND))
-        self._surround(painter, scale)
+        # [designed: T261] A solid low-contrast surround keeps off-field markers legible.
+        painter.fillRect(self.rect(), QColor(theme.PITCH_SURROUND).darker(420))
+        painter.fillRect(self.field(), QColor(theme.GROUND))
         self._lines(painter, scale)
         display = self.display_source()
         self.painted = []
@@ -137,67 +146,90 @@ class PitchWidget(QWidget):
         if self.enlarged:
             self._commentary(painter, scale)
 
-    def _surround(self, painter, scale):
-        """The green band round the pitch, dotted as the mockup draws it. [designed: s17-pitch.png]"""
-        dot = max(1, round(4 * scale))
-        step = max(2, round(10 * scale))
-        band = self.rect().adjusted(dot, dot, -2 * dot, -2 * dot)
-        colour = QColor(theme.PITCH_SURROUND)
-        for x in range(band.left(), band.right() + 1, step):
-            painter.fillRect(x, band.top(), dot, dot, colour)
-            painter.fillRect(x, band.bottom(), dot, dot, colour)
-        for y in range(band.top(), band.bottom() + 1, step):
-            painter.fillRect(band.left(), y, dot, dot, colour)
-            painter.fillRect(band.right(), y, dot, dot, colour)
-
     def _lines(self, painter, scale):
-        """Touchlines and goal lines, the halfway line, the centre circle, the boxes and the goal mouths
-        [confirmed: t156-045-kick-off.png; designed: T94, the boxes' depth 10 and half-width 5 are schematic, the
-        mouth |x| < 2 is evidenced (pygame_viewer.py)]."""
+        """[designed: T261] Give the penalty area, goal area and goal separate line depths."""
         pen = QPen(QColor(theme.PITCH_LINES))
         pen.setWidth(max(1, round(2 * scale)))
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        top_left, bottom_right = self.at(-GRID[0], -GRID[1]), self.at(GRID[0], GRID[1])
-        painter.drawRect(QRect(top_left, bottom_right))
-        centre = self.at(0, 0)
-        painter.drawLine(centre.x(), top_left.y(), centre.x(), bottom_right.y())
-        sx, sy = self.cell()
-        painter.drawEllipse(centre, round(4.7 * sx), round(2 * sy))
+        field = self.field()
+        painter.drawRect(field.x(), field.y(), field.width() - 1, field.height() - 1)
+        centre = field.center()
+        painter.drawLine(centre.x(), field.top(), centre.x(), field.bottom())
         for side in (-1, 1):
-            line = self.at(0, side * GRID[1]).x()
-            depth = self.at(0, side * (GRID[1] - 10)).x()
-            painter.drawRect(QRect(QPoint(min(line, depth), self.at(-5, 0).y()),
-                                   QPoint(max(line, depth), self.at(5, 0).y())))
-            mouth = line + side * round(1.2 * sx)
-            painter.drawRect(QRect(QPoint(min(line, mouth), self.at(-2, 0).y()),
-                                   QPoint(max(line, mouth), self.at(2, 0).y())))
+            line = field.left() if side < 0 else field.right()
+            for depth, span in ((0.16, 0.67), (0.065, 0.30), (-0.022, 0.15)):
+                back = line - side * round(depth * (field.width() - 1))
+                half_height = round(span * field.height() / 2)
+                top, bottom = centre.y() - half_height, centre.y() + half_height
+                painter.drawLine(line, top, back, top)
+                painter.drawLine(back, top, back, bottom)
+                painter.drawLine(back, bottom, line, bottom)
 
     def _players(self, painter, display, frame):
-        font = self.type_at(theme.TEXT)
+        area = self.drawing()
+        size = max(1, min(area.width(), area.height(), round(24 * self.scale())))
+        font = QFont(self.font())
+        font.setFamily(self.family)
+        font.setStretch(100)
+        font.setPixelSize(max(1, round(size * 0.72)))
         painter.setFont(font)
-        sx, sy = self.cell()
-        holder = frame.get("officials", {}).get("holder")
+        officials = frame.get("officials") or {}
+        holder = officials.get("holder")
         players = {p[0]: p for p in frame["players"]}
-        occupied = {}
-        for slot in DRAW_ORDER:
+        placed = []
+        occupied = set()
+        # [designed: T261] Give the previous foreground markers first choice of the sampled location.
+        for slot in reversed(DRAW_ORDER):
             _, team, number, word, px, py, _state, hidden = players[slot]
             if hidden:
                 continue
             point = self.at(px, py)
-            text = glyph(self.marks, slot, display.code(word, number), frame["selector"], holder)
-            occupied[(point.x(), point.y())] = (slot, team, text, side_colour(team, self.kits, slot in KEEPERS))
-        wide, high = round(2 * theme.CELL_W * self.scale()), round(theme.CELL_H * self.scale_y())
-        for (x, y), (slot, team, text, colour) in occupied.items():
-            box = QRect(x - wide // 2, y - high // 2, wide, high)
-            painter.setPen(QColor(colour))
+            occupied.add((point.x(), point.y()))
+            box = _marker_box(point, area, size, placed)
+            if box is None:
+                continue
+            placed.append(box)
+            keeper = slot in KEEPERS
+            code = display.code(word, number)
+            text = code if keeper else glyph(self.marks, slot, code, frame["selector"], holder)
+            colour = side_colour(team, self.kits, keeper)
+            fill = QColor(colour)
+            ink = _badge_ink(fill)
+            painter.setBrush(fill)
+            painter.setPen(ink if slot == holder else Qt.PenStyle.NoPen)
+            badge = box.adjusted(0, 0, -1, -1)
+            if keeper:
+                painter.drawRect(badge)
+            else:
+                painter.drawEllipse(badge)
+            painter.setPen(ink)
             painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
             self.painted.append((slot, team, text, colour, box))
+        if officials:
+            self._officials(painter, officials, area, size, placed)
         bx, by, hidden = frame["ball"]
         ball = self.at(bx, by)
         if not hidden and (ball.x(), ball.y()) not in occupied:
             side = max(2, round(6 * self.scale()))
             painter.fillRect(ball.x() - side // 2, ball.y() - side // 2, side, side, QColor(theme.TEXT_BRIGHT))
+
+    def _officials(self, painter, officials, area, size, placed):
+        referee_x, referee_y, hidden = officials["referee"]
+        coordinates = list(officials["linesmen"])
+        if not hidden:
+            coordinates.append((referee_x, referee_y))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(theme.KEY_HINT).lighter(150))
+        for x, y in coordinates:
+            slot = _marker_box(self.at(x, y), area, size, placed)
+            if slot is None:
+                continue
+            placed.append(slot)
+            box = slot.adjusted(size // 4, size // 4, -size // 4, -size // 4)
+            centre = box.center()
+            painter.drawPolygon(QPolygon([QPoint(centre.x(), box.top()), QPoint(box.right(), centre.y()),
+                                          QPoint(centre.x(), box.bottom()), QPoint(box.left(), centre.y())]))
 
     def _commentary(self, painter, scale):
         """Space: recent commentary in a larger panel over the right part of the pitch, newest at the bottom."""
