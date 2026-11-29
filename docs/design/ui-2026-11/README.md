@@ -138,6 +138,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S12 Tournament | `RESULTS` at the top right | T248 |
 | S14 Round results | `RESULTS` at the top right | T255 |
 | S15 Match menu | `bench` below the actions | T256 |
+| S19 Bench | `Players` in the top band with a cyan tactics subtitle | T259 |
 | S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
 
@@ -145,10 +146,10 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02, S04, S06, S07, S10–S18** [designed: #673; T244, T245, T247–T249,
-T251, T253–T258]. Each remaining screen needs its own layout decision to find five rows.
+that row. It is on **S02, S04, S06, S07, S10–S19** [designed: #673; T244, T245, T247–T249,
+T251, T253–T259]. Each remaining screen needs its own layout decision to find five rows.
 
-- **S01, S03, S05, S08/S09, S19–S22** (import, new game, bulletins, squad, player tactics, the bench,
+- **S01, S03, S05, S08/S09, S20–S22** (import, new game, bulletins, squad, player tactics,
   the boards, the save box, the help) have no block either; the match-day
   ones are full to the last row.
 
@@ -512,6 +513,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Shows**: the engine's eleven/bench and remaining budget, live red injury labels, and prominent on/off feedback.
 - [derived: T156-R1 step 124] Separate boxes above the player card show the current substitution mode and budget.
   The roster keeps a visible rule between the starting XI and reserves at larger squad sizes.
+- [designed: #673, #674, T259] The corner and `Players` stencil sit beside the stacked mode and budget. The cyan
+  subtitle is shortened to `tactics & subs` so the request button and match context stay above the card. The
+  feedback keeps all three rows for the longest refusal, and 22 places use the last roster row for the marker key.
 - [designed: owner, 2026-11-27, #862; T240] At 22 places the two sections are named above their rows: *starting
   eleven* before the XI and *reserves* on the boundary rule, in the rows the dropped legend frees. Twenty places
   keeps the original's unlabelled roster. [confirmed: T156-R1 step 124] The Enter action and its wording sit on the

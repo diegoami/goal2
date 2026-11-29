@@ -94,6 +94,7 @@ class Flow(unittest.TestCase):
             self.screen.request_button.setEnabled(True)
 
     def test_request_button_and_full_cue_fit_three_sizes(self):
+        from PySide6.QtCore import QRect
         for width,height in ((1440,900),(1800,1125),(2110,1213)):
             self.window.resize(width,height);self.app.processEvents();self.screen.refresh()
             button=self.screen.request_button
@@ -102,8 +103,12 @@ class Flow(unittest.TestCase):
             cue=self.screen.mode_label
             self.assertLessEqual(cue.fontMetrics().horizontalAdvance(cue.text()),cue.contentsRect().width()+1)
             header=button.parentWidget()
-            self.assertLessEqual(button.geometry().right(),header.width())
-            self.assertLessEqual(cue.geometry().right(),button.geometry().left())
+            button_bounds = button.geometry()
+            self.assertTrue(header.rect().contains(button_bounds))
+            for readout in (cue, self.screen.context):
+                bounds = QRect(readout.mapTo(header, readout.rect().topLeft()), readout.size())
+                self.assertTrue(header.rect().contains(bounds), readout.text())
+                self.assertFalse(bounds.intersects(button_bounds), readout.text())
             print('T203_HEADER '+__import__('json').dumps(dict(size=[width,height],cue_width=cue.width(),cue_text_width=cue.fontMetrics().horizontalAdvance(cue.text()),button_bounds=[button.x(),button.y(),button.width(),button.height()],context_bounds=[self.screen.context.x(),self.screen.context.y(),self.screen.context.width(),self.screen.context.height()],header_width=header.width())),flush=True)
 
 @requires.need(modules=('PySide6','pygame'),**requires.HALFTIME)

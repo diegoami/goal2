@@ -39,6 +39,7 @@ from goal2.ui.cells import CellLabel  # noqa: E402
 from goal2.ui.frame import Frame  # noqa: E402
 from goal2.ui.s16_choose import ChooseScreen  # noqa: E402
 from goal2.ui.corner_block import CornerBlock  # noqa: E402
+from goal2.ui.stencil import StencilTitle  # noqa: E402
 
 TRINIDAD = "Trinidad/Tobago"   # fifteen characters: the longest country name
 
@@ -653,7 +654,7 @@ class BenchOnTheGrid(Base):
         window, screen = self.canonical(self.make)
         self.assertIsInstance(screen.card, GridCard)
         self.assertEqual([frame.label for frame in screen.findChildren(Frame) if frame.isVisibleTo(screen)],
-                         ["name", "readiness", "skills", "tactics", "characteristics", "substitution", "holland"])
+                         ["name", "readiness", "skills", "tactics", "characteristics", "holland"])
         self.assertEqual(grid_check.cards(window), [])
         self.assertEqual(screen.findChildren(QLabel, "kbd"), [], "no boxed key cap on a grid screen")
 
@@ -665,20 +666,23 @@ class BenchOnTheGrid(Base):
         self.assertEqual(round(screen.card.width() / cell), GridCard.COLS)
         self.assertEqual(round(screen.card.height() / row), GridCard.ROWS)
         self.assertEqual(round(screen.strip.width() / cell), 20)
-        self.assertEqual(round(screen.strip.height() / row), 25, "down to the foot of the body")
+        self.assertEqual(round(screen.strip.height() / row), 26, "down to the foot of the body")
         self.assertEqual(round((screen.strip.x() - screen.card.x() - screen.card.width()) / cell), 1, "one empty cell separates")
         top = screen.mode_label.mapTo(screen, screen.mode_label.rect().topLeft()).y()
         self.assertEqual(screen.card.mapTo(screen, screen.card.rect().topLeft()).y(), top + HEAD_ROWS * row)
-        feedback = screen.note.parentWidget().parentWidget()
-        bottom = screen.card.mapTo(screen, screen.card.rect().bottomLeft()).y() + 1
-        self.assertEqual(feedback.mapTo(screen, feedback.rect().topLeft()).y(), bottom)
-        self.assertEqual(round(feedback.height() / row), FEEDBACK_ROWS)
+        corner = screen.findChild(CornerBlock)
+        title = screen.findChild(StencilTitle)
+        self.assertEqual((corner.x(), corner.y()), (0, 0))
+        self.assertEqual(title.text, "Players")
+        self.assertGreaterEqual(title.x(), corner.width())
+        self.assertEqual(screen.note.y(), screen.card.y() + screen.card.height())
+        self.assertEqual(round(screen.note.height() / row), FEEDBACK_ROWS)
         mode = screen.mode_label.parentWidget()
         budget = screen.counter.parentWidget()
         self.assertIs(mode.parentWidget(), screen.area)
         self.assertIs(budget.parentWidget(), screen.area)
-        self.assertEqual(mode.y(), budget.y())
-        self.assertEqual(mode.geometry().right() + 1, budget.x())
+        self.assertEqual(mode.x(), budget.x())
+        self.assertEqual(mode.geometry().bottom() + 1, budget.y())
         for box in (mode, budget):
             image = box.grab().toImage()
             for x, y in ((0, image.height() // 2), (image.width() - 1, image.height() // 2),
@@ -686,13 +690,13 @@ class BenchOnTheGrid(Base):
                 self.assertEqual(image.pixelColor(x, y).name(), theme.FRAME)
         self.assertEqual(screen.counter.text(), "substitutions: unlimited (friendly)" if screen.answer.friendly else "substitutions left 5")
 
-    def test_the_request_button_fits_in_the_substitution_panel(self):
+    def test_the_request_button_fits_in_the_header(self):
         self.mode = "request"
         window, screen = self.canonical(self.make)
         self.assertTrue(screen.request_button.isVisibleTo(screen))
         self.assertEqual(screen.request_button.height(), cells.row_px(screen))
-        self.assertIs(screen.request_button.parentWidget(), screen.note.parentWidget())
-        self.assertLess(screen.request_button.geometry().bottom(), screen.note.y())
+        self.assertIs(screen.request_button.parentWidget(), screen.area)
+        self.assertLess(screen.request_button.geometry().bottom(), screen.card.y())
         self.assertGreaterEqual(screen.mode_label.width(), 34 * round(cells.cell_w(screen)) - 1)
 
     def test_the_note_takes_three_rows_the_longest_refusal_included(self):
@@ -723,7 +727,7 @@ class BenchOnTheGrid(Base):
             put()
             self.relayout(window)
             self.assertEqual(screen.key_bar.height(), rows, screen.enter_hint_text())
-            self.assertEqual(screen.body.height(), window.page.height() - cells.row_px(screen) - rows)
+            self.assertEqual(screen.body.height(), window.page.height() - rows)
             self.assertIn((("Enter",), screen.enter_hint_text()), screen.key_texts())
             self.assertFalse(screen.enter_hint.isVisibleTo(screen), "no hint row under the bar")
 
@@ -871,6 +875,8 @@ class Bench22OnTheGrid(Base):
         self.assertLess(strip.headers[1].y(), strip.rows[11].y())
         self.assertTrue(strip.rows[-1].isVisibleTo(screen))
         self.assertLessEqual(strip.rows[-1].geometry().bottom(), strip.area.height())
+        self.assertGreater(strip.legend.y(), strip.rows[-1].geometry().bottom())
+        self.assertEqual(strip.legend.accessibleName(), "I injured · * marked · ^ on · v off")
         self.on_the_grid(window)
         self.assertEqual(fixed_page.problems(window), [])
 
