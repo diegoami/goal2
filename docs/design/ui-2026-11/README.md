@@ -137,6 +137,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S10 Team tactics | `Tactics` over the right-hand column | T250 |
 | S12 Tournament | `RESULTS` at the top right | T248 |
 | S14 Round results | `RESULTS` at the top right | T255 |
+| S15 Match menu | `bench` below the actions | T256 |
 | S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
 
@@ -144,11 +145,11 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02, S04, S06, S07, S10–S14** [designed: #673; T244, T245, T247–T249,
-T251, T253–T255]. Each remaining screen needs its own layout decision to find five rows.
+that row. It is on **S02, S04, S06, S07, S10–S15** [designed: #673; T244, T245, T247–T249,
+T251, T253–T256]. Each remaining screen needs its own layout decision to find five rows.
 
-- **S01, S03, S05, S08/S09, S15–S22** (import, new game, bulletins, squad, player tactics, the match
-  menu, the captain, the pitch, the stops, the boards, the save box, the help) have no block either; the match-day
+- **S01, S03, S05, S08/S09, S16–S22** (import, new game, bulletins, squad, player tactics, the captain,
+  the pitch, the stops, the boards, the save box, the help) have no block either; the match-day
   ones are full to the last row.
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
@@ -418,6 +419,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   actions are marked view-only. Shared actions stay between the teams, with the replay state below them.
 - [derived: T156-R1 steps 42 and 133] The two scores have aligned cells in one box. Each formation has its own boxed
   readout above the lineup and refreshes with a confirmed change.
+- [designed: #673, #674, T256] The corner and score share the top band. The outlined `bench` sits below the
+  actions in the match and saved-goal menus. While the watch question is open it uses the stencil's two rows,
+  giving the player room to read both answers while both elevens remain visible.
 - **Actions**: **arrows** choose, **Enter** open; **Ins** action replay on/off. *play* names what follows:
   "choose your captain, then kick-off" before the match, "second half" at half time. [designed: #523, the owner
   did not know that kick-off waits for a captain]

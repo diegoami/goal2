@@ -174,6 +174,31 @@ class MatchDayOnTheGrid(Base):
                         if label.isVisibleTo(screen):
                             self.assertLessEqual(len(label.lines()),self.rows_of(label),label.text())
 
+    def test_match_menu_and_saved_goal_keep_the_corner_and_bench_title(self):
+        self.watch = None
+        for kind in (MenuScreen, SavedGoalMenu):
+            self.kind = kind
+            with self.subTest(screen=kind.__name__):
+                window, screen = self.canonical(self.make)
+                self.assertFalse(screen.name_label.isVisibleTo(screen))
+                corner = screen.findChild(CornerBlock)
+                title = screen.findChild(StencilTitle)
+                self.assertEqual((corner.x(), corner.y()), (0, 0))
+                self.assertEqual(title.text, "bench")
+                if kind is MenuScreen:
+                    self.assertTrue(screen.wait_box.isVisibleTo(screen))
+                    self.assertFalse(title.isVisibleTo(screen))
+                    self.assertLessEqual(len(screen.wait_detail.lines()), self.rows_of(screen.wait_detail))
+                    screen.wait_for(None)
+                    screen.situation.setText("CONTINENTAL SEMI-FINALS AND FINAL · location: Trinidad/Tobago"
+                                             " · SUBSTITUTION OPPORTUNITY")
+                    self.assertLessEqual(len(screen.situation.lines()), self.rows_of(screen.situation))
+                    self.relayout(window)
+                self.assertTrue(title.isVisibleTo(screen))
+                self.assertLessEqual(abs(2 * title.x() + title.width() - title.parentWidget().width()),
+                                     round(cells.cell_w(screen)))
+                self.key_bar_is_two_rows(window, screen)
+
     def test_half_time_menu_has_even_lineups_and_boxed_actions(self):
         self.phase = "half"
         _, screen = self.canonical(self.make)

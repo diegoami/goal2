@@ -34,11 +34,13 @@ from PySide6.QtCore import Qt
 
 from goal2.ui import theme
 from goal2.ui.cells import Cells
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.frame import PanelOutline
 from goal2.ui.pitch import HOME
 from goal2.ui.screen import Screen
 from goal2.ui.kits import for_fixture
 from goal2.ui.squad_card import colour
+from goal2.ui.stencil import StencilTitle
 
 TIMES = {"before": "before kick-off", "half": "HALF TIME", "extra": "EXTRA TIME", "full": "FULL TIME",
          "stop": "SUBSTITUTION OPPORTUNITY", "pause": "PAUSED"}
@@ -64,10 +66,19 @@ def _outlined_cells(cols, rows, name, score_column=None):
     return box
 
 
+def _bench_title(body, row):
+    """[derived: match-menu.png] The outlined bench title occupies the lower centre of S15."""
+    cols, rows = 10, 2
+    title = StencilTitle("bench", rows, columns=cols, colour=theme.CARD_LABEL)
+    body.put(title, (body.cols - cols) // 2, row, cols, rows)
+    return title
+
+
 class MenuScreen(Screen):
     GRID = True   # [designed: owner, #667; T213]
     escape_text = "select Play / Exit"
-    SIDE_COLS, SIDE_ROWS = 29, 18
+    shows_title_bar = False   # [designed: #673, #674, T256]
+    SIDE_COLS, SIDE_ROWS = 29, 17
 
     def __init__(self, window, day, phase, score=(0, 0)):
         self.escape_text = "resume match" if phase in ("pause", "half", "stop", "extra") else "select Play / Exit"
@@ -87,9 +98,10 @@ class MenuScreen(Screen):
         from goal2.ui.cells import CellPara
         from goal2.ui.frame import FrameRule
         kits = for_fixture(model, fixture)
-        body = Cells(90,25,"matchBody")
+        body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "matchBody")
         self.body_layout.addWidget(body,1)
-        head = Cells(90, 2, "matchHead")
+        head = Cells(theme.COLS, CornerBlock.ROWS, "matchHead")
+        head.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
         # [derived: T156-R1 step 42] Both goals have their own aligned score cells.
         scoreboard = _outlined_cells(28, 2, "matchScore", score_column=22)
         for row, side in enumerate((HOME, 1 - HOME)):
@@ -97,11 +109,11 @@ class MenuScreen(Screen):
             colour(name, kits.colour(side))
             goals = scoreboard.text(str(score[side]), "matchScoreValue", 23, row, 4)
             goals.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        head.put(scoreboard, 0, 0, 28, 2)
+        head.put(scoreboard, 14, 1, 28, 2)
         self.situation = CellPara(f"{day.kind_name.upper()} · location: {names[model.home(fixture)]} · {TIMES[phase]}", "sub")
-        head.put(self.situation, 30, 0, 60, 2)
-        body.put(head,0,0,90,2)
-        middle = Cells(90,20,"matchMenuBody")
+        head.put(self.situation, 44, 1, 46, 2)
+        body.put(head, 0, 0, body.cols, head.rows)
+        middle = Cells(theme.COLS, self.SIDE_ROWS + 2, "matchMenuBody")
         self.lineups = {}
         self._accepted_projection = None
         self.lineup_words = {}
@@ -135,7 +147,7 @@ class MenuScreen(Screen):
                              key=Qt.Key.Key_Space if mine else None, enter="Players")
             self.country_options[country] = (tactics, players)
             column.put(tactics, 1, 13, self.SIDE_COLS - 2, 2)
-            column.put(players, 1, 16, self.SIDE_COLS - 2, 2)
+            column.put(players, 1, 15, self.SIDE_COLS - 2, 2)
         shared_left = self.SIDE_COLS + 1
         shared_width = 90 - 2 * shared_left
         tournament = option("tournament", self.tournament, enter="Tournament")
@@ -164,20 +176,25 @@ class MenuScreen(Screen):
         self.note = CellPara("", "sub")
         colour(self.note, theme.VALUE)
         middle.put(self.note, shared_left, 10, shared_width, 5)
-        self.replay_label = middle.text("", "sub", 0, 19, 90)
+        self.replay_label = middle.text("", "sub", 0, middle.rows - 1, middle.cols)
         self.replay_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        body.put(middle,0,2,90,20)
+        body.put(middle, 0, head.rows, body.cols, middle.rows)
+        footer_at = head.rows + middle.rows
+        self.bench_stencil = _bench_title(body, footer_at)
         self.main_layout.removeWidget(self.wait_box)
-        body.put(self.wait_box,0,22,90,3)
+        body.put(self.wait_box, 0, footer_at, body.cols, body.rows - footer_at)
         self.bind((Qt.Key.Key_Insert,), "action replay on/off", self.toggle_replay)
         self.watch_bindings = []
         self.highlight(self.options.index(self.play))
         self._show_replay()
         if phase == "before" and day.watch is None and day.asks_watch(model, fixture):
-            self.wait_for(WATCH, "Y: watch it on the pitch · N: a quick result (S17 with R pressed). The question "
-                                 "waits for your answer, as the original's.")
+            self.wait_for(WATCH, "Y: watch on the pitch · N: quick result (same as R during play)")
             self.bind((Qt.Key.Key_Y,), "watch", lambda: self.answer_watch(True))
             self.bind((Qt.Key.Key_N,), "quick result", lambda: self.answer_watch(False))
+
+    def wait_for(self, headline, detail=""):
+        super().wait_for(headline, detail)
+        self.bench_stencil.setVisible(headline is None)
 
     def _lineup(self, country):
         """A side's formation and eleven: yours from the model's eleven, the other from its record (F008, F024)."""
@@ -385,6 +402,7 @@ class SavedGoalMenu(Screen):
     """
     GRID = True   # [designed: owner, #667; T213]
     title = 'match menu · saved goal'
+    shows_title_bar = False   # [designed: #673, #674, T256]
 
     def __init__(self, window, model, record):
         super().__init__(window)
@@ -394,22 +412,26 @@ class SavedGoalMenu(Screen):
         kits = Kits(tuple(data['kits']['shirt']), tuple(data['kits']['keeper']))
         from goal2.ui.cells import Cells, CellPara
         from goal2.ui.country_parts import framed
-        body = Cells(90,25,"savedGoalBody")
+        body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "savedGoalBody")
         self.body_layout.addWidget(body,1)
-        frame,inner = framed("saved goal",90,2)
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        score_at = CornerBlock.COLS + 2
+        score_cols = body.cols - score_at
+        frame,inner = framed("saved goal", score_cols, 2)
         countries,score = data["countries"],data["score"]
-        inner.text(f"{countries[HOME]}  {score[HOME]} v {score[1-HOME]}  {countries[1-HOME]}","h1",0,0,90)
-        inner.text(f"{data['kind']} · {data['scorer']} · {data['minute']}′","sub",0,1,90)
-        body.put(frame,0,0,90,3)
+        inner.text(f"{countries[HOME]}  {score[HOME]} v {score[1-HOME]}  {countries[1-HOME]}","h1",0,0,score_cols)
+        inner.text(f"{data['kind']} · {data['scorer']} · {data['minute']}′","sub",0,1,score_cols)
+        body.put(frame, score_at, 1, score_cols, 3)
         for column,team in enumerate((HOME,1-HOME)):
             saved = data.get("menu",{}).get(str(team),["",[]])
             panel,inner = framed(f"{countries[team]} · {saved[0]}",44,11)
             for index,(role,name) in enumerate(saved[1]):
                 colour(inner.text(f"{role}  {name}","value",14,index,30),kits.colour(team))
-            body.put(panel,46*column,4,44,12)
+            body.put(panel, 46 * column, CornerBlock.ROWS, 44, 12)
         self.play = self.add_option("▶ play",lambda:self.play_goal(window,model),enter="Play")
         body.put(self.play,0,18,90,2)
         body.put(self.add_option("exit",window.pop,enter="Exit"),0,20,90,2)
+        _bench_title(body, 22)
         body.put(CellPara("Saved goal: play the recording, or Esc back to the list.","sub"),0,24,90)
         self.highlight(0)
 
