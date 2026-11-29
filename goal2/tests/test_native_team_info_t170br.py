@@ -7,14 +7,15 @@ import unittest
 from unittest.mock import patch
 
 from goal2.core import views
-from goal2.core.screens import ESCAPE, HOME, INSERT, RETURN, RIGHT, UP
+from goal2.core.runner import UnknownScreen
+from goal2.core.screens import DOWN, ESCAPE, HOME, INSERT, RETURN, RIGHT, SPACE, UP
 from goal2.engine.original_match.assets import REFERENCE
 from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
 from goal2.game.season import canonical_hash
 from goal2.game.season_publication import SeasonCampaign
 from goal2.tests import requires
-from goal2.tests.test_core_team_t107 import start
+from goal2.tests.test_core_team_t107 import start, strip
 from goal2.tests.test_native_desk_t170ba import fixture_owner, reference_raw
 from goal2.ui import saves
 
@@ -93,6 +94,38 @@ class Projection(unittest.TestCase):
 
 @requires.need(modules=('unicorn',), files=('e006-r0001-main.sav', 'GOAL.DAT'))
 class Original(unittest.TestCase):
+    def test_managed_and_competitor_player_cards_match_the_actual_space_view(self):
+        from goal2.desktop.native_team_info import read
+
+        for own in (True, False):
+            with self.subTest(own=own):
+                driver = start()
+                while driver.wait.view['item'] != 1:
+                    driver.press(UP, expect=('manager-menu',))
+                source = Image.from_memory_component(driver.wait.state.memory_component())
+                snapshot = read(SeasonCampaign(source.state(engine_tables.load())))
+                driver.press(RETURN, expect=('team-info',))
+                wait = driver.core.press(HOME)
+                for _ in range(128):
+                    if (wait.view['country'] == snapshot.managed_country) == own:
+                        break
+                    wait = driver.press(DOWN, expect=('team-info',))
+                country = wait.view['country']
+                self.assertEqual(country == snapshot.managed_country, own)
+                cards = snapshot.players(country)
+                # [confirmed: 1771:50F1] Core captures the actual page when
+                # the viewer reads a key. Its catalogue has no kind for this child.
+                with self.assertRaises(UnknownScreen) as caught:
+                    driver.core.press(SPACE)
+                self.assertEqual(caught.exception.site, '214B:157C')
+                self.assertEqual(strip(caught.exception),
+                                 [(card['full_name'].ljust(12), card['role']) for card in cards])
+                line = caught.exception.text.splitlines()[7]
+                first = cards[0]
+                self.assertEqual(line[1:15].strip(), first['full_name'])
+                self.assertEqual([int(line[a:b]) for a, b in ((16, 19), (20, 24), (25, 30))],
+                                 [first['age'], first['caps'], first['goals']])
+
     def test_both_rank_orders_match_every_page_of_actual_team_info(self):
         from goal2.desktop.native_team_info import read
 
