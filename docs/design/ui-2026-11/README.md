@@ -139,6 +139,21 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
 
+**The corner block.** [confirmed: title-load-prompt.png, t156-013-hub.png, country-select.png, fixtures-watch.png,
+m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
+same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
+`goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
+that row. It is on **S02, S06, S04, S11, S12 and S13** [designed: owner, 2026-11-28, #673; T244, T245, T247–T249,
+T251]. The rest have no room for five rows, and the block is a layout decision each, not chrome:
+
+- **S10 team tactics** has no title bar either — `Tactics` names it — but its left column (team panel, skills,
+  performance, facts) is full to the last row, so the block awaits that column's compression.
+- **S07 team info** waits for the country card's compression: the card gains the performance panel in a match
+  context and is 24 rows, so a five-row block above it does not fit the 26-row page.
+- **S01, S03, S05, S08/S09, S14–S22** (import, new game, bulletins, squad, player tactics, the round, the match
+  menu, the captain, the pitch, the stops, the boards, the save box, the help) have no block either; the match-day
+  ones are full to the last row.
+
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
 original shows the remaining results, winners and a new stage on the desk (E031 C54–C56, M244-G1E-06 steps
 14–19): goal2 shows them on S14, S12 and S05 in the same order. [confirmed: T156-R1 steps 0–321; E031 C54–C56;
@@ -264,6 +279,9 @@ changing its 14-character limit or the game rules.
 - **Purpose**: check out all the competitors.
 - **Shows**: any country's card (the S04 card) and the country list, the next opponent marked.
   [designed: #862] Dashed rows keep the list easy to scan. Its frame names the active ranking and its last row shows the page range.
+  [designed: #673 state] This screen still has its title bar: in a match context the card grows by the performance
+  panel and is 24 rows, so the five-row corner block above it does not fit the page. It takes the block when the
+  card is compressed, which is the next piece of the identity work.
 - **Actions**: **arrows** country, **Ins** ranking, **Space** that country's players (the S08 card, read
   only), **T** its tactics, **Enter** its fixtures, **Esc** desk.
 - **Replaces**: `m244-team-info-2030`, `m244-team-info-players-2030`. [confirmed: M244-G4C-05 steps 2–6]
@@ -557,8 +575,12 @@ every screen in section 2, applies it. [designed: owner, 2026-11-03, [owner deci
   Esc. There is no side bar of destinations, and no action hides behind another screen. [owner decision 1]
 - The order of screens is the original's (section 1). goal2 adds only S01, the first-start import, because no
   original file ships with goal2 [designed: owner, 2026-11-02, T153; CLAUDE.md rule 14].
-- Each screen has a title bar: the GOAL2 corner and the screen's name, as the original's logo corner and screen
-  titles; the competition's banner where the original shows it (the desk, the tournament, the round).
+- **No title bar.** [confirmed: title-load-prompt.png, t156-013-hub.png, fixtures-watch.png, country-select.png]
+  The original has none: every screen carries the corner block at the top left, names itself in outline letters
+  where it has a title, and shows the competition's banner where that belongs (the desk, the tournament, the
+  round). [designed: owner, 2026-11-28, #673/#674] So `Screen` hides its title bar and the body takes the row, as
+  S02, S06, S04, S10, S11, S12 and S13 already do; the rest keep the bar until their own task, and section 2's
+  corner-block list says which wait and why.
 
 **The Enter hint.** The right end of the bottom bar says what Enter does on the highlighted choice now, as the
 original's hint line does ("Hit ◄┘ to select option", "◄┘-move player", "Hit ◄┘ to watch match"). The cursor
