@@ -774,4 +774,11 @@ An `own_tactic` reply carries a private state/2 and a verified `setting` of
 manager and player context, and the saved personal tactic byte. The original
 player record and country default stay intact outside the selected setting.
 `cancel_own_tactic(request)` fences a pending candidate until terminal delivery
-or death. The owner chooses whether to publish. S09 activation follows separately.
+or death. The owner chooses whether to publish.
+
+[designed: T170bn/#934] Native Select Squad opens the existing four-line S09
+with T for a squad or pool player. Enter and clicking the selected line use
+the native owner's shared lease. The visible editor commits one verified
+current-revision tactic and refreshes both S09 and the parent card from
+committed state. Help pauses publication until the editor is visible again.
+Escape, replacement and close abandon pending work.

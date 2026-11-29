@@ -1,102 +1,99 @@
-"""[designed: T170ar/T170as] S09 backed by one verified retained bench."""
+"""[designed: T170bn] Publish standalone personal tactic cycles from native S09."""
 
-from types import SimpleNamespace
+from PySide6.QtCore import QTimer
 
-from PySide6.QtCore import Qt
-
-from goal2.ui.s09_player_tactics import LINES, MARK, PlayerTacticsScreen
-from goal2.ui.s19_bench import BenchAnswer
-from goal2.ui.squad_card import full_name
+from goal2.game.native_squad_job import NativeSquadJob
+from goal2.ui.s09_player_tactics import EXPLAIN, PlayerTacticsScreen
 
 
 class NativePlayerTacticsScreen(PlayerTacticsScreen):
     GRID = True
 
-    def __init__(self, parent, word):
-        self.parent_bench = parent
-        self.pending = False
+    def __init__(self, window, squad, word):
+        self.squad = squad
+        self.squad_job = None
         self.message = ''
-        self.goal = None
-        self.current_mark = parent.snapshot.marking_word(word)
-        country_name = parent.data.country_names[parent.snapshot.managed_country]
-        model = SimpleNamespace(state=parent.state, goaldat=parent.data,
-                                view=lambda: {'country_name': country_name})
-        super().__init__(parent.window_, model, word, self.bench_answer(model),
-                         allow_marking=bool(parent.snapshot.marking_targets(word)))
+        super().__init__(window, squad.model, word)
+        self.timer = QTimer(self)
+        self.timer.setInterval(20)
+        self.timer.timeout.connect(self._poll_tactic)
 
-    def bench_answer(self, model):
-        parent = self.parent_bench
-        decision = parent.driver.waiting['event']
-        return BenchAnswer(model, SimpleNamespace(**decision))
-
-    def refresh(self):
-        super().refresh()
-        if self.marks:
-            current = (full_name(self.model, self.current_mark) if 0 < self.current_mark < len(self.model.state.players)
-                       else self.card()['mark'])
-            self.rows[len(LINES)].set((MARK, current or 'Team default'))
-        self.explain.setText(self.message or 'One tactic is confirmed at a time. Play stays on the bench.')
-
-    def alter(self):
-        parent = self.parent_bench
-        if (self.pending or parent.phase != 'ready' or parent.driver.stopped_view is not parent.snapshot
-                or self.window_.current() is not self):
-            return
-        element = self.line + 1
-        if element > len(LINES):
-            targets = parent.snapshot.marking_targets(self.word)
-            if not targets:
-                return
-            index = targets.index(self.current_mark) if self.current_mark in targets else -1
-            value = targets[(index + 1) % len(targets)]
-            if self.current_mark != value:
-                self.submit(element, value, {'marking': {self.word: value}})
-            return
-        byte = parent.snapshot.record(self.word)[15]
-        personal = bool(byte & (1 << (element + 3)))
-        value = (None if byte & (1 << (element - 1)) else True) if personal else False
-        self.submit(element, value, {'own_tactics': {self.word: {element: value}}})
-
-    def submit(self, element, value, edit):
-        parent = self.parent_bench
-        if parent.apply_edit(edit):
-            parent._edited_player = self.word
-            self.pending = True
-            self.goal = (element, value)
-            self.message = 'Confirming the player tactic…'
-        else:
-            self.message = parent.status.text()
-        self.refresh()
-
-    def acknowledge(self, message):
-        self.model.state = self.parent_bench.state
-        self.bench = self.bench_answer(self.model)
-        self.current_mark = self.parent_bench.snapshot.marking_word(self.word)
-        element, wanted = self.goal
-        if element > len(LINES):
-            actual = self.current_mark
-        else:
-            byte = self.bench.record(self.word)[15]
-            actual = bool(byte & (1 << (element - 1))) if byte & (1 << (element + 3)) else None
-        if not message and actual != wanted:
-            message = 'The game kept the current tactic.'
-        self.rejected(message or 'Tactic confirmed. The match is still stopped.')
-
-    def rejected(self, message):
-        self.pending = False
-        self.goal = None
-        self.message = message
+    def shown(self):
         self.refresh()
 
     def choose(self, index):
-        if not self.pending:
-            return super().choose(index)
+        # [confirmed: M244-G1A-04 steps 7–12] Arrow selection wraps in the original editor.
+        super().choose(index % len(self.rows))
 
-    def escape(self):
-        if not self.pending:
-            return super().escape()
+    def enter_hint_text(self):
+        return 'Please wait' if self.squad_job is not None else super().enter_hint_text()
 
-    def handle_key(self, key):
-        if self.pending and key != Qt.Key.Key_F1:
-            return True
-        return super().handle_key(key)
+    def refresh(self):
+        super().refresh()
+        self.explain.setText(self.message or EXPLAIN)
+        self._refresh_hint()
+
+    def _say(self, message):
+        self.message = message
+        self.refresh()
+
+    def alter(self):
+        if self.squad_job is not None or self.window_.current() is not self:
+            return
+        owner = self.squad.owner
+        if self.window_.career is not owner:
+            return
+        campaign = owner.campaign
+        if self.squad.revision != campaign.revision:
+            return self._stale()
+        try:
+            self.squad_job = NativeSquadJob(owner, campaign.state, campaign.revision, 'own_tactic',
+                                            player=self.word, element=self.line + 1)
+        except (OSError, RuntimeError, ValueError) as exc:
+            return self._say(str(exc))
+        self.timer.start()
+        self._say('Changing personal tactic…')
+
+    def _poll_tactic(self):
+        # [designed: T170bn] Help may cover the page. It cannot publish on a hidden editor.
+        if self.window_.current() is not self or self.squad_job is None:
+            return
+        owner = self.squad.owner
+        if self.window_.career is not owner:
+            self.cancel_squad_edit()
+            return
+        result = self.squad_job.poll()
+        if result is None:
+            return
+        self.timer.stop()
+        self.squad_job = None
+        kind, reply = result
+        if kind != 'own_tactic':
+            error = reply.get('error') if reply is not None else None
+            return self._say(error or 'The personal tactic was not changed.')
+        campaign = owner.campaign
+        if reply['revision'] != campaign.revision or reply['input_hash'] != campaign.canonical_hash:
+            return self._stale()
+        try:
+            campaign.publish_management(reply['state'], action='player-tactic', revision=reply['revision'],
+                                        input_hash=reply['input_hash'], output_hash=reply['output_hash'])
+        except (RuntimeError, ValueError) as exc:
+            return self._say(str(exc))
+        self._reload()
+        self._say('')
+
+    def _reload(self):
+        self.squad.reload_committed()
+        self.model = self.squad.model
+
+    def _stale(self):
+        self.squad.picked = None
+        self._reload()
+        self._say('The personal tactic edit is stale. Check the current card and try again.')
+
+    def cancel_squad_edit(self):
+        if self.squad_job is not None:
+            self.squad_job.cancel()
+            self.squad_job = None
+            self.timer.stop()
+            self.message = ''

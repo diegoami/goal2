@@ -16,7 +16,7 @@ _WAIT = {'position': 'Changing position…', 'pool_pick': 'Checking pool selecti
          'roster_move': 'Moving players…'}
 _REFUSALS = {'finals': 'Cannot alter squad during finals.', 'tour': 'Cannot alter squad whilst on tour.'}
 _ACTIONS = {'position': 'player-position', 'roster_move': 'squad-move'}
-_DEFERRED_KEYS = {Qt.Key.Key_A, Qt.Key.Key_Insert, Qt.Key.Key_T, Qt.Key.Key_F2}
+_DEFERRED_KEYS = {Qt.Key.Key_A, Qt.Key.Key_Insert, Qt.Key.Key_F2}
 
 
 def _row(source):
@@ -98,7 +98,12 @@ class NativeSquadScreen(SquadScreen):
     def _unavailable(self, *_):
         self.say('This squad action is unavailable.')
 
-    assistant = his_tactics = new_name = _unavailable
+    assistant = new_name = _unavailable
+
+    def his_tactics(self):
+        if self._edit_ready() and (word := self.current()) is not None:
+            from goal2.ui.native_player_tactics import NativePlayerTacticsScreen
+            return self.window_.push(NativePlayerTacticsScreen(self.window_, self, word))
 
     def _edit_ready(self):
         if (self.squad_job is not None or self.searching or self.window_.current() is not self
@@ -175,16 +180,16 @@ class NativeSquadScreen(SquadScreen):
                                         input_hash=reply['input_hash'], output_hash=reply['output_hash'])
         except (RuntimeError, ValueError) as exc:
             self.picked = None
-            self._reload()
+            self.reload_committed()
             return self.say(str(exc))
         if kind == 'roster_move':
             self.picked = None
-        self._reload()
+        self.reload_committed()
         self.say('')
 
     def _stale(self):
         self.picked = None
-        self._reload()
+        self.reload_committed()
         self.say('The squad action is stale. Check the current selection and try again.')
 
     def escape(self):
@@ -193,7 +198,7 @@ class NativeSquadScreen(SquadScreen):
             return self.say('')
         return super().escape()
 
-    def _reload(self):
+    def reload_committed(self):
         # [designed: T170bh] Keep the current word on each pane across native reordering.
         selected = {}
         for side, index in self.cursor.items():
