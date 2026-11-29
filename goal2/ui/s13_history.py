@@ -24,12 +24,23 @@ LATER = "Kept from a later version: this route keeps no {what} yet (#509, Track 
 SEASON = (8, 12, 4, 4, 4, 4, 4, 50)   # season, competition, W D L F A, best place [designed: s13-history.html]
 RESULT = (0, 16, 9, 16, 49)   # a result under its season: (indent), first side, score, second side, kind
 ROWS = 9   # [designed: the results box's height at 1440x900]
+BODY_ROWS = theme.ROWS - 2   # [designed: owner, 2026-11-28, #673; T249] no title bar: the corner block takes its row
+# [designed: T249; confirmed: m244-history.png] The original puts its stat panels beside the corner block, the results
+# under them across the page, and `History` in outline at the bottom right, above the Esc line.
+PANELS_AT, PANEL_ROWS = 13, 7   # 19 cells wide: the longest notice wraps to six rows
+PANELS = (("statistics", "statistics", "runs of wins and defeats", 19),
+          ("successes", "successes", "successes", 19),
+          ("top scorers", "scorers", "scorers", 19),
+          ("top caps", "caps", "caps", 17))
+RECORDS = (0, 21, 60, 5)          # the records box, narrower so the title has its corner
+TITLE_AT, TITLE_COLS, TITLE_ROWS = 64, 26, 3
 
 
 class HistoryScreen(Screen):
     GRID = True   # [designed: owner, #667; T213]
     title = "history"
     escape_text = "desk"
+    shows_title_bar = False   # [designed: owner, 2026-11-28, #673/#674; T249] the corner block and `History`
 
     def __init__(self, window, model):
         super().__init__(window)
@@ -41,28 +52,41 @@ class HistoryScreen(Screen):
         self._show()
 
     def _build(self):
-        """[designed: owner, #667; T213] Results retain nine lines; the four explicit unavailable panels keep their complete words."""
+        """[designed: owner, #667; T213; T249] Results retain nine lines; the four explicit unavailable panels keep their
+        complete words, beside the corner block; `History` in outline takes the bottom right."""
         from goal2.ui.cells import Cells, CellPara
         from goal2.ui.cell_parts import CellTableRow
+        from goal2.ui.corner_block import CornerBlock
         from goal2.ui.country_parts import framed
-        body = Cells(90,25,"historyBody")
+        from goal2.ui.stencil import StencilTitle
+        body = Cells(90,BODY_ROWS,"historyBody")
         self.body_layout.addWidget(body,1)
         self.later = {}
         self.later_frames = {}
         self.area = body
-        for title,key,what,col,row,cols,rows in (
-                ("statistics","statistics","runs of wins and defeats",0,0,22,6),
-                ("successes","successes","successes",23,0,22,6),
-                ("top scorers","scorers","scorers",46,0,22,6),
-                ("top caps","caps","caps",69,0,21,6),
-                ("records","records","biggest wins and defeats",0,21,90,4)):
-            frame,inner = framed(title,cols,rows-1)
+        # [confirmed: m244-history.png] the corner block at the page's top left.
+        self.corner = CornerBlock()
+        body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        col = PANELS_AT
+        for title,key,what,cols in PANELS:
+            frame,inner = framed(title,cols,PANEL_ROWS-1)
             text = CellPara(LATER.format(what=what),"sub")
-            inner.put(text,0,0,cols,rows-1)
+            inner.put(text,0,0,cols,PANEL_ROWS-1)
             self.later[key] = text
             self.later_frames[key] = (frame,inner,text)
-            body.put(frame,col,row,cols,rows)
-        frame,inner = framed("results",90,13)
+            body.put(frame,col,0,cols,PANEL_ROWS)
+            col += cols + 1
+        col,row,cols,rows = RECORDS
+        frame,inner = framed("records",cols,rows-1)
+        text = CellPara(LATER.format(what="biggest wins and defeats"),"sub")
+        inner.put(text,0,0,cols,rows-1)
+        self.later["records"] = text
+        self.later_frames["records"] = (frame,inner,text)
+        body.put(frame,col,row,cols,rows)
+        self.stencil = StencilTitle("History", TITLE_ROWS, columns=TITLE_COLS)
+        body.put(self.stencil, TITLE_AT, row + 1, TITLE_COLS, TITLE_ROWS)
+        country = self.model.goaldat.country_names[self.model.state.managed_country]
+        frame,inner = framed(f"results · {country}",90,13)
         self.result_frame, self.result_area = frame, inner
         header = CellTableRow(-1,SEASON)
         header.set(("season","","W","D","L","F","A","best place"),(theme.HEADING,)*8)
@@ -110,21 +134,10 @@ class HistoryScreen(Screen):
         return out
 
     def _show(self):
+        """[designed: T213; T249] One layout in every state: the panels beside the corner block keep their cells, so the
+        page does not move as the career grows. A fresh career's season line simply leaves the results box's other rows
+        empty."""
         lines = self.lines()
-        # [designed: T213] A fresh career has only a season line. Use two wide rows of notices around that short table;
-        # once there are more results, the full nine-line table gets the middle and the notices share the top row.
-        sparse = len(lines) <= 3
-        placements = ({"statistics":(0,0,45,5),"successes":(46,0,44,5),"scorers":(0,15,45,5),"caps":(46,15,44,5)}
-                      if sparse else {"statistics":(0,0,22,6),"successes":(23,0,22,6),"scorers":(46,0,22,6),"caps":(69,0,21,6)})
-        for key,(col,row,cols,rows) in placements.items():
-            frame,inner,text = self.later_frames[key]
-            inner.cols,inner.rows = cols,rows-1
-            inner.grid.cols,inner.grid.rows = cols,rows-1
-            inner.move(text,0,0,cols,rows-1)
-            self.area.move(frame,col,row,cols,rows)
-        self.result_area.rows = self.result_area.grid.rows = 7 if sparse else 13
-        self.area.move(self.result_frame,0,6 if sparse else 7,90,8 if sparse else 14)
-        self.result_area.move(self.results_note,0,4 if sparse else 10,90,3)
         for i, (season, result) in enumerate(self.rows):
             kind, texts = lines[i] if i < len(lines) else (None, ())
             season.setVisible(kind == "season")

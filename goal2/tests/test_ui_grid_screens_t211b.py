@@ -40,6 +40,7 @@ from goal2.ui.s04_country import GROUP, LIST_COLS, NAME_NOTE, CountryCard, Count
 from goal2.ui.s07_team_info import MARK, TeamInfoScreen  # noqa: E402
 from goal2.ui.s11_fixtures import (LATER_FRIENDLY, LATER_WATCH, OWN_WATCHED, VISIBLE, FixturesScreen)  # noqa: E402
 from goal2.ui.s12_tournament import TournamentScreen  # noqa: E402
+from goal2.ui.s13_history import HistoryScreen  # noqa: E402
 from goal2.ui.screen import Clickable  # noqa: E402
 
 SCREENS = ("CountryScreen", "TeamInfoScreen", "FixturesScreen")
@@ -537,6 +538,55 @@ class TournamentOnTheGrid(Base):
             self.assertEqual(len(ys), len(rows), f"{name}: {len(rows)} rows")
             self.assertEqual([round(y / row) for y in ys],
                              list(range(round(ys[0] / row), round(ys[0] / row) + len(ys))), f"{name} in consecutive rows")
+
+
+@CAREER
+class HistoryOnTheGrid(Base):
+    """S13: the country's results by season, the panels the route cannot fill, and the original's bottom-right title."""
+
+    EMPTY = ("a fresh career",)
+
+    def make(self, window):
+        model = played_round(career())
+        window.open_career(model)
+        return window.push(HistoryScreen(window, model))
+
+    def states(self):
+        def fresh(screen):
+            screen.seasons = []
+            screen._show()
+        return (("default", lambda screen: None), ("a fresh career", fresh))
+
+    def on_the_grid(self, window, at_least=60):
+        """The history page is mostly paragraphs: fewer widgets than the lists' pages have."""
+        super().on_the_grid(window, min(at_least, 60))
+
+    def test_the_history_fits_in_every_state_at_every_size_and_is_on_the_grid(self):
+        self.every_state_fits()
+
+    def test_the_originals_corner_and_bottom_right_history_carry_the_page(self):
+        """[designed: owner, 2026-11-28, #673/#674; T249; confirmed: m244-history.png] the corner block at the top left,
+        the stat panels beside it, the results across the page, and `History` in outline at the bottom right above the
+        Esc line, with the records box narrowed to make room for it."""
+        window, screen = self.canonical(self.make)
+        corner = screen.findChild(CornerBlock)
+        self.assertIs(screen.corner, corner)
+        self.assertEqual((corner.x(), corner.y()), (0, 0), "the corner block at the page's top left")
+        self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
+        self.assertIsInstance(screen.stencil, StencilTitle)
+        self.assertEqual(screen.stencil.text, "History")
+        statistics = screen.later_frames["statistics"][0]
+        self.assertGreaterEqual(statistics.x(), corner.x() + corner.width(), "the panels beside the corner")
+        self.assertGreaterEqual(screen.result_frame.y(),
+                                statistics.mapTo(screen, QPoint(0, 0)).y() + statistics.height(), "the results under them")
+        records = screen.later_frames["records"][0]
+        records_right = records.mapTo(screen, QPoint(0, 0)).x() + records.width()
+        self.assertLessEqual(records_right, screen.stencil.mapTo(screen, QPoint(0, 0)).x(),
+                             "the records box ends left of the title")
+        self.assertGreaterEqual(screen.stencil.mapTo(screen, QPoint(0, 0)).y(), screen.result_frame.y() + screen.result_frame.height(),
+                                "the title below the results")
+        self.assertLessEqual(screen.stencil.x() + screen.stencil.width(), window.page.width(), "inside the page")
+        self.assertIn("holland", screen.result_frame.rule.text().lower(), "the results' rule names the country")
 
 
 def holland_countries():
