@@ -242,12 +242,73 @@ class Journey(unittest.TestCase):
                     self.click(browser.rows[0])
                     self.wait_for(lambda: browser.card['country'] == ranking[page].country)
                     self.assertEqual(browser.card_view.name.text(), ranking[page].name)
-                    for key in (Qt.Key.Key_Space, Qt.Key.Key_Return):
-                        self.key(key)
-                        self.assertIs(self.window.current(), browser)
-                        self.assertIn('unavailable', browser.note.text())
+                    self.key(Qt.Key.Key_Return)
+                    self.assertIs(self.window.current(), browser)
+                    self.assertIn('unavailable', browser.note.text())
                     self.key(Qt.Key.Key_Escape)
                     self.assertIs(self.window.current(), desk)
+        self.assertEqual(campaign.committed_snapshot(), before)
+
+    def test_native_team_info_space_browses_both_squads_read_only(self):
+        from goal2.core.views import player_card, squad
+        from goal2.ui.s07_team_info import TeamPlayersScreen
+        from goal2.ui.screen import Clickable
+
+        desk, browser = self.open_team_info()
+        campaign = self.owner.campaign
+        before = campaign.committed_snapshot()
+        image = Image.from_state(before[0], engine_tables.load())
+        self.key(Qt.Key.Key_Insert)
+        with patch('goal2.game.engine_process.EngineProcess.__init__',
+                   side_effect=AssertionError('player browsing cannot launch an engine')), \
+             patch('goal2.ui.native_squad.pool', side_effect=AssertionError('player browsing cannot read the pool')):
+            for pointer in (False, True):
+                with self.subTest(pointer=pointer):
+                    if pointer:
+                        own = browser.snapshot.managed_country
+                        target = next(i for i, row in enumerate(browser.order) if row[0] == own)
+                        pages = target // 16 - browser.index // 16
+                        for _ in range(abs(pages)):
+                            self.key(Qt.Key.Key_Left if pages < 0 else Qt.Key.Key_Right)
+                        self.click(browser.rows[target % 16])
+                    country, name = browser.chosen()
+                    self.assertEqual(country == browser.snapshot.managed_country, pointer)
+                    rank_index = browser.index
+                    if pointer:
+                        control = next(w for w in browser.key_bar.findChildren(Clickable, 'keyItem')
+                                       if Qt.Key.Key_Space in w.binding.keys)
+                        self.click(control)
+                    else:
+                        self.key(Qt.Key.Key_Space)
+                    page = self.window.current()
+                    self.assertIsInstance(page, TeamPlayersScreen)
+                    roster = squad(Memory(image), country)
+                    self.assertEqual([c['id'] for c in page.cards], [r['player'] for r in roster])
+                    self.assertEqual([tuple(row) for row in page.strip.shown_texts()],
+                                     [(r['code'], r['name']) for r in roster])
+                    self.assertTrue(page.strip.gap.isVisible())
+                    self.key(Qt.Key.Key_Down)
+                    self.assertEqual(page.index, 1)
+                    self.click(page.strip.rows[19])
+                    self.assertEqual(page.index, 19)
+                    self.key(Qt.Key.Key_Up)
+                    self.assertEqual(page.index, 18)
+                    card = player_card(image, roster[18]['player'])
+                    self.assertEqual(page.player_name.text(), card['name'])
+                    for field in ('age', 'caps', 'goals', 'skills'):
+                        self.assertEqual(page.card.card[field], card[field])
+                    for key in (Qt.Key.Key_Return, Qt.Key.Key_R, Qt.Key.Key_C, Qt.Key.Key_T,
+                                Qt.Key.Key_F2, Qt.Key.Key_Space):
+                        self.key(key)
+                        self.assertIs(self.window.current(), page)
+                        self.assertEqual(page.index, 18)
+                    self.key(Qt.Key.Key_Escape)
+                    self.assertIs(self.window.current(), browser)
+                    self.assertTrue(browser.continental)
+                    self.assertEqual(browser.index, rank_index)
+                    self.assertEqual(browser.chosen(), (country, name))
+            self.key(Qt.Key.Key_Escape)
+            self.assertIs(self.window.current(), desk)
         self.assertEqual(campaign.committed_snapshot(), before)
 
     def test_native_team_info_tactics_are_read_only_abroad_and_refresh_after_an_own_edit(self):

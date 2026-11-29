@@ -4,8 +4,10 @@ from dataclasses import dataclass, field
 
 from goal2.core import views
 from goal2.desktop.native_desk_view import DeskCountry
+from goal2.desktop.native_player_cards import read_player_data
 from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
+from goal2.game.player_card import card as player_card
 from goal2.game.season import canonical_hash
 
 
@@ -41,6 +43,18 @@ class NativeTeamInfoView:
         if {row['element'] for row in rows} != set(range(1, 9)):
             raise ValueError('The native team tactic row map is invalid.')
         return [(row['name'], row['word']) for row in rows]
+
+    def players(self, country):
+        if type(country) is not int or not 1 <= country <= 128:
+            raise ValueError('Country must be 1 through 128.')
+        # [confirmed: F008/F024, 1771:50F1] This viewer uses the selected
+        # country's stored twenty in order, with the XI in the first eleven.
+        roster = views.squad(views.Memory(self._image), country)
+        words = tuple(row['player'] for row in roster)
+        state, names = read_player_data(self._image, country, words)
+        # [confirmed: 1771:2F37, T170bt] Use the glyphs printed on this viewer's roster.
+        return [dict(player_card(state, row['player'], names), role=row['code'], line=row['line'])
+                for row in roster]
 
 
 def read(campaign):
