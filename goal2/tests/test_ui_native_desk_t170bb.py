@@ -111,7 +111,7 @@ class Journey(unittest.TestCase):
         self.assertIsNot(start, desk)
         original = desk.model.campaign.committed_snapshot()
         with patch('goal2.ui.match_day.play_next_game', side_effect=AssertionError('legacy round')):
-            for key in (Qt.Key.Key_Return, Qt.Key.Key_T, Qt.Key.Key_F3, Qt.Key.Key_F4):
+            for key in (Qt.Key.Key_Return, Qt.Key.Key_F3, Qt.Key.Key_F4):
                 self.key(key)
                 self.assertIs(self.window.current(), desk)
                 self.assertIn('unavailable', desk.note.text())
@@ -193,6 +193,184 @@ class Journey(unittest.TestCase):
         while not predicate() and monotonic() < deadline:
             QTest.qWait(5)
         self.assertTrue(predicate())
+
+    def open_team_tactics(self, *, pointer=False):
+        from goal2.ui.s10_team_tactics import TeamTacticsScreen
+        from goal2.ui.screen import Clickable
+
+        desk = self.window.open_career(self.owner)
+        if pointer:
+            control = next(w for w in desk.key_bar.findChildren(Clickable, 'keyItem')
+                           if Qt.Key.Key_T in w.binding.keys)
+            self.click(control)
+        else:
+            self.key(Qt.Key.Key_T)
+        editor = self.window.current()
+        self.assertIsInstance(editor, TeamTacticsScreen)
+        return desk, editor
+
+    def test_native_desk_team_tactics_keyboard_pointer_and_named_save(self):
+        from goal2.core.views import country_card, team_tactics
+        from goal2.tests.pypy_engine import call
+
+        campaign = self.owner.campaign
+        for pointer, row in ((False, 1), (True, 7)):
+            with self.subTest(pointer=pointer):
+                image = Image.from_state(campaign.state, engine_tables.load())
+                original = team_tactics(image)
+                card = country_card(image, original['country'])
+                desk, editor = self.open_team_tactics(pointer=pointer)
+                self.assertEqual(editor.country.text(), card['name'])
+                self.assertEqual(editor.team_header.team['manager'].text(), card['manager'])
+                self.assertEqual(editor.team_header.shape['formation'].text(), card['formation'])
+                self.assertEqual(editor.card['team_skills'], card['team_skills'])
+                self.assertEqual(editor.card['characteristics'], card['characteristics'])
+                self.assertTrue(editor.characteristics.isVisible())
+                self.assertFalse(editor.performance.isVisible())
+                self.assertEqual([tuple(r) for r in editor.strip.shown_texts()],
+                                 [(r['code'], r['name']) for r in card['squad']])
+                self.assertEqual(editor.lines(),
+                                 [(r['name'], r['word'], r['words'][not r['on']]) for r in original['rows']])
+                before, revision = campaign.state, campaign.revision
+                element = original['rows'][row]['element']
+                expected = call('goal2.tests.test_native_team_tactic_t170bo:native', before, element)
+                if pointer:
+                    self.click(editor.rows[row])
+                    self.assertEqual(campaign.state, before)
+                    self.click(editor.rows[row])
+                else:
+                    self.key(Qt.Key.Key_Down)
+                    self.assertEqual(editor.line, row)
+                    self.key(Qt.Key.Key_Return)
+                self.wait_for(lambda: campaign.revision == revision + 1)
+                self.assertEqual(campaign.state, expected['state'])
+                self.assertEqual(campaign.committed_snapshot()[1][-1].action, 'team-tactic')
+                updated = team_tactics(Image.from_state(campaign.state, engine_tables.load()))
+                self.assertEqual(editor.lines()[row][1], updated['rows'][row]['word'])
+                self.key(Qt.Key.Key_Escape)
+                self.assertIs(self.window.current(), desk)
+        self.key(Qt.Key.Key_F7)
+        QTest.keyClicks(self.window, 'Native team tactics')
+        self.key(Qt.Key.Key_Return)
+        self.assertIs(self.window.current(), desk)
+        self.assertEqual(desk.model.save_name, 'Native team tactics')
+        loaded = saves.load(desk.model.save_path, self.target.goal_dat, native=True)
+        self.assertEqual(loaded.campaign.committed_snapshot(), campaign.committed_snapshot())
+
+    def test_native_team_tactics_publishes_once_on_the_visible_owner_thread(self):
+        from threading import get_ident
+        from goal2.game.native_squad_job import NativeSquadJob
+
+        _, editor = self.open_team_tactics()
+        campaign = self.owner.campaign
+        before = campaign.committed_snapshot()
+        thread = get_ident()
+        publish = campaign.publish_management
+
+        def publish_on_ui(*args, **kwargs):
+            self.assertEqual(get_ident(), thread)
+            self.assertIs(self.window.current(), editor)
+            return publish(*args, **kwargs)
+
+        with patch.object(campaign, 'publish_management', side_effect=publish_on_ui) as spy:
+            with patch.object(NativeSquadJob, 'poll', return_value=None):
+                self.key(Qt.Key.Key_Return)
+                job = editor.job
+                self.assertIsNotNone(job)
+                self.assertIs(job.owner, self.owner)
+                self.key(Qt.Key.Key_Return)
+                self.click(editor.rows[2])
+                self.assertIs(editor.job, job)
+                self.assertEqual(editor.line, 0)
+                self.key(Qt.Key.Key_F1)
+                self.assertIsInstance(self.window.current(), HelpScreen)
+                self.wait_for(lambda: not job.results.empty())
+            editor._poll()
+            self.assertEqual(campaign.committed_snapshot(), before)
+            spy.assert_not_called()
+            self.key(Qt.Key.Key_Escape)
+            self.wait_for(lambda: campaign.revision == 1)
+            editor._poll()
+            spy.assert_called_once()
+
+    def test_native_team_tactics_discards_late_replies_after_departure(self):
+        from threading import Event
+        from goal2.game.native_squad_job import NativeSquadJob
+
+        for departure in ('escape', 'replace', 'covered close'):
+            with self.subTest(departure=departure):
+                self.owner = fixture_owner(reference_raw())
+                saves.write(self.owner, self.target.saves, f'Tactics {departure}')
+                desk, editor = self.open_team_tactics()
+                campaign = self.owner.campaign
+                before = campaign.committed_snapshot()
+                waiting, release = Event(), Event()
+                put = NativeSquadJob.put
+
+                def defer_tactic(job, kind, reply):
+                    if kind == 'team_tactic':
+                        waiting.set()
+                        release.wait(30)
+                    put(job, kind, reply)
+
+                with patch.object(NativeSquadJob, 'put', defer_tactic):
+                    try:
+                        self.key(Qt.Key.Key_Return)
+                        job = editor.job
+                        self.wait_for(waiting.is_set)
+                        if departure == 'escape':
+                            self.key(Qt.Key.Key_Escape)
+                            self.assertIs(self.window.current(), desk)
+                            self.key(Qt.Key.Key_Space)
+                            squad = self.window.current()
+                            self.key(Qt.Key.Key_R)
+                            self.assertIn('already running', squad.note.text())
+                        elif departure == 'replace':
+                            self.window.open_career(fixture_owner(reference_raw()))
+                        else:
+                            self.key(Qt.Key.Key_F1)
+                            self.assertIsInstance(self.window.current(), HelpScreen)
+                            self.window.close()
+                            self.assertFalse(self.window.isVisible())
+                        self.assertTrue(job.cancelled.is_set())
+                        self.assertIs(job.shared.match, job)
+                    finally:
+                        release.set()
+                    self.wait_for(lambda: not job.results.empty())
+                    self.assertEqual(job.poll(), ('team_tactic_cancelled', None))
+                self.assertIsNone(job.shared.match)
+                self.assertEqual(campaign.committed_snapshot(), before)
+
+    def test_native_team_tactics_retains_newer_revision_and_read_only_refuses(self):
+        from goal2.core.views import team_tactics
+        from goal2.game.native_squad_job import NativeSquadJob
+        from goal2.tests.pypy_engine import call
+
+        _, editor = self.open_team_tactics()
+        campaign = self.owner.campaign
+        before = campaign.state
+        rival = call('goal2.tests.test_native_team_tactic_t170bo:native', before, 8)
+        with patch.object(NativeSquadJob, 'poll', return_value=None):
+            self.key(Qt.Key.Key_Return)
+            job = editor.job
+            self.wait_for(lambda: not job.results.empty())
+            campaign.publish_management(rival['state'], action='team-tactic', revision=0,
+                                        input_hash=rival['input_hash'], output_hash=rival['output_hash'])
+        self.wait_for(lambda: editor.job is None)
+        self.assertIn('stale', editor.message)
+        self.assertEqual(campaign.state, rival['state'])
+        image = Image.from_state(campaign.state, engine_tables.load())
+        self.assertEqual(editor.lines()[-1][1], team_tactics(image)['rows'][-1]['word'])
+
+        image.memory[image.DS * 16 + 0xC20] = 1
+        self.owner = NativeSaveOwner(SeasonCampaign(image.state(engine_tables.load())))
+        _, editor = self.open_team_tactics()
+        before = self.owner.campaign.committed_snapshot()
+        with patch('goal2.ui.native_desk_tactics.NativeSquadJob',
+                   side_effect=AssertionError('view-only tactics must not start a worker')):
+            self.key(Qt.Key.Key_Return)
+        self.assertIn('viewing only', editor.message)
+        self.assertEqual(self.owner.campaign.committed_snapshot(), before)
 
     def open_position_screen(self):
         saves.write(self.owner, self.target.saves, 'Native positions')

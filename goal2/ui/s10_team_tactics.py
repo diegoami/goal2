@@ -48,6 +48,7 @@ class TeamTacticsScreen(Screen):
     preserve_player_edits = True
     title = "team tactics"
     escape_text = "desk"
+    waiting_message = "Applying team tactics. Waiting for the game to confirm; the match stays paused."
     shows_title_bar = False   # [designed: owner, 2026-11-28, #673/#674; T250] `Tactics` names the page
 
     def __init__(self, window, model, *, answer=None, apply=None, back=None):
@@ -121,8 +122,9 @@ class TeamTacticsScreen(Screen):
         self._characteristic_fallback.setVisible(self.answer is not None)
         self.note = CellPara("", "sub")
         body.put(self.note, 35, 21, 34, 4)
+        state = getattr(self.model, "state", None)
         count = (len(self.answer.words()) if self.answer is not None else
-                 20 + sum(word is not None for word in getattr(self.model.state, "extra_squad", ())))
+                 20 + sum(word is not None for word in getattr(state, "extra_squad", ())))
         # [designed: owner, 2026-11-28, #674; T250; confirmed: team-tactics.png] `Tactics` in outline over the right
         # column, the strip under it. An expanded squad shows twenty-two at most (T240), so its compact page is 23 rows.
         self.stencil = StencilTitle("Tactics", TITLE_ROWS, columns=STRIP_COLS)
@@ -154,6 +156,38 @@ class TeamTacticsScreen(Screen):
         context = ... if self.answer is None else getattr(self.answer, 'team_context', None)
         card = country_card(trait_state if decoded else state, state.managed_country,
                             model.goaldat, memory=memory, performance_context=context)
+        if self.answer is None:
+            rows, eleven = squad_rows(model, include_extra=True)
+        else:
+            from goal2.game import roles
+            table = roles.tables(state)
+            rows = []
+            for word in self.answer.words():
+                code, line = roles.role(state, self.answer.position(word), cache=table)
+                rows.append({"id": word, "role": code, "line": line})
+            eleven = len(self.answer.eleven)
+        lineup = rows[:eleven]
+        formation = "-".join(str(sum(1 for r in lineup if r["line"] == line))
+                             for line in ("defence", "midfield", "attack"))
+        fixture = state.campaign.next_fixture if state.campaign is not None else None
+        opponent_name = None
+        if fixture is not None:
+            opponent = fixture.side_b if fixture.side_a == state.managed_country else fixture.side_a
+            opponent_name = model.goaldat.country_names[opponent]
+        card = {**card, 'formation':formation, 'eleven':[r['role'] for r in lineup]}
+        injured = getattr(self.answer, 'injured', ())
+        roster = [(r["role"], r["line"], full_name(model, r["id"]) +
+                   (' *' if r['id'] in injured else '')) for r in rows]
+        values = []
+        byte = state.country_tactics if self.answer is None else self.answer.team_tactics
+        for name, element in LINES:
+            clear, set_ = words(state, element, memory=memory)
+            on = byte >> (element - 1) & 1
+            values.append((name, set_ if on else clear, clear if on else set_))
+        self._render(card, roster, eleven, values, opponent_name, decoded=decoded,
+                     injured=[i for i, r in enumerate(rows) if r['id'] in injured])
+
+    def _render(self, card, roster, eleven, values, opponent_name, *, decoded=True, injured=()):
         if decoded:
             traits = card['characteristics']
             self.characteristics.set_panel(traits)
@@ -165,42 +199,20 @@ class TeamTacticsScreen(Screen):
         self.performance.set_panel(performance)
         self.performance.setVisible(performance is not None)
         self.performance_heading.setVisible(performance is not None)
-        if self.answer is None:
-            rows, eleven = squad_rows(model, include_extra=True)
-        else:
-            from goal2.game import roles
-            table = roles.tables(state)
-            rows = []
-            for word in self.answer.words():
-                code, line = roles.role(state, self.answer.position(word), cache=table)
-                rows.append({"id": word, "role": code, "line": line})
-            eleven = len(self.answer.eleven)
-        country_name = model.goaldat.country_names[state.managed_country]
-        lineup = rows[:eleven]
-        formation = "-".join(str(sum(1 for r in lineup if r["line"] == line))
-                             for line in ("defence", "midfield", "attack"))
-        facts = [("formation ", None), (formation, theme.TEXT_BRIGHT)]
-        fixture = state.campaign.next_fixture if state.campaign is not None else None
-        if fixture is not None:
-            opponent = fixture.side_b if fixture.side_a == state.managed_country else fixture.side_a
-            facts += [(" · next ", None), (model.goaldat.country_names[opponent], theme.TEXT_BRIGHT)]
-        card = {**card, 'formation':formation, 'eleven':[r['role'] for r in lineup]}
+        facts = [("formation ", None), (card['formation'], theme.TEXT_BRIGHT)]
+        if opponent_name is not None:
+            facts += [(" · next ", None), (opponent_name, theme.TEXT_BRIGHT)]
         self.team_header.set_card(card)
         if self.answer is not None:
             if getattr(self.answer, "opportunity_visible", False):
                 facts += [(" · SUBSTITUTION OPPORTUNITY", theme.VALUE)]
             elif getattr(self.answer, "substitution_requested", False):
                 facts += [(" · SUBSTITUTION REQUESTED", theme.VALUE)]
-        injured = getattr(self.answer, 'injured', ())
         if injured and self.strip.compact:
             facts += [(" · * injured", theme.VALUE)]
         self.facts.setText(rich(facts))
-        for i, ((name, element), line) in enumerate(zip(LINES, self.rows)):
-            clear, set_ = words(state, element, memory=memory)
-            byte = state.country_tactics if self.answer is None else self.answer.team_tactics
-            now = byte >> (element - 1) & 1
-            line.set((name, set_ if now else clear, clear if now else set_),
-                     (theme.TEXT_BRIGHT, theme.TEXT_BRIGHT, theme.TEXT_NORMAL))
+        for i, (value, line) in enumerate(zip(values, self.rows)):
+            line.set(value, (theme.TEXT_BRIGHT, theme.TEXT_BRIGHT, theme.TEXT_NORMAL))
             line.set_on(i == self.line)
         parts = [(DEFAULTS, None)]
         if self.changed is not None:
@@ -208,15 +220,12 @@ class TeamTacticsScreen(Screen):
             parts = [(f"Changed just now: {name} {before} → ", None), (after, theme.VALUE),
                      (". Match remains paused." if self.answer is not None else ".", None)]
         if self.pending:
-            parts = [("Applying team tactics. Waiting for the game to confirm; the match stays paused.", theme.VALUE)]
+            parts = [(self.waiting_message, theme.VALUE)]
         elif self.message:
             parts = [(self.message, theme.VALUE)]
         self.note.setText(f'<p style="line-height:{LINE_HEIGHT}%">{rich(parts)}</p>')
         self.injury_hint.setVisible(bool(injured) and not self.strip.compact)
-        self.strip.show_rows(country_name,
-                             [(r["role"], r["line"], full_name(model, r["id"]) +
-                               (' *' if r['id'] in injured else '')) for r in rows], -1, eleven == 11,
-                             injured=[i for i,r in enumerate(rows) if r["id"] in injured])
+        self.strip.show_rows(card['name'], roster, -1, eleven == 11, injured=injured)
         self._refresh_hint()
 
     def lines(self):
