@@ -34,6 +34,7 @@ from goal2.game.identities import MANAGER_MAX
 from goal2.ui import saves, theme
 from goal2.ui.cell_parts import CellLineField, CellTableRow, key_values
 from goal2.ui.cells import CellLabel, CellPara, Cells
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import (CellCharacteristics, CellFactsLine, CellLineBars, CellStripGlyphs, decoded, framed)
 from goal2.ui.screen import Screen
 from goal2.ui.start_look import coloured_codes, refresh
@@ -43,6 +44,11 @@ GROUP = 16           # [confirmed: T156-R1 step 3; s04-country.html] the list sh
 # and the two key rows. The card is 60 columns (34 and 25 with a cell between), the list at its right 29 (a country's 15 characters,
 # or one of 14 and the mark "next opponent", with room for a rank of three digits): 60 + 1 + 29 = 90.
 BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 3
+# [designed: owner, 2026-11-28, #673; T251] S04 has no title bar: the corner block takes its row and the card starts
+# under the block, as the original's country screen does. S07 keeps the bar and the shared 25 rows until its card is
+# compressed to fit a block of its own.
+COUNTRY_ROWS = theme.ROWS - 2
+CARD_AT = 5   # [confirmed: country-select.png] the corner block's rows: the card starts under them
 LIST_WIDTH = 390     # [designed: owner #598] the list's width in pixels on the screens not yet on the grid (the standalone friendly's, goal2/ui/friendly.py)
 LIST_COLS, RANK_COLS = 29, 4
 LIST_AT = BODY_COLS - LIST_COLS
@@ -220,6 +226,7 @@ class CountryScreen(Screen):
     GRID = True   # [designed: T211b] laid out on the 16 x 32 grid, no card
     title = "new game · step 2 of 3 · country and name"
     pre_game = True
+    shows_title_bar = False   # [designed: owner, 2026-11-28, #673; T251] the corner block names the screen
 
     def __init__(self, window, start_year):
         super().__init__(window)
@@ -263,19 +270,24 @@ class CountryScreen(Screen):
         and the key rows: the prompt, the level of difficulty and the first match across the top; under them the card (60 x 21: its two
         columns of frames) at the left and at the right the sixteen countries in a frame, with the manager's name in a frame under
         them."""
-        body = Cells(BODY_COLS, BODY_ROWS, "countryBody")
+        body = Cells(BODY_COLS, COUNTRY_ROWS, "countryBody")
         self.body_layout.addWidget(body, 1)
         self.area = body
-        self.prompt = body.text("Player 1 · choose your country", "sub", 0, 0,49)
-        body.text("level of difficulty", "sub", 49, 0)
-        body.put(CellLabel(NOT_DECODED, "undecoded"), 69, 0, len(NOT_DECODED))
-        self.first = body.text("", "sub", 0, 1, BODY_COLS)
+        # [confirmed: country-select.png] the corner block at the page's top left, the prompt and the level beside it,
+        # the card under them and the country list down the right-hand side.
+        self.corner = CornerBlock()
+        body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        # The prompt grows to `Player 1 · type your manager's name` (35 cells) once a country is chosen.
+        self.prompt = body.text("Player 1 · choose your country", "sub", 13, 0, 35)
+        body.text("level of difficulty", "sub", 48, 0)
+        body.put(CellLabel(NOT_DECODED, "undecoded"), 68, 0, len(NOT_DECODED))
+        self.first = body.text("", "sub", 13, 1, BODY_COLS - 13)
         self.card_view = CountryCard(chooser=True, family=self.window_.family, rows=CountryCard.ROWS)
         self.card_view.first = self.first
         for name in ("name", "team", "ranks", "shape", "skills", "performance", "tactics", "defaults", "averages",
                      "characteristics"):
             setattr(self, name, getattr(self.card_view, name))
-        body.put(self.card_view, 0, 2, CountryCard.COLS, CountryCard.ROWS)
+        body.put(self.card_view, 0, CARD_AT, CountryCard.COLS, CountryCard.ROWS)
         self.countries_frame, inner = framed("continental rank", LIST_COLS, GROUP + 1)
         self.list_heading = self.countries_frame.rule
         self.rows = []
