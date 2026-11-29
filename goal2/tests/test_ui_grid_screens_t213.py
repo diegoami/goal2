@@ -15,9 +15,11 @@ from goal2.ui.s20_board import BoardScreen, COUNTERS
 from goal2.ui.kits import for_fixture
 from goal2.ui import cells
 from goal2.ui.cells import CellLabel, CellPara, Cells
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui import theme
 from goal2.ui.frame import FrameRule
 from goal2.ui.pitch import HOME
+from goal2.ui.stencil import StencilTitle
 
 @CAREER
 class MatchDayOnTheGrid(Base):
@@ -140,6 +142,22 @@ class MatchDayOnTheGrid(Base):
                     self.assertLessEqual(len(label.lines()), self.rows_of(label), label.text())
                 key(window, Qt.Key.Key_Return)
                 self.assertEqual(continued, [destination])
+
+    def test_round_identity_keeps_the_complete_results_below_the_top_band(self):
+        self.kind = RoundScreen
+        window, screen = self.canonical(self.make)
+        self.assertFalse(screen.name_label.isVisibleTo(screen))
+        corner = screen.findChild(CornerBlock)
+        title = screen.findChild(StencilTitle)
+        self.assertEqual((corner.x(), corner.y()), (0, 0))
+        self.assertEqual(title.text, "RESULTS")
+        self.assertLess(screen.state_label.x() + screen.state_label.width(), title.x())
+        panel = screen.results_area
+        self.assertEqual(panel.y(), corner.height())
+        self.assertLessEqual(title.y() + title.height(), panel.y())
+        self.assertEqual(len(screen.visible()), 17)
+        self.assertIn("your match is next", screen.visible()[-1][-1])
+        self.key_bar_is_two_rows(window, screen)
 
     def test_menu_breaks_watch_question_and_board_modes_keep_all_text(self):
         for kind,phases in ((MenuScreen,("before","half","extra","full","pause","stop")),

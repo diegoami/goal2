@@ -20,9 +20,11 @@ from PySide6.QtCore import Qt, QTimer
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
 from goal2.ui.cells import CellPara, Cells
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.frame import PanelOutline
 from goal2.ui.screen import Screen
 from goal2.ui.squad_card import colour
+from goal2.ui.stencil import StencilTitle
 
 PACES = (1600, 1000, 600, 300, 120)   # ms between two results [designed: T167]
 PACE = 2                              # the pace a round opens at [designed: T167]
@@ -44,6 +46,7 @@ class RoundScreen(Screen):
     """
     GRID = True   # [designed: owner, #667; T213]
     escape_text = None
+    shows_title_bar = False   # [designed: #673, #674, T255] The top band identifies the page.
 
     def __init__(self, window, before, onward, after=None, *, onward_text=None):
         super().__init__(window)
@@ -71,11 +74,21 @@ class RoundScreen(Screen):
         self.bind((Qt.Key.Key_Right,), "", lambda: self.step_pace(1), captions=("→",), shown=False)
         self.speed_key = self.bind((), "speed", lambda: self.step_pace(1), captions=("←", "→"))
         self.set_enter(onward_text or ("To your match" if self.mine is not None else "To the desk"), self.go_on)
-        # [derived: T156-R1 steps 41, 262–263] Center the cyan results frame and keep completion at the foot.
-        body = Cells(theme.COLS, theme.ROWS - 3, "roundBody")
+        # [derived: round-results.png] The corner and results title sit above the centered cyan frame.
+        body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "roundBody")
         self.body_layout.addWidget(body, 1)
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        title_cols = 22
+        title_at = body.cols - title_cols - 2
+        body.put(StencilTitle("RESULTS", 3, columns=title_cols), title_at, 1, title_cols, 3)
+        context_at = CornerBlock.COLS + 2
+        if number is not None:
+            body.text(f"round {number}", "h1", context_at, 1)
+        # [designed: T255] The player can check playback pace above the results without losing a result row.
+        self.state_label = body.text("", "sub", context_at, 2, title_at - context_at - 1)
+        colour(self.state_label, theme.VALUE)
         panel = self.results_area = Cells(PANEL_COLS, PANEL_ROWS, "roundResults")
-        body.put(panel, (body.cols - PANEL_COLS) // 2, 2, PANEL_COLS, PANEL_ROWS)
+        body.put(panel, (body.cols - PANEL_COLS) // 2, CornerBlock.ROWS, PANEL_COLS, PANEL_ROWS)
         self.rows = []
         for i in range(ROWS + 1):
             row = CellTableRow(i, ROW_WIDTHS,
@@ -92,9 +105,6 @@ class RoundScreen(Screen):
             panel.put(row, 2, i + 1, ROW_COLS)
             self.rows.append(row)
         panel.grid.addWidget(PanelOutline(panel, self._result_edges, colour=theme.HEADING))
-        self.state_label = body.text("", "sub", 0, body.rows - 1, body.cols)
-        self.state_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        colour(self.state_label, theme.VALUE)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.arrive)
         self.timer.setInterval(PACES[self.pace])

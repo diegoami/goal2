@@ -136,6 +136,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S11 Fixtures | `Fixtures` at the top left, `and results` in cyan beneath it | T247 |
 | S10 Team tactics | `Tactics` over the right-hand column | T250 |
 | S12 Tournament | `RESULTS` at the top right | T248 |
+| S14 Round results | `RESULTS` at the top right | T255 |
 | S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
 
@@ -143,10 +144,10 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02, S04, S06, S07, S10, S11, S12 and S13** [designed: #673; T244, T245, T247–T249,
-T251, T253, T254]. Each remaining screen needs its own layout decision to find five rows.
+that row. It is on **S02, S04, S06, S07, S10–S14** [designed: #673; T244, T245, T247–T249,
+T251, T253–T255]. Each remaining screen needs its own layout decision to find five rows.
 
-- **S01, S03, S05, S08/S09, S14–S22** (import, new game, bulletins, squad, player tactics, the round, the match
+- **S01, S03, S05, S08/S09, S15–S22** (import, new game, bulletins, squad, player tactics, the match
   menu, the captain, the pitch, the stops, the boards, the save box, the help) have no block either; the match-day
   ones are full to the last row.
 
@@ -394,6 +395,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Shows**: a centered cyan frame with yellow country names, aligned scores and magenta fixture types.
   The managed fixture is marked so it is easy to find. The results keep the full country and competition names.
   [derived: T156-R1 steps 41, 262–263; designed: #862]
+  [designed: #673, #674, T255] The corner block and `RESULTS` stencil sit above the frame. The round number and
+  playback pace share the top band, giving the player a clear view of the current round and the full results list.
 - **Actions**: **Space** pauses or resumes arriving results and **←→** changes their pace. The rolling status
   shows the current pace. Once the results settle, the footer keeps the labelled **Enter** action for the match
   menu or the desk. **Enter** can also advance while the results are arriving. [designed: #862]
