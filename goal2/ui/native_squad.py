@@ -102,8 +102,8 @@ class NativeSquadScreen(SquadScreen):
 
     def his_tactics(self):
         if self._edit_ready() and (word := self.current()) is not None:
-            from goal2.ui.native_player_tactics import NativePlayerTacticsScreen
-            return self.window_.push(NativePlayerTacticsScreen(self.window_, self, word))
+            from goal2.ui.native_squad_tactics import NativeSquadTacticsScreen
+            return self.window_.push(NativeSquadTacticsScreen(self.window_, self, word))
 
     def _edit_ready(self):
         if (self.squad_job is not None or self.searching or self.window_.current() is not self
