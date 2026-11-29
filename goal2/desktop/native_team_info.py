@@ -36,6 +36,12 @@ class NativeTeamInfoView:
     def card(self, country):
         return read_card(self._image, country)
 
+    def tactics(self, country):
+        rows = views.team_tactics(self._image, country)['rows']
+        if {row['element'] for row in rows} != set(range(1, 9)):
+            raise ValueError('The native team tactic row map is invalid.')
+        return [(row['name'], row['word']) for row in rows]
+
 
 def read(campaign):
     state, ledger = campaign.committed_snapshot()

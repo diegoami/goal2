@@ -46,11 +46,10 @@ class TeamInfoScreen(Screen):
     def __init__(self, window, model):
         super().__init__(window)
         self.model = model
-        self.countries = model.countries()
         self.continental = False
-        self.order = ordered(self.countries, self.continental)
-        self.opponent, _ = next_match(model)
-        start = self.opponent if self.opponent is not None else model.state.managed_country
+        self.order = self._ranked()
+        managed, self.opponent = self._entry_countries()
+        start = self.opponent if self.opponent is not None else managed
         self.index = next(i for i, c in enumerate(self.order) if c[0] == start)
         self.previewed = None
         self.card = None
@@ -127,16 +126,26 @@ class TeamInfoScreen(Screen):
         if self.card is not None:
             self.card_view.set_card(self.card, self.average)
 
+    def _ranked(self):
+        return ordered(self.model.countries(), self.continental)
+
+    def _entry_countries(self):
+        opponent, _ = next_match(self.model)
+        return self.model.state.managed_country, opponent
+
+    def _card_data(self, number):
+        state = self.model.state
+        card = country_card(state, number, self.model.goaldat)
+        words = state.managed_squad if number == state.managed_country else card["players"]
+        return card, averages(state, words)
+
     def preview(self):
         """The highlighted country's card from the career's state."""
         self.timer.stop()
         number = self.order[self.index][0]
         if self.previewed == number:
             return
-        state = self.model.state
-        self.card = country_card(state, number, self.model.goaldat)
-        words = state.managed_squad if number == state.managed_country else self.card["players"]
-        self.average = averages(state, words)
+        self.card, self.average = self._card_data(number)
         self.previewed = number
         self._show_card()
 
@@ -182,7 +191,7 @@ class TeamInfoScreen(Screen):
         """Ins: the other ranking; the highlight stays on the same country."""
         number = self.order[self.index][0]
         self.continental = not self.continental
-        self.order = ordered(self.countries, self.continental)
+        self.order = self._ranked()
         self.index = next(i for i, c in enumerate(self.order) if c[0] == number)
         self._show()
 
@@ -227,10 +236,7 @@ class CountryTacticsScreen(Screen):
 
     def __init__(self, window, model, country):
         super().__init__(window)
-        from goal2.ui.s10_team_tactics import LINES, words
-        state = model.state
-        c = country_card(state, country, model.goaldat)
-        tactics = state.countries[country][0x2D]   # [confirmed: F010] the country's tactics +0x2D
+        c, values, roster = self._read_data(model, country)
         from goal2.ui.cell_parts import CellTableRow, GridStrip
         body = Cells(90, 25, "countryTacticsBody")
         self.body_layout.addWidget(body, 1)
@@ -243,11 +249,8 @@ class CountryTacticsScreen(Screen):
         for heading, first, count, at in (("team tactics", 0, 3, 5), ("player defaults", 3, 5, 12)):
             frame, inner = framed(heading, 69, count * 2)
             for index in range(first, first + count):
-                name, element = LINES[index]
-                clear, set_ = words(state, element)
                 line = CellTableRow(-1, (17, 34), aligns=(None, Qt.AlignmentFlag.AlignHCenter), gaps=(17, 1))
-                line.set((name, set_ if tactics >> (element - 1) & 1 else clear),
-                         (theme.TEXT_BRIGHT, theme.TEXT_BRIGHT))
+                line.set(values[index], (theme.TEXT_BRIGHT, theme.TEXT_BRIGHT))
                 line.setCursor(Qt.CursorShape.ArrowCursor)
                 inner.put(line, 0, 2 * (index - first), 69)
                 self.rows.append(line)
@@ -255,12 +258,22 @@ class CountryTacticsScreen(Screen):
         footer = body.text("only your own tactics are yours to change", "sub", 0, 24, 69)
         footer.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.strip = GridStrip(cols=20)
-        from goal2.game.player_card import card
-        cards = [card(state, word, model.goaldat) for word in c["players"]]
-        self.strip.show_rows(c["name"], [(p["role"], p["line"], p["full_name"]) for p in cards], -1, True)
+        self.strip.show_rows(c["name"], roster, -1, True)
         for row in self.strip.rows:
             row.setCursor(Qt.CursorShape.ArrowCursor)
         body.put(self.strip, 70, 0, 20, 22)
+
+    @staticmethod
+    def _read_data(model, country):
+        from goal2.game.player_card import card as player_card
+        from goal2.ui.s10_team_tactics import LINES, words
+        state = model.state
+        card = country_card(state, country, model.goaldat)
+        tactics = state.countries[country][0x2D]   # [confirmed: F010] the country's tactics +0x2D
+        values = [(name, words(state, element)[tactics >> (element - 1) & 1]) for name, element in LINES]
+        cards = [player_card(state, word, model.goaldat) for word in card["players"]]
+        roster = [(p["role"], p["line"], p["full_name"]) for p in cards]
+        return card, values, roster
 
     def lines(self):
         return [tuple(row.texts()) for row in self.rows]
