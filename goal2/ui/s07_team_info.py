@@ -25,10 +25,11 @@ from goal2.game.country_card import card as country_card
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
 from goal2.ui.cells import CellPara, Cells, FittedCellLabel
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import framed
 from goal2.ui.frame import DASH
-from goal2.ui.s04_country import (BODY_COLS, BODY_ROWS, GROUP, LIST_AT, LIST_COLS, PREVIEW_MS, CountryCard, PlayersScreen, averages,
-                                  ordered)
+from goal2.ui.s04_country import (BODY_COLS, GROUP, LIST_AT, LIST_COLS, PREVIEW_MS, CountryCard, PlayersScreen,
+                                  averages, ordered)
 from goal2.ui.s06_desk import next_match
 from goal2.ui.screen import Screen
 from goal2.ui.squad_card import colour
@@ -42,6 +43,7 @@ class TeamInfoScreen(Screen):
     GRID = True   # [designed: T211b] laid out on the 16 x 32 grid, no card
     title = "team info"
     escape_text = "desk"
+    shows_title_bar = False  # [designed: #673, T253] The screen name sits in the corner block's band.
 
     def __init__(self, window, model):
         super().__init__(window)
@@ -77,12 +79,15 @@ class TeamInfoScreen(Screen):
         self._show()
 
     def _build(self):
-        """[designed: #667, T211b, #862] The S04 card and the framed country list sit side by side."""
-        body = Cells(BODY_COLS, BODY_ROWS, "teamBody")
+        """[designed: #673, T253] Keep the complete card and country list below the identity band."""
+        card_at = CornerBlock.ROWS
+        body = Cells(BODY_COLS, theme.ROWS - self.KEY_ROWS, "teamBody")
         self.body_layout.addWidget(body, 1)
         self.area = body
-        self.card_view = CountryCard(family=self.window_.family, rows=CountryCard.ROWS_WITH_PERFORMANCE)
-        body.put(self.card_view, 0, 0, CountryCard.COLS, CountryCard.ROWS_WITH_PERFORMANCE)
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        body.text(self.title, "h1", CornerBlock.COLS + 1, 2)
+        self.card_view = CountryCard(family=self.window_.family, compact=True)
+        body.put(self.card_view, 0, card_at, CountryCard.COLS, CountryCard.ROWS)
         self.countries_frame, inner = framed("world ranking", LIST_COLS, GROUP + 1)
         self.rows = []
         for i in range(GROUP):
@@ -91,10 +96,10 @@ class TeamInfoScreen(Screen):
             inner.put(row, 0, i, LIST_COLS)
             self.rows.append(row)
         self.group_note = inner.text("", "sub", 1, GROUP, LIST_COLS - 2)
-        body.put(self.countries_frame, LIST_AT, 0, LIST_COLS, GROUP + 2)
+        body.put(self.countries_frame, LIST_AT, card_at, LIST_COLS, GROUP + 2)
         self.note = CellPara("", "sub")
         colour(self.note, theme.VALUE)
-        body.put(self.note, LIST_AT, GROUP + 3, LIST_COLS, 2)
+        body.put(self.note, LIST_AT, card_at + GROUP + 3, LIST_COLS, 2)
 
     # What is shown.
     def _show(self):

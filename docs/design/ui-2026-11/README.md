@@ -143,13 +143,11 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02, S06, S04, S11, S12 and S13** [designed: owner, 2026-11-28, #673; T244, T245, T247–T249,
-T251]. The rest have no room for five rows, and the block is a layout decision each, not chrome:
+that row. It is on **S02, S04, S06, S07, S11, S12 and S13** [designed: owner, 2026-11-28, #673; T244, T245,
+T247–T249, T251, T253]. Each remaining screen needs its own layout decision to find five rows.
 
 - **S10 team tactics** has no title bar either — `Tactics` names it — but its left column (team panel, skills,
   performance, facts) is full to the last row, so the block awaits that column's compression.
-- **S07 team info** waits for the country card's compression: the card gains the performance panel in a match
-  context and is 24 rows, so a five-row block above it does not fit the 26-row page.
 - **S01, S03, S05, S08/S09, S14–S22** (import, new game, bulletins, squad, player tactics, the round, the match
   menu, the captain, the pitch, the stops, the boards, the save box, the help) have no block either; the match-day
   ones are full to the last row.
@@ -279,9 +277,9 @@ changing its 14-character limit or the game rules.
 - **Purpose**: check out all the competitors.
 - **Shows**: any country's card (the S04 card) and the country list, the next opponent marked.
   [designed: #862] Dashed rows keep the list easy to scan. Its frame names the active ranking and its last row shows the page range.
-  [designed: #673 state] This screen still has its title bar: in a match context the card grows by the performance
-  panel and is 24 rows, so the five-row corner block above it does not fit the page. It takes the block when the
-  card is compressed, which is the next piece of the identity work.
+  [designed: #673, T253] The corner block and Team info title sit above the card and ranking list. Removing the
+  three blank rows between the left-hand panels fits the complete card into 21 rows so a player can read all four
+  performance bars alongside the tactics at the usual text size.
 - **Actions**: **arrows** country, **Ins** ranking, **Space** that country's players (the S08 card, read
   only), **T** its tactics, **Enter** its fixtures, **Esc** desk.
 - **Replaces**: `m244-team-info-2030`, `m244-team-info-players-2030`. [confirmed: M244-G4C-05 steps 2–6]

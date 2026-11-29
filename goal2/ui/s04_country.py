@@ -105,15 +105,14 @@ class CountryCard(Cells):
     with the original XI's average caps and age, and the player defaults. The same names as the card it replaces (`name`, `team`,
     `ranks`, `shape`, `strip_view`, `role_codes`, `skills`, `performance`, `performance_heading`, `tactics`, `defaults`, `averages`,
     `characteristics`, `first`, `set_card`); S04's first match is a line across the page, so its label is the screen's. S04's card is
-    never in a match context, so its 21 rows hold what it shows (the left column's 18, the right's 21); S07's, which may show the
-    performance, is 24. [designed: s04-country.html, s07-team-info.html; T163, T164; T211b]"""
+    never in a match context. S07 has the same 21 rows and closes the gaps between its left panels to fit performance.
+    [designed: s04-country.html, s07-team-info.html; T163, T164; T211b; T253]"""
     LEFT, GAP, RIGHT = 34, 1, 25
     COLS = LEFT + GAP + RIGHT
     ROWS = 21                  # the right column's 21 rows, with a row between its frames (the left's are 18)
-    ROWS_WITH_PERFORMANCE = 24 # the left column's, with the performance shown: S07's card (S04's is never in a match context)
     RIGHT_AT = LEFT + GAP
 
-    def __init__(self, chooser=False, *, match_context=False, family=None, rows=ROWS):
+    def __init__(self, chooser=False, *, match_context=False, family=None, rows=ROWS, compact=False):
         if type(match_context) is not bool:
             raise ValueError("match_context must be a boolean")
         super().__init__(self.COLS, rows, "countryCard")
@@ -136,20 +135,24 @@ class CountryCard(Cells):
         self.strip_view = self.shape["strips"]
         self.shape["formation"].setTextFormat(Qt.TextFormat.RichText)
         self.put(team, 0, 0, left, 7)
+        panel_gap = 0 if compact else 1
+        skills_at = 7 + panel_gap
+        self.performance_at = skills_at + 5 + panel_gap
+        self.performance_span = 5 + panel_gap
         skills, inner = framed("skills", left, 4)
         self.skills = CellLineBars()
         inner.put(self.skills, 0, 0, left, 4)
-        self.put(skills, 0, 8, left, 5)
+        self.put(skills, 0, skills_at, left, 5)
         self.performance_heading, inner = framed("performance", left, 4)
         self.performance = CellLineBars()
         inner.put(self.performance, 0, 0, left, 4)
-        self.put(self.performance_heading, 0, 14, left, 5)
+        self.put(self.performance_heading, 0, self.performance_at, left, 5)
         self.performance_heading.hide()
         self.tactics_frame, inner = framed("team tactics", left, 3)
         tactic_rows, self.tactics = key_values((("defence system", "defence system"), ("protection", "protection"),
                                                 ("offside", "offside")), left, 14)
         inner.put(tactic_rows, 0, 0, left, 3)
-        self.put(self.tactics_frame, 0, 14, left, 4)
+        self.put(self.tactics_frame, 0, self.performance_at, left, 4)
         # The ranking now and at the top, and the eleven's role codes. [designed: s04-country.html]
         ranking, inner = framed("ranking", right, 3)
         inner.text("now", "sub", 8, 0, 7)
@@ -194,8 +197,9 @@ class CountryCard(Cells):
         performance = c["performance"] if self.match_context else None
         self.performance.set_panel(performance)
         self.performance_heading.setVisible(performance is not None)
-        # [designed: T211b] the team tactics follow what is shown above them: touching the skills, or the performance
-        self.move(self.tactics_frame, 0, 14 + (6 if performance is not None else 0), self.LEFT, 4)
+        # [designed: T211b, T253] The tactics follow whichever panel is visible above them.
+        tactics_at = self.performance_at + (self.performance_span if performance is not None else 0)
+        self.move(self.tactics_frame, 0, tactics_at, self.LEFT, 4)
         traits = c["characteristics"]
         self.averages.set({n["field"]: n["text"] for n in traits["numbers"]}, theme.VALUE)
         self.characteristics.set_panel(traits)
