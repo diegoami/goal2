@@ -509,3 +509,4 @@ operational status.
 - [T170bo](T170bo.md): produce standalone native team-tactic toggles (#937).
 - [T170bp](T170bp.md): carry standalone Team tactics through the PyPy worker (#939).
 - [T170bq](T170bq.md): enable Team tactics from the native Desk (#942).
+- [T170br](T170br.md): read the native Team info rankings and country card (#945).
