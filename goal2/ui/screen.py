@@ -180,7 +180,8 @@ class Screen(QWidget):
     GRID = True           # [designed: T215] every screen uses the cell layout
     KEY_ROWS = 2          # on the grid: the rows the bottom bar always has, so the page does not move with the Enter hint
     # [designed: owner, 2026-11-28, #673] The original has no title bar: the corner block and the screen's own
-    # title take its place, and the body gains the row. S02, the desk and the fixture list say False.
+    # title take its place, and the body gains the row. The design's section 2, "the corner block", lists the
+    # screens that say False and those that still wait, with the reason each waits.
     shows_title_bar = True
 
     def __init__(self, window):
