@@ -268,7 +268,7 @@ class BenchStrip(Frame):
     def __init__(self,cols=20, *, count=20):
         super().__init__("","red");self.setObjectName("strip");self.cols=cols;self.count=count
         self.compact = count > 20
-        self.area=Cells(cols,24,"benchRosterRows");self.add(self.area,1)
+        self.area=Cells(cols,25 if self.compact else 24,"benchRosterRows");self.add(self.area,1)
         self.gap=SquadRule() if self.compact else RosterDivider()
         # [designed: owner, 2026-11-27, #862/T241] At 22 places the two sections are named in the rows the
         # dropped legend frees: a header above the XI and one over the boundary rule, so the last reserve keeps
@@ -289,6 +289,10 @@ class BenchStrip(Frame):
             top = 1+i+(1 if i>10 else 0) if self.compact else i+(i>10)
             self.area.put(row,1,top,cols-2);self.rows.append(row)
         if self.compact:
+            self.legend = self.area.text("I injured * ^on voff", "sub", 0, 24, cols)
+            marker_words = "I injured · * marked · ^ on · v off"
+            self.legend.setToolTip(marker_words)
+            self.legend.setAccessibleName(marker_words)
             self.gap.raise_()
             for header in self.headers:
                 header.raise_()

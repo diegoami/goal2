@@ -22,9 +22,11 @@ from PySide6.QtWidgets import QPushButton
 from goal2.ui import cells, theme
 from goal2.ui.cell_parts import GridCard, BenchStrip
 from goal2.ui.cells import CellLabel, CellPara, Cells
-from goal2.ui.frame import Frame, PanelOutline
+from goal2.ui.corner_block import CornerBlock
+from goal2.ui.frame import PanelOutline
 from goal2.ui.live_cards import player_snapshot, card_state
 from goal2.ui.screen import Screen
+from goal2.ui.stencil import StencilTitle
 from goal2.ui.squad_card import colour, full_name, last_on_the_bar
 
 NO_MORE = "no more substitutes"                 # [confirmed: F027 E544; E015-r0013 state 790]
@@ -43,12 +45,10 @@ ESC_KEEPS_REQUESTED = "Esc: the requested substitutions are still made"
 OFF, ON, MARKED = " v", " ^", " *"              # [designed: T102] the strip's marks: taken off, put on, first Enter
 TIMES = {"half_time": "half time", "substitution": "substitution opportunity", "pause": "during play",
          "extra_time": "before extra time"}
-# [designed: T212; docs/design/ui-2026-11/proposal/README.md, s08-squad] S19 on the 16 x 32 grid, in the squad's cells (90 columns, the 25 rows
-# between the title row and the two key rows): at the left the boxed mode and budget above the match context, then the card
-# (69 x 18, the squad's) and the substitution feedback. The request button sits beside the feedback legend. At the right,
-# twenty in uniform rows with separate name/status/role columns and a marker legend [designed: owner playtest, #754].
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 3
-HEAD_ROWS = 2
+# [designed: T212, T259] The corner and Players title sit beside the mode, budget and match context.
+# Below them: the squad's card, three lines of substitution feedback and the roster to its right.
+BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - Screen.KEY_ROWS
+HEAD_ROWS = CornerBlock.ROWS
 CARD_AT = HEAD_ROWS
 LEFT_COLS = 69
 STRIP_COLS = 20
@@ -57,7 +57,7 @@ MODE_COLS = 34          # "NO SUBSTITUTIONS BEFORE EXTRA TIME", the longest of t
 BUTTON_COLS = 22       # "Request substitution", a cell in from each side
 COUNTER_COLS = 35       # "substitutions: unlimited (friendly)", the longest of the budget's words
 FEEDBACK_AT = CARD_AT + GridCard.ROWS
-FEEDBACK_ROWS = BODY_ROWS - FEEDBACK_AT   # its rule, controls and three rows of words
+FEEDBACK_ROWS = BODY_ROWS - FEEDBACK_AT
 
 
 def _boxed_readout(label, cols):
@@ -295,6 +295,7 @@ class RequestButton(QPushButton):
 
 
 class BenchScreen(Screen):
+    shows_title_bar = False   # [designed: #673, #674, T259]
     """S19. `mode`: "now", "request", "view", or "refused" (the engine's report, shown until a key)."""
     GRID = True   # [designed: T212] laid out on the 16 x 32 grid, no card
 
@@ -336,17 +337,23 @@ class BenchScreen(Screen):
             self.message = ESC_KEEPS_REQUESTED
         self.refresh()
 
-    def _build(self):        # [designed: owner #599/#598] Use the full-width status row so large feedback
-        # and all twenty players fit together, including a three-line original refusal.
+    def _build(self):
         body = Cells(BODY_COLS, BODY_ROWS, "benchBody")
         self.body_layout.addWidget(body, 1)
         self.area = body
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        title_at = CornerBlock.COLS + 1
+        status_at = LEFT_COLS - COUNTER_COLS
+        title_cols = status_at - title_at
+        subtitle = body.text("tactics & subs", "sub", title_at, 0, title_cols)
+        colour(subtitle, theme.HEADING)
+        body.put(StencilTitle("Players", 3, columns=title_cols), title_at, 1, title_cols, 3)
         # [confirmed: T156-R1 step 124] Mode and remaining substitutions each have a visible box.
         self.mode_label = CellLabel("", "h1")
         colour(self.mode_label, theme.VALUE)
-        body.put(_boxed_readout(self.mode_label, MODE_COLS), 0, 0, MODE_COLS)
+        body.put(_boxed_readout(self.mode_label, MODE_COLS), status_at, 0, MODE_COLS)
         self.counter = CellLabel("", "benchCounter")
-        body.put(_boxed_readout(self.counter, COUNTER_COLS), MODE_COLS, 0, COUNTER_COLS)
+        body.put(_boxed_readout(self.counter, COUNTER_COLS), status_at, 1, COUNTER_COLS)
         self.request_button = RequestButton()
         # [designed: T203] Explicit theme contrast; native buttons otherwise
         # inherit white text while retaining their native near-white background.
@@ -356,22 +363,16 @@ class BenchScreen(Screen):
             f"QPushButton:disabled {{color:{theme.TEXT_BRIGHT};background-color:{theme.FRAME_DARK};border-color:{theme.FRAME_DARK};}}"
             f"QPushButton:focus,QPushButton:hover {{color:{theme.GROUND};background-color:{theme.HIGHLIGHT};border-color:{theme.VALUE};}}")
         self.request_button.clicked.connect(self.toggle_request)
+        body.put(self.request_button, status_at - BUTTON_COLS, HEAD_ROWS - 1, BUTTON_COLS)
         self.context = CellPara("", "benchMetadata")
-        body.put(self.context, 0, 1, LEFT_COLS)
+        body.put(self.context, status_at, 2, COUNTER_COLS, HEAD_ROWS - 2)
         self.card = GridCard(segmented_bars=True)
         body.put(self.card, 0, CARD_AT, GridCard.COLS, GridCard.ROWS)
-        feedback = Frame("substitution", "red")
-        feedback.setObjectName("benchFeedback")
-        inner = Cells(GridCard.COLS, FEEDBACK_ROWS - 1, "benchFeedbackRows")
-        feedback.add(inner, 1)
-        inner.put(self.request_button, GridCard.COLS - BUTTON_COLS, 0, BUTTON_COLS)
+        # [designed: T259] All three rows under the card carry feedback, including the longest refusal.
         self.note = CellPara("", "benchFeedbackText")
         colour(self.note, theme.VALUE)
-        inner.put(self.note, 0, 1, GridCard.COLS, inner.rows - 1)
-        body.put(feedback, 0, FEEDBACK_AT, GridCard.COLS, FEEDBACK_ROWS)
+        body.put(self.note, 0, FEEDBACK_AT, GridCard.COLS, FEEDBACK_ROWS)
         self.strip = BenchStrip(STRIP_COLS, count=max(20, len(self.answer.words())))
-        if self.strip.compact:
-            inner.text("I injured  * marked  ^ on  v off", "sub", 0, 0, GridCard.COLS - BUTTON_COLS - 1)
         self.strip.chosen.connect(self.click_row)
         body.put(self.strip, STRIP_AT, 0, STRIP_COLS, BODY_ROWS)
 
