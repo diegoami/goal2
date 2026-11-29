@@ -134,7 +134,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | Screen | The original's title, where it puts it | State |
 | --- | --- | --- |
 | S11 Fixtures | `Fixtures` at the top left, `and results` in cyan beneath it | T247 |
-| S10 Team tactics | `Tactics` over the right-hand column | to come |
+| S10 Team tactics | `Tactics` over the right-hand column | T250 |
 | S12 Tournament | `RESULTS` at the top right | T248 |
 | S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
@@ -310,6 +310,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Purpose**: the team's eight lines: defence system, protection, offside, then the player defaults.
 - **Shows**: each line and its current value, the formation, team skills, characteristics and squad.
   [designed: #862] The skill and performance bars show segments and the roster uses Squad's right-hand role rail.
+  [designed: owner, 2026-11-28, #674/T250; confirmed: team-tactics.png, m244-team-tactics.png] `Tactics` in stencil
+  line-art over the right-hand column, with the squad under it. The two original captures put the title there when
+  the column is free and the players there when it is not; the rebuild always has the players, so the title takes
+  the column's top three rows and the strip the rest.
 - **Actions**: **↑↓** line, **Enter** change, **Esc** desk.
 - **Replaces**: `team-tactics`, `m244-team-tactics`, `t156-033-team-tactics`, `t156-034-team-tactic-changed`.
   [confirmed: T156-R1 steps 33–35; M244-G1A-02 step 11; E031 C07]

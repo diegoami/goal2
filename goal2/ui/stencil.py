@@ -172,8 +172,11 @@ class StencilTitle(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
         box = self.ink_box()
-        unit = box.height()
-        painter.setPen(QPen(QColor(self.colour), max(1, round(cell_w(self) / 9))))
+        # A stroke is as wide as the corner block's hairline: inset by half of it so no stroke is cut by the box's edge.
+        pen = max(1, round(cell_w(self) / 9))
+        unit = box.height() - pen
+        painter.translate(pen / 2, pen / 2)
+        painter.setPen(QPen(QColor(self.colour), pen))
         x = 0.0
         for char in self.text:
             width, strokes = GLYPHS.get(char, GLYPHS["-"])

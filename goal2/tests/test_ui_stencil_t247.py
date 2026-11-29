@@ -97,18 +97,18 @@ class Title(unittest.TestCase):
         self.assertLessEqual(bottom, widget.height() - 1)
         self.assertGreater(right - left, widget.width() * 0.8, "the letters fill the title's width")
         # Each letter keeps its own band: the gaps between letters are columns with no ink at all.
-        unit = widget.ink_box().height()
+        pen = max(1, round(cell_w(widget) / 9))   # the hairline, inset by half of it at the box's edge
+        unit, origin = widget.ink_box().height() - pen, pen / 2
         bands = []
         x = 0.0
         for char in widget.text:
             width, _ = GLYPHS[char]
-            bands.append((x, x + width * CONDENSE))
+            bands.append((origin + x * unit, origin + (x + width * CONDENSE) * unit))
             x += advance(char) * CONDENSE
         gaps = []
         for (_, before), (after, _) in zip(bands, bands[1:]):
-            gaps.append((round(before * unit), round(after * unit)))
+            gaps.append((round(before), round(after)))
         image, _, _, _, _ = self.ink(widget)
-        pen = max(1, round(cell_w(widget) / 9))   # a stroke is this wide: it may touch the band's edge
         seen = 0
         for start, end in gaps:
             if end - start <= 2 * pen:

@@ -30,6 +30,9 @@ LINES = (("defence system", 5), ("protection", 6), ("offside", 7), ("positioning
 CHARACTERISTICS = ("hardness", "fitness", "energy", "morale")
 DEFAULTS = "The last five lines are the defaults every player follows unless his own tactics say otherwise (P)."
 WIDTHS = (200, 0, 0)
+BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 2   # [designed: owner, 2026-11-28, #673; T250] no title bar
+STRIP_AT, STRIP_COLS = 70, 20                       # the squad's column, with `Tactics` over it
+TITLE_ROWS = 3
 
 
 def words(state, element, *, memory=None):
@@ -45,6 +48,7 @@ class TeamTacticsScreen(Screen):
     preserve_player_edits = True
     title = "team tactics"
     escape_text = "desk"
+    shows_title_bar = False   # [designed: owner, 2026-11-28, #673/#674; T250] `Tactics` names the page
 
     def __init__(self, window, model, *, answer=None, apply=None, back=None):
         # [designed: #799] The caller names the actual parent; held matches keep their default.
@@ -72,7 +76,8 @@ class TeamTacticsScreen(Screen):
         from goal2.ui.cells import Cells, CellPara, FittedCellLabel
         from goal2.ui.cell_parts import CellTableRow, CellValues, CellFacts
         from goal2.ui.country_parts import CellTeamHeader, CellLineBars, CellCharacteristics, framed
-        body = Cells(90, 25, "tacticsBody")
+        from goal2.ui.stencil import StencilTitle
+        body = Cells(BODY_COLS, BODY_ROWS, "tacticsBody")
         self.body_layout.addWidget(body, 1)
         self.team_header = CellTeamHeader(self.window_.family)
         self.country = self.team_header.name
@@ -118,9 +123,14 @@ class TeamTacticsScreen(Screen):
         body.put(self.note, 35, 21, 34, 4)
         count = (len(self.answer.words()) if self.answer is not None else
                  20 + sum(word is not None for word in getattr(self.model.state, "extra_squad", ())))
-        self.strip = SquadStrip(expanded=count > 20)
-        body.put(self.strip, 70, 0, 20, 25 if count > 20 else 23)
-        self.injury_hint = body.text("* injured", "sub", 70, 23, 20)
+        # [designed: owner, 2026-11-28, #674; T250; confirmed: team-tactics.png] `Tactics` in outline over the right
+        # column, the strip under it. An expanded squad shows twenty-two at most (T240), so its compact page is 23 rows.
+        self.stencil = StencilTitle("Tactics", TITLE_ROWS, columns=STRIP_COLS)
+        body.put(self.stencil, STRIP_AT + 1, 0, STRIP_COLS - 2, TITLE_ROWS)   # a cell clear of the column's edges
+        self.strip = SquadStrip(expanded=count > 20, count=min(count, 22))
+        strip_rows = 23 if count > 20 else 22
+        body.put(self.strip, STRIP_AT, TITLE_ROWS, STRIP_COLS, strip_rows)
+        self.injury_hint = body.text("* injured", "sub", STRIP_AT, TITLE_ROWS + strip_rows, STRIP_COLS)
 
     def refresh(self):
         model, state = self.model, self.model.state

@@ -71,8 +71,10 @@ ROLE_AT = STRIP_COLS - 3
 class SquadStrip(GridStrip):
     """[designed: #862; m244-squad.png] Keep the line colour and place the role behind a rail."""
 
-    def __init__(self, *, expanded):
-        super().__init__(STRIP_COLS, count=24 if expanded else GridStrip.PAGE, compact=expanded)
+    def __init__(self, *, expanded, count=None):
+        """`count` overrides the expanded page's 24 rows: S10 gives its column's top rows to the `Tactics` title, and the
+        route's squads hold twenty-two players at most (T240)."""
+        super().__init__(STRIP_COLS, count=count or (24 if expanded else GridStrip.PAGE), compact=expanded)
         self.role_rail = PanelOutline(self.area, self._role_segments)
         self.area.layout().addWidget(self.role_rail)
 
