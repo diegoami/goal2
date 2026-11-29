@@ -561,6 +561,7 @@ def history(state, country=None):
 # browser lists the countries in the order DS:9B56 (a far pointer to DS:9C7E or DS:9BFD, by the game record's +0x40
 # or INS), columns of 16 from DS:0DB4, the row DS:0DB6.
 COUNTRY_ORDER, BROWSE_TOP, BROWSE_ROW = 0x9B56, 0x0DB4, 0x0DB6
+WORLD_ORDER, CONTINENTAL_ORDER = 0x9BFD, 0x9C7E
 # [confirmed: goal2/game/country_card.py tactic_word (F008)] the tactic words, and the card's two groups
 TACTIC_WORDS, MARKING_WORDS = 0x6AA0, 0x0E90
 TEAM_TACTICS = (("defence system", 5), ("protection", 6), ("offside", 7))
@@ -579,6 +580,17 @@ def country_select(state):
     return {"countries": countries, "index": top + row - 1, "top": top, "row": row,
             "country": countries[top + row - 2]["country"], "manager": mem.game(1),
             "start_year": mem.game(0x3A, 2), "stage": mem.game(0x3C)}
+
+
+def ranked_countries(state, *, continental=False):
+    """[confirmed: 1771:26B9, T170br] The competitor list in its stored ranking order."""
+    mem = Memory(state)
+    address = CONTINENTAL_ORDER if continental else WORLD_ORDER
+    countries = mem.read_ds(address + 1, 128)
+    if set(countries) != set(range(1, 129)):
+        mode = "continental" if continental else "world"
+        raise ValueError(f"The native {mode} ranking order is invalid.")
+    return tuple(_rankings(mem, country) for country in countries)
 
 
 def country_card(state, country):

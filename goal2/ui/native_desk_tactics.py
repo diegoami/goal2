@@ -3,6 +3,7 @@
 from PySide6.QtCore import Qt, QTimer
 
 from goal2.core import views
+from goal2.desktop.native_team_info import read_card
 from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
 from goal2.game.native_squad_job import NativeSquadJob
@@ -32,11 +33,7 @@ class NativeDeskTacticsScreen(TeamTacticsScreen):
         rows = views.team_tactics(image, country)['rows']
         if {row['element'] for row in rows} != set(range(1, 9)):
             raise ValueError('The native team tactic row map is invalid.')
-        card = views.country_card(image, country)
-        # [confirmed: T200/F008] S10's TEAM header uses the stored top ranks and strip attributes.
-        card['top_world'] = memory.country(country, 0x29)
-        card['top_continental'] = memory.country(country, 0x28)
-        card['strips'] = None if memory.ds_byte(0xA964) else tuple(memory.read_ds(0x9D80 + 3 * country, 3))
+        card = read_card(image, country)
         opponent = views.desk(image)['opponent']
         last_round = next((record for record in reversed(ledger) if isinstance(record, PublishedCall)), None)
         self.refusal = ''
