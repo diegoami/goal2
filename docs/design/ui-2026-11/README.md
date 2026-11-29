@@ -467,13 +467,16 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   of match with the last three events, and the big clock at the right, drawn as line-art: the minutes **left**, counting
   down, as the original's clock draws DS:831B (empty boxes before the first minute, 8 at a goal in minute 83, 15 at the
   extra-time half time) [confirmed: 0791:970C, decompiled/seg_0791_06.c; t156-045, t156-175; M244-G4C-07 step 50]; the pitch
-  under it down to the key line, with each player's role code in the side's kit colour (#583) and the ball; the commentary
+  under it down to the key line, with the players marked in their kits (#583) and the ball; the commentary
   beside it, with what the bench or a key said and your side's colour at its foot. The speed's chevrons are in the key
   line, as the original prints them (`↔-speed»»»»»»`). [confirmed: t156-045-kick-off.png, t156-066-injury-and-booking.png;
   derived: t156-045, match-commentary.png and e031-shootout-start.png show the home name light red and the away name white
   whatever the kits; designed: #862]
 - [designed: #673, T258] The score, events and clock fit beside the corner. A player can still read the complete
   events in the commentary, and the field uses the same screen area. The corner stays in view during reading pause.
+- [designed: #573, T261] The 2.32:1 field has penalty areas, goal areas and external goals, with a halfway line.
+  A dark solid surround makes off-field activity easier to see. Kit-coloured outfield discs, square keepers and
+  magenta officials distinguish the markers. Nearby free positions keep players visible when samples coincide.
 - **Actions**: **↑↓** display (marks), **←→** speed, **R** result (quick result; it still stops at half time,
   injuries, extra time and the shoot-out), **Space** pauses and enlarges commentary; Space/Enter resumes [designed: owner #597], **F9** sound, **Esc** / **Enter**
   bench. A replay shows *REPLAY* where *R result* is.
