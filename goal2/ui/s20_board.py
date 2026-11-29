@@ -76,6 +76,7 @@ def board(events, phase, quick):
 class BoardScreen(Screen):
     GRID = True   # [designed: owner, #667; T213]
     escape_text = "bench"
+    shows_title_bar = False   # [designed: #673, T260]
 
     def __init__(self, window, model, names, kind, phase, data, onward, kits, bench=None, save_summary=False):
         """`names`: the countries as [team 0, team 1]; `kind`: FRIENDLY, QUALIFYING…; `phase`: half, extra, full, stop, pause;
@@ -94,29 +95,35 @@ class BoardScreen(Screen):
         # [designed: owner, #667; T213] The score and man of the match over the scorers and the complete original board.
         from goal2.ui.cells import Cells, CellPara
         from goal2.ui.cell_parts import CellTableRow
+        from goal2.ui.corner_block import CornerBlock
         from goal2.ui.country_parts import framed
-        body = Cells(90,25,"boardBody")
+        body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "boardBody")
         self.body_layout.addWidget(body,1)
-        first = body.text(names[home],"h1",0,0,16)
+        # [derived: t156-192-fulltime-board.png] The score and match details belong beside the corner.
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        score_at = CornerBlock.COLS + 1
+        first = body.text(names[home], "h1", score_at, 0, 16)
         colour(first,kits.colour(home))
         score = data["score"]
-        self.score_label = body.text(f"{score[home]}  {score[away]}","h1",17,0,10)
-        second = body.text(names[away],"h1",28,0,16)
+        self.score_label = body.text(f"{score[home]}  {score[away]}", "h1", score_at + 17, 0, 10)
+        second = body.text(names[away], "h1", score_at + 28, 0, 16)
         colour(second,kits.colour(away))
         # [designed: T243] A right-aligned label ends at column 89, not on the page's last pixel: the last glyph's
         # right bearing is clipped when it sits on column 90 at every scale.
-        time = body.text(TIMES[phase],"h1",46,0,43)
+        time_at = score_at + 46
+        time = body.text(TIMES[phase], "h1", time_at, 0, body.cols - time_at - 1)
         time.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.time_label = time
         half = data["half_time"]
         detail = (f"half time {half[home]}:{half[away]} · " if half is not None and phase!="half" else "")+kind
         detail_text = CellPara(detail,"sub")
         detail_text.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
-        body.put(detail_text,0,1,89)
+        body.put(detail_text, score_at, 1, body.cols - score_at - 1)
         self.detail_label = detail_text
         motm = data["man_of_the_match"]
         motm_name = data["motm_name"] if "motm_name" in data else full_name(model,motm) if motm else ""
-        self.motm = body.text(f"MAN OF THE MATCH {motm_name}" if motm_name else "","value",0,2,90)
+        self.motm = body.text(f"MAN OF THE MATCH {motm_name}" if motm_name else "", "value",
+                              score_at, 2, body.cols - score_at)
         colour(self.motm,theme.VALUE)
         self.scorer_texts = []
         for team in (home,away):
@@ -124,11 +131,12 @@ class BoardScreen(Screen):
             self.scorer_texts.append([f"{frozen[team][i] if frozen is not None else full_name(model,w) if w else '?'} {m}′"
                                      for i,(w,m) in enumerate(data["scorers"][team])] or ["—"])
         scorer_rows = max((len(lines)+1)//2 for lines in self.scorer_texts)
+        scorers_at = CornerBlock.ROWS
         for column,team,lines in zip((0,46),(home,away),self.scorer_texts):
             frame,inner = framed(f"{names[team]} scorers",44,scorer_rows)
             for row in range((len(lines)+1)//2):
                 inner.text(" · ".join(lines[2*row:2*row+2]),"value",0,row,44)
-            body.put(frame,column,3,44,scorer_rows+1)
+            body.put(frame, column, scorers_at, 44, scorer_rows + 1)
         dense = scorer_rows > 3
         stats,inner = framed("match statistics",90,12 if dense else 15)
         self.stat_rows = []
@@ -169,9 +177,11 @@ class BoardScreen(Screen):
             inner.put(FrameRule("discipline"),18,8,54)
             inner.put(FrameRule(names[away]),73,8,17)
             inner.put(FrameRule("possession and territory"),0,12,90)
-        body.put(stats,0,4+scorer_rows if dense else 7,90,13 if dense else 16)
+        stats_at = scorers_at + (scorer_rows + 1 if dense else 4)
+        body.put(stats, 0, stats_at, body.cols, 13 if dense else 16)
+        # [designed: T260] The existing save question takes one row below the complete board.
         self.note = CellPara("","sub")
-        body.put(self.note,0,23,90,2)
+        body.put(self.note, 0, body.rows - 1, body.cols)
         if save_summary:
             from goal2.ui.screen import set_para
             set_para(self.note, 'Do you want to save the match summary? (Y/N)')
