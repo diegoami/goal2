@@ -479,17 +479,7 @@ class PlayersScreen(Screen):
 
     def __init__(self, window, browser, country_name, country=None):
         super().__init__(window)
-        from goal2.game.player_card import card
-        from goal2.ui.squad_card import squad_rows
-        if country is None or country == browser.state.managed_country:
-            rows, eleven = squad_rows(browser)
-            words = [row["id"] for row in rows]
-        else:
-            # [confirmed: F008 squad list, F024] another country's twenty from its record, slots 1..11 its eleven
-            # [designed: T164, S07's Space]
-            words, eleven = country_card(browser.state, country, browser.goaldat)["players"], 11
-        self.cards = [card(browser.state, word, browser.goaldat) for word in words]
-        self.eleven = eleven
+        self.cards, self.eleven = self._read_cards(browser, country)
         self.index = 0
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move(-1), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), shown=False)
@@ -501,6 +491,19 @@ class PlayersScreen(Screen):
         self._build_players()
         self.heading = f"{country_name} · the twenty"
         self._show()
+
+    @staticmethod
+    def _read_cards(browser, country):
+        from goal2.game.player_card import card
+        from goal2.ui.squad_card import squad_rows
+        if country is None or country == browser.state.managed_country:
+            rows, eleven = squad_rows(browser)
+            words = [row["id"] for row in rows]
+        else:
+            # [confirmed: F008 squad list, F024] another country's twenty from its record, slots 1..11 its eleven
+            # [designed: T164, S07's Space]
+            words, eleven = country_card(browser.state, country, browser.goaldat)["players"], 11
+        return [card(browser.state, word, browser.goaldat) for word in words], eleven
 
     def _build_players(self):
         """[designed: T214] The same read-only card as S07, shared by its TeamPlayersScreen subclass."""
