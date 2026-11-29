@@ -1,0 +1,50 @@
+"""[designed: T170br] Team info reads over one detached, committed native snapshot."""
+
+from dataclasses import dataclass, field
+
+from goal2.core import views
+from goal2.desktop.native_desk_view import DeskCountry
+from goal2.engine.original_match.image import Image
+from goal2.game import engine_tables
+from goal2.game.season import canonical_hash
+
+
+def read_card(image, country):
+    card = views.country_card(image, country)
+    memory = views.Memory(image)
+    # [confirmed: T200/F008] The TEAM header displays the stored rank peaks
+    # and the strip attributes, or neutral glyphs in monochrome.
+    card['top_world'] = memory.country(country, 0x29)
+    card['top_continental'] = memory.country(country, 0x28)
+    card['strips'] = None if memory.ds_byte(0xA964) else tuple(memory.read_ds(0x9D80 + 3 * country, 3))
+    return card
+
+
+@dataclass(frozen=True, slots=True)
+class NativeTeamInfoView:
+    revision: int
+    state_hash: str
+    managed_country: int
+    opponent: DeskCountry | None
+    _world: tuple[DeskCountry, ...] = field(repr=False)
+    _continental: tuple[DeskCountry, ...] = field(repr=False)
+    _image: Image = field(repr=False, compare=False)
+
+    def rankings(self, *, continental=False):
+        return self._continental if continental else self._world
+
+    def card(self, country):
+        return read_card(self._image, country)
+
+
+def read(campaign):
+    state, ledger = campaign.committed_snapshot()
+    image = Image.from_state(state, engine_tables.load())
+    managed, = image.managed_countries()
+    desk = views.desk(image)
+    if desk['team']['country'] != managed:
+        raise ValueError('The current manager differs from the saved country.')
+    opponent = DeskCountry(**desk['opponent']) if desk['opponent'] is not None else None
+    world = tuple(DeskCountry(**row) for row in views.ranked_countries(image))
+    continental = tuple(DeskCountry(**row) for row in views.ranked_countries(image, continental=True))
+    return NativeTeamInfoView(len(ledger), canonical_hash(state), managed, opponent, world, continental, image)
