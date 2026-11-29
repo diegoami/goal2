@@ -2,7 +2,7 @@
 
 from goal2.desktop.native_team_info import read
 from goal2.ui.native_desk_tactics import NativeDeskTacticsScreen
-from goal2.ui.s07_team_info import CountryTacticsScreen, TeamInfoScreen
+from goal2.ui.s07_team_info import CountryTacticsScreen, TeamInfoScreen, TeamPlayersScreen
 
 
 class NativeTeamInfoScreen(TeamInfoScreen):
@@ -52,7 +52,15 @@ class NativeTeamInfoScreen(TeamInfoScreen):
         return self.window_.push(screen)
 
     def players(self):
-        self.say('Player cards are unavailable from native Team info.')
+        if self.window_.current() is not self or self.window_.career is not self.model:
+            return None
+        self.settle()
+        country, name = self.chosen()
+        try:
+            screen = NativeTeamPlayersScreen(self.window_, self.snapshot, name, country=country)
+        except (IndexError, KeyError, TypeError, ValueError) as exc:
+            return self.say(f'Cannot open native player cards: {exc}')
+        return self.window_.push(screen)
 
     def fixtures(self):
         self.say('Country fixtures are unavailable from native Team info.')
@@ -66,3 +74,12 @@ class NativeCountryTacticsScreen(CountryTacticsScreen):
         card = snapshot.card(country)
         roster = [(row['code'], row['line'], row['name']) for row in card['squad']]
         return card, snapshot.tactics(country), roster
+
+
+class NativeTeamPlayersScreen(TeamPlayersScreen):
+    GRID = True
+    escape_text = 'team info'
+
+    @staticmethod
+    def _read_cards(snapshot, country):
+        return snapshot.players(country), 11
