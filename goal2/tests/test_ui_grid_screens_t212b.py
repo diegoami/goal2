@@ -8,6 +8,8 @@ from goal2.ui.s07_team_info import CountryTacticsScreen, TeamPlayersScreen
 from goal2.ui.s09_player_tactics import PlayerTacticsScreen
 from goal2.ui.s10_team_tactics import TeamTacticsScreen
 from goal2.ui.cells import CellPara
+from goal2.ui.stencil import StencilTitle
+from PySide6.QtCore import QPoint
 
 @CAREER
 class TacticsOnTheGrid(Base):
@@ -109,6 +111,42 @@ class TacticsOnTheGrid(Base):
                     for text in screen.findChildren(CellPara):
                         if text.isVisibleTo(screen):
                             self.assertLessEqual(len(text.lines()), self.rows_of(text), text.text())
+
+    def test_the_originals_tactics_title_names_the_right_column(self):
+        """[designed: owner, 2026-11-28, #674; T250; confirmed: team-tactics.png] `Tactics` in outline over the column
+        the original titles, with the squad under it and the country on the strip's own rule."""
+        self.kind = TeamTacticsScreen
+        window, screen = self.canonical(self.make)
+        self.assertIsInstance(screen.stencil, StencilTitle)
+        self.assertEqual(screen.stencil.text, "Tactics")
+        self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
+        strip_top = screen.strip.mapTo(screen, QPoint(0, 0)).y()
+        self.assertGreaterEqual(strip_top, screen.stencil.mapTo(screen, QPoint(0, 0)).y() + screen.stencil.height(),
+                                "the strip under the title")
+        self.assertGreaterEqual(screen.stencil.x(), screen.strip.x(), "the title over the strip's column")
+        self.assertLessEqual(screen.stencil.x() + screen.stencil.width(), window.page.width(), "inside the page")
+        self.assertEqual(len(screen.strip.rows), 20, "the twenty, as the strip shows them")
+
+    def test_an_expanded_squad_still_leaves_the_title_its_rows(self):
+        """[T240] A career holds twenty-two at most: the compact strip is 23 rows, so the title keeps its three."""
+        self.kind = TeamTacticsScreen
+
+        def expanded(window):
+            from goal2.game.campaign_pool import validate as pool_words
+            model = holland()
+            state = model.state
+            spare = [word for word in pool_words(state) if word not in state.managed_squad][:2]
+            state.squad_capacity = 22
+            state.extra_squad = spare   # two of the made pool, in the bench's last places (T240's cap is twenty-two)
+            window.open_career(model)
+            return window.push(TeamTacticsScreen(window, model))
+
+        window, screen = self.canonical(expanded)
+        self.assertTrue(screen.strip.compact, "the expanded strip")
+        self.assertGreaterEqual(screen.strip.mapTo(screen, QPoint(0, 0)).y(),
+                                screen.stencil.mapTo(screen, QPoint(0, 0)).y() + screen.stencil.height())
+        self.assertLessEqual(screen.strip.mapTo(screen, QPoint(0, 0)).y() + screen.strip.height(),
+                             window.page.height() - screen.key_bar.height())
 
     def test_other_countries_values_are_read_only_and_the_longest_heading_fits(self):
         import copy
