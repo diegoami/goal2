@@ -210,7 +210,9 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
 - **Shows**: the country card as in the original: status, manager, world and continental ranking now and top,
   formation, skill, the level of difficulty, the team's skills and performance bars, team tactics and player
   defaults, characteristics with their words, average caps and age; the country list in groups of 16; the
-  name line (14 characters at most) once a country is chosen.
+  name line (14 characters at most) once a country is chosen. [designed: owner, 2026-11-28, #673/T251; confirmed:
+  country-select.png] The corner block at the top left with the prompt and the level beside it, the card under the
+  block and the country list down the right-hand side; the screen has no title bar.
 - **Actions**: **↑↓** country, **←→** next group of 16, **Ins** world or continental ranking, **Space** the
   country's players (the S08 card, read only), **Enter** choose, then **Enter** accept the name,
   **Esc** abort the name / back.

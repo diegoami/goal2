@@ -163,6 +163,22 @@ class CountryOnTheGrid(Base):
                 ("an empty name", empty_name), ("world rank", world), ("the second group", second_group),
                 ("undecoded fields", unknown))
 
+    def test_the_originals_corner_block_names_the_country_screen(self):
+        """[designed: owner, 2026-11-28, #673; T251; confirmed: country-select.png] the corner block at the top left,
+        the prompt and the level beside it, the card under the block and the country list down the right-hand side."""
+        window, screen = self.canonical(self.make)
+        corner = screen.findChild(CornerBlock)
+        self.assertIs(screen.corner, corner)
+        self.assertEqual((corner.x(), corner.y()), (0, 0), "the corner block at the page's top left")
+        self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
+        self.assertGreaterEqual(screen.prompt.x(), corner.x() + corner.width(), "the prompt beside the block")
+        card_top = screen.card_view.mapTo(screen, QPoint(0, 0)).y()
+        self.assertGreaterEqual(card_top, corner.mapTo(screen, QPoint(0, 0)).y() + corner.height(), "the card under it")
+        self.assertGreaterEqual(screen.countries_frame.mapTo(screen, QPoint(0, 0)).x(),
+                                screen.card_view.x() + screen.card_view.width(), "the list right of the card")
+        self.assertLessEqual(card_top + screen.card_view.height(), window.page.height() - screen.key_bar.height(),
+                             "the card inside the page")
+
     def test_the_country_screen_fits_in_every_state_at_every_size_and_is_on_the_grid(self):
         self.every_state_fits()
 
