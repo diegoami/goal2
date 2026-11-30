@@ -79,13 +79,33 @@ class NativeWindow(unittest.TestCase):
 
     @requires.need(slow=True)
     def test_full_painted_native_ui_consumer_matches_sdk_and_explicit_resume(self):
-        raw=reference_raw();expected=pypy_engine.call('goal2.tests.test_native_driver_actual_t170ac:direct',raw)
+        self.play_to_resume()
+
+    @requires.need(slow=True)
+    def test_native_goal_recording_preserves_the_full_match_and_resume(self):
+        # [confirmed: T170ce] Uninterrupted play from this fixture scores in the second half.
+        self.play_to_resume(goal_seed=12345)
+
+    def play_to_resume(self, *, goal_seed=None):
+        from goal2.core.views import Memory
+        from goal2.tests.test_native_desk_t170ba import fixture_owner
+        from goal2.ui.native_desk import NativeDeskScreen
+        from goal2.ui.s15_match_menu import SavedGoalMenu
+
+        raw = reference_raw()
+        image = Image.from_bytes(raw)
+        if goal_seed is not None:
+            # [confirmed: F004] DS:7B62 is the match seed word.
+            offset = image.DS * 16 + 0x7B62
+            image.memory[offset:offset + 2] = goal_seed.to_bytes(2, 'little')
+        expected = pypy_engine.call('goal2.tests.test_native_driver_actual_t170ac:direct',
+                                    image.memory_component(), pause_at_start=goal_seed is None)
         tmp=tempfile.TemporaryDirectory(prefix='goal2-native-pitch-');self.addCleanup(tmp.cleanup)
         model=DesktopModel(load((ROOT/'.cache/GOAL.DAT').read_bytes()),raw,Path(tmp.name)/'unused')
         before=copy.deepcopy(model.state)
         helper=driver_proof.Actual('test_complete_pause_edit_paced_driver_and_resume_equal_direct_sdk')
         self.addCleanup(helper.doCleanups)
-        native,driver,prefix,boundary=helper.prepare(model,Image.from_bytes(raw).state(engine_tables.load()))
+        native,driver,prefix,boundary=helper.prepare(model,image.state(engine_tables.load()))
         win=Window(data_setup.paths(Path(tmp.name)/'data'));win.resize(1440,1080);win.push(Screen(win));win.show()
         def close():win.leaving=True;win.close();win.deleteLater();self.app.processEvents()
         self.addCleanup(close)
@@ -93,9 +113,11 @@ class NativeWindow(unittest.TestCase):
         def decision(s,d):
             decisions.append(d['decision']);s.answer_native(d['decision'],answers(d['event']['data']))
         def complete(s):completed.append(True);s.resume_native()
+        def release_goal(s, _): s.release_goal()
+        on_goal = NativeDeskScreen._goal if goal_seed is not None else release_goal
         with patch('goal2.ui.native_pitch.NativeMatchDriver',return_value=driver):
             screen=NativePitchScreen(win,model,native,on_decision=decision,
-                on_goal=lambda s,e:s.release_goal(),on_complete=complete,
+                on_goal=on_goal,on_complete=complete,
                 on_failure=lambda s,e:failures.append(e),connection=driver.connection)
         win.push(screen);screen.timer.stop();self.addCleanup(screen.closing)
         requested=[]
@@ -103,14 +125,49 @@ class NativeWindow(unittest.TestCase):
             screen.painted(seq)
             if not requested:
                 self.assertTrue(screen.controller.request_bench());requested.append(True)
-        screen.pitch.on_drawn=painted
+        if goal_seed is None:
+            screen.pitch.on_drawn = painted
         beats=[];timer=QTimer();timer.setInterval(2);timer.timeout.connect(lambda:beats.append(True));timer.start()
         self.addCleanup(timer.stop)
-        now=0.;end=time.monotonic()+900
+        now = time.monotonic()
+        end = now + 900
+        goal_record = None
+        played = []
+        held_paint = None
         with patch('goal2.ui.native_pitch.time',SimpleNamespace(monotonic=lambda:now)):
             while time.monotonic()<end and driver.status not in ('resumed','lost','closed'):
                 now+=1.;screen.tick();self.app.processEvents();time.sleep(.0005)
-                if screen.stop_box.open:screen.answer_stop_box(Qt.Key.Key_Return)
+                if screen.replay is not None:
+                    sample = screen.replay.frame
+                    if not played or sample['sequence'] != played[-1]['sequence']:
+                        played.append(copy.deepcopy(sample))
+                    self.assertEqual(driver.painted_sequence, held_paint)
+                if not screen.stop_box.open:
+                    continue
+                if screen.stop_box.kind == 'replay':
+                    if goal_record is not None:
+                        screen.answer_stop_box(Qt.Key.Key_N)
+                        continue
+                    goal_record = copy.deepcopy(screen.goal_record)
+                    held_paint = driver.painted_sequence
+                    self.assertEqual(goal_record['frames'][-1]['sequence'], held_paint)
+                    first = goal_record['frames'][0]['sequence']
+                    self.assertEqual(goal_record['frames'], driver.frames[first:held_paint + 1])
+                    self.assertEqual(goal_record['scorer'],
+                                     Memory(image).raw_player_name(screen.controller.goal['data']['player']))
+                    screen.answer_stop_box(Qt.Key.Key_Y)
+                    played.append(copy.deepcopy(screen.replay.frame))
+                elif screen.stop_box.kind == 'save-goal':
+                    if held_paint != driver.painted_sequence:
+                        screen.answer_stop_box(Qt.Key.Key_N)
+                        continue
+                    self.assertEqual(played, goal_record['frames'])
+                    screen.answer_stop_box(Qt.Key.Key_Y)
+                    QTest.keyClicks(win, 'Native winner')
+                    QTest.keyClick(win, Qt.Key.Key_Return)
+                    self.assertIs(win.current(), screen)
+                else:
+                    screen.answer_stop_box(Qt.Key.Key_Return)
         self.assertEqual(failures,[]);self.assertEqual(driver.status,'resumed',driver.error)
         self.assertEqual(completed,[True]);self.assertEqual(len(decisions),len(set(decisions)))
         self.assertGreater(len(beats),2);self.assertEqual(driver.painted_sequence,len(driver.frames)-1)
@@ -125,3 +182,17 @@ class NativeWindow(unittest.TestCase):
         self.assertEqual(model.state,before);self.assertEqual(native.shared.engine.generation,1)
         self.assertFalse(screen.timer.isActive());self.assertEqual(native.take_observations(),[])
         print('T170AD_FULL '+json.dumps(actual,sort_keys=True),flush=True)
+        if goal_seed is None:
+            return
+        self.assertIsNotNone(goal_record, 'the reference match must produce a watched goal')
+        desk = win.open_career(fixture_owner(raw))
+        QTest.keyClick(win, Qt.Key.Key_F3)
+        QTest.keyClick(win, Qt.Key.Key_Return)
+        menu = win.current()
+        self.assertIsInstance(menu, SavedGoalMenu)
+        self.assertEqual(menu.record['data'], goal_record)
+        QTest.keyClick(win, Qt.Key.Key_Return)
+        self.assertEqual(win.current().replay.frames, played)
+        for _ in range(3):
+            QTest.keyClick(win, Qt.Key.Key_Escape)
+        self.assertIs(win.current(), desk)

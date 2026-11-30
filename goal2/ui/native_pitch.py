@@ -9,10 +9,12 @@ from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
 
+from goal2.core.views import Memory
 from goal2.desktop.match_view import Display, SPEEDS
 from goal2.desktop.watched import pitch_identity
 from goal2.game.native_driver import NativeMatchDriver
 from goal2.ui.kits import compute
+from goal2.ui.replays import GoalWindow
 from goal2.ui.s17_pitch import HANG_ON, REQUESTED, PitchScreen
 
 
@@ -30,6 +32,8 @@ class NativePitchController:
         identity['kind'] = kind_word(self.pending.kind, self.pending.stage)
         from goal2.engine.original_match.image import Image
         image = Image.from_memory_component(state.mem)
+        self._kickoff_image = image
+        self.goal_window = GoalWindow()
         self.kits = compute(lambda off: image.rd(off, 1), *view.sides)
         self.display = Display('native-pitch')
         self.display.accept(['native-pitch', 0, 'start', identity])
@@ -95,6 +99,8 @@ class NativePitchController:
         if not self.driver.painted(sequence): return
         frame = self.display.frame
         if self.quick or frame is None: return
+        # [designed: T170ce] Only the driver's accepted paint enters the replay.
+        self.goal_window.painted(frame)
         bound = frame['watermark'] - self.driver.event_base
         events = self._events
         while self._goal_seen < min(bound, len(events)) and self.goal is None:
@@ -104,7 +110,12 @@ class NativePitchController:
         self._hold()
 
     def dismiss_goal(self):
-        self.goal = None; self._hold()
+        self.goal = None
+        self.goal_window.clear()
+        self._hold()
+
+    def goal_scorer(self, word):
+        return Memory(self._kickoff_image).raw_player_name(word)
 
     def dismiss(self):
         self.notice = None; self._hold()
@@ -115,6 +126,7 @@ class NativePitchController:
 
     def quick_result(self):
         if self.goal is not None or self.notice is not None or self._reading: return
+        self.goal_window.clear()
         self.driver.quick_result(); self.note = HANG_ON
 
     def request_bench(self):
@@ -148,7 +160,8 @@ class NativePitchScreen(PitchScreen):
     def __init__(self, window, model, native, *, on_decision, on_goal,
                  on_complete, on_failure, connection=None, half_time_controls=False,
                  choice_controls=False, pause_controls=False, opportunity_controls=False,
-                 substitution_controls=False, extra_time_controls=False):
+                 substitution_controls=False, extra_time_controls=False,
+                 replay_auto=False, recorded_menu=None):
         callbacks = (on_decision, on_goal, on_complete, on_failure)
         if not all(callable(c) for c in callbacks):
             raise ValueError('native pitch requires every owner callback')
@@ -171,6 +184,8 @@ class NativePitchScreen(PitchScreen):
             raise ValueError('extra_time_controls must be boolean')
         self._extra_time_controls = extra_time_controls
         self.on_decision, self.on_goal, self.on_complete, self.on_failure = callbacks
+        self.replay_auto = replay_auto
+        self.recorded_menu = deepcopy(recorded_menu) if recorded_menu is not None else {}
         self._delivered = None; self._goal_delivered = None
         self._completed = False; self._failed = False; self._closed = False
         self.review = None
@@ -200,7 +215,9 @@ class NativePitchScreen(PitchScreen):
         c.covered = self.window_.current() is not self or self.opportunity is not None
         try:
             if self.replay is not None:
-                self.replay_tick(time.monotonic()); return
+                if not c.covered:
+                    self.replay_tick(time.monotonic())
+                return
             if c.tick(time.monotonic()): self.pitch.update()
             self.refresh()
             if c.error: return self._failure(c.error)

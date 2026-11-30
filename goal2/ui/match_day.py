@@ -293,35 +293,12 @@ class MatchDay:
 
     def goal(self, pitch, event):
         """[designed: T181; confirmed: T156-R1 175–178] The goal's replay and save questions hold the live pitch."""
-        from PySide6.QtCore import Qt
-        from goal2.ui.replays import goal_data
-        from goal2.ui.s18_stop import ACTION_REPLAY, SAVE_GOAL, YES_NO
-        pitch.goal_record = goal_data(pitch, event)
-        detail = f"{pitch.goal_record['scorer']} · {event['minute']}′"
+        from goal2.ui.replays import goal_data, offer_goal
+        from goal2.ui.squad_card import full_name
 
-        def save_question():
-            pitch.show_stop('save-goal', SAVE_GOAL, detail, save_answer, YES_NO)
-
-        def save_answer(key):
-            if key == Qt.Key.Key_Y:
-                from goal2.ui.replays import name_recording
-                name_recording(self.window, pitch, 'goal', pitch.goal_record, finished)
-            else:
-                finished()
-
-        def finished():
-            pitch.goal_record = None
-            pitch.controller.dismiss_goal()
-
-        def replay_answer(key):
-            if key == Qt.Key.Key_Y:
-                pitch.start_replay(pitch.goal_record['frames'], save_question)
-            else:
-                save_question()
-        if self.replay_auto:
-            replay_answer(Qt.Key.Key_Y)
-        else:
-            pitch.show_stop('replay', ACTION_REPLAY, detail, replay_answer, YES_NO)
+        record = goal_data(pitch, event, scorer=full_name(pitch.model, event['data']['player']),
+                           menu=getattr(self, 'recorded_menu', {}))
+        offer_goal(pitch, record, self.replay_auto, pitch.controller.dismiss_goal)
 
     def _taker(self, pitch, decision):
         from goal2.ui.s16_choose import ChooseScreen

@@ -137,7 +137,8 @@ class Window(unittest.TestCase):
 
         QTest.keyClick(self.window, key)
 
-    def kickoff(self, *, watch=True, show_bulletins=False, show_round_results=False, campaign=None):
+    def kickoff(self, *, watch=True, show_bulletins=False, show_round_results=False, campaign=None,
+                automatic_replay=False):
         from PySide6.QtCore import Qt
         from goal2.ui.s14_round import RoundScreen
         from goal2.ui.s16_choose import ChooseScreen
@@ -154,6 +155,11 @@ class Window(unittest.TestCase):
             self.key(Qt.Key.Key_Return)
         self.until(lambda: self.day.phase == 'prematch')
         pid = self.day.native.pid
+        menu = self.window.current()
+        if automatic_replay:
+            self.key(Qt.Key.Key_Insert)
+        sides = (self.day.native.fixture.side_a, self.day.native.fixture.side_b)
+        lineups = {str(side): menu.lineups[country] for side, country in enumerate(sides)}
         self.key(Qt.Key.Key_Return)
         self.assertIsInstance(self.window.current(), ChooseScreen)
         self.key(Qt.Key.Key_C)
@@ -161,6 +167,8 @@ class Window(unittest.TestCase):
         self.assertIs(self.window.current(), self.day.pitch)
         self.assertEqual(self.window.stack, [self.home, self.day.opening, self.day.pitch])
         self.assertEqual(self.day.native.pid, pid)
+        self.assertEqual(self.day.pitch.replay_auto, automatic_replay)
+        self.assertEqual(self.day.pitch.recorded_menu, lineups)
         return pid
 
     def test_covered_close_and_unexpected_context_do_not_answer(self):
@@ -168,7 +176,7 @@ class Window(unittest.TestCase):
         from goal2.ui.s17_pitch import HANG_ON
         from goal2.ui.s22_help import HelpScreen
 
-        self.kickoff(watch=False)
+        self.kickoff(watch=False, automatic_replay=True)
         pitch = self.day.pitch
         self.assertTrue(pitch.controller.driver.quick)
         self.assertEqual(pitch.controller.note, HANG_ON)

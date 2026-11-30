@@ -114,8 +114,12 @@ class NativeDeskScreen(DeskScreen):
         self.say(message)
 
     @staticmethod
-    def _goal(pitch, _):
-        pitch.show_stop('goal', 'Goal', '', lambda _: pitch.release_goal())
+    def _goal(pitch, event):
+        from goal2.ui.replays import goal_data, offer_goal
+
+        scorer = pitch.controller.goal_scorer(event['data']['player'])
+        record = goal_data(pitch, event, scorer=scorer, menu=pitch.recorded_menu)
+        offer_goal(pitch, record, pitch.replay_auto, pitch.release_goal)
 
     @staticmethod
     def _round_tournament(flow):

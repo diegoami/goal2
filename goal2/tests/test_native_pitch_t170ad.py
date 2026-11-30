@@ -1,6 +1,7 @@
 """[designed: T170ad/#814] Real S17 controls over controlled native packets."""
 import copy
 import tempfile
+import time
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -113,6 +114,115 @@ class WindowControls(unittest.TestCase):
         self.tick();self.assertEqual(self.owner.sent,sent);self.assertEqual(len(self.goals),1)
         self.screen.release_goal();self.tick();self.assertEqual(len(self.owner.sent),3)
         with self.assertRaises(ValueError):self.screen.release_goal()
+
+    def painted_recording_goal(self, *, automatic=False, quick=False):
+        from goal2.ui.native_desk import NativeDeskScreen
+        self.screen.on_goal = NativeDeskScreen._goal
+        self.screen.replay_auto = automatic
+        self.screen.recorded_menu = {'0': ('4-4-2', [('F', 'First player')])}
+        if quick:
+            self.screen.quick_result()
+        self.tick()
+        first = frame(0, 3)
+        goal = event('goal', {'team': 0, 'player': 4})
+        goal['score'] = [1, 0]
+        last = frame(1, 4)
+        last['score'] = [1, 0]
+        self.owner.batch(frames=[first])
+        self.tick()
+        self.app.processEvents()
+        self.tick()
+        self.owner.batch(events=[goal], total=4)
+        self.tick()
+        self.assertFalse(self.screen.stop_box.open)
+        self.owner.batch(frames=[last], total=4)
+        self.screen.controller.driver.step_speed(0)
+        self.tick()
+        self.app.processEvents()
+        with patch('goal2.ui.native_pitch.Memory', create=True) as memory:
+            memory.return_value.raw_player_name.return_value = 'A Scorer'
+            self.tick()
+        self.assertEqual(self.failures, [])
+        return [first, last]
+
+    def finish_recording_replay(self):
+        drawn = []
+        now = time.monotonic() + 10
+        while self.screen.replay is not None:
+            self.assertLess(len(drawn), 10, 'replay must finish after its painted samples')
+            sample = self.screen.replay.frame
+            drawn.append(copy.deepcopy(sample))
+            self.screen.painted(sample['sequence'])
+            now += 1
+            self.screen.replay_tick(now)
+        return drawn
+
+    def test_native_goal_replay_save_and_readback_keep_the_live_match_held(self):
+        from goal2.ui import replays
+        rows = self.painted_recording_goal()
+        driver = self.screen.controller.driver
+        self.assertEqual(self.screen.stop_box.kind, 'replay')
+        sent = copy.deepcopy(self.owner.sent)
+        self.key(Qt.Key.Key_F1)
+        self.tick()
+        self.assertIsNot(self.win.current(), self.screen)
+        self.key(Qt.Key.Key_Escape)
+        self.key(Qt.Key.Key_Y)
+        self.key(Qt.Key.Key_F1)
+        paused_at = self.screen.replay.index
+        self.tick()
+        self.assertEqual(self.screen.replay.index, paused_at)
+        self.key(Qt.Key.Key_Escape)
+        with patch.object(driver, 'painted', wraps=driver.painted) as live_paint:
+            self.assertEqual(self.finish_recording_replay(), rows)
+        live_paint.assert_not_called()
+        self.assertEqual(self.screen.stop_box.kind, 'save-goal')
+        self.key(Qt.Key.Key_Y)
+        QTest.keyClicks(self.win, 'Native winner')
+        self.tick()
+        self.assertTrue(driver.held)
+        self.assertEqual(driver.painted_sequence, 1)
+        self.assertEqual(self.owner.sent, sent)
+        self.assertEqual(self.owner.adopted, [])
+        self.key(Qt.Key.Key_Return)
+        self.assertIs(self.win.current(), self.screen)
+        self.assertIsNone(self.screen.controller.goal)
+        self.assertEqual(self.screen.controller.goal_window.samples(), [])
+        folder = Path(self.tmp.name) / 'recordings'
+        entry, = replays.entries(folder, 'goal')
+        saved = replays.read(entry['path'])['data']
+        self.assertEqual(saved['frames'], rows)
+        self.assertEqual(saved['scorer'], 'A Scorer')
+        self.assertEqual(saved['menu'], {'0': ['4-4-2', [['F', 'First player']]]})
+        self.assertEqual(saved['countries'], ['ONE', 'TWO'])
+        self.tick()
+        self.assertEqual(len(self.owner.sent), len(sent) + 1)
+
+    def test_native_automatic_replay_and_cancel_release_the_held_goal(self):
+        from goal2.ui import replays
+        rows = self.painted_recording_goal(automatic=True)
+        self.assertFalse(self.screen.stop_box.open)
+        self.assertEqual(self.finish_recording_replay(), rows)
+        self.assertEqual(self.screen.stop_box.kind, 'save-goal')
+        self.key(Qt.Key.Key_Y)
+        self.key(Qt.Key.Key_Escape)
+        self.assertIsNone(self.screen.controller.goal)
+        self.assertEqual(replays.entries(Path(self.tmp.name) / 'recordings', 'goal'), [])
+
+    def test_declining_both_native_goal_questions_does_not_record(self):
+        self.painted_recording_goal()
+        self.key(Qt.Key.Key_N)
+        self.assertEqual(self.screen.stop_box.kind, 'save-goal')
+        self.key(Qt.Key.Key_N)
+        self.assertIsNone(self.screen.controller.goal)
+        self.assertFalse(self.screen.stop_box.open)
+        self.assertFalse((Path(self.tmp.name) / 'recordings').exists())
+
+    def test_native_quick_goal_never_offers_replay(self):
+        self.painted_recording_goal(quick=True)
+        self.assertIsNone(self.screen.controller.goal)
+        self.assertFalse(self.screen.stop_box.open)
+        self.assertIsNone(self.screen.replay)
 
     def test_completion_and_resume_are_explicit_and_delivery_once(self):
         self.tick();e=event('end');e['score']=[0,0]

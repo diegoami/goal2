@@ -531,6 +531,10 @@ career and its named save untouched.
 final board and the stopped image's names. The prompt and S21 return to review. The player still chooses Exit
 before the retained match continues.
 
+[designed: T170ce] A goal in a watched native match offers the same action replay and save questions, and
+honours S15's automatic replay setting. The recording uses the samples already painted by S17 and the
+kick-off lineups. Replaying, saving or cancelling returns to the held match. F3 opens the saved goal.
+
 `test_ui_replay_t181` checks bounded recording, every replayed paint in order, the manual/automatic/quick paths,
 named-goal F3 playback, atomic replacement, damaged-file refusal and F4's frozen board. Its slow case plays an actual
 watched match with replay and compares the published career and result to the same bridge match with the same

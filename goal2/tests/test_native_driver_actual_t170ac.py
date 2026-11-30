@@ -35,7 +35,7 @@ class Answers:
         return {}
 
 
-def direct(raw):
+def direct(raw, *, pause_at_start=True):
     import sys
     from goal2.engine.original_match.image import Image
     from goal2.engine.original_match.machine import MEM_SIZE,REGS,Uc
@@ -50,7 +50,7 @@ def direct(raw):
     for event in match.events():
         if event.kind=='tick':
             frames.append(snapshot(match,event,len(frames),len(events)))
-            if len(frames)==1:match.pause();pauses+=1
+            if pause_at_start and len(frames)==1:match.pause();pauses+=1
         else:events.append(asdict(event))
         if event.kind=='decision':match.answer(**answers(event.data))
         assert id(session.pending_match)==identity
