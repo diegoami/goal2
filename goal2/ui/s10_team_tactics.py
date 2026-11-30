@@ -22,7 +22,7 @@ from goal2.ui import theme
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.s08_squad import SquadStrip
 from goal2.ui.screen import LINE_HEIGHT, Screen
-from goal2.ui.squad_card import (NOT_DECODED, full_name, last_on_the_bar, rich,
+from goal2.ui.squad_card import (NOT_DECODED, colour, full_name, last_on_the_bar, rich,
                                  squad_rows)
 
 # [confirmed: F010 element order DS:6BBF; the names of goal2.game.country_card]
@@ -114,6 +114,10 @@ class TeamTacticsScreen(Screen):
                 inner.put(line, 0, i - first, 34)
                 self.rows.append(line)
             body.put(frame, 35, row, 34, count + 1)
+        # [designed: #679, T273] Keep the movement cue with the editor and leave the roster every row.
+        self.move_hint = FittedCellLabel("Use ↑↓ to move", "hint")
+        colour(self.move_hint, theme.KEY_HINT)
+        body.put(self.move_hint, 36, 11, 32)
         traits, inner = framed("characteristics", 34, 7)
         self.averages = CellFacts({"caps": 17, "age": 17}, rows=2)
         inner.put(self.averages, 0, 0, 34, 3)
@@ -231,6 +235,7 @@ class TeamTacticsScreen(Screen):
         elif self.message:
             parts = [(self.message, theme.VALUE)]
         self.note.setText(f'<p style="line-height:{LINE_HEIGHT}%">{rich(parts)}</p>')
+        self.move_hint.setVisible(not self.pending)
         self.injury_hint.setVisible(bool(injured) and not self.strip.compact)
         self.strip.show_rows(card['name'], roster, -1, eleven == 11, injured=injured)
         self._refresh_hint()

@@ -346,6 +346,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   the column's top three rows and the strip the rest.
   [designed: #673, T254] The corner block and match facts share the top of the left column. This keeps the
   opponent and substitution status visible during tactic changes and leaves room for every performance bar.
+  [designed: #679, T273] The magenta movement cue sits below the editor so the squad keeps all twenty-two places.
+  It clears while an edit awaits acknowledgement.
 - **Actions**: **↑↓** line, **Enter** change, **Esc** desk.
 - **Replaces**: `team-tactics`, `m244-team-tactics`, `t156-033-team-tactics`, `t156-034-team-tactic-changed`.
   [confirmed: T156-R1 steps 33–35; M244-G1A-02 step 11; E031 C07]

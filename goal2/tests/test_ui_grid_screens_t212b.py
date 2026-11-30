@@ -7,6 +7,7 @@ requires.require(modules=("PySide6",))
 from goal2.ui.s07_team_info import CountryTacticsScreen, TeamPlayersScreen
 from goal2.ui.s09_player_tactics import PlayerTacticsScreen
 from goal2.ui.s10_team_tactics import TeamTacticsScreen
+from goal2.ui import theme
 from goal2.ui.cells import CellPara
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.frame import Frame
@@ -148,6 +149,28 @@ class TacticsOnTheGrid(Base):
         self.assertLessEqual(screen.stencil.x() + screen.stencil.width(), window.page.width(), "inside the page")
         self.assertEqual(len(screen.strip.rows), 20, "the twenty, as the strip shows them")
 
+    def test_the_tactics_movement_hint_follows_the_live_edit_state(self):
+        self.live = self.complete = True
+        window, screen = self.fitting(self.make)
+        hint = getattr(screen, "move_hint", None)
+        self.assertIsNotNone(hint)
+        self.assertEqual(hint.text(), "Use ↑↓ to move")
+        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+        self.assertTrue(hint.isVisibleTo(screen))
+        area = hint.parentWidget()
+        last_tactic = screen.rows[-1].mapTo(area, QPoint(0, screen.rows[-1].height())).y()
+        traits = next(frame for frame in screen.findChildren(Frame) if frame.label == "characteristics")
+        self.assertGreaterEqual(hint.y(), last_tactic)
+        self.assertLess(hint.geometry().bottom(), traits.y())
+        self.assertLess(hint.geometry().right(), screen.strip.x())
+        screen.choose(1)
+        self.assertEqual(screen.line, 1)
+        screen.change()
+        self.assertFalse(hint.isVisibleTo(screen))
+        screen.applied(screen.answer, None)
+        self.assertTrue(hint.isVisibleTo(screen))
+        self.key_bar_is_two_rows(window, screen)
+
     def test_an_expanded_squad_still_leaves_the_title_its_rows(self):
         """[T240] A career holds twenty-two at most: the compact strip is 23 rows, so the title keeps its three."""
         self.kind = TeamTacticsScreen
@@ -164,6 +187,8 @@ class TacticsOnTheGrid(Base):
 
         window, screen = self.canonical(expanded)
         self.assertTrue(screen.strip.compact, "the expanded strip")
+        self.assertEqual(len(screen.strip.rows), 22)
+        self.assertLess(screen.move_hint.geometry().right(), screen.strip.x())
         self.assertGreaterEqual(screen.strip.mapTo(screen, QPoint(0, 0)).y(),
                                 screen.stencil.mapTo(screen, QPoint(0, 0)).y() + screen.stencil.height())
         self.assertLessEqual(screen.strip.mapTo(screen, QPoint(0, 0)).y() + screen.strip.height(),
