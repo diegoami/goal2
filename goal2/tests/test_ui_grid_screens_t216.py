@@ -14,6 +14,8 @@ from goal2.ui.s05_bulletin import BulletinScreen
 from goal2.ui.s21_save import SaveScreen,QuestionScreen
 from goal2.ui.s22_help import HelpScreen
 from goal2.ui.cells import CellPara
+from goal2.ui.corner_block import CornerBlock
+from goal2.ui.frame import Frame
 
 @CAREER
 class SmallOnTheGrid(Base):
@@ -112,6 +114,11 @@ class SmallOnTheGrid(Base):
     def test_recording_names_remain_literal_and_the_list_keeps_eight_rows(self):
         self.kind='RecordingsScreen';self.records=True
         window,screen=self.canonical(self.make)
+        self.assertFalse(screen.name_label.isVisibleTo(screen))
+        corner = screen.findChild(CornerBlock)
+        self.assertEqual((corner.x(), corner.y()), (0, 0))
+        listing = next(frame for frame in screen.findChildren(Frame) if frame.label == screen.title)
+        self.assertGreaterEqual(listing.x(), corner.width())
         self.assertEqual(len(screen.rows),8)
         for row in screen.rows:
             self.assertIn('<h1>',row.text_label.text())
@@ -130,6 +137,8 @@ class SmallOnTheGrid(Base):
         for _ in range(3):self.app.processEvents()
         screen=window.push(SaveScreen(window,under,model))
         for _ in range(4):self.app.processEvents()
+        self.assertTrue(screen.name_label.isVisibleTo(screen))
+        self.assertEqual(screen.canvas.rows, 25)
         point=screen.dialog.mapTo(window,screen.dialog.rect().topRight())
         image=window.grab().toImage()
         # This point is inside the modal's blank body, away from its frame label and controls.
@@ -152,10 +161,22 @@ class SmallOnTheGrid(Base):
 
 
     def test_prompt_is_anchored_at_the_foot_without_clipping_long_errors(self):
+        from PySide6.QtGui import QColor
+        from PySide6.QtWidgets import QLabel
+        from goal2.ui import theme
         from goal2.ui.cells import row_px
         self.kind='SaveScreen';self.failed=True
         window,screen=self.canonical(self.make)
-        self.assertEqual(screen.dialog.geometry().bottom()+1,row_px(screen,25))
+        corner = screen.under.findChild(CornerBlock)
+        self.assertIsNotNone(corner)
+        self.assertFalse(screen.name_label.isVisibleTo(screen))
+        self.assertEqual(screen.dialog.geometry().bottom()+1,row_px(screen,26))
+        image = screen.findChild(QLabel, "backdrop").pixmap().toImage()
+        ratio = image.devicePixelRatio()
+        heading = QColor(theme.HEADING)
+        self.assertTrue(any(image.pixelColor(x, y) == heading
+                            for y in range(min(image.height(), round(corner.height() * ratio)))
+                            for x in range(min(image.width(), round(corner.width() * ratio)))))
         self.assertEqual(fixed_page.problems(window),[])
         self.assertLessEqual(len(screen.problem.lines()),self.rows_of(screen.problem))
 
