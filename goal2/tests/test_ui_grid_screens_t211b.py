@@ -531,6 +531,26 @@ class FixturesOnTheGrid(Base):
         window_country, country_screen = self.canonical(lambda w: self.make(w, country=20, back="team info"))
         self.assertIn("Holland", country_screen.subtitle.text(), "a country's fixtures name it under the title")
 
+    def test_the_scroll_hint_shares_the_band_with_enter_feedback(self):
+        window, screen = self.fitting(self.make)
+        hint = getattr(screen, "scroll_hint", None)
+        self.assertIsNotNone(hint)
+        self.assertTrue(hint.isVisibleTo(screen))
+        self.assertEqual(hint.text(), "Use ↑↓ to scroll")
+        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+        self.assertEqual(hint.x(), screen.note.x())
+        self.assertLess(hint.geometry().bottom(), screen.note.y())
+
+        screen.enter()
+        self.assertTrue(screen.note.text())
+        self.assertTrue(hint.isVisibleTo(screen))
+        self.assertEqual(len(screen.shown_rows()), VISIBLE)
+        for count in (1, 0):
+            screen.items = screen.items[:count]
+            screen._show()
+            self.assertFalse(hint.isVisibleTo(screen))
+            self.assertEqual(len(screen.shown_rows()), count)
+
     def test_the_bar_keeps_its_two_rows_for_each_enter_hint(self):
         window, screen = self.canonical(self.make)
         self.key_bar_is_two_rows(window, screen)

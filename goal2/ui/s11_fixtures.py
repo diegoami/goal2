@@ -28,7 +28,7 @@ from PySide6.QtCore import Qt
 
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
-from goal2.ui.cells import CellPara, Cells
+from goal2.ui.cells import CellPara, Cells, FittedCellLabel
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import framed
 from goal2.ui.screen import Screen
@@ -68,8 +68,8 @@ def action(row):
 
 BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 2   # no title bar: #673's corner block and stencil title take its row
 # [designed: owner, 2026-11-28, #673/#674; T247; confirmed: fixtures-watch.png] The corner block at the top left, the
-# stencil title beside it with the cyan subtitle under it, the original's magenta hints at the top right whose room the
-# Enter note takes, and the list under them all.
+# stencil title beside it with the cyan subtitle under it, the scroll cue and magenta Enter feedback at the top right,
+# and the list under them all.
 TITLE_AT, TITLE_COLS, TITLE_ROWS = 14, 20, 3
 HINT_AT, HINT_COLS = 52, BODY_COLS - 52
 LIST_AT = TITLE_ROWS + 2
@@ -119,7 +119,11 @@ class FixturesScreen(Screen):
         body.put(self.stencil, TITLE_AT, 0, TITLE_COLS, TITLE_ROWS)
         subtitle = "and results" if self.country is None else f"and results · {self.country_name}"
         self.subtitle = body.text(subtitle, "heading", TITLE_AT, TITLE_ROWS)
-        self.note = CellPara("", "hint")   # the Enter note, in the hints' magenta, where the original keeps them
+        # [designed: #679, T272] The first row leaves all four rows of Enter feedback available below it.
+        self.scroll_hint = FittedCellLabel("Use ↑↓ to scroll", "hint")
+        colour(self.scroll_hint, theme.KEY_HINT)
+        body.put(self.scroll_hint, HINT_AT, 0, HINT_COLS)
+        self.note = CellPara("", "hint", fit_width=True)
         colour(self.note, theme.KEY_HINT)
         self.note.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         body.put(self.note, HINT_AT, 1, HINT_COLS, TITLE_ROWS + 1)
@@ -135,9 +139,9 @@ class FixturesScreen(Screen):
             inner.put(row, 0, i + 1, BODY_COLS)
             self.rows.append(row)
         body.put(frame, 0, LIST_AT, BODY_COLS, VISIBLE + 2)
-        self.empty = CellPara("", "sub")   # the count, or why there is no list: 86 characters at most, a row
+        self.empty = CellPara("", "sub", fit_width=True)   # the count, or why there is no list: 86 characters at most, a row
         body.put(self.empty, 0, LIST_AT + VISIBLE + 2, BODY_COLS)
-        body.put(CellPara(NOTE, "sub"), 0, LIST_AT + VISIBLE + 3, BODY_COLS, 2)
+        body.put(CellPara(NOTE, "sub", fit_width=True), 0, LIST_AT + VISIBLE + 3, BODY_COLS, 2)
 
     def heading(self):
         """The rule's lowercase label: the round, or whose fixtures these are. [designed: T247] The stencil title above
@@ -177,6 +181,7 @@ class FixturesScreen(Screen):
         else:
             empty = f"{self.index + 1} of {len(self.items)}"
         self.empty.setText(empty)
+        self.scroll_hint.setVisible(len(self.items) > 1)
         self.note.setText(self.message)
         self.set_enter(action(self.items[self.index])[1] if self.items else "", self.enter)
 
