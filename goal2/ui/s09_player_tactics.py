@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.s08_squad import SquadStrip
 from goal2.ui.screen import Screen
 from goal2.ui.squad_card import (CHARACTERISTIC_CELLS, SKILL_CELLS, colour,
@@ -36,12 +37,12 @@ EXPLAIN_MATCH = ("P marks a personal tactic. Edits go to the engine when play re
 class PlayerTacticsScreen(Screen):
     GRID = True   # [designed: owner, #667; T212b]
     escape_text = "back to the card"
+    shows_title_bar = False   # [designed: #673, T265]
 
     def __init__(self, window, model, word, bench=None, *, allow_marking=True):
         during = bench is not None and not getattr(bench, 'held_prematch', False)
         self.title = f"{'players' if during else 'select squad'} · {full_name(model, word)} · tactics"
         super().__init__(window)
-        self.name_label.reserve = len(self.title) + 4
         self.model, self.word, self.bench = model, word, bench
         # [confirmed: 1771:49B8] the mark line only with a match set up, for a player of the eleven
         self.marks = bench is not None and word in bench.eleven
@@ -67,14 +68,18 @@ class PlayerTacticsScreen(Screen):
         from goal2.ui.cell_parts import CellTableRow, CellBars
         from goal2.ui.country_parts import framed
         from goal2.game.player_card import SKILLS
-        body = Cells(90, 25, "playerTacticsBody")
+        body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "playerTacticsBody")
         self.body_layout.addWidget(body, 1)
-        head, inner = framed("name", 69, 3)
+        # [designed: T265] The narrower header stacks readiness and position below the selected player.
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        header_at = CornerBlock.COLS + 1
+        header_cols = 69 - header_at
+        head, inner = framed("player tactics", header_cols, CornerBlock.ROWS - 1)
         self.code = inner.text("", "roleCode", 0, 0, 2)
-        self.name = inner.text("", "h1", 3, 0, 31)
+        self.name = inner.text("", "h1", 3, 0, header_cols - 3)
         self.facts = CellPara("", "sub")
-        inner.put(self.facts, 35, 0, 34, 3)
-        body.put(head, 0, 0, 69, 4)
+        inner.put(self.facts, 0, 1, header_cols, CornerBlock.ROWS - 2)
+        body.put(head, header_at, 0, header_cols, CornerBlock.ROWS)
         own, inner = framed("his own tactics", 34, 5)
         self.rows = []
         for i in range(len(LINES) + (1 if self.marks else 0)):

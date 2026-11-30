@@ -146,10 +146,10 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02–S04, S06–S08, S10–S20** [designed: #673; T244, T245, T247–T249,
-T251, T253–T260, T263, T264]. Each remaining screen needs its own layout decision to find five rows.
+that row. It is on **S02–S04, S06–S20** [designed: #673; T244, T245, T247–T249,
+T251, T253–T260, T263–T265]. Each remaining screen needs its own layout decision to find five rows.
 
-- **S01, S05, S09, S21 and S22** (import, bulletins, player tactics, the save box,
+- **S01, S05, S21 and S22** (import, bulletins, the save box,
   and help) still need individual decisions about where the corner belongs.
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
@@ -319,6 +319,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   characteristics beside them.
   [designed: #862] Segmented skills at left and the editor above the traits at right follow the original card.
   The roster includes occupied extra squad places and highlights the player being edited.
+  [designed: #673, T265] The corner sits beside the Player tactics frame. The selected player's position,
+  club position and readiness sit below the name so a manager can check the player while editing tactics.
 - **Actions**: **arrows** line, **Enter** alter, **Esc** back to the card. Reached by **T** from
   S08 and from the bench S19.
 - **Replaces**: `m244-individual-tactics`, `m244-position-tactic-toggle`, `mark-protect-zone`,
