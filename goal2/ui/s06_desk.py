@@ -296,10 +296,16 @@ class DeskScreen(Screen):
             return self.give_name()
         return super().press_enter()
 
+    def _name_placeholder(self):
+        return self.model.manager
+
+    def _commit_name(self, text):
+        return self.model.rename_manager(text)
+
     def rename(self):
         """*manager's name*: the name line, empty, the current name shown in it until a key is typed."""
         self.naming = True
-        self.name_field.placeholder = self.model.manager
+        self.name_field.placeholder = self._name_placeholder()
         self.name_field.set_text("")
         self.name_field.set_active(True)
         self.name_field.show()
@@ -313,7 +319,7 @@ class DeskScreen(Screen):
         if not text:
             return self.say("Type the manager's name first: 14 characters at most. Esc keeps the old one.")
         try:
-            name = self.model.rename_manager(text)
+            name = self._commit_name(text)
         except ValueError as exc:
             return self.say(str(exc))
         self.close_name()

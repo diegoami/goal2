@@ -54,3 +54,22 @@ def rename_manager(state, text, *, manager=None):
     edited = image.state(tables)
     return {'state': edited, 'input_hash': canonical_hash(state), 'output_hash': canonical_hash(edited),
             'country': country, 'manager': current, 'name': memory.manager_name(index)}
+
+
+def verify_manager_name_edit(original, edited):
+    """[designed: T170cb] The native publication can only install the manager's name."""
+    _, manager, _, _ = active_manager(original)
+    initial, surname = _addresses(Memory(original), 0x80 + manager)
+    ranges = sorted(((initial, initial + 1), (surname, surname + _SURNAME_WIDTH)))
+    cursor = 0
+    before, after = original.memory, edited.memory
+    if original.load != edited.load or original.header != edited.header:
+        raise ValueError('The native manager-name edit changed the save identity.')
+    for start, end in ranges:
+        if before[cursor:start] != after[cursor:start]:
+            raise ValueError('The native manager-name edit changed other career bytes.')
+        cursor = end
+    if before[cursor:] != after[cursor:]:
+        raise ValueError('The native manager-name edit changed other career bytes.')
+    if not 1 <= after[surname] < _SURNAME_WIDTH:
+        raise ValueError('The native manager needs an initialised surname.')

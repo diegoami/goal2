@@ -22,6 +22,21 @@ class NativeSaveOwner:
     def desk_view(self) -> NativeDeskView:
         return read(self.campaign)
 
+    def rename_manager(self, text, *, revision, manager):
+        """[designed: T170cb] Publish a verified name from the opening Desk revision."""
+        from goal2.game.native_manager_name import rename_manager
+
+        campaign = self.campaign
+        state, ledger = campaign.committed_snapshot()
+        if type(revision) is not int or revision != len(ledger):
+            raise ValueError('The manager name edit is stale. Reopen the name line.')
+        edit = rename_manager(state, text, manager=manager)
+        if self.campaign is not campaign:
+            raise ValueError('The manager name edit is stale. Reopen the name line.')
+        campaign.publish_management(edit['state'], action='manager-name', revision=revision,
+                                    input_hash=edit['input_hash'], output_hash=edit['output_hash'])
+        return edit['name'].strip()
+
     def fixture_list(self, country=None):
         if country is not None:
             raise ValueError('Open country fixtures from Team info.')
