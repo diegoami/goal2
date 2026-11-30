@@ -523,6 +523,9 @@ continues to the full-time menu. **F4** on the desk lists the named summaries; *
 returns. The record freezes the counts, bars, score, scorer names, minutes, man of the match, countries and kits, so
 loading another career does not change what it shows. A quick result has no summary-save question.
 
+[designed: T170cc] The native Desk uses the same F3/F4 readers. Playback and summary viewing leave the native
+career and its named save untouched.
+
 `test_ui_replay_t181` checks bounded recording, every replayed paint in order, the manual/automatic/quick paths,
 named-goal F3 playback, atomic replacement, damaged-file refusal and F4's frozen board. Its slow case plays an actual
 watched match with replay and compares the published career and result to the same bridge match with the same

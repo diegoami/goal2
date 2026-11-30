@@ -233,8 +233,7 @@ class NativeDeskScreen(DeskScreen):
         self.close_native_round()
         super().closing()
 
-    def _unavailable(self, *_):
-        self.say('This action is unavailable for the native campaign.')
-
-    # [designed: T170bb/#817] Keep S06's controls and focus order while each action gets its native owner.
-    recordings = _unavailable
+    def recordings(self, kind):
+        """[designed: T170cc] Open the existing self-contained recording for this Desk."""
+        if not self.naming and self.window_.current() is self and self.window_.career is self.model:
+            return super().recordings(kind)
