@@ -115,7 +115,7 @@ class Journey(unittest.TestCase):
                 self.key(key)
                 self.assertIs(self.window.current(), desk)
                 self.assertIn('unavailable', desk.note.text())
-            for option in desk.options[2:4] + [desk.options[6]]:
+            for option in (desk.options[3], desk.options[6]):
                 self.click(option)
                 self.assertIs(self.window.current(), desk)
                 self.assertIn('unavailable', desk.note.text())
@@ -193,6 +193,69 @@ class Journey(unittest.TestCase):
         while not predicate() and monotonic() < deadline:
             QTest.qWait(5)
         self.assertTrue(predicate())
+
+    def test_native_desk_tournament_shows_qualifying_with_read_only_navigation(self):
+        from goal2.desktop.native_tournament import read
+        from goal2.ui.s12_tournament import TournamentScreen
+
+        desk = self.window.open_career(self.owner)
+        campaign = self.owner.campaign
+        before = campaign.committed_snapshot()
+        native = read(campaign)
+        own = next(group for group in native.tournament()['groups'] if group['managed'])
+        with patch('goal2.game.engine_process.EngineProcess.__init__',
+                   side_effect=AssertionError('Tournament cannot launch a worker')):
+            for pointer in (False, True):
+                with self.subTest(pointer=pointer):
+                    if pointer:
+                        self.click(desk.options[2])
+                    else:
+                        self.key(Qt.Key.Key_Down)
+                        self.key(Qt.Key.Key_Down)
+                        self.key(Qt.Key.Key_Return)
+                    page = self.window.current()
+                    self.assertIsInstance(page, TournamentScreen)
+                    self.assertEqual(page.shown_group(), own)
+                    self.assertEqual([row[0] for row in page.table()], [row['name'] for row in own['rows']])
+                    self.assertEqual(len(page.matches()), 12)
+                    self.assertIn('European Championship', page.banner.text())
+                    self.key(Qt.Key.Key_Down)
+                    self.assertEqual(page.shown_group()['group'], own['group'] + 1)
+                    self.key(Qt.Key.Key_Space)
+                    self.assertEqual(page.continent(), 3)
+                    self.assertIn('African Championship', page.banner.text())
+                    self.click(page.continent_tabs[2])
+                    self.assertEqual(page.continent(), 2)
+                    self.key(Qt.Key.Key_Right)
+                    self.assertEqual(page.table(), [])
+                    self.assertEqual(page.matches(), [])
+                    self.assertFalse(page.ins_key.shown)
+                    self.key(Qt.Key.Key_Insert)
+                    self.assertEqual(page.message, '')
+                    self.click(page.display_tabs[2])
+                    self.assertIn('unavailable', page.table_heading.text())
+                    self.click(page.display_tabs[0])
+                    self.assertTrue(page.table())
+                    self.key(Qt.Key.Key_Escape)
+                    self.assertIs(self.window.current(), desk)
+        self.assertEqual(campaign.committed_snapshot(), before)
+
+    def test_native_desk_tournament_explains_unavailable_qualifying_groups(self):
+        from goal2.ui.s12_tournament import TournamentScreen
+
+        tables = engine_tables.load()
+        image = Image.from_bytes(reference_raw())
+        image.memory[image.far(GAME_PTR) + 0x3C] = 6
+        self.owner = NativeSaveOwner(SeasonCampaign(image.state(tables)))
+        desk = self.window.open_career(self.owner)
+        self.click(desk.options[2])
+        page = self.window.current()
+        self.assertIsInstance(page, TournamentScreen)
+        self.assertEqual(page.table(), [])
+        self.assertEqual(page.matches(), [])
+        self.assertIn('unavailable for this stage', page.note.text())
+        self.key(Qt.Key.Key_Escape)
+        self.assertIs(self.window.current(), desk)
 
     def test_native_desk_fixture_list_opens_the_coming_round_by_keyboard_and_pointer(self):
         from goal2.ui.s11_fixtures import CHECK, FixturesScreen, LATER_WATCH, OWN_WATCHED

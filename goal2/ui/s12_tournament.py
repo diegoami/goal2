@@ -188,8 +188,15 @@ class TournamentScreen(Screen):
         """The group on screen, from the model's view, or None (not reached yet)."""
         if self.view is None or self.display != 0:
             return None
-        return next(g for g in self.view["groups"]
-                    if g["continent"] == self.continent() and g["group"] == self.group + 1)
+        return next((g for g in self.view["groups"]
+                     if g["continent"] == self.continent() and g["group"] == self.group + 1), None)
+
+    def _managed_country(self):
+        return self.model.state.managed_country
+
+    def _empty_panel(self):
+        display = DISPLAYS[self.display]
+        return f"{display} · {NOT_REACHED}", NO_GROUPS if self.display == 0 else LATER.format(display=display)
 
     def _show(self):
         for i, tab in enumerate(self.display_tabs):
@@ -199,16 +206,17 @@ class TournamentScreen(Screen):
         banner = self.model.competition(self.continent(), None if self.display == 0 else "FINALS")
         self.banner.setText(banner_text(banner))
         group = self.shown_group()
-        own = self.model.state.managed_country
+        own = self._managed_country()
         if group is None:
             self.table_area.move(self.note,0,3,45,5)
             self.table_area.move(self.message_label,0,10,45,6)
-            self.table_heading.setText((DISPLAYS[self.display] + " · " + NOT_REACHED).upper())
+            heading, note = self._empty_panel()
+            self.table_heading.setText(heading.upper())
             self.matches_heading.setText("MATCHES")
             self.header.hide()
             for row in self.table_rows + self.match_rows:
                 row.hide()
-            set_para(self.note, NO_GROUPS if self.display == 0 else LATER.format(display=DISPLAYS[self.display]))
+            set_para(self.note, note)
         else:
             self.table_area.move(self.note,0,14,45,3)
             self.table_area.move(self.message_label,0,11,45,3)
@@ -265,10 +273,13 @@ class TournamentScreen(Screen):
 
     def choose_display(self, i):
         self.display = i
-        self.ins_key.shown = i == DISPLAYS.index("Finals")   # [confirmed: the original prints the Ins line there]
+        self.ins_key.shown = self._shows_championship_results()
         self._refresh_bar()
         self.message = ""
         self._show()
+
+    def _shows_championship_results(self):
+        return self.display == DISPLAYS.index("Finals")
 
     def championship_results(self):
         self.message = INS

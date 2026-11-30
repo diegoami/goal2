@@ -1,0 +1,81 @@
+"""[designed: T170bw] Native qualifying projections compared with original-key pages."""
+
+from pathlib import Path
+import re
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from goal2.core import views
+from goal2.core.screens import DOWN, LEFT, SPACE
+from goal2.desktop.native_save_owner import NativeSaveOwner
+from goal2.engine.original_match.image import Image
+from goal2.game import engine_tables
+from goal2.game.season_publication import SeasonCampaign
+from goal2.tests import requires
+from goal2.tests.test_core_continuation_t111 import ARTIFACTS as CONTINENTAL, loaded as continental
+from goal2.tests.test_core_desktop_t105 import pair
+from goal2.tests.test_core_world_t113 import ARTIFACTS as WORLD, loaded as world
+from goal2.ui import saves
+
+
+@requires.need(modules=('unicorn',), files=(CONTINENTAL[0]['name'], WORLD[0]['name'], 'GOAL.DAT'))
+class Qualifying(unittest.TestCase):
+    def test_regional_groups_and_world_tables_match_original_pages_and_saved_state(self):
+        from goal2.desktop.native_tournament import read
+
+        for is_world, load in ((False, continental), (True, world)):
+            with self.subTest(world=is_world):
+                driver = load(0)
+                source = Image.from_memory_component(driver.wait.state.memory_component())
+                owner = NativeSaveOwner(SeasonCampaign(source.state(engine_tables.load())))
+                before = owner.campaign.committed_snapshot()
+                with patch('goal2.game.engine_process.EngineProcess.__init__',
+                           side_effect=AssertionError('qualifying cannot launch a worker')):
+                    view = read(owner.campaign)
+                self.assertIs(view.world, is_world)
+                self.assertEqual(view.year, owner.desk_view().year)
+                driver.goto('tournament')
+                if is_world:
+                    driver.press(LEFT, expect=('tournament',))
+                regions = set()
+                groups = view.tournament()['groups']
+                for _ in range(4):
+                    for key in (None, DOWN):
+                        if key is not None:
+                            driver.press(key, expect=('tournament',))
+                        wait = driver.wait
+                        info = wait.view
+                        country = info['country']
+                        region = views.Memory(wait.state).country(country, 0x2C)
+                        regions.add(region)
+                        expected = views.tournament(wait.state, country=country, world=info['world'],
+                                                    display='qualifying')
+                        actual = next(group for group in groups
+                                      if group['continent'] == region and group['group'] == info['group'])
+                        raw = next(group for group in expected['groups'] if group['number'] == info['group'])
+                        self.assertEqual(actual['matches'], raw['fixtures'])
+                        self.assertEqual(actual['rows'],
+                                         [dict(row, goals_for=row['for'], goals_against=row['against'])
+                                          for row in raw['rows']])
+                        text = wait.text.splitlines()
+                        self.assertIn(f"Group {raw['group']}", text[8])
+                        seen = [re.search(r'│(.{15})║(\d+)│(\d+)│(\d+)│(\d+)║\s*(\d+)│\s*(\d+)║\s*(\d+)│', line)
+                                for line in text[10:14]]
+                        stats = ('played', 'won', 'drawn', 'lost', 'goals_for', 'goals_against', 'points')
+                        self.assertEqual([(row[1].rstrip('-'), *map(int, row.groups()[1:])) for row in seen],
+                                         [(row['name'], *(row[key] for key in stats)) for row in actual['rows']])
+                        self.assertEqual([pair(line[38:76]) for line in text[7:19] if line[38:76].strip()],
+                                         [(f['first_name'], *(map(str, f['score']) if f['played'] else ('', '')),
+                                           f['second_name']) for f in actual['matches']])
+                    driver.press(SPACE, expect=('tournament',))
+                self.assertEqual(regions, {1, 2, 3, 4})
+                self.assertTrue(any(row['played'] for group in groups for row in group['rows']))
+                groups[0]['rows'].clear()
+                self.assertEqual(len(view.tournament()['groups'][0]['rows']), 4)
+                with TemporaryDirectory() as directory:
+                    path = saves.write(owner, Path(directory), 'Qualifying')
+                    restored = saves.load(path, requires.CACHE / 'GOAL.DAT', native=True)
+                    self.assertEqual(read(restored.campaign), view)
+                self.assertEqual(owner.campaign.committed_snapshot(), before)
+
