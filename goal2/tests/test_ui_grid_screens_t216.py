@@ -13,7 +13,7 @@ from goal2.ui.home import HomeScreen
 from goal2.ui.s05_bulletin import BulletinScreen
 from goal2.ui.s21_save import SaveScreen,QuestionScreen
 from goal2.ui.s22_help import HelpScreen
-from goal2.ui.cells import CellPara
+from goal2.ui.cells import CellPara, row_px
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.frame import Frame
 
@@ -39,7 +39,7 @@ class SmallOnTheGrid(Base):
             screen=SaveScreen(window,under,model);screen.field.set_text('A full save <name> & literal')
             if self.failed:screen.say('The game was not saved: '+r'C:\Users\runneradmin\AppData\Local\Temp'+(r'\subfolder'*25)+r'\a-name.g2game: Access denied. Nothing was replaced.')
         elif self.kind=='HelpScreen':
-            if self.help_present:window.target.help.write_bytes(b'OWNED HELP TEST\r\n'+b'A complete line of help text.\r\n'*100+b'\x1aignored')
+            if self.help_present:window.target.help.write_bytes(b'OWNED HELP TEST\r\n'+b'0123456789'*8+b'\r\n'+b'A complete line of help text.\r\n'*100+b'\x1aignored')
             screen=HelpScreen(window,under,window.target)
         elif self.kind=='RecordingNameScreen':return replays.name_recording(window,under,'goal',{},lambda:None)
         else:
@@ -50,9 +50,9 @@ class SmallOnTheGrid(Base):
             return replays.open_list(window,model,'goal')
         return window.push(screen)
 
-    def test_the_save_box_and_the_help_leave_their_right_rule_visible(self):
+    def test_the_save_and_help_controls_leave_a_right_margin(self):
         """[designed: T243] The name field, the box's buttons and the help's Close button stop one cell short of
-        the panel's right rule, so the rule is not swallowed by their background at any size."""
+        the panel's right rule, so the controls keep a clear right margin at any size."""
         for kind in ("SaveScreen", "HelpScreen"):
             self.kind = kind
             with self.subTest(screen=kind):
@@ -83,7 +83,15 @@ class SmallOnTheGrid(Base):
         self.kind = "HelpScreen"
         window, screen = self.canonical(self.make)
         self.assertEqual(screen.title, "manager's desk · help")
-        self.assertEqual(screen.name_label.text(), "manager's desk · help")
+        self.assertFalse(screen.name_label.isVisibleTo(screen))
+        corner = screen.findChild(CornerBlock)
+        header = corner.parentWidget()
+        self.assertEqual((corner.x(), corner.y()), (0, 0))
+        from PySide6.QtWidgets import QLabel
+        heading = next(label for label in header.findChildren(QLabel)
+                       if label.text() == screen.title)
+        self.assertGreaterEqual(heading.x(), corner.width())
+        self.assertLessEqual(heading.geometry().right(), screen.close_button.x())
 
     def test_every_small_screen_fits_all_sizes_and_is_on_the_grid(self):
         for kind in ('HomeScreen','BulletinScreen','QuestionScreen','SaveScreen','HelpScreen','RecordingNameScreen','RecordingsScreen'):
@@ -103,13 +111,23 @@ class SmallOnTheGrid(Base):
     def test_help_still_scrolls_and_fills_small_windows(self):
         self.kind='HelpScreen';self.help_present=True
         window,screen=self.canonical(self.make)
-        window.resize(720,450);window.show()
-        for _ in range(3):self.app.processEvents()
-        self.assertEqual(fixed_page.problems(window),[])
-        self.assertGreaterEqual(screen.viewer.height(),.7*window.page.height())
-        self.assertIn('OWNED HELP TEST',screen.shown_text());self.assertNotIn('ignored',screen.shown_text())
-        before=screen.viewer.verticalScrollBar().value();screen.scroll(1,page=True)
-        self.assertGreater(screen.viewer.verticalScrollBar().value(),before)
+        window.show()
+        for width, height in (*SIZES, (720, 450)):
+            with self.subTest(size=(width, height)):
+                window.resize(width, height)
+                for _ in range(3):
+                    self.app.processEvents()
+                self.assertEqual(fixed_page.problems(window), [])
+                self.assertEqual(screen.viewer.height(), row_px(screen, 20))
+                document = screen.viewer.document()
+                line = document.findBlockByNumber(1)
+                document.documentLayout().blockBoundingRect(line)
+                self.assertEqual(line.layout().lineCount(), 1)
+        self.assertIn('OWNED HELP TEST', screen.shown_text())
+        self.assertNotIn('ignored', screen.shown_text())
+        before = screen.viewer.verticalScrollBar().value()
+        screen.scroll(1, page=True)
+        self.assertGreater(screen.viewer.verticalScrollBar().value(), before)
 
     def test_recording_names_remain_literal_and_the_list_keeps_eight_rows(self):
         self.kind='RecordingsScreen';self.records=True

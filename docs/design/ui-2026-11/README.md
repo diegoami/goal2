@@ -146,10 +146,10 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02–S04, S06–S21** [designed: #673; T244, T245, T247–T249,
-T251, T253–T260, T263–T266]. S21's floating prompts inherit the corner when their source has one.
+that row. It is on **S02–S04, S06–S22** [designed: #673; T244, T245, T247–T249,
+T251, T253–T260, T263–T267]. S21's floating prompts inherit the corner when their source has one.
 
-- **S01, S05 and S22** (import, bulletins and help) still need individual decisions about where the corner belongs.
+- **S01 and S05** (import and bulletins) still need individual decisions about where the corner belongs.
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
 original shows the remaining results, winners and a new stage on the desk (E031 C54–C56, M244-G1E-06 steps
@@ -583,6 +583,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Shows**: the original's own help text, from the GOAL.HLP imported on the first start (S01), in the mockups'
   font. No capture of the original's help viewer exists yet, so the viewer's pages and keys in the mockup are
   illustrative until one is made. [designed: owner, 2026-11-03, #526]
+- **Layout**: the corner, active-screen label and Close sit above the full-width viewer, so 80-column
+  help lines fit and the player can see where Esc returns. The source screen remains dimmed at the edges.
+  [designed: #673, T267]
 - **Actions**: **F1** opens it, **Esc** closes it.
 - **Replaces**: no captured screen. [confirmed: E031 C04–C04c; evidence gap: help viewer capture]
 
