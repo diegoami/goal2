@@ -45,10 +45,11 @@ TIMES = {"half": "HALF TIME", "extra": "EXTRA TIME", "full": "FULL TIME",
 NOT_YET = "at full time"   # what a counter the route has only at the final whistle says before it [designed: T167]
 
 
-def board(events, phase, quick):
+def board(events, phase, quick, *, final_board=None):
     """The board's data from the events shown (dicts with kind, minute, score, data): {'score' [team 0, team 1],
     'half_time' (or None), 'scorers' [[(name, minute)] per team], 'counters' {name: [t0, t1] or None},
-    'bars' [[t0, t1], [t0, t1]] or None, 'man_of_the_match' (word or None), 'quick'}."""
+    'bars' [[t0, t1], [t0, t1]] or None, 'man_of_the_match' (word or None), 'quick'}.
+    A verified retained full-time board takes precedence over the displayed events' totals."""
     score = list(events[-1]["score"]) if events else [0, 0]
     half = next((list(e["score"]) for e in events if e["kind"] == "half_time"), None)
     scorers = [[], []]
@@ -56,7 +57,11 @@ def board(events, phase, quick):
         # [confirmed: the kit's Match._flush] a goal taken back is a `goal` event with no scorer row (player 0)
         if e["kind"] == "goal" and e["data"].get("player"):
             scorers[e["data"]["team"]].append((e["data"].get("player"), e["minute"]))
-    full = next((e["data"] for e in events if e["kind"] == "full_time"), None) if phase == "full" else None
+    full = None
+    if phase == "full":
+        full = final_board if final_board is not None else next(
+            (e["data"] for e in events if e["kind"] == "full_time"), None
+        )
     counters = {}
     for key, _ in COUNTERS:
         if full is not None:
