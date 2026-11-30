@@ -519,3 +519,4 @@ operational status.
 - [T170by](T170by.md): show native Championship brackets and switch competition results (#966).
 - [T170bz](T170bz.md): open committed native History from the Desk (#975).
 - [T170ca](T170ca.md): produce verified native manager-name records (#979).
+- [T170cb](T170cb.md): enable the native Desk manager-name editor (#981).
