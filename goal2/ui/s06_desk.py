@@ -159,6 +159,12 @@ class DeskScreen(Screen):
         self.corner = CornerBlock()
         body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
         body.put(self.banner, 50, 0, 39, 1)
+        # [designed: #679, T274] Put the menu cues beside the corner, keeping status messages below the managers.
+        hint_at = CornerBlock.COLS + 1
+        self.menu_hint = CellPara("Use ↑↓ to\nfind option\n\nHit Enter to\nselect option", "hint", fit_width=True)
+        self.menu_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        colour(self.menu_hint, theme.KEY_HINT)
+        body.put(self.menu_hint, hint_at, 0, LEFT_COLS - hint_at, CornerBlock.ROWS)
         # The left column.
         manager, inner = panel("manager", LEFT_COLS, 2)
         rows, self.manager = key_values((("name", "name"), ("rating", "rating")), LEFT_COLS, LABEL_COLS)
@@ -305,6 +311,7 @@ class DeskScreen(Screen):
     def rename(self):
         """*manager's name*: the name line, empty, the current name shown in it until a key is typed."""
         self.naming = True
+        self.menu_hint.hide()
         self.name_field.placeholder = self._name_placeholder()
         self.name_field.set_text("")
         self.name_field.set_active(True)
@@ -328,6 +335,7 @@ class DeskScreen(Screen):
 
     def close_name(self):
         self.naming = False
+        self.menu_hint.show()
         self.name_field.set_active(False)
         self.name_field.hide()
         self.manager["name"].show()
