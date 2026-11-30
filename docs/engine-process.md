@@ -114,15 +114,23 @@ preparation and DC7E under PyPy without Unicorn or a GOAL.EXE read.
 The in-process owner API `SeasonSession.select_twenty()` explicitly applies the
 accepted copied assistant to actual native session state at a ready/complete
 manager boundary. It returns detached `selection` metadata and an `observation`;
-read `session.state` for the authoritative retained state. An allowed, validated
-candidate is retained once; refusal/error leaves that state unchanged. Refusals
-report no committed change/recruits and expose no private candidate bytes.
-Round call/input identity, persistent keys and fixture/news delivery cursors
-stay intact. A held Match/continuation or deferred terminal boundary refuses
-before entering the assistant. This synchronous owner operation adds no pipe
-action: cancellable worker delivery and the responsive UI remain separately
-required before native-season activation. The existing A/Ins opening-career
-query and its cancellation/publication guards keep their current behavior.
+read `session.state` for the authoritative retained state.
+
+[designed: T183f/#775] `prepare_twenty(check_cancel=None)` returns detached
+`selection`, `observation`, `state` and `proposal` fields. On success the state
+and observation describe the candidate while `session.state` and `observe()`
+still describe the live boundary. A refusal supplies the live observation
+and sets the candidate state and proposal to `None`. A cancellation callback
+signals cancellation by raising. Errors and cancellations leave no proposal.
+
+Pass the returned proposal to `commit_twenty(proposal)` to retain the staged
+candidate and get the synchronous result format. Use `abort_twenty(proposal)`
+to discard it. An in-process proposal ID and the input/output hashes
+identify one proposal. Stale, foreign and malformed proposals are rejected.
+Round operations and further selection refuse during preparation and while a
+proposal is pending. Round identity, keys and delivery cursors
+carry through commit. Held and terminal contexts still refuse selection.
+Worker protocol and UI delivery are separate tasks.
 
 [designed: T170o/#735] `EngineProcess.season_open(state, keys=None)` explicitly opens
 accepted state/2 in the same PyPy process. It sends `action=open`, with a binary
