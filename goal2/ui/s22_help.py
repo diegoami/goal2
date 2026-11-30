@@ -16,16 +16,17 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPainter, QTextBlockFormat, QTextCursor
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QTextEdit, QSizePolicy, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QStackedLayout, QTextEdit, QWidget
 
 from goal2.desktop import data_setup
 from goal2.ui import theme
+from goal2.ui.cell_parts import CellKeyItem
+from goal2.ui.cells import Cells
+from goal2.ui.corner_block import CornerBlock
+from goal2.ui.country_parts import framed
 from goal2.ui.screen import LINE_HEIGHT, Screen
 
 DOS_EOF = b"\x1a"
-# [designed: owner decision 13; T163] the help box's place on the 1440x900 page: between the title bar (64 px) and
-# the bottom bar (70 px), less a margin, and wide enough for the help's 80 columns
-TOP, BOTTOM, MARGIN, WIDTH = 64, 70, 10, 1100
 # [designed: T163 6a] The way to add GOAL.HLP without a career open is to start the new window with the folder that
 # holds it: its own import (`python -m goal2.ui --import FOLDER`, data_setup.WINDOW_MANIFEST), not the old window's
 # (`goal2.desktop.data_setup`, whose manifest asks for the Core's boot state). [designed: owner decision 14, #526;
@@ -67,6 +68,7 @@ class Scrim(QWidget):
 class HelpScreen(Screen):
     GRID = True   # [designed: owner, #667; T216]
     title = "help"
+    shows_title_bar = False
     escape_text = "close"
     offers_help = False
 
@@ -92,29 +94,43 @@ class HelpScreen(Screen):
         backdrop.setScaledContents(True)
         backdrop.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
         self.main_layout.setContentsMargins(0, 0, 0, 0)
-        from PySide6.QtWidgets import QStackedLayout
-        host=QWidget();host.setObjectName("overlayHost")
-        stack=QStackedLayout(host);stack.setContentsMargins(0,0,0,0)
+        host = QWidget()
+        host.setObjectName("overlayHost")
+        stack = QStackedLayout(host)
+        stack.setContentsMargins(0, 0, 0, 0)
         stack.setStackingMode(QStackedLayout.StackingMode.StackAll)
-        self.scrim=Scrim(host);self.scrim.setObjectName("scrim")
-        stack.addWidget(backdrop);stack.addWidget(self.scrim);stack.setCurrentWidget(self.scrim)
-        self.body_layout.addWidget(host,1)
+        self.scrim = Scrim(host)
+        self.scrim.setObjectName("scrim")
+        stack.addWidget(backdrop)
+        stack.addWidget(self.scrim)
+        stack.setCurrentWidget(self.scrim)
+        self.body_layout.addWidget(host, 1)
         self._dialog()
 
     def _dialog(self):
-        """[designed: owner, #667; T216] The viewer keeps 23 cell rows, including at 720x450; its existing scrolling is unchanged."""
-        from goal2.ui.cells import Cells
-        from goal2.ui.cell_parts import CellKeyItem
-        from goal2.ui.country_parts import framed
-        layout=QHBoxLayout(self.scrim);layout.setContentsMargins(0,0,0,0)
-        area=Cells(90,25,"helpBody");layout.addWidget(area)
-        dialog,inner=framed("help",88,24)
-        dialog.setAttribute(Qt.WidgetAttribute.WA_StyledBackground,True)
-        dialog.setStyleSheet("#frame { background: "+theme.GROUND+"; }")
-        inner.text("F1 · THE ORIGINAL'S HELP","tag",0,0,70)
-        self.close_button=CellKeyItem("Close","Esc",self.escape,12,primary=True)
-        inner.put(self.close_button,75,0,12)   # [designed: T243] keep one cell inside the panel's right rule
-        self.viewer=QTextEdit()
+        """[designed: #673, T267] Keep the full line width by putting the context and Close above the viewer."""
+        body_rows = theme.ROWS - self.KEY_ROWS
+        header_rows = CornerBlock.ROWS
+        layout = QHBoxLayout(self.scrim)
+        layout.setContentsMargins(0, 0, 0, 0)
+        area = Cells(theme.COLS, body_rows, "helpBody")
+        layout.addWidget(area)
+
+        header = Cells(theme.COLS, header_rows, "helpHeader")
+        header.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        header.setStyleSheet("#helpHeader { background: " + theme.GROUND + "; }")
+        area.put(header, 0, 0, theme.COLS, header_rows)
+        header.put(CornerBlock(), 0, 0, CornerBlock.COLS, header_rows)
+        header.text(self.title, "h2", 13, 2, 63)
+        self.close_button = CellKeyItem("Close", "Esc", self.escape, 12, primary=True)
+        header.put(self.close_button, 76, 2, 12)
+
+        cols = theme.COLS - 2
+        viewer_rows = body_rows - header_rows - 1
+        dialog, inner = framed("the original's help", cols, viewer_rows)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        dialog.setStyleSheet("#frame { background: " + theme.GROUND + "; }")
+        self.viewer = QTextEdit()
         self.viewer.setObjectName("helpText")
         self.viewer.setReadOnly(True)
         self.viewer.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -124,13 +140,15 @@ class HelpScreen(Screen):
         self.viewer.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.viewer.setLineWrapMode(QTextEdit.LineWrapMode.WidgetWidth)
         self.viewer.setPlainText(self.text if self.text is not None else NO_HELP.format(name=data_setup.HELP_NAME))
-        spaced=QTextCursor(self.viewer.document());spaced.select(QTextCursor.SelectionType.Document)
-        block=QTextBlockFormat();block.setLineHeight(LINE_HEIGHT,QTextBlockFormat.LineHeightTypes.ProportionalHeight.value)
+        spaced = QTextCursor(self.viewer.document())
+        spaced.select(QTextCursor.SelectionType.Document)
+        block = QTextBlockFormat()
+        block.setLineHeight(LINE_HEIGHT, QTextBlockFormat.LineHeightTypes.ProportionalHeight.value)
         spaced.mergeBlockFormat(block)
-        inner.put(self.viewer,0,1,88,23)
-        area.put(dialog,1,0,88,25)
+        inner.put(self.viewer, 1, 0, cols - 2, viewer_rows)
+        area.put(dialog, 1, header_rows, cols, viewer_rows + 1)
 
-    def resizeEvent(self,event):
+    def resizeEvent(self, event):
         super().resizeEvent(event)
         self.scrim.raise_()
 
