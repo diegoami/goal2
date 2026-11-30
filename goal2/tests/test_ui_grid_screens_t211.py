@@ -321,7 +321,7 @@ class SquadOnTheGrid(Base):
         self.assertEqual((corner.x(), corner.y()), (0, 0))
         self.assertEqual(screen.card.y(), corner.height())
         for control in (screen.squad_button, screen.pool_button, screen.size_button, screen.search_button,
-                        screen.position_button, screen.note):
+                        screen.position_button, screen.hint, screen.note):
             self.assertGreaterEqual(control.x(), corner.width())
             self.assertLess(control.geometry().bottom(), screen.card.y())
         screen.press_move()

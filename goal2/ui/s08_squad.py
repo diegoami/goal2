@@ -221,6 +221,7 @@ class SquadScreen(Screen):
         body.put(self.search_button, controls_at, 1, 27)
         self.position_button = FilterButton("P", "", lambda: self.step_position(1))
         body.put(self.position_button, controls_at, 2, 36)
+        self.hint = body.text("A assistant", "sub", controls_at + 37, 2)
         self.card = GridCard(segmented_bars=True)
         body.put(self.card, 0, CARD_AT, GridCard.COLS, GridCard.ROWS)
         self.note = CellPara("", "sub")
