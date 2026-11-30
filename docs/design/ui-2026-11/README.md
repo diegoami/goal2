@@ -146,10 +146,10 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02, S04, S06, S07, S10–S20** [designed: #673; T244, T245, T247–T249,
-T251, T253–T260]. Each remaining screen needs its own layout decision to find five rows.
+that row. It is on **S02–S04, S06, S07, S10–S20** [designed: #673; T244, T245, T247–T249,
+T251, T253–T260, T263]. Each remaining screen needs its own layout decision to find five rows.
 
-- **S01, S03, S05, S08/S09, S21 and S22** (import, new game, bulletins, squad, player tactics, the save box,
+- **S01, S05, S08/S09, S21 and S22** (import, bulletins, squad, player tactics, the save box,
   and help) still need individual decisions about where the corner belongs.
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
@@ -210,6 +210,8 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
 - **Shows**: the six numbers, the highlighted one chosen; one optional field, the starting year; then a busy line
   while the game is prepared. Managers play in turn (hot seat).
 - **Actions**: **←→** number, **Enter** accept, Tab to the year field, Esc back to S02.
+- [designed: #673, T263] The corner sits beside the choice frame. The step number is on the frame's rule so
+  players can see their setup progress alongside the digits and optional year.
 - **Departs** [designed: owner decision 9, #526]: the original takes the year from the PC clock without asking
   (NG-9). goal2 does the same by default, and the one optional field lets the player change it. Today's 1990/1992
   list goes.
