@@ -234,6 +234,22 @@ class SquadOnTheGrid(Base):
     def test_the_squad_fits_at_every_size(self):
         self.fitting(self.make)
 
+    def test_short_squad_fits_complete_key_captions_and_readiness(self):
+        """[designed: T270, #679] Keep the existing two-row key strip at the reported Windows size."""
+        window = self.window()
+        screen = self.make(window)
+        window.resize(1507, 698)
+        window.show()
+        for _ in range(3):
+            self.app.processEvents()
+        label = next(binding.label for binding in screen.bindings if binding.text == "next position")
+        self.assertIsInstance(label, cells.FittedCellLabel)
+        self.assertIsInstance(screen.enter_text, cells.FittedCellLabel)
+        self.assertTrue(screen.card.readiness.fit_width)
+        self.assertEqual(screen.card.readiness.lines(), ["ready to play"])
+        self.assertEqual(screen.key_bar.height(), cells.span_px(screen, screen.KEY_ROWS))
+        self.assertEqual(fixed_page.problems(window), [])
+
     def test_every_state_fits_at_every_size_and_is_on_the_grid(self):
         for name, put in self.states():
             with self.subTest(state=name):

@@ -230,7 +230,7 @@ class Screen(QWidget):
         hint_layout = QHBoxLayout(self.enter_hint)
         hint_layout.setContentsMargins(theme.CELL_W, 0, theme.CELL_W, 0)
         hint_layout.setSpacing(theme.CELL_W)
-        self.enter_text = cells.CellLabel("", "enterText")
+        self.enter_text = cells.FittedCellLabel("", "enterText")
         hint_layout.addWidget(self.enter_text)
         hint_layout.addWidget(self._cap("Enter"))
         self.enter_hint.clicked.connect(self.press_enter)
@@ -242,7 +242,7 @@ class Screen(QWidget):
     # The title bar and the "waiting for" line.
     def _cap(self, caption):
         """A key's caption: a key cap with its box, or on the grid the caption alone in a row of cells."""
-        return cells.CellLabel(caption, "keyCap")
+        return cells.FittedCellLabel(caption, "keyCap")
 
     def _title_bar(self):
         """The GOAL2 corner and the screen's name. [designed: #673] A screen with `shows_title_bar = False` hides it and its body
@@ -381,7 +381,7 @@ class Screen(QWidget):
             row.setSpacing(0)
             for caption in binding.captions:
                 row.addWidget(self._cap(caption))
-            binding.label = cells.CellLabel(binding.text, "keyLabel")
+            binding.label = cells.FittedCellLabel(binding.text, "keyLabel")
             row.addWidget(binding.label)
             item.binding = binding
             if binding.handler is not None:
