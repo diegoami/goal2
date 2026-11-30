@@ -263,6 +263,8 @@ class Server:
             try:
                 if op == "season":
                     self._season(header, payload)
+                elif op == "season_assistant":
+                    self._season_assistant(header, payload)
                 elif op == "assistant":
                     self._assistant(header, payload)
                 elif op in ("position", "roster_move", "pool_pick", "own_tactic", "team_tactic"):
@@ -274,7 +276,7 @@ class Server:
                     self._match(header)
                 elif op == "quit":
                     return 0
-                elif op in ("ack", "pause", "answer", "cancel", "assistant_cancel"):
+                elif op in ("ack", "pause", "answer", "cancel", "assistant_cancel", "season_assistant_cancel"):
                     # [designed: T159] A command sent before the window read the end of the match it was for.
                     continue
                 else:
@@ -313,6 +315,8 @@ class Server:
                     raise ValueError('unexpected assistant control payload')
 
         try:
+            if self.season.assistant_pending:
+                raise ValueError('resolve the staged assistant proposal first')
             extra_places=header.get('extra_places',0)
             if (type(number) is not int or number < 1
                     or type(extra_places) is not int or extra_places not in (0,2)
@@ -338,6 +342,55 @@ class Server:
             raise
         except Exception as exc:
             self.send('assistant_error', {'request': number, 'error': f'{type(exc).__name__}: {exc}'})
+
+    def _season_assistant(self, header, payload):
+        """[designed: T183g] Run a copied preparation or resolve a retained proposal."""
+        from goal2.game.season_wire import encode_observation
+        from goal2.game.season_worker import SeasonRequestError
+
+        number = header.get('request')
+
+        def poll():
+            while True:
+                try:
+                    item = self.inbox.get_nowait()
+                except queue.Empty:
+                    return
+                if item is _EOF or item[0].get('op') == 'quit':
+                    raise WindowGone
+                control, data = item
+                if control.get('op') != 'season_assistant_cancel':
+                    raise SeasonRequestError('only a cancellation can interrupt native assistant preparation')
+                if (not data and set(control) == {'op', 'request'}
+                        and type(control['request']) is int and control['request'] == number):
+                    raise Cancelled
+
+        try:
+            if payload or 'size' in header:
+                raise SeasonRequestError('unexpected native assistant request payload')
+            result = self.season.assistant(header, check_cancel=poll)
+        except Cancelled:
+            self.send('season_assistant_cancelled', {'request': number})
+            return
+        except WindowGone:
+            raise
+        except Exception as exc:
+            if not isinstance(exc, SeasonRequestError) and (
+                    header.get('action') != 'prepare' or self.season.assistant_pending):
+                raise WindowGone from exc
+            self.send('season_assistant_error', {'request': number, 'error': f'{type(exc).__name__}: {exc}'})
+            return
+
+        # [designed: T183g] Once a proposal may be in transit only a numbered
+        # abort releases it. A late cancellation control is harmless.
+        try:
+            if 'observation' in result:
+                result['observation'] = encode_observation(result['observation'])
+            state = result.pop('state', None)
+            data = b'' if state is None else json.dumps(state, allow_nan=False, separators=(',', ':')).encode('utf8')
+            self.send('season_assistant', result, data)
+        except (OSError, ValueError, TypeError) as exc:
+            raise WindowGone from exc
 
     def _management(self, operation, header, payload):
         """[designed: T170bg/T170bj/T170bm/T170bp] Compute a detached standalone result."""

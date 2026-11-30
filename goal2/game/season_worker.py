@@ -5,6 +5,7 @@ No window policy, reconstructed Match, private engine writes or implicit answers
 """
 from copy import deepcopy
 from dataclasses import asdict
+from secrets import token_hex
 
 from goal2.game.season import SeasonSession, canonical_hash
 from goal2.game.prematch_seam import PrematchSeam
@@ -59,6 +60,59 @@ class SeasonWorker:
         self.session = None
         self._reset_match()
         self._decision_number = 0
+        self._assistant_instance = token_hex(16)
+        self._assistant_request = 0
+        self._assistant_proposal = None
+
+    @property
+    def assistant_pending(self):
+        return self._assistant_proposal is not None
+
+    def assistant(self, header, *, check_cancel=None):
+        """[designed: T183g/#1000] Own a staged proposal across numbered worker requests."""
+        action, number = header.get('action'), header.get('request')
+        field = 'input_hash' if action == 'prepare' else 'proposal'
+        if (header.get('op') != 'season_assistant' or action not in ('prepare', 'commit', 'abort')
+                or set(header) != {'op', 'request', 'action', field}
+                or type(number) is not int or number <= self._assistant_request):
+            raise SeasonRequestError('invalid or stale native assistant request')
+        self._assistant_request = number
+        if self.session is None:
+            raise SeasonRequestError('explicitly open a season before requesting the assistant')
+        if action == 'prepare':
+            return self._prepare_assistant(number, header['input_hash'], check_cancel)
+
+        binding = header['proposal']
+        if self._assistant_proposal is None or not isinstance(binding, dict):
+            raise SeasonRequestError('the native assistant needs its current proposal')
+        expected, proposal = self._assistant_proposal
+        if (binding.keys() != expected.keys()
+                or any(type(binding[key]) is not type(value) or binding[key] != value for key, value in expected.items())):
+            raise SeasonRequestError('native assistant proposal binding differs')
+        result = dict(request=number, action=action, proposal=dict(expected))
+        if action == 'commit':
+            accepted = self.session.commit_twenty(proposal)
+            result.update(selection=accepted['selection'], observation=asdict(accepted['observation']),
+                          state=self.session.state)
+        else:
+            self.session.abort_twenty(proposal)
+        self._assistant_proposal = None
+        return result
+
+    def _prepare_assistant(self, number, input_hash, check_cancel):
+        if self.assistant_pending:
+            raise SeasonRequestError('resolve the staged assistant proposal first')
+        if type(input_hash) is not str or input_hash != self.session.observe().output_hash:
+            raise SeasonRequestError('native assistant input hash differs from the live boundary')
+        prepared = self.session.prepare_twenty(check_cancel)
+        proposal = prepared['proposal']
+        result = dict(request=number, action='prepare', selection=prepared['selection'],
+                      observation=asdict(prepared['observation']), proposal=None, state=prepared['state'])
+        if proposal is not None:
+            binding = dict(asdict(proposal), worker=self._assistant_instance, prepare_request=number)
+            self._assistant_proposal = (binding, proposal)
+            result['proposal'] = dict(binding)
+        return result
 
     def _reset_match(self):
         self.seam = self.stream = None
@@ -68,6 +122,8 @@ class SeasonWorker:
 
     def dispatch(self, header):
         action = validate_request(header)
+        if self.assistant_pending and action != 'observe':
+            raise SeasonRequestError('resolve the staged assistant proposal first')
         result = {'request': header['request'], 'action': action}
         if action == 'discard':
             self.session = None
