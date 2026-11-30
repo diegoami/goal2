@@ -15,7 +15,7 @@ from goal2.game.season_publication import SeasonCampaign
 from goal2.tests import requires
 from goal2.tests.test_core_continuation_t111 import ARTIFACTS as CONTINENTAL, loaded as continental
 from goal2.tests.test_core_desktop_t105 import pair
-from goal2.tests.test_core_world_t113 import ARTIFACTS as WORLD, loaded as world
+from goal2.tests.test_core_world_t113 import ARTIFACTS as WORLD, group_oracle, loaded as world
 from goal2.ui import saves
 
 
@@ -78,4 +78,66 @@ class Qualifying(unittest.TestCase):
                     restored = saves.load(path, requires.CACHE / 'GOAL.DAT', native=True)
                     self.assertEqual(read(restored.campaign), view)
                 self.assertEqual(owner.campaign.committed_snapshot(), before)
+
+
+@requires.need(modules=('unicorn',), files=tuple(a['name'] for a in CONTINENTAL + WORLD) + ('GOAL.DAT',))
+class Finals(unittest.TestCase):
+    def test_finals_groups_and_scorers_match_original_pages_and_named_saves(self):
+        from goal2.desktop.native_tournament import read
+
+        for is_world, load, indices in ((False, continental, (1, 2)), (True, world, (0, 1))):
+            for index in indices:
+                with self.subTest(world=is_world, checkpoint=index):
+                    driver = load(index)
+                    source = Image.from_memory_component(driver.wait.state.memory_component())
+                    owner = NativeSaveOwner(SeasonCampaign(source.state(engine_tables.load())))
+                    before = owner.campaign.committed_snapshot()
+                    with patch('goal2.game.engine_process.EngineProcess.__init__',
+                               side_effect=AssertionError('viewing Finals must not launch a worker')):
+                        view = read(owner.campaign)
+                    driver.goto('tournament')
+                    if driver.wait.view['display'] == 'championship':
+                        driver.press(LEFT, expect=('tournament',))
+                    groups = view.finals()['groups']
+                    self.assertEqual(view.finals_count, 8 if is_world else 2)
+                    self.assertEqual(len(groups), 8)
+                    for _ in range(1 if is_world else 4):
+                        wait = driver.wait
+                        country = wait.view['country']
+                        region = views.Memory(wait.state).country(country, 0x2C)
+                        expected = views.tournament(wait.state, country=country, world=is_world, display='finals')
+                        actual = [group for group in groups if group['continent'] == region]
+                        self.assertEqual(len(actual), view.finals_count)
+                        for group, raw in zip(actual, expected['groups']):
+                            self.assertEqual(group['group'], raw['number'])
+                            self.assertEqual(group['rows'],
+                                             [dict(row, goals_for=row['for'], goals_against=row['against'])
+                                              for row in raw['rows']])
+                            self.assertEqual(group['matches'], raw['fixtures'])
+                            self.assertEqual(len(group['matches']), 6)
+                            group_oracle(self, driver.wait, expected)
+                            driver.press(DOWN, expect=('tournament',))
+                        scorers = tuple(expected['top_scorers'])
+                        self.assertEqual(view.top_scorers(region), scorers)
+                        if is_world:
+                            self.assertEqual(view.top_scorers(4), scorers)
+                        driver.press(SPACE, expect=('tournament',))
+                    self.assertEqual(bool(view.top_scorers(1)), index == (1 if is_world else 2))
+                    with TemporaryDirectory() as directory:
+                        saved = saves.write(owner, Path(directory), 'Finals groups')
+                        restored = saves.load(saved, requires.CACHE / 'GOAL.DAT', native=True)
+                        self.assertEqual(read(restored.campaign), view)
+                    self.assertEqual(owner.campaign.committed_snapshot(), before)
+
+    def test_before_finals_even_old_scorer_bytes_do_not_make_it_available(self):
+        from goal2.desktop.native_tournament import read
+
+        driver = continental(2)
+        image = Image.from_memory_component(driver.wait.state.memory_component())
+        self.assertTrue(views.competition_scorers(views.Memory(image), 1))
+        image.memory[image.far(views.GAME) + 0x3C] = 2
+        view = read(SeasonCampaign(image.state(engine_tables.load())))
+        self.assertEqual(view.finals_count, 0)
+        self.assertEqual(view.finals()['groups'], ())
+        self.assertEqual(view.top_scorers(1), ())
 

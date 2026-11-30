@@ -257,6 +257,67 @@ class Journey(unittest.TestCase):
         self.key(Qt.Key.Key_Escape)
         self.assertIs(self.window.current(), desk)
 
+    def test_native_desk_tournament_opens_reached_finals_and_stored_scorers(self):
+        from goal2.desktop.native_tournament import read
+        from goal2.tests.test_core_continuation_t111 import ARTIFACTS as CONTINENTAL, loaded as continental
+        from goal2.tests.test_core_world_t113 import ARTIFACTS as WORLD, loaded as world
+        from goal2.ui.s12_tournament import TournamentScreen
+
+        requires.require(modules=('unicorn',), files=(CONTINENTAL[1]['name'], CONTINENTAL[2]['name'],
+                                                      WORLD[0]['name'], WORLD[1]['name']))
+        cases = ((False, continental, 1, False), (False, continental, 2, True),
+                 (True, world, 0, False), (True, world, 1, True))
+        for is_world, load, index, scored in cases:
+            with self.subTest(world=is_world, scored=scored):
+                driver = load(index)
+                image = Image.from_memory_component(driver.wait.state.memory_component())
+                owner = NativeSaveOwner(SeasonCampaign(image.state(engine_tables.load())))
+                before = owner.campaign.committed_snapshot()
+                desk = self.window.open_career(owner)
+                with patch('goal2.game.engine_process.EngineProcess.__init__',
+                           side_effect=AssertionError('viewing Finals must not launch a worker')):
+                    self.click(desk.options[2])
+                    page = self.window.current()
+                    self.assertIsInstance(page, TournamentScreen)
+                    self.assertEqual(page.display, 1)
+                    self.assertEqual(len(page.table()), 4)
+                    self.assertEqual(len(page.matches()), 6)
+                    self.assertIn('finals', page.table_heading.text())
+                    self.assertFalse(page.ins_key.shown)
+                    source = read(owner.campaign)
+                    scorers = source.top_scorers(page.continent())
+                    self.assertEqual(bool(scorers), scored)
+                    self.assertTrue(page.scorers.isVisible())
+                    self.assertEqual(page.no_scorers.isVisible(), not scored)
+                    self.assertEqual([row.texts() for row in page.scorer_rows if row.isVisible()],
+                                     [[row['name'], str(row['goals'])] for row in scorers])
+                    start = page.group
+                    self.key(Qt.Key.Key_Down)
+                    group = (start + 1) % source.finals_count
+                    self.assertEqual(page.group, group)
+                    region = page.continent()
+                    table = page.table()
+                    self.key(Qt.Key.Key_Space)
+                    if is_world:
+                        self.assertEqual(page.continent(), region)
+                        self.assertEqual(page.table(), table)
+                        self.assertFalse(page.continent_key.shown)
+                        self.assertFalse(any(tab.isEnabled() for tab in page.continent_tabs))
+                    else:
+                        self.assertNotEqual(page.continent(), region)
+                        self.assertNotEqual(page.table(), table)
+                    self.key(Qt.Key.Key_Left)
+                    self.assertEqual(page.display, 0)
+                    self.assertEqual(len(page.matches()), 12)
+                    self.assertTrue(page.scorers.isHidden())
+                    self.assertTrue(all(tab.isEnabled() for tab in page.continent_tabs))
+                    self.click(page.display_tabs[1])
+                    self.assertEqual(page.display, 1)
+                    self.assertEqual(len(page.matches()), 6)
+                    self.key(Qt.Key.Key_Escape)
+                    self.assertIs(self.window.current(), desk)
+                self.assertEqual(owner.campaign.committed_snapshot(), before)
+
     def test_native_desk_fixture_list_opens_the_coming_round_by_keyboard_and_pointer(self):
         from goal2.ui.s11_fixtures import CHECK, FixturesScreen, LATER_WATCH, OWN_WATCHED
 

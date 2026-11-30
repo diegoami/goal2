@@ -82,8 +82,9 @@ class TournamentScreen(Screen):
         super().__init__(window)
         self.model = model
         self.view = model.tournament()
-        self.display = 0
-        own = next((g for g in self.view["groups"] if g["managed"]), None) if self.view else None
+        self.display = self._initial_display()
+        view = self._group_view()
+        own = next((g for g in view["groups"] if g["managed"]), None) if view else None
         continent = own["continent"] if own else model.continent()
         self.tab = next(i for i, (number, _) in enumerate(TABS) if number == continent)
         self.group = own["group"] - 1 if own else 0
@@ -95,6 +96,7 @@ class TournamentScreen(Screen):
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move_group(1), shown=False)
         self.bind((), "group", None, captions=("↑", "↓"))
         self.bind((Qt.Key.Key_Space,), "continent", self.next_continent)
+        self.continent_key = self.bindings[-1]
         self.bind((Qt.Key.Key_Left,), "", lambda: self.move_display(-1), captions=("←",), shown=False)
         self.bind((Qt.Key.Key_Right,), "", lambda: self.move_display(1), captions=("→",), shown=False)
         self.bind((), "display", None, captions=("←", "→"))
@@ -166,6 +168,7 @@ class TournamentScreen(Screen):
         inner.put(self.message_label,0,11,45,3)
         body.put(table,0,LIST_AT,45,LIST_ROWS+1)
         matches, inner = framed("",44,LIST_ROWS)
+        self.matches_area = inner
         self.matches_heading = matches.rule
         self.match_rows = []
         for i in range(MATCH_ROWS):
@@ -184,12 +187,22 @@ class TournamentScreen(Screen):
     def continent(self):
         return TABS[self.tab][0]
 
+    def _initial_display(self):
+        return 0
+
+    def _group_view(self):
+        return self.view if self.display == 0 else None
+
+    def _group_region(self):
+        return self.continent()
+
     def shown_group(self):
         """The group on screen, from the model's view, or None (not reached yet)."""
-        if self.view is None or self.display != 0:
+        view = self._group_view()
+        if view is None:
             return None
-        return next((g for g in self.view["groups"]
-                     if g["continent"] == self.continent() and g["group"] == self.group + 1), None)
+        return next((g for g in view["groups"]
+                     if g["continent"] == self._group_region() and g["group"] == self.group + 1), None)
 
     def _managed_country(self):
         return self.model.state.managed_country
@@ -197,6 +210,16 @@ class TournamentScreen(Screen):
     def _empty_panel(self):
         display = DISPLAYS[self.display]
         return f"{display} · {NOT_REACHED}", NO_GROUPS if self.display == 0 else LATER.format(display=display)
+
+    def _group_phase(self, group):
+        return ("World Cup qualifying" if self.view["stage"] >= 5
+                else CHAMPIONSHIPS[group["continent"]].split()[0].lower() + " qualifying")
+
+    def _group_count(self):
+        return GROUPS
+
+    def _group_note(self, group):
+        return f"Group {group['group']} of {self._group_count()} · ↑↓ another group, Space another continent."
 
     def _show(self):
         for i, tab in enumerate(self.display_tabs):
@@ -221,9 +244,7 @@ class TournamentScreen(Screen):
             self.table_area.move(self.note,0,14,45,3)
             self.table_area.move(self.message_label,0,11,45,3)
             letter = LETTERS[group["group"] - 1]
-            stage = self.view["stage"]
-            what = ("World Cup qualifying" if stage >= 5
-                    else CHAMPIONSHIPS[group["continent"]].split()[0].lower() + " qualifying")
+            what = self._group_phase(group)
             self.table_heading.setText(f"GROUP {letter} · {what}".upper())
             self.matches_heading.setText(f"GROUP {letter} MATCHES")
             self.header.show()
@@ -244,7 +265,7 @@ class TournamentScreen(Screen):
                 row.set((match["first_name"], score, match["second_name"]),
                         (tone, theme.TEXT_BRIGHT if match["score"] else theme.TEXT_NORMAL, tone))
                 row.show()
-            set_para(self.note, f"Group {group['group']} of {GROUPS} · ↑↓ another group, Space another continent.")
+            set_para(self.note, self._group_note(group))
         set_para(self.message_label, self.message)
 
     def table(self):
@@ -256,7 +277,7 @@ class TournamentScreen(Screen):
 
     # The keys.
     def move_group(self, step):
-        self.group = max(0, min(self.group + step, GROUPS - 1))
+        self.group = max(0, min(self.group + step, self._group_count() - 1))
         self.message = ""
         self._show()
 
@@ -273,6 +294,8 @@ class TournamentScreen(Screen):
 
     def choose_display(self, i):
         self.display = i
+        if self.group >= self._group_count():
+            self.group = 0
         self.ins_key.shown = self._shows_championship_results()
         self._refresh_bar()
         self.message = ""
