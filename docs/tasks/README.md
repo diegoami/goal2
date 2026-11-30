@@ -517,3 +517,4 @@ operational status.
 - [T170bw](T170bw.md): open native Tournament qualifying from the Desk (#967).
 - [T170bx](T170bx.md): show native Tournament Finals groups and top scorers (#970).
 - [T170by](T170by.md): show native Championship brackets and switch competition results (#966).
+- [T170bz](T170bz.md): open committed native History from the Desk (#975).
