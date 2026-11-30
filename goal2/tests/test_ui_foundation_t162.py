@@ -278,7 +278,7 @@ class ImportData(App):
         for name in ("GOAL.DAT", "GOAL.HLP", "e010-r0008-halftime.sav"):
             self.assertIn(name, texts)
             self.assertEqual(screen.check_text(name), "not checked yet")
-        self.assertIn("the original's help (F1), optional", texts)
+        self.assertIn("original help (F1), optional", texts)
         assert_fits(self, window)
     def test_a_folder_missing_goal_dat_shows_it_missing_and_does_not_continue(self):
         window = self.window()

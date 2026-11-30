@@ -146,10 +146,10 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02–S04, S06–S22** [designed: #673; T244, T245, T247–T249,
-T251, T253–T260, T263–T267]. S21's floating prompts inherit the corner when their source has one.
+that row. It is on **S01–S04, S06–S22** [designed: #673; T244, T245, T247–T249,
+T251, T253–T260, T263–T268]. S21's floating prompts inherit the corner when their source has one.
 
-- **S01 and S05** (import and bulletins) still need individual decisions about where the corner belongs.
+- **S05 Bulletin** still needs a layout decision about where the corner belongs.
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
 original shows the remaining results, winners and a new stage on the desk (E031 C54–C56, M244-G1E-06 steps
@@ -177,6 +177,9 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
 - **Shows**: the files needed, what each is for, and for each the result of its check (found and verified,
   missing, wrong). What is wrong is said in plain words. The files include the original's GOAL.HLP, the help
   text that F1 shows (S22). [designed: owner, 2026-11-03, #526; the import itself changes in T153's code]
+- **Layout**: the corner sits beside the first-start or re-import heading and instructions. The file
+  checks, complete refusal and chosen path keep their own rows below, so the player can correct a
+  refused folder on the same screen. [designed: #673, T268]
 - **Actions**: *Choose folder…* (Enter), *Quit* (Esc).
 - **Replaces**: no original screen. The DOS prompt before the game (`dos-shell`) is not a game screen and is
   dropped.

@@ -413,9 +413,6 @@ class ReimportScreen(ImportScreen):
 
     def __init__(self, window, target: data_setup.Paths, choose=None):
         super().__init__(window, target, choose)
-        from PySide6.QtWidgets import QLabel
-        for widget in self.findChildren(QLabel, "tagNew"):
-            widget.setText("GOAL2 ADDITION · RE-IMPORT DATA")
         self.folder = target.data
         self.result = checks(target.data)
         self._show()

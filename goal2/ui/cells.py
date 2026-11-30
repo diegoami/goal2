@@ -84,6 +84,17 @@ class CellLabel(QLabel):
         return self.sizeHint()
 
 
+def _draw_fitted_text(painter, widget, text, top, height, alignment):
+    """Fit a line to a cell allocation when the native font advances exceed it."""
+    width = widget.width()
+    advance = QFontMetricsF(painter.font(), widget).horizontalAdvance(text)
+    scale = min(1.0, width / max(1.0, advance))
+    painter.save()
+    painter.scale(scale, 1.0)
+    painter.drawText(QRectF(0, top, width / scale, height), int(alignment), text)
+    painter.restore()
+
+
 class FittedCellLabel(CellLabel):
     """[designed: #862] Fit text when the native font advance exceeds the grid allocation."""
 
@@ -95,19 +106,16 @@ class FittedCellLabel(CellLabel):
         font = self.font()
         painter.setFont(font)
         painter.setPen(self.palette().color(self.foregroundRole()))
-        advance = QFontMetricsF(font, self).horizontalAdvance(text)
-        scale = min(1.0, self.width() / max(1.0, advance))
-        painter.scale(scale, 1.0)
-        rect = QRectF(0, 0, self.width() / scale, self.height())
-        painter.drawText(rect, int(self.alignment()), text)
+        _draw_fitted_text(painter, self, text, 0, self.height(), self.alignment())
         painter.end()
 
 
 class CellPara(QLabel):
     """A paragraph in cells: the text wrapped at the characters its width holds, a row to a line, drawn line by line."""
 
-    def __init__(self, text: str = "", name: str = "", parent=None):
+    def __init__(self, text: str = "", name: str = "", parent=None, *, fit_width: bool = False):
         super().__init__("", parent)
+        self.fit_width = fit_width
         if name:
             self.setObjectName(name)
         self.setWordWrap(True)
@@ -142,10 +150,15 @@ class CellPara(QLabel):
         painter = QPainter(self)
         painter.setFont(self.font())
         painter.setPen(QColor(self.palette().color(self.foregroundRole())))
+        across = self.alignment() & Qt.AlignmentFlag.AlignHorizontal_Mask
+        alignment = across | Qt.AlignmentFlag.AlignVCenter
+        height = row_px(self)
         for index, line in enumerate(self.lines()):
             top = round(index * cell_h(self))
-            across = self.alignment() & Qt.AlignmentFlag.AlignHorizontal_Mask   # left unless the paragraph was given another (T212)
-            painter.drawText(QRect(0, top, self.width(), row_px(self)), int(across | Qt.AlignmentFlag.AlignVCenter), line)
+            if self.fit_width and self.width():
+                _draw_fitted_text(painter, self, line, top, height, alignment)
+            else:
+                painter.drawText(QRect(0, top, self.width(), height), int(alignment), line)
         painter.end()
 
 

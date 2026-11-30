@@ -86,6 +86,26 @@ class StartOnTheGrid(Base):
                     self.assertTrue(screen.new_item.property("on"))
                 self.on_the_grid(window, 20)
 
+    def test_import_names_both_entry_points_beside_the_corner_above_the_checks(self):
+        for kind in (ImportScreen, ReimportScreen):
+            with self.subTest(screen=kind.__name__):
+                self.kind = kind
+                window, screen = self.canonical(self.make)
+                self.assertFalse(screen.name_label.isVisibleTo(screen))
+                body = screen.findChild(Cells, "importBody")
+                corner = body.findChild(CornerBlock)
+                self.assertIsNotNone(corner)
+                self.assertEqual((corner.x(), corner.y()), (0, 0))
+                title = next(label for label in body.findChildren(CellLabel) if label.text() == kind.title)
+                self.assertGreater(title.x(), corner.geometry().right())
+                checks = next(frame for frame in body.findChildren(Frame) if frame.label == "import your game data")
+                self.assertGreater(checks.y(), corner.geometry().bottom())
+                self.assertTrue(all(checks.isAncestorOf(cell) for cell in screen.cells.values()))
+                screen._show("Choose a folder containing the required files.")
+                self.relayout(window)
+                self.assertEqual(self.rows_of(screen.error), 8)
+                self.key_bar_is_two_rows(window, screen)
+
     def test_multiline_import_errors_and_folder_paths_stay_complete(self):
         self.kind=ImportScreen
         window,screen=self.canonical(self.make)
