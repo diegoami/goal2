@@ -146,10 +146,8 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S01–S04, S06–S22** [designed: #673; T244, T245, T247–T249,
-T251, T253–T260, T263–T268]. S21's floating prompts inherit the corner when their source has one.
-
-- **S05 Bulletin** still needs a layout decision about where the corner belongs.
+that row. It is on **S01–S22** [designed: #673; T244, T245, T247–T249,
+T251, T253–T260, T263–T269]. S21's floating prompts inherit the corner when their source has one.
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
 original shows the remaining results, winners and a new stage on the desk (E031 C54–C56, M244-G1E-06 steps
@@ -247,6 +245,10 @@ changing its 14-character limit or the game rules.
 
 - **Purpose**: the news: a new manager, the groups, after each round, at the end of a stage.
 - **Shows**: the Soccer Bulletin's three panels, page *n of m*.
+- **Layout**: the corner is above the ruled spread and the blue paper is taller. Filler takes fewer rows so the
+  projected stories remain visible. The rebuild's page count at the top right tells readers how many pages remain.
+  The centred plate makes the any-key action visible. The short Enter label also fits in constrained windows.
+  [designed: #673, #680, T269]
 - **Actions**: **Enter** (any key) next page.
 - **Replaces**: `bulletin`, `t156-011-bulletin-welcome`, `t156-012-bulletin-groups`,
   `t156-200-bulletin-after-match`, `t156-317-bulletin-round2`, `m244-elimination-bulletin`.
@@ -861,7 +863,8 @@ The owner answered the design's nine questions on #526 ([owner decisions, 2026-1
 **Owner decisions, 2026-11-03** (on gaps that T163 and T165 found):
 
 15. **S05 waits for the original's news.** Until Track B ports it (U2, #509), a new career goes from S04 to the
-    home screen. goal2 writes no bulletin of its own.
+    home screen. goal2 writes no bulletin of its own. [confirmed: T170au, T170aw] The explicit native match-day
+    route can show verified post-round pages. The opening route still goes straight to the desk.
 16. **Ins (the assistant's 20)** was initially deferred until the original assistant (`0791:DC7E`) was ported.
     [designed: owner, 2026-11-05, #509/#594] This is required within m3: upstream T125 ports the assistant
     and its refusal closure. [designed: owner fast-track, 2026-11-17] T183a/b/c restore the explicit

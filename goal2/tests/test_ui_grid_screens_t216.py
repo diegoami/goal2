@@ -164,6 +164,46 @@ class SmallOnTheGrid(Base):
         self.assertEqual(image.pixelColor(round((point.x()-8)*ratio),round((point.y()+80)*ratio)).name(),theme.GROUND)
 
 
+    def test_bulletin_places_the_corner_above_three_complete_papers(self):
+        self.kind = "BulletinScreen"
+
+        def make(window):
+            screen = self.make(window)
+            page = screen.pages[0]
+            page["tag"] = "SAMPLE"
+            for name in screen.papers:
+                lines, width = (13, 22) if name == "middle" else (9, 20)
+                page[name]["lines"] = [f"{index:02d}" + "W" * (width - 2) for index in range(lines)]
+            screen._show()
+            return screen
+
+        def complete(window, screen):
+            self.assertFalse(screen.name_label.isVisibleTo(screen))
+            corner = screen.findChild(CornerBlock)
+            self.assertIsNotNone(corner)
+            self.assertEqual((corner.x(), corner.y()), (0, 0))
+            body = corner.parentWidget()
+            middle = screen.papers["middle"]
+            self.assertLess(corner.geometry().bottom(), middle.y())
+            self.assertLess(middle.y(), screen.papers["left"].y())
+            self.assertLess(middle.y(), screen.papers["right"].y())
+            self.assertGreater(middle.height(), screen.papers["left"].height())
+            self.assertGreater(screen.panels["middle"][0].x(), middle.geometry().center().x())
+            plate = screen.advance_plate
+            self.assertGreater(plate.y(), middle.geometry().bottom())
+            self.assertAlmostEqual(plate.geometry().center().x(), body.rect().center().x(), delta=1)
+            for name in screen.papers:
+                story = screen.panels[name][3]
+                self.assertEqual(story.lines(), screen.pages[0][name]["lines"])
+                self.assertLessEqual(len(story.lines()), self.rows_of(story))
+
+        window, screen = self.fitting(make, complete)
+        window.resize(720, 450)
+        for _ in range(3):
+            self.app.processEvents()
+        self.assertEqual(fixed_page.problems(window), [])
+        complete(window, screen)
+
     def test_bulletin_papers_keep_their_colours_and_every_source_line(self):
         self.kind='BulletinScreen'
         window,screen=self.canonical(self.make)

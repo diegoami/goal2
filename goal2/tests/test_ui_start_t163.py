@@ -613,7 +613,7 @@ class Bulletin(App):
                                                     lambda: done.append(True)))
         self.assertEqual(screen.count_text(), "FRONT PAGE · 1 OF 3")
         self.assertIn("FRONT 1", screen.panels["middle"][2].text())
-        self.assertEqual(screen.enter_text.text(), "Next page (any key)")
+        self.assertEqual(screen.enter_hint_text(), "Next page")
         self.fits(window)
         self.key(window, Qt.Key.Key_Return)
         self.assertEqual(screen.count_text(), "FRONT PAGE · 2 OF 3")
@@ -621,8 +621,8 @@ class Bulletin(App):
         self.assertEqual(screen.count_text(), "FRONT PAGE · 3 OF 3", "any key turns the page")
         self.assertIn("RIGHT 3", screen.panels["right"][2].text())
         self.assertEqual(done, [])
-        self.click(screen.enter_hint)
-        self.assertEqual(done, [True], "Enter after the last page goes on")
+        self.click(screen.advance_plate)
+        self.assertEqual(done, [True], "Clicking the plate after the last page goes on")
 
     @CAREER
     def test_a_career_with_pages_shows_them_before_home(self):
