@@ -522,3 +522,4 @@ operational status.
 - [T170cb](T170cb.md): enable the native Desk manager-name editor (#981).
 - [T170cc](T170cc.md): open saved goals and summaries from the native Desk (#985).
 - [T170cd](T170cd.md): save native watched match summaries at full time (#987).
+- [T170ce](T170ce.md): replay and save native watched goals (#995).
