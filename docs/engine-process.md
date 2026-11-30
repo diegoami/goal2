@@ -130,7 +130,27 @@ identify one proposal. Stale, foreign and malformed proposals are rejected.
 Round operations and further selection refuse during preparation and while a
 proposal is pending. Round identity, keys and delivery cursors
 carry through commit. Held and terminal contexts still refuse selection.
-Worker protocol and UI delivery are separate tasks.
+
+[designed: T183g/#1000] The worker accepts a numbered `op=season_assistant`
+with `action=prepare` and the live `input_hash`, or `action=commit` or
+`action=abort` with the exact returned `proposal`. The proposal describes
+its preparation number, worker instance, session proposal ID, and both hashes.
+An allowed prepare sends the detached candidate in the binary JSON payload.
+A refusal returns the live observation with a null proposal and no state
+payload. Commit acknowledges the retained state and observation. Abort
+acknowledges the proposal without publishing a state. Replies carry the
+number and action. Rejected requests and failed copied preparations return
+`season_assistant_error` with the request number.
+
+During preparation, `op=season_assistant_cancel` with the prepare request
+number can interrupt the copied operation and get a
+`season_assistant_cancelled` reply. A cancellation arriving after the worker
+sent a proposal has no effect. The client must resolve that proposal with
+numbered abort and wait for its acknowledgement. Season observation can read
+the current live state while the proposal is outstanding. Season mutations
+and other assistant operations refuse until it is resolved. Process loss
+discards the proposal and requires an explicit new session open. The
+parent-side lease and Squad controls follow in separate tasks.
 
 [designed: T170o/#735] `EngineProcess.season_open(state, keys=None)` explicitly opens
 accepted state/2 in the same PyPy process. It sends `action=open`, with a binary
