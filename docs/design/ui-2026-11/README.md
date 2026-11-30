@@ -228,8 +228,9 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
   name line (14 characters at most) once a country is chosen. [designed: owner, 2026-11-28, #673/T251; confirmed:
   country-select.png] The corner block at the top left with the prompt and the level beside it, the card under the
   block and the country list down the right-hand side; the screen has no title bar. [designed: #679, T271]
-  The magenta browse-and-select cue sits above the card and clears during name entry. The rank toggle stays on
-  the key line so the complete country list remains visible.
+  The magenta browse-and-select cue sits above the card. [designed: #679, T275] A one-line magenta Ins cue above
+  the list explains the ranking switch while keeping all sixteen countries and the full name panel visible.
+  Both cues clear during name entry.
 - **Actions**: **↑↓** country, **←→** next group of 16, **Ins** world or continental ranking, **Space** the
   country's players (the S08 card, read only), **Enter** choose, then **Enter** accept the name,
   **Esc** abort the name / back.
