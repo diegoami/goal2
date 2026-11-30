@@ -29,6 +29,7 @@ from goal2.ui import cells, grid_check, theme  # noqa: E402
 from goal2.ui.frame import Frame  # noqa: E402
 from goal2.ui.cell_parts import GridCard, GridStrip  # noqa: E402
 from goal2.ui.frame import FrameRule  # noqa: E402
+from goal2.ui.corner_block import CornerBlock  # noqa: E402
 from goal2.ui.s06_desk import DeskScreen  # noqa: E402
 from goal2.ui.s08_squad import ADDITION, ASSISTANT_UNAVAILABLE, SquadScreen, open_squad  # noqa: E402
 from goal2.ui.screen import Clickable  # noqa: E402
@@ -313,6 +314,23 @@ class SquadOnTheGrid(Base):
         self.assertEqual(screen.search_button.height(), cells.row_px(screen), "one row")
         self.assertEqual(screen.position_button.height(), cells.row_px(screen), "one row")
 
+    def test_the_corner_shares_the_header_with_controls_and_move_prompts_stay_at_the_foot(self):
+        window, screen = self.canonical(self.make)
+        self.assertFalse(screen.name_label.isVisibleTo(screen))
+        corner = screen.findChild(CornerBlock)
+        self.assertEqual((corner.x(), corner.y()), (0, 0))
+        self.assertEqual(screen.card.y(), corner.height())
+        for control in (screen.squad_button, screen.pool_button, screen.size_button, screen.search_button,
+                        screen.position_button, screen.hint, screen.note):
+            self.assertGreaterEqual(control.x(), corner.width())
+            self.assertLess(control.geometry().bottom(), screen.card.y())
+        screen.press_move()
+        screen.say(ASSISTANT_UNAVAILABLE)
+        self.relayout(window)
+        self.assertTrue(screen.wait_box.isVisibleTo(screen))
+        self.assertGreaterEqual(screen.wait_box.y(), screen.card.y() + screen.card.height())
+        self.assertFalse(screen.note.geometry().intersects(screen.wait_box.geometry()))
+
     def test_the_bar_is_two_rows_for_the_twelve_keys_and_every_enter_hint(self):
         """Twelve keys and the Enter hint make two rows, whatever the hint says ("Give this name", "Keep search", "Put here")."""
         window, screen = self.canonical(self.make)
@@ -323,7 +341,7 @@ class SquadOnTheGrid(Base):
             put()
             self.relayout(window)
             self.assertEqual(screen.key_bar.height(), rows, screen.enter_hint_text())
-            self.assertEqual(screen.body.height(), window.page.height() - cells.row_px(screen) - rows)
+            self.assertEqual(screen.body.height(), window.page.height() - rows)
 
     def test_a_pick_says_what_it_waits_for_in_the_rows_across_the_foot(self):
         """The headline and its detail take the three rows under the card and the twenty, whichever side the pick is on."""
