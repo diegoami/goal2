@@ -11,28 +11,33 @@ verified news cells after a round. `Window.open_career` shows the screen wheneve
 """
 from __future__ import annotations
 
+import math
+
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtWidgets import QHBoxLayout
 
-from goal2.ui.screen import Screen, set_para
-
-
-from PySide6.QtGui import QColor,QPainter,QPen
-from goal2.ui.cells import Cells,cell_w,row_px
+from goal2.desktop import fixed_page
 from goal2.ui import theme
+from goal2.ui.cells import CellLabel, CellPara, Cells, cell_w, row_px
+from goal2.ui.corner_block import CornerBlock
+from goal2.ui.screen import Clickable, Screen
+from goal2.ui.squad_card import colour
 
 
 class BulletinSpread(Cells):
     """[derived: original bulletin.png/t156-011; #680] The horizontal rules behind the three newspaper pictures."""
-    def paintEvent(self,event):
-        import math
-        from goal2.desktop import fixed_page
-        painter=QPainter(self)
-        painter.fillRect(self.rect(),QColor(theme.GROUND))
-        pen=max(1,math.ceil(2*fixed_page.scale_y_of(self)))
-        painter.setPen(QPen(QColor(theme.FRAME_DARK),pen))
-        for row in range(1,self.rows+1):
-            y=row_px(self,row)-1
-            painter.drawLine(0,y,self.width(),y)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor(theme.GROUND))
+        pen = max(1, math.ceil(2 * fixed_page.scale_y_of(self)))
+        painter.setPen(QPen(QColor(theme.FRAME_DARK), pen))
+        margin = round((CornerBlock.COLS + 1) * cell_w(self))
+        for row in range(1, self.rows - 1):
+            x = margin if row <= CornerBlock.ROWS else 0
+            y = row_px(self, row) - 1
+            painter.drawLine(x, y, self.width(), y)
         painter.end()
 
 
@@ -49,7 +54,6 @@ class Newspaper(Cells):
         self.furniture_top=rows
 
     def paintEvent(self,event):
-        from goal2.desktop import fixed_page
         painter=QPainter(self)
         painter.fillRect(self.rect(),QColor(self.paper_colour))
         thick=max(1,round(2*fixed_page.scale_of(self)))
@@ -81,45 +85,57 @@ class Newspaper(Cells):
 class BulletinScreen(Screen):
     GRID = True   # [designed: owner, #667; T216]
     title = "news"
+    shows_title_bar = False
     escape_text = None   # [confirmed: T156-R1 steps 11–12] the bulletin goes forward only
 
     def __init__(self, window, pages, then):
         super().__init__(window)
         self.pages, self.then, self.index = list(pages), then, 0
         self._build()
-        self.set_enter("Next page (any key)", self.next_page)
+        self.set_enter("Next page", self.next_page)
         self._show()
 
     def _build(self):
-        """[designed: #667/#680; T216] Three newspaper pictures on cells, retaining every projected word and control."""
-        from goal2.ui.cells import CellLabel,CellPara
-        from goal2.ui.screen import Clickable
-        from goal2.ui.squad_card import colour
-        body=BulletinSpread(90,25,"bulletinBody")
-        self.body_layout.addWidget(body,1)
-        self.panels={};self.papers={}
-        for name,col,row,cols,rows in (("left",2,4,27,18),("middle",30,1,30,22),("right",61,4,27,18)):
-            paper=Newspaper(name,cols,rows)
-            body.put(paper,col,row,cols,rows)
-            head=CellLabel("","bulletinCount")
-            if name=="middle":body.put(head,0,0,30)
-            else:paper.put(head,1,0,cols-2);head.hide()
-            tag=CellPara("","tag")
-            masthead=CellPara("","masthead")
-            story=CellPara("","story")
-            for widget in (tag,masthead,story):
+        """[designed: #673/#680, T269] Reclaim filler rows for the corner while keeping the projected stories."""
+        body = BulletinSpread(theme.COLS, theme.ROWS - self.KEY_ROWS, "bulletinBody")
+        self.body_layout.addWidget(body, 1)
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+
+        self.panels = {}
+        self.papers = {}
+        for name, col, row, cols, rows in (("left", 2, 7, 27, 16),
+                                            ("middle", 30, 5, 30, 19),
+                                            ("right", 61, 7, 27, 16)):
+            paper = Newspaper(name, cols, rows)
+            body.put(paper, col, row, cols, rows)
+            head = CellLabel("", "bulletinCount")
+            if name == "middle":
+                head.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                body.put(head, 59, 0, 29)
+            else:
+                paper.put(head, 1, 0, cols - 2)
+                head.hide()
+            tag = CellPara("", "tag", fit_width=True)
+            masthead = CellPara("", "masthead", fit_width=True)
+            story = CellPara("", "story", fit_width=True)
+            for widget in (tag, masthead, story):
                 widget.setTextFormat(Qt.TextFormat.PlainText)
                 widget.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-                paper.put(widget,1,1,cols-2)
-                colour(widget,paper.ink)
-            colour(masthead,paper.masthead_colour)
-            self.panels[name]=(head,tag,masthead,story);self.papers[name]=paper
-        plate=Clickable("gridLine");plate.setProperty("on",True)
-        from PySide6.QtWidgets import QHBoxLayout
-        layout=QHBoxLayout(plate);layout.setContentsMargins(0,0,0,0)
-        caption=CellLabel("hit any key","enterText");caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(caption);plate.clicked.connect(self.next_page)
-        body.put(plate,38,24,14)
+                paper.put(widget, 1, 1, cols - 2)
+                colour(widget, paper.ink)
+            colour(masthead, paper.masthead_colour)
+            self.panels[name] = (head, tag, masthead, story)
+            self.papers[name] = paper
+
+        self.advance_plate = plate = Clickable("gridLine")
+        plate.setProperty("on", True)
+        layout = QHBoxLayout(plate)
+        layout.setContentsMargins(0, 0, 0, 0)
+        caption = CellLabel("hit any key", "enterText")
+        caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(caption)
+        plate.clicked.connect(self.next_page)
+        body.put(plate, 38, body.rows - 1, 14)
 
     def _show(self):
         page=self.pages[self.index]
