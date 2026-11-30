@@ -9,6 +9,7 @@ from goal2.ui.s09_player_tactics import PlayerTacticsScreen
 from goal2.ui.s10_team_tactics import TeamTacticsScreen
 from goal2.ui.cells import CellPara
 from goal2.ui.corner_block import CornerBlock
+from goal2.ui.frame import Frame
 from goal2.ui.stencil import StencilTitle
 from PySide6.QtCore import QPoint
 
@@ -112,6 +113,25 @@ class TacticsOnTheGrid(Base):
                     for text in screen.findChildren(CellPara):
                         if text.isVisibleTo(screen):
                             self.assertLessEqual(len(text.lines()), self.rows_of(text), text.text())
+
+    def test_player_tactics_places_identity_and_facts_beside_the_corner(self):
+        self.kind = PlayerTacticsScreen
+        for live in (False, True):
+            self.live = self.complete = live
+            with self.subTest(live=live):
+                window, screen = self.canonical(self.make)
+                self.assertFalse(screen.name_label.isVisibleTo(screen))
+                corner = screen.findChild(CornerBlock)
+                self.assertEqual(corner.pos(), QPoint(0, 0))
+                header = next(frame for frame in screen.findChildren(Frame) if frame.label == "player tactics")
+                self.assertGreaterEqual(header.x(), corner.width())
+                self.assertTrue(header.isAncestorOf(screen.name))
+                self.assertTrue(header.isAncestorOf(screen.facts))
+                self.assertGreater(screen.facts.y(), screen.name.y())
+                self.assertLessEqual(len(screen.facts.lines()), self.rows_of(screen.facts))
+                self.assertGreaterEqual(screen.skills.mapTo(header.parentWidget(), QPoint(0, 0)).y(), corner.height())
+                self.assertEqual(len(screen.lines()), 5 if live else 4)
+                self.key_bar_is_two_rows(window, screen)
 
     def test_the_originals_tactics_title_names_the_right_column(self):
         """[designed: owner, 2026-11-28, #674; T250; confirmed: team-tactics.png] `Tactics` in outline over the column
