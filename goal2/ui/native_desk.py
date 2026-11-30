@@ -179,6 +179,17 @@ class NativeDeskScreen(DeskScreen):
             return self.say(f'Cannot open native Tournament: {exc}')
         return self.window_.push(screen)
 
+    def history(self):
+        if self.window_.current() is not self or self.window_.career is not self.model:
+            return None
+        from goal2.desktop.native_history import read
+        from goal2.ui.native_history import NativeHistoryScreen
+        try:
+            screen = NativeHistoryScreen(self.window_, read(self.model.campaign))
+        except (IndexError, KeyError, TypeError, ValueError) as exc:
+            return self.say(f'Cannot open native History: {exc}')
+        return self.window_.push(screen)
+
     def closing(self):
         self.close_native_round()
         super().closing()
@@ -187,5 +198,4 @@ class NativeDeskScreen(DeskScreen):
         self.say('This action is unavailable for the native campaign.')
 
     # [designed: T170bb/#817] Keep S06's controls and focus order while each action gets its native owner.
-    history = _unavailable
     recordings = rename = _unavailable

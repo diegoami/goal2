@@ -5,12 +5,13 @@ design's five boxes, in the mockup's places: statistics and successes, the resul
 and caps, and the records [confirmed: M244-G1A-03 step 12, docs/original-game/images/m244-history.png]. **Esc** the
 desk; read only.
 
-Only the results box has a source on the Python route: this career's results (`DesktopModel.history`, from
+Only the results box has a source on the legacy Python career route: its results (`DesktopModel.history`, from
 `campaign.results`), one row per season and competition (season, competition, W D L F A, best place) and under it
 the season's results as played, friendlies too. The original's history is not decoded (goal2-archaeology
 spec/team-analysis.md C-TEAM-12) and the route keeps no runs, successes, scorers, caps or records, so those four
 boxes say they are kept from a later version, naming #509 Track B; the template's memory holds another career's
 history, so no value is read from it [designed: T178's task, "no value is shown from the template's memory"].
+The native saved career supplies all panels through `NativeHistoryScreen` [designed: T170bz].
 """
 from __future__ import annotations
 
@@ -45,28 +46,37 @@ class HistoryScreen(Screen):
     def __init__(self, window, model):
         super().__init__(window)
         self.model = model
-        self.seasons = model.history() or []
-        self.name_label.setText(f"history · {model.goaldat.country_names[model.state.managed_country]}")
+        self.name_label.setText(f"history · {self._country_name()}")
         last_on_the_bar(self, self.escape_text)
         self._build()
-        self._show()
+
+    def _country_name(self):
+        return self.model.goaldat.country_names[self.model.state.managed_country]
 
     def _build(self):
         """[designed: owner, #667; T213; T249] Results retain nine lines; the four explicit unavailable panels keep their
         complete words, beside the corner block; `History` in outline takes the bottom right."""
-        from goal2.ui.cells import Cells, CellPara
-        from goal2.ui.cell_parts import CellTableRow
+        from goal2.ui.cells import Cells
         from goal2.ui.corner_block import CornerBlock
-        from goal2.ui.country_parts import framed
         from goal2.ui.stencil import StencilTitle
         body = Cells(90,BODY_ROWS,"historyBody")
         self.body_layout.addWidget(body,1)
-        self.later = {}
-        self.later_frames = {}
         self.area = body
         # [confirmed: m244-history.png] the corner block at the page's top left.
         self.corner = CornerBlock()
         body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        self.stencil = StencilTitle("History", TITLE_ROWS, columns=TITLE_COLS)
+        body.put(self.stencil, TITLE_AT, RECORDS[1] + 1, TITLE_COLS, TITLE_ROWS)
+        self._build_panels(body)
+
+    def _build_panels(self, body):
+        from goal2.ui.cells import CellPara
+        from goal2.ui.cell_parts import CellTableRow
+        from goal2.ui.country_parts import framed
+
+        self.seasons = self.model.history() or []
+        self.later = {}
+        self.later_frames = {}
         col = PANELS_AT
         for title,key,what,cols in PANELS:
             frame,inner = framed(title,cols,PANEL_ROWS-1)
@@ -83,9 +93,7 @@ class HistoryScreen(Screen):
         self.later["records"] = text
         self.later_frames["records"] = (frame,inner,text)
         body.put(frame,col,row,cols,rows)
-        self.stencil = StencilTitle("History", TITLE_ROWS, columns=TITLE_COLS)
-        body.put(self.stencil, TITLE_AT, row + 1, TITLE_COLS, TITLE_ROWS)
-        country = self.model.goaldat.country_names[self.model.state.managed_country]
+        country = self._country_name()
         frame,inner = framed(f"results · {country}",90,13)
         self.result_frame, self.result_area = frame, inner
         header = CellTableRow(-1,SEASON)
@@ -108,6 +116,7 @@ class HistoryScreen(Screen):
         self.results_note = CellPara("","sub")
         inner.put(self.results_note,0,10,90,3)
         body.put(frame,0,7,90,14)
+        self._show()
 
     @staticmethod
     def _later(inner, what):

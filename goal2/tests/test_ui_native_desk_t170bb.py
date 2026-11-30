@@ -115,7 +115,7 @@ class Journey(unittest.TestCase):
                 self.key(key)
                 self.assertIs(self.window.current(), desk)
                 self.assertIn('unavailable', desk.note.text())
-            for option in (desk.options[3], desk.options[6]):
+            for option in (desk.options[6],):
                 self.click(option)
                 self.assertIs(self.window.current(), desk)
                 self.assertIn('unavailable', desk.note.text())
@@ -193,6 +193,66 @@ class Journey(unittest.TestCase):
         while not predicate() and monotonic() < deadline:
             QTest.qWait(5)
         self.assertTrue(predicate())
+
+    def test_native_desk_history_shows_committed_sections_from_keyboard_and_pointer(self):
+        from PySide6.QtCore import QPoint
+
+        from goal2.desktop.native_history import read
+        from goal2.tests.test_core_world_t113 import ARTIFACTS, loaded
+        from goal2.ui.native_history import SEASON_FIELDS
+        from goal2.ui.s13_history import HistoryScreen
+
+        requires.require(modules=('unicorn',), files=(ARTIFACTS[1]['name'],))
+        owners = (self.owner, NativeSaveOwner(SeasonCampaign(Image.from_memory_component(
+            loaded(1).wait.state.memory_component()).state(engine_tables.load()))))
+        for pointer, owner in zip((False, True), owners):
+            with self.subTest(pointer=pointer):
+                desk = self.window.open_career(owner)
+                campaign = owner.campaign
+                before = campaign.committed_snapshot()
+                expect = read(campaign)
+                with patch('goal2.game.engine_process.EngineProcess.__init__',
+                           side_effect=AssertionError('History is a committed read')):
+                    if pointer:
+                        self.click(desk.options[3])
+                    else:
+                        for _ in range(3):
+                            self.key(Qt.Key.Key_Down)
+                        self.key(Qt.Key.Key_Return)
+                    page = self.window.current()
+                    self.assertIsInstance(page, HistoryScreen)
+                    self.assertIn(expect['name'], page.name_label.text())
+                    self.assertEqual(page.shown_texts(), [tuple(str(row[key]) for key in SEASON_FIELDS)
+                                                         for row in expect['results']])
+                    self.assertEqual([tuple(row.texts()) for row in page.statistics],
+                                     [(label, *map(str, counts)) for label, counts in expect['statistics'].items()])
+                    self.assertEqual([tuple(row.texts()) for row in page.successes],
+                                     [('WC', *map(str, expect['successes']['world_cup'])),
+                                      ('CH', *map(str, expect['successes']['championship']))])
+                    for rows, key in ((page.scorers, 'top_scorers'), (page.caps, 'top_caps')):
+                        self.assertEqual([tuple(row.texts()) for row in rows],
+                                         [(row['name'], str(row['count'])) for row in expect[key]])
+                    venues = ('home', 'away', 'neutral')
+                    for row, venue in zip(page.records, venues):
+                        self.assertEqual(row.texts()[0], venue)
+                        for text, kind in zip(row.texts()[1:], ('wins', 'defeats')):
+                            record = expect['records'][kind][venue]
+                            if record is None:
+                                self.assertEqual(text, '—')
+                            else:
+                                self.assertIn(' '.join(record['opponents']), text)
+                                if record['score'] is not None:
+                                    self.assertIn('–'.join(map(str, record['score'])), text)
+                    for width, height in ((900, 640), (1440, 900), (2110, 1213)):
+                        self.window.resize(width, height)
+                        self.app.processEvents()
+                        for row in page.statistics + page.successes + page.season_rows + page.scorers + page.caps + page.records:
+                            corner = row.mapTo(page, QPoint(row.width(), row.height()))
+                            self.assertLessEqual(corner.x(), page.width())
+                            self.assertLessEqual(corner.y(), page.height())
+                    self.key(Qt.Key.Key_Escape)
+                    self.assertIs(self.window.current(), desk)
+                self.assertEqual(campaign.committed_snapshot(), before)
 
     def test_native_desk_tournament_shows_qualifying_with_read_only_navigation(self):
         from goal2.desktop.native_tournament import read
