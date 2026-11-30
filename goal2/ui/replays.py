@@ -208,16 +208,48 @@ def write(folder, kind, name, data):
         raise RecordError(f'The recording was not saved: {exc}') from exc
 
 
-def goal_data(pitch, event):
+def goal_data(pitch, event, *, scorer, menu):
     """[designed: T181] Freeze the goal as shown; its names and kits survive a different career being loaded."""
-    from goal2.ui.squad_card import full_name
     return {'frames': pitch.controller.goal_window.samples(), 'countries': list(pitch.controller.display.countries),
-            'score': list(event['score']), 'minute': event['minute'], 'scorer': full_name(pitch.model, event['data']['player']),
+            'score': list(event['score']), 'minute': event['minute'], 'scorer': scorer,
             'kits': {'shirt': list(pitch.kits.shirt), 'keeper': list(pitch.kits.keeper)},
             'kind': pitch.controller.display.kind.upper(),
-            'menu': copy.deepcopy(getattr(pitch.day, 'recorded_menu', {})),
+            'menu': copy.deepcopy(menu),
             'roles': {str(k): v for k, v in pitch.controller.display.roles.items()},
             'managed': pitch.controller.display.managed, 'marks': pitch.pitch.marks}
+
+
+def offer_goal(pitch, record, automatic, release):
+    """[designed: T181/T170ce] Hold the live goal through playback and naming."""
+    from PySide6.QtCore import Qt
+    from goal2.ui.s18_stop import ACTION_REPLAY, SAVE_GOAL, YES_NO
+
+    pitch.goal_record = record
+    detail = f"{record['scorer']} · {record['minute']}′"
+
+    def finished():
+        pitch.goal_record = None
+        release()
+
+    def save_answer(key):
+        if key == Qt.Key.Key_Y:
+            name_recording(pitch.window_, pitch, 'goal', record, finished)
+        else:
+            finished()
+
+    def save_question():
+        pitch.show_stop('save-goal', SAVE_GOAL, detail, save_answer, YES_NO)
+
+    def replay_answer(key):
+        if key == Qt.Key.Key_Y:
+            pitch.start_replay(record['frames'], save_question)
+        else:
+            save_question()
+
+    if automatic:
+        replay_answer(Qt.Key.Key_Y)
+    else:
+        pitch.show_stop('replay', ACTION_REPLAY, detail, replay_answer, YES_NO)
 
 
 def summary_data(screen):

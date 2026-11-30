@@ -154,18 +154,26 @@ class NativeMatchDay(QObject):
         self.prematch.open()
 
     def handoff(self, flow, packet, preferences):
+        from goal2.ui.s15_match_menu import MenuScreen
+
         try:
             if self.phase != 'prematch' or flow is not self.prematch or self.opening not in self.window.stack:
                 raise ValueError('Unexpected native pitch handoff.')
             connection = self.native.handoff()
             if connection.packet != packet:
                 raise ValueError('Native first-packet identity changed.')
+            menu = next((screen for screen in reversed(self.window.stack)
+                         if isinstance(screen, MenuScreen) and screen.day is flow), None)
+            sides = (self.native.fixture.side_a, self.native.fixture.side_b)
+            recorded_menu = ({str(side): menu.lineups[country] for side, country in enumerate(sides)}
+                             if menu is not None else {})
             pitch = NativePitchScreen(
                 self.window, self.model, self.native, connection=connection,
                 on_decision=self.unexpected_stop, on_goal=self.on_goal,
                 on_complete=self.completed, on_failure=lambda _, message: self.fail(message),
                 half_time_controls=True, choice_controls=True, pause_controls=True,
                 opportunity_controls=True, substitution_controls=True, extra_time_controls=True,
+                replay_auto=preferences['replay_auto'], recorded_menu=recorded_menu,
             )
             if preferences['watch'] is False:
                 pitch.quick_result()
