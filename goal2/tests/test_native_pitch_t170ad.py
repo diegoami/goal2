@@ -1,6 +1,7 @@
 """[designed: T170ad/#814] Real S17 controls over controlled native packets."""
 import copy
 import tempfile
+import time
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -146,7 +147,7 @@ class WindowControls(unittest.TestCase):
 
     def finish_recording_replay(self):
         drawn = []
-        now = 1000000000
+        now = time.monotonic() + 10
         while self.screen.replay is not None:
             self.assertLess(len(drawn), 10, 'replay must finish after its painted samples')
             sample = self.screen.replay.frame
@@ -186,6 +187,7 @@ class WindowControls(unittest.TestCase):
         self.key(Qt.Key.Key_Return)
         self.assertIs(self.win.current(), self.screen)
         self.assertIsNone(self.screen.controller.goal)
+        self.assertEqual(self.screen.controller.goal_window.samples(), [])
         folder = Path(self.tmp.name) / 'recordings'
         entry, = replays.entries(folder, 'goal')
         saved = replays.read(entry['path'])['data']
@@ -207,7 +209,7 @@ class WindowControls(unittest.TestCase):
         self.assertIsNone(self.screen.controller.goal)
         self.assertEqual(replays.entries(Path(self.tmp.name) / 'recordings', 'goal'), [])
 
-    def test_native_goal_decline_and_quick_result_do_not_record(self):
+    def test_declining_both_native_goal_questions_does_not_record(self):
         self.painted_recording_goal()
         self.key(Qt.Key.Key_N)
         self.assertEqual(self.screen.stop_box.kind, 'save-goal')
