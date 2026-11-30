@@ -17,13 +17,17 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QFrame
 
 from goal2.desktop import data_setup
+from goal2.ui import theme
+from goal2.ui.cells import CellPara, Cells, FittedCellLabel
+from goal2.ui.corner_block import CornerBlock
+from goal2.ui.country_parts import framed
 from goal2.ui.screen import Screen, set_para
 
 # What each file is needed for, as the S01 mockup says it; GOAL.HLP is marked optional, as data_setup.OPTIONAL has
 # it. [designed: docs/design/ui-2026-11/mockups/s01-import.html; T153]
 NEEDED_FOR = {
     data_setup.DATA_NAME: "countries, players, fixtures",
-    data_setup.HELP_NAME: "the original's help (F1), optional",
+    data_setup.HELP_NAME: "original help (F1), optional",
     data_setup.TEMPLATE_NAME: "a new career's start",   # [designed: T163] in the place of the boot state's row
 }
 ROWS = (data_setup.DATA_NAME, data_setup.HELP_NAME, data_setup.TEMPLATE_NAME)   # the mockup's order
@@ -71,6 +75,7 @@ class ImportScreen(Screen):
     GRID = True   # [designed: owner, #667; T214]
     title = "first start"
     pre_game = True
+    shows_title_bar = False
     escape_text = "quit"
 
     def __init__(self, window, target: data_setup.Paths, choose=None):
@@ -84,29 +89,37 @@ class ImportScreen(Screen):
         self.set_enter("Choose folder…", self.choose_and_import)
 
     def _build(self):
-        """[designed: owner, #667; T214] All three files across the page, with complete errors and a wrapped folder path."""
-        from goal2.ui.cells import Cells,CellPara
-        from goal2.ui.country_parts import framed
-        body=Cells(90,25,"importBody")
-        self.body_layout.addWidget(body,1)
-        body.text("GOAL2 ADDITION · FIRST START ONLY","tagNew",0,0,90)
-        frame,inner=framed("import your game data",90,17)
-        inner.put(CellPara(INTRO,"sub"),0,0,90,3)
-        for col,head,width in ((0,"file",26),(26,"needed for",34),(60,"check",30)):
-            inner.text(head,"cardLabel",col,4,width)
-        self.cells={}
-        for row,name in enumerate(ROWS,5):
-            inner.text(name,"value",0,row,26)
-            inner.text(NEEDED_FOR[name],"sub",26,row,34)
-            self.cells[name]=inner.text("","value",60,row,30)
-        self.error=CellPara("","error")
-        inner.put(self.error,0,9,90,8)  # [designed: T215] use both spare rows for complete Windows refusal paths
-        body.put(frame,0,1,90,18)
-        folder,inner=framed("folder",90,4)
-        self.folder_label=CellPara("","fieldValue")
+        """[designed: T268] Keep the corner and instructions above the full-width checks and refusal text."""
+        cols = theme.COLS
+        body = Cells(cols, theme.ROWS - self.KEY_ROWS, "importBody")
+        self.body_layout.addWidget(body, 1)
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        text_col = CornerBlock.COLS + 1
+        addition = "GOAL2 ADDITION"
+        addition_col = cols - len(addition) - 3
+        body.text(self.title, "h2", text_col, 0, addition_col - text_col)
+        body.text(addition, "tagNew", addition_col, 0, len(addition) + 2)
+        body.put(CellPara(INTRO, "sub", fit_width=True), text_col, 1, cols - text_col - 2, 4)
+
+        frame, inner = framed("import your game data", cols, 13)
+        for col, head, width in ((1, "file", 24), (26, "needed for", 33), (60, "check", 30)):
+            inner.text(head, "cardLabel", col, 0, width)
+        self.cells = {}
+        for row, name in enumerate(ROWS, 1):
+            inner.text(name, "value", 1, row, 24)
+            inner.text(NEEDED_FOR[name], "sub", 26, row, 33)
+            status = FittedCellLabel("", "value")
+            inner.put(status, 60, row, 29)
+            self.cells[name] = status
+        self.error = CellPara("", "error", fit_width=True)
+        inner.put(self.error, 1, 5, cols - 2, 8)  # [designed: T215] room for complete Windows refusal paths
+        body.put(frame, 0, CornerBlock.ROWS, cols, 14)
+
+        folder, inner = framed("folder", cols, 4)
+        self.folder_label = CellPara("", "fieldValue", fit_width=True)
         self.folder_label.setTextFormat(Qt.TextFormat.PlainText)
-        inner.put(self.folder_label,0,0,90,4)
-        body.put(folder,0,20,90,5)
+        inner.put(self.folder_label, 1, 0, cols - 2, 4)
+        body.put(folder, 0, 21, cols, 5)
         self._show()
 
     def _show(self, message=""):
@@ -115,7 +128,6 @@ class ImportScreen(Screen):
             cell.setText(text)
             cell.setProperty("check", kind)
             from goal2.ui.squad_card import colour
-            from goal2.ui import theme
             colour(cell,{"good":theme.GOOD,"bad":theme.BAD}.get(kind,theme.TEXT_NORMAL))
             cell.style().unpolish(cell)
             cell.style().polish(cell)
