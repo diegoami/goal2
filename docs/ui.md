@@ -123,7 +123,8 @@ A screen subclasses `Screen` and fills `self.body_layout`. The base class gives 
 - **the bottom bar**: every key the screen binds, with `bind(keys, text, handler)`, joined as the original's
   `KEYword` and painted in the headings' cyan [confirmed: t156-013-hub.png; designed: T211; T246/#679]; at its
   right end the Enter hint, drawn as the original's highlight bar, saying what Enter does now: the highlighted
-  option's `enter` text, or the screen's `set_enter(text, handler)`;
+  option's `enter` text, or the screen's `set_enter(text, handler)`. [designed: T270, #679] When the native font
+  needs more width at a fractional page size, the key captions and Enter label fit their cells at the same text height;
 - **options**: `add_option(text, handler, key=None, enter=None)` returns a clickable option; ↑↓ move the highlight,
   Enter does the highlighted option, the option's key does it directly;
 - **the "waiting for" line**: `wait_for(headline, detail)` says above the body what the screen waits for and which
