@@ -291,6 +291,11 @@ class CountryScreen(Screen):
         self.browse_hint = FittedCellLabel(BROWSE_HINT, "hint")
         self.browse_hint.setStyleSheet(f"color: {theme.KEY_HINT};")
         body.put(self.browse_hint, 13, 2, 47)
+        # [designed: #679, T275] The compact rank cue leaves the full list and name panel below it.
+        self.rank_hint = FittedCellLabel("Ins swaps world/continental", "hint")
+        self.rank_hint.setStyleSheet(f"color: {theme.KEY_HINT};")
+        self.rank_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+        body.put(self.rank_hint, LIST_AT, 2, LIST_COLS)
         self.card_view = CountryCard(chooser=True, family=self.window_.family, rows=CountryCard.ROWS)
         self.card_view.first = self.first
         for name in ("name", "team", "ranks", "shape", "skills", "performance", "tactics", "defaults", "averages",
@@ -307,7 +312,8 @@ class CountryScreen(Screen):
             self.rows.append(row)
         self.group_note = CellPara("", "sub")   # "16 of 128 · ←→ next group": 25 characters, a row
         inner.put(self.group_note, 0, GROUP, LIST_COLS)
-        body.put(self.countries_frame, LIST_AT, 2, LIST_COLS, GROUP + 2)
+        list_at, list_rows = 3, GROUP + 2
+        body.put(self.countries_frame, LIST_AT, list_at, LIST_COLS, list_rows)
         # The manager's name under the list: the line (open once a country is chosen) and what it says.
         name_frame, inner = framed("manager's name", LIST_COLS, 4)
         self.name_frame = name_frame
@@ -315,7 +321,7 @@ class CountryScreen(Screen):
         inner.put(self.field, 0, 0, LIST_COLS)
         self.name_note = CellPara(NAME_NOTE, "sub")
         inner.put(self.name_note, 0, 1, LIST_COLS, 3)
-        body.put(name_frame, LIST_AT, GROUP + 4, LIST_COLS, 5)
+        body.put(name_frame, LIST_AT, list_at + list_rows, LIST_COLS, 5)
 
     def _show(self):
         number, name, world, continent, within = self.order[self.index]
@@ -329,6 +335,7 @@ class CountryScreen(Screen):
         self._show_card()
         self.prompt.setText("Player 1 · type your manager's name" if self.naming else "Player 1 · choose your country")
         self.browse_hint.setVisible(not self.naming)
+        self.rank_hint.setVisible(not self.naming)
         self.name_frame.set_label("type your name" if self.naming else "manager's name")
         for binding in self.country_keys:binding.shown=not self.naming
         self.erase_key.shown=self.naming

@@ -198,6 +198,32 @@ class CountryOnTheGrid(Base):
         self.assertFalse(screen.naming)
         self.assertTrue(hint.isVisibleTo(screen))
 
+    def test_the_rank_hint_sits_above_both_full_lists_and_clears_while_naming(self):
+        from PySide6.QtTest import QTest
+
+        window, screen = self.fitting(self.make)
+        hint = getattr(screen, "rank_hint", None)
+        self.assertIsNotNone(hint)
+        self.assertTrue(hint.isVisibleTo(screen))
+        self.assertEqual(hint.text(), "Ins swaps world/continental")
+        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+        self.assertEqual(hint.x(), screen.countries_frame.x())
+        self.assertLess(hint.geometry().bottom(), screen.countries_frame.y())
+        self.assertLess(screen.countries_frame.geometry().bottom(), screen.name_frame.y())
+        self.assertLess(screen.name_frame.geometry().bottom(), screen.body.height())
+
+        for ranking in ("world rank", "continental rank"):
+            QTest.keyClick(window, Qt.Key.Key_Insert)
+            self.assertEqual(screen.countries_frame.label, ranking)
+            self.assertEqual(sum(row.isVisibleTo(screen) for row in screen.rows), GROUP)
+            self.assertTrue(hint.isVisibleTo(screen))
+        QTest.keyClick(window, Qt.Key.Key_Return)
+        self.assertTrue(screen.naming)
+        self.assertFalse(hint.isVisibleTo(screen))
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        self.assertFalse(screen.naming)
+        self.assertTrue(hint.isVisibleTo(screen))
+
     def test_the_country_screen_fits_in_every_state_at_every_size_and_is_on_the_grid(self):
         self.every_state_fits()
 
