@@ -47,7 +47,7 @@ def button(text,caption,handler,primary=False):
 
 
 class BoxScreen(Screen):
-    """A bottom-anchored prompt frame over readable main content; the current title and key bar remain visible."""
+    """A bottom-anchored prompt over the source screen's content, with keys for the question."""
     GRID = True   # [designed: owner, #667; T216]
     escape_text="cancel"
     offers_help=False
@@ -56,6 +56,8 @@ class BoxScreen(Screen):
 
     def __init__(self,window,under):
         self.title=f"{under.title} · {self.box_title}" if under is not None and under.title else self.box_title
+        # [designed: T266] Match the source body height so its captured corner keeps its scale and position.
+        self.shows_title_bar = under is None or under.shows_title_bar
         super().__init__(window)
         from PySide6.QtCore import QEvent
         from goal2.ui.cells import Cells,CellLabel,CellPara
@@ -72,14 +74,16 @@ class BoxScreen(Screen):
         stack.addWidget(backdrop);stack.addWidget(self.scrim);stack.setCurrentWidget(self.scrim)
         self.body_layout.addWidget(host,1)
         layout=QHBoxLayout(self.scrim);layout.setContentsMargins(0,0,0,0)
-        self.canvas=Cells(90,25,"dialogBody");layout.addWidget(self.canvas)
+        rows = theme.ROWS - self.KEY_ROWS - int(self.shows_title_bar)
+        self.canvas = Cells(theme.COLS, rows, "dialogBody")
+        layout.addWidget(self.canvas)
         self.dialog=Frame(self.box_title or "question")
         self.dialog.setAttribute(Qt.WidgetAttribute.WA_StyledBackground,True)
         self.dialog.setStyleSheet("#frame { background: "+theme.GROUND+"; }")
         self.box=self.dialog.body
         self.head=CellLabel("","h2");self.box.addWidget(self.head)
         self.text=CellPara("","value");self.box.addWidget(self.text)
-        self.canvas.put(self.dialog,(90-self.COLS)//2,0,self.COLS,1)
+        self.canvas.put(self.dialog, (self.canvas.cols - self.COLS) // 2, 0, self.COLS, 1)
         self._box_rows=None;self._placing=False
         self.dialog.installEventFilter(self)
 
@@ -121,7 +125,8 @@ class BoxScreen(Screen):
             rows=max(1,math.ceil(height/row_px(self)))
             if rows!=self._box_rows:
                 self._box_rows=rows
-                self.canvas.move(self.dialog,(90-self.COLS)//2,max(0,25-rows),self.COLS,rows)
+                self.canvas.move(self.dialog, (self.canvas.cols - self.COLS) // 2,
+                                 max(0, self.canvas.rows - rows), self.COLS, rows)
         finally:self._placing=False
 
     def eventFilter(self,obj,event):

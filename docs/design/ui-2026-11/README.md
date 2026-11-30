@@ -146,11 +146,10 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02–S04, S06–S20** [designed: #673; T244, T245, T247–T249,
-T251, T253–T260, T263–T265]. Each remaining screen needs its own layout decision to find five rows.
+that row. It is on **S02–S04, S06–S21** [designed: #673; T244, T245, T247–T249,
+T251, T253–T260, T263–T266]. S21's floating prompts inherit the corner when their source has one.
 
-- **S01, S05, S21 and S22** (import, bulletins, the save box,
-  and help) still need individual decisions about where the corner belongs.
+- **S01, S05 and S22** (import, bulletins and help) still need individual decisions about where the corner belongs.
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
 original shows the remaining results, winners and a new stage on the desk (E031 C54–C56, M244-G1E-06 steps
@@ -565,9 +564,11 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Shows**: over the current screen, the question and the proposed name (the last name used).
   [designed: #667; T216] The cell-aligned prompt sits at the foot of the main content, with a light 5% dim behind it;
   the game context remains readable and the frame grows upward for a long error, without shrinking or clipping text.
+  [designed: #673, T266] The prompt follows the source screen's body height, keeping its corner in place.
+  The standalone recording lists have a corner beside the list.
 - **Actions**: **F7** save: type or accept the name, **Enter** save, **Esc** cancel. **F10** quit: *Are you
   sure you want to quit?* **Y**/**N**, then *Do you want to save this game?* **Y**/**N**. **F3** / **F4**: the
-  saved goals or summaries, listed by name; **Enter** opens one (S15, then S17 or S20).
+  saved goals or summaries, listed by name. **Enter** opens a goal in the saved-goal match menu or a summary on the match board.
 - **Departs** [designed: owner decision 8, #526]: free names, shown in the lists, instead of the original's 8.3
   file names (SAVED.GL, G-1.HIL, S-1.SUM), which were a DOS limit.
 - **Replaces**: `save-game-name-entry`, `save-game-prompt`, `quit-confirm`, `t156-233-save-name-prompt`,

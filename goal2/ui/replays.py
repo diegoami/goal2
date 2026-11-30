@@ -286,6 +286,7 @@ def open_list(window, model, kind):
 
     class RecordingsScreen(Screen):
         GRID = True   # [designed: owner, #667; T216]
+        shows_title_bar = False   # [designed: #673, T266]
         title = 'saved goals' if kind == 'goal' else 'saved match summaries'
 
         def __init__(self):
@@ -293,9 +294,14 @@ def open_list(window, model, kind):
             self.entries = entries(window.target.root / 'recordings', kind)
             self.position = 0
             self.top = 0
+            from goal2.ui import theme
             from goal2.ui.cells import Cells,CellPara
+            from goal2.ui.corner_block import CornerBlock
             from goal2.ui.country_parts import framed
-            body=Cells(90,25,"recordingsBody");self.body_layout.addWidget(body,1)
+            body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "recordingsBody")
+            self.body_layout.addWidget(body, 1)
+            body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+            list_at = CornerBlock.COLS + 1
             frame,inner=framed(self.title,64,16)
             self.rows=[]
             for index in range(8):
@@ -303,8 +309,9 @@ def open_list(window, model, kind):
                 row.text_label.setTextFormat(Qt.TextFormat.PlainText)
                 inner.put(row,0,index*2,64,2)
                 self.rows.append(row)
-            body.put(frame,13,1,64,17)
-            self.note=CellPara('','sub');body.put(self.note,13,20,64,5)
+            body.put(frame, list_at, 1, 64, 17)
+            self.note = CellPara("", "sub")
+            body.put(self.note, list_at, 20, 64, 5)
             # [designed: #800] Replace the option list navigation caption as well as its arrow handlers.
             self.bindings = [b for b in self.bindings if b is not self._choose
                              and b.keys not in ((Qt.Key.Key_Up,), (Qt.Key.Key_Down,))]
