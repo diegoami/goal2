@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QApplication, QHBoxLayout
 
 from goal2.desktop.model import STAGES
 from goal2.game.campaign import CampaignError, opening_calendar
+from goal2.ui import theme
 from goal2.ui.screen import Clickable, Screen, set_para
 from goal2.ui.start_look import refresh
 
@@ -50,6 +51,7 @@ class NewGameScreen(Screen):
     title = "new game · step 1 of 3"
     pre_game = True
     escape_text = "back to title"
+    shows_title_bar = False   # [designed: #673, T263]
 
     def __init__(self, window, *, back="back to title"):
         self.escape_text = back  # [designed: #799] Name the screen actually underneath S03.
@@ -71,10 +73,13 @@ class NewGameScreen(Screen):
         """[designed: owner, #667; T214] Six manager choices and the complete year/availability notes on the cell grid."""
         from goal2.ui.cells import Cells,CellLabel,CellPara
         from goal2.ui.cell_parts import CellLineField
+        from goal2.ui.corner_block import CornerBlock
         from goal2.ui.country_parts import framed
-        body=Cells(90,25,"newGameBody")
+        body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "newGameBody")
         self.body_layout.addWidget(body,1)
-        frame,inner=framed("new game",64,22)
+        # [designed: T263] Step and year context stay with the manager choices beside the corner.
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        frame,inner=framed(self.title,64,22)
         inner.text("How many managers?","h1",0,0,64)
         inner.put(CellPara("Each manager takes a country of their own; they play in turn at the manager's desk.","sub"),0,1,64,2)
         self.digits=[]
@@ -100,7 +105,7 @@ class NewGameScreen(Screen):
         self.note=CellPara("","value")
         note.put(self.note,0,0,64,5)
         inner.put(self.note_box,0,16,64,6)
-        body.put(frame,13,1,64,23)
+        body.put(frame, CornerBlock.COLS + 1, 1, 64, 23)
 
     # What the screen shows.
     def year(self):
