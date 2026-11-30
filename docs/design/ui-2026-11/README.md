@@ -146,10 +146,10 @@ where the original has none [designed: owner, 2026-11-28, #674].
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
 same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
-that row. It is on **S02–S04, S06, S07, S10–S20** [designed: #673; T244, T245, T247–T249,
-T251, T253–T260, T263]. Each remaining screen needs its own layout decision to find five rows.
+that row. It is on **S02–S04, S06–S08, S10–S20** [designed: #673; T244, T245, T247–T249,
+T251, T253–T260, T263, T264]. Each remaining screen needs its own layout decision to find five rows.
 
-- **S01, S05, S08/S09, S21 and S22** (import, bulletins, squad, player tactics, the save box,
+- **S01, S05, S09, S21 and S22** (import, bulletins, player tactics, the save box,
   and help) still need individual decisions about where the corner belongs.
 
 A season goes on like rows 7–28: the desk, the round, the match, the news, the desk. At the year's end the
@@ -300,6 +300,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   (T156-R1 step 17).
   [designed: #862] Line-coloured names and a separate role column sit beside segmented skill bars.
   The pool frame shows its visible range and the card clears if a search has no results.
+  [designed: #673, T264] The corner sits beside the tabs, filters and status. The status stays near the controls,
+  and the move instructions at the foot leave the full player card and roster visible.
 - **Actions**: **↑↓** player, **←→** squad / pool, **Enter** move player (Enter on a pool player,
   ← back, Enter on the player he replaces), **A** (or **Ins**) the assistant's recommended 20 [designed: owner playtest #766], **R** next position
   (Shift+R back), **C** club position, **T** his tactics, **F2** new name, **Esc** desk.

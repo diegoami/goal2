@@ -45,19 +45,19 @@ from PySide6.QtWidgets import QApplication, QHBoxLayout, QMenu
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow, GridCard, GridStrip
 from goal2.ui.cells import CellLabel, CellPara, Cells, FittedCellLabel
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.frame import PanelOutline
 from goal2.ui.screen import Clickable, Screen
 from goal2.ui.squad_card import colour, full_name, last_on_the_bar, squad_rows
 
-# [designed: T211; docs/design/ui-2026-11/proposal/README.md, s08-squad] The squad's cells: 90 columns and the 25 rows between the title
-# row and the two key rows. The card is 69 x 18 under two rows of buttons; the twenty (or the pool) in a frame of 20 columns at the
-# right, a column apart; under the card the message; across the foot, under all of it, what a pick waits for.
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 3
+# [designed: T211, T264] The controls and status sit beside the corner above the 69 × 18 card.
+# The roster stays at the right, and pick instructions have their own three rows at the foot.
+BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - Screen.KEY_ROWS
 STRIP_COLS = 20
-CARD_AT = 2
+CARD_AT = CornerBlock.ROWS
 LEFT_COLS = GridCard.COLS
 STRIP_AT = BODY_COLS - STRIP_COLS
-WAIT_AT, WAIT_ROWS = GridStrip.PAGE + 2, 3
+WAIT_AT, WAIT_ROWS = CARD_AT + GridCard.ROWS, 3
 
 SEARCH_MAX = 12   # [designed: T177] a surname's length on this route (`rename_player`'s 12 characters)
 # [designed: owner, §6 item 18; T177] the extra's words on the screen
@@ -141,6 +141,7 @@ class SquadScreen(Screen):
     GRID = True   # [designed: T211] laid out on the 16 x 32 grid, no card
     title = "select squad"
     escape_text = "desk"
+    shows_title_bar = False   # [designed: #673, T264]
     picked = None     # (side, player) once a player is picked for a move
     editing = False   # the name line is open (F2)
     searching = False   # the pool's search line is open (/) [designed: T177]
@@ -188,26 +189,23 @@ class SquadScreen(Screen):
 
     # Building.
     def _build(self):
-        """The squad on its cells [designed: T211]: the two buttons and the goal2 addition's tag, then its filters; under them the
-        card; at the right the twenty. The hint of the keys is at the right of the title row (as the desk's banner is), the screen's
-        message under the card, and what a pick waits for across the foot of the page, under the twenty."""
+        """[designed: T264] Keep the status with the controls and leave the footer clear for the next action."""
         body = Cells(BODY_COLS, BODY_ROWS, "squadBody")
         self.body_layout.addWidget(body, 1)
         self.area = body
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        controls_at = CornerBlock.COLS + 1
         self.squad_button = SideButton("Squad (20)")
         self.pool_button = SideButton("Pool")
         self.squad_button.clicked.connect(lambda: self.show_side("squad"))
         self.pool_button.clicked.connect(lambda: self.show_side("pool"))
-        body.put(self.squad_button, 0, 0, len("Squad (20)") + 2)
-        body.put(self.pool_button, len("Squad (20)") + 3, 0, len("Pool") + 2)
-        self.name_label.reserve = len(self.title) + 1
-        hint = "←→ squad / pool · A assistant"
-        self.hint = CellLabel(hint, "sub", reserve=len(hint) + 2)
-        self.name_label.parentWidget().layout().addWidget(self.hint)
+        body.put(self.squad_button, controls_at, 0, len("Squad (20)") + 2)
+        body.put(self.pool_button, controls_at + len("Squad (20)") + 3, 0, len("Pool") + 2)
         # [designed: owner, §6 item 18; T177] the pool's search and position filter, tagged as a goal2 addition
-        body.text(ADDITION, "tagNew", len("Squad (20)") + len("Pool") + 6, 0, len(ADDITION) + 2)
+        tag_at = controls_at + len("Squad (20)") + len("Pool") + 6
+        body.text(ADDITION, "tagNew", tag_at, 0, len(ADDITION) + 2)
         self.size_button = FilterButton("F6", "", self.choose_size)
-        body.put(self.size_button, 52, 0, 17)
+        body.put(self.size_button, LEFT_COLS - 17, 1, 17)
         self.size_button.setVisible(self.can_resize())
         self.size_menu = QMenu(self)
         self.size_menu.setStyleSheet(
@@ -220,13 +218,13 @@ class SquadScreen(Screen):
             action.triggered.connect(lambda checked=False, size=capacity: self.resize_selection(size))
             self.size_actions[capacity] = action
         self.search_button = FilterButton("/", "", self.open_search)
-        body.put(self.search_button, 0, 1, 27)
+        body.put(self.search_button, controls_at, 1, 27)
         self.position_button = FilterButton("P", "", lambda: self.step_position(1))
-        body.put(self.position_button, 28, 1, 36)
+        body.put(self.position_button, controls_at, 2, 36)
         self.card = GridCard(segmented_bars=True)
         body.put(self.card, 0, CARD_AT, GridCard.COLS, GridCard.ROWS)
         self.note = CellPara("", "sub")
-        body.put(self.note, 0, CARD_AT + GridCard.ROWS, LEFT_COLS, 2)
+        body.put(self.note, controls_at, 3, LEFT_COLS - controls_at, 2)
         self.strip = None
         self.use_strip(expanded=False)
         self.main_layout.removeWidget(self.wait_box)
