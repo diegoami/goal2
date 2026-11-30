@@ -171,6 +171,31 @@ class DeskOnTheGrid(Base):
             self.assertEqual((desk.key_bar.height(), desk.body.height()), before, desk.enter_hint_text())
         self.assertEqual(before[0], cells.span_px(desk, 2), "two rows, the page's own (77 pixels at scale 1)")
 
+    def test_the_desk_menu_hints_fit_beside_the_corner_and_hide_while_naming(self):
+        from PySide6.QtTest import QTest
+
+        def check(window, desk):
+            hint = getattr(desk, "menu_hint", None)
+            self.assertIsNotNone(hint)
+            self.assertTrue(hint.isVisibleTo(desk))
+            self.assertEqual(hint.lines(), ["Use ↑↓ to", "find option", "", "Hit Enter to", "select option"])
+            self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+            self.assertGreater(hint.x(), desk.corner.geometry().right())
+            self.assertLess(hint.geometry().right(), desk.options[0].x())
+            self.assertEqual(hint.height(), desk.corner.height())
+
+        window, desk = self.fitting(self.make, check)
+        hint = getattr(desk, "menu_hint", None)
+        self.assertIsNotNone(hint)
+        desk.highlight(6)
+        QTest.keyClick(window, Qt.Key.Key_Return)
+        self.assertTrue(desk.naming)
+        self.assertFalse(hint.isVisibleTo(desk))
+        self.assertIn("Enter confirms", desk.note.text())
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        self.assertFalse(desk.naming)
+        check(window, desk)
+
     def test_the_messages_the_desk_says_fit_the_cells_they_have(self):
         """The hint and the note are paragraphs in cells: each message the desk says takes no more rows than it has."""
         window, desk = self.canonical(self.make)
