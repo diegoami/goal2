@@ -359,9 +359,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   will do: *Play next game on the desk* on your own match (this route starts it there), *Watch match: later* on
   another country's, *Cancel or rearrange: later* on your own friendly. [designed: T242] [designed: owner,
   2026-11-28, #673/#674/T247; confirmed: fixtures-watch.png] Under the corner block the screen is named
-  **Fixtures** in the original's stencil line-art, with *and results* in cyan beneath it; the Enter note sits in
-  the original's magenta hints' place at the top right, and the list's rule names the round instead of repeating
-  the title.
+  **Fixtures** in the original's stencil line-art, with *and results* in cyan beneath it. The list's rule names
+  the round. [designed: #679, T272] The magenta scroll cue sits above the Enter feedback at the top right, so the
+  player can see how to browse while reading the feedback. It appears when the selection can move.
 - **Actions**: **↑↓** scroll, **Enter** the named action, **Esc** desk.
 - **Replaces**: `fixtures-watch`, `fixtures-auto`, `m244-fixtures`, `m244-fixtures-watch`,
   `t156-224-fixture-list`. [confirmed: T156-R1 step 224; M244-G1A-03 steps 4–5; E031 C17–C18]
