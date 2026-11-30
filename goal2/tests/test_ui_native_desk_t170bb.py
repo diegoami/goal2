@@ -102,7 +102,7 @@ class Journey(unittest.TestCase):
             self.assertEqual(desk.model.save_path, path)
             self.assertEqual(saves.load(path, self.target.goal_dat, native=True).desk_view(), view)
 
-    def test_unbound_actions_refuse_from_keyboard_and_click_and_existing_actions_still_open(self):
+    def test_other_desk_actions_still_open_after_native_continue(self):
         saves.write(self.owner, self.target.saves, 'Sweden next')
         start = self.window.start_native()
         self.key(Qt.Key.Key_Y)
@@ -110,12 +110,6 @@ class Journey(unittest.TestCase):
         self.assertIsInstance(desk, NativeDeskScreen)
         self.assertIsNot(start, desk)
         original = desk.model.campaign.committed_snapshot()
-        with patch('goal2.ui.match_day.play_next_game', side_effect=AssertionError('legacy round')):
-            for key in (Qt.Key.Key_F3, Qt.Key.Key_F4):
-                self.key(key)
-                self.assertIs(self.window.current(), desk)
-                self.assertIn('unavailable', desk.note.text())
-        self.assertEqual(desk.model.campaign.committed_snapshot(), original)
         self.click(desk.options[-1])
         self.assertIsInstance(self.window.current(), ReimportScreen)
         self.key(Qt.Key.Key_Escape)
@@ -128,6 +122,7 @@ class Journey(unittest.TestCase):
         self.assertIsInstance(self.window.current(), QuestionScreen)
         self.key(Qt.Key.Key_N)
         self.assertIs(self.window.current(), desk)
+        self.assertEqual(desk.model.campaign.committed_snapshot(), original)
 
     def test_select_squad_browses_saved_native_cards_and_pool_without_starting_a_worker(self):
         from goal2.core.views import player_card, pool, squad
@@ -189,6 +184,105 @@ class Journey(unittest.TestCase):
         while not predicate() and monotonic() < deadline:
             QTest.qWait(5)
         self.assertTrue(predicate())
+
+    def test_native_desk_reads_frozen_goals_and_summaries_without_a_worker(self):
+        from goal2.tests.test_ui_replay_t181 import frames
+        from goal2.ui import replays
+        from goal2.ui.s15_match_menu import SavedGoalMenu
+        from goal2.ui.s20_board import BoardScreen, COUNTERS
+        from goal2.ui.screen import Clickable
+
+        path = saves.write(self.owner, self.target.saves, 'Native recordings')
+        self.window.start_native()
+        self.key(Qt.Key.Key_Return)
+        desk = self.window.current()
+        owner = desk.model
+        before = owner.campaign.committed_snapshot()
+        saved_bytes = path.read_bytes()
+        folder = self.target.root / 'recordings'
+        samples = frames()
+        common = {'countries': ['Recorded Home', 'Recorded Away'], 'kind': 'FRIENDLY',
+                  'kits': {'shirt': [1, 2], 'keeper': [3, 4]}}
+        fixture = dict(common, frames=samples, score=[0, 1], minute=3, scorer='A Recorded')
+        replays.write(folder, 'goal', 'The goal', fixture)
+        board = {'score': [0, 1], 'half_time': [0, 0], 'scorers': [[], [[900, 83]]],
+                 'counters': {key: [i, i + 1] for i, (key, _) in enumerate(COUNTERS)},
+                 'bars': [[3, 4], [5, 6]], 'man_of_the_match': 900, 'quick': False,
+                 'scorer_names': [[], ['A Recorded']], 'motm_name': 'A Recorded'}
+        replays.write(folder, 'summary', 'The summary', dict(common, board=board))
+        with patch('goal2.game.engine_process.EngineProcess.__init__',
+                   side_effect=AssertionError('a saved recording must not start a worker')), \
+             patch('goal2.ui.s20_board.full_name', side_effect=AssertionError('a saved name must be frozen')):
+            self.key(Qt.Key.Key_F3)
+            listing = self.window.current()
+            self.assertIsNot(listing, desk)
+            self.assertEqual([entry['name'] for entry in listing.entries], ['The goal'])
+            self.key(Qt.Key.Key_Return)
+            menu = self.window.current()
+            self.assertIsInstance(menu, SavedGoalMenu)
+            self.assertEqual(menu.record['data'], fixture)
+            menu.press_enter()
+            playback = self.window.current()
+            playback.timer.stop()
+            self.assertEqual(playback.replay.frames, samples)
+            self.assertEqual(playback.controller.display.countries, fixture['countries'])
+            for sample in samples:
+                self.assertEqual(playback.replay.frame, sample)
+                playback.replay.painted(sample['sequence'])
+                playback.replay_tick(playback.replay.next_frame)
+            self.assertIsNone(playback.replay)
+            for under in (menu, listing, desk):
+                self.key(Qt.Key.Key_Escape)
+                self.assertIs(self.window.current(), under)
+
+            f4 = next(widget for widget in desk.key_bar.findChildren(Clickable, 'keyItem')
+                      if Qt.Key.Key_F4 in widget.binding.keys)
+            self.click(f4)
+            listing = self.window.current()
+            self.assertIsNot(listing, desk)
+            self.assertEqual([entry['name'] for entry in listing.entries], ['The summary'])
+            self.click(listing.rows[0])
+            opened = self.window.current()
+            self.assertIsInstance(opened, BoardScreen)
+            self.assertEqual(opened.data, board)
+            self.assertEqual(opened.countries, common['countries'])
+            self.assertIn('A Recorded', opened.motm.text())
+            self.key(Qt.Key.Key_Escape)
+            self.assertIs(self.window.current(), listing)
+            self.key(Qt.Key.Key_Escape)
+            self.assertIs(self.window.current(), desk)
+        self.assertEqual(owner.campaign.committed_snapshot(), before)
+        self.assertFalse(owner.unsaved)
+        self.assertEqual(path.read_bytes(), saved_bytes)
+
+    def test_native_recordings_keep_empty_and_changed_files_on_the_list(self):
+        from goal2.tests.test_ui_replay_t181 import frames
+        from goal2.ui import replays
+
+        desk = self.window.open_career(self.owner)
+        before = self.owner.campaign.committed_snapshot()
+        for key, cue in ((Qt.Key.Key_F3, 'No saved goals'), (Qt.Key.Key_F4, 'No saved match summaries')):
+            self.key(key)
+            empty = self.window.current()
+            self.assertIsNot(empty, desk)
+            self.assertIn(cue, empty.note.text())
+            self.key(Qt.Key.Key_Return)
+            self.assertIs(self.window.current(), empty)
+            self.key(Qt.Key.Key_Escape)
+            self.assertIs(self.window.current(), desk)
+        data = {'frames': frames(), 'countries': ['One', 'Two'], 'score': [0, 1], 'minute': 3,
+                'scorer': 'A Player', 'kits': {'shirt': [1, 2], 'keeper': [3, 4]}, 'kind': 'FRIENDLY'}
+        path = replays.write(self.target.root / 'recordings', 'goal', 'The goal', data)
+        self.key(Qt.Key.Key_F3)
+        listing = self.window.current()
+        self.assertEqual(len(listing.entries), 1)
+        path.write_text('{damaged', encoding='utf-8')
+        self.key(Qt.Key.Key_Return)
+        self.assertIs(self.window.current(), listing)
+        self.assertIn('could not be opened', listing.note.text())
+        self.key(Qt.Key.Key_Escape)
+        self.assertIs(self.window.current(), desk)
+        self.assertEqual(self.owner.campaign.committed_snapshot(), before)
 
     def test_native_manager_name_is_committed_and_reloaded_through_the_desk(self):
         from goal2.desktop.native_team_info import read
