@@ -33,7 +33,7 @@ from goal2.game.country_card import NOT_DECODED, card as country_card
 from goal2.game.identities import MANAGER_MAX
 from goal2.ui import saves, theme
 from goal2.ui.cell_parts import CellLineField, CellTableRow, key_values
-from goal2.ui.cells import CellLabel, CellPara, Cells
+from goal2.ui.cells import CellLabel, CellPara, Cells, FittedCellLabel
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import (CellCharacteristics, CellFactsLine, CellLineBars, CellStripGlyphs, decoded, framed)
 from goal2.ui.screen import Screen
@@ -53,6 +53,7 @@ LIST_WIDTH = 390     # [designed: owner #598] the list's width in pixels on the 
 LIST_COLS, RANK_COLS = 29, 4
 LIST_AT = BODY_COLS - LIST_COLS
 PREVIEW_MS = 120     # [designed: T86, Launch's preview delay] the card follows the highlight after a pause
+BROWSE_HINT = "Use ←→↑↓ to browse, then Enter to select"
 NAME_NOTE = "Choose a country, then Enter to enter your name."
 NAME_ACTIVE = "Type your name.\nEnter: start career\nEsc: choose country"  # [designed: owner playtest, #754]
 # [confirmed: F008 DS:699A] a role code's line, by the code itself (goal2/desktop/country_card.py's table)
@@ -286,6 +287,10 @@ class CountryScreen(Screen):
         body.text("level of difficulty", "sub", 48, 0)
         body.put(CellLabel(NOT_DECODED, "undecoded"), 68, 0, len(NOT_DECODED))
         self.first = body.text("", "sub", 13, 1, BODY_COLS - 13)
+        # [designed: #679, T271] The browse cue fits above the card without moving the name field or list.
+        self.browse_hint = FittedCellLabel(BROWSE_HINT, "hint")
+        self.browse_hint.setStyleSheet(f"color: {theme.KEY_HINT};")
+        body.put(self.browse_hint, 13, 2, 47)
         self.card_view = CountryCard(chooser=True, family=self.window_.family, rows=CountryCard.ROWS)
         self.card_view.first = self.first
         for name in ("name", "team", "ranks", "shape", "skills", "performance", "tactics", "defaults", "averages",
@@ -323,6 +328,7 @@ class CountryScreen(Screen):
         self.group_note.setText(f"{start + GROUP} of {len(self.order)} · ←→ next group")
         self._show_card()
         self.prompt.setText("Player 1 · type your manager's name" if self.naming else "Player 1 · choose your country")
+        self.browse_hint.setVisible(not self.naming)
         self.name_frame.set_label("type your name" if self.naming else "manager's name")
         for binding in self.country_keys:binding.shown=not self.naming
         self.erase_key.shown=self.naming

@@ -25,7 +25,7 @@ from goal2.tests.test_ui_grid_screens_t211 import SIZES, Base as GridBase
 
 requires.require(modules=("PySide6",))
 
-from PySide6.QtCore import QPoint  # noqa: E402
+from PySide6.QtCore import QPoint, Qt  # noqa: E402
 from PySide6.QtGui import QPalette  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
@@ -178,6 +178,25 @@ class CountryOnTheGrid(Base):
                                 screen.card_view.x() + screen.card_view.width(), "the list right of the card")
         self.assertLessEqual(card_top + screen.card_view.height(), window.page.height() - screen.key_bar.height(),
                              "the card inside the page")
+
+    def test_the_browse_hint_stays_above_the_card_and_follows_name_entry(self):
+        from PySide6.QtTest import QTest
+
+        window, screen = self.fitting(self.make)
+        hint = getattr(screen, "browse_hint", None)
+        self.assertIsNotNone(hint)
+        self.assertTrue(hint.isVisibleTo(screen))
+        self.assertEqual(hint.text(), "Use ←→↑↓ to browse, then Enter to select")
+        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+        self.assertGreaterEqual(hint.x(), screen.corner.geometry().right() + 1)
+        self.assertLess(hint.geometry().bottom(), screen.card_view.y())
+        self.assertLess(hint.geometry().right(), screen.countries_frame.x())
+        QTest.keyClick(window, Qt.Key.Key_Return)
+        self.assertTrue(screen.naming)
+        self.assertFalse(hint.isVisibleTo(screen))
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        self.assertFalse(screen.naming)
+        self.assertTrue(hint.isVisibleTo(screen))
 
     def test_the_country_screen_fits_in_every_state_at_every_size_and_is_on_the_grid(self):
         self.every_state_fits()
