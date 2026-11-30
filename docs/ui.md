@@ -90,7 +90,7 @@ progress stays unsaved. `model.save_name` is the name a career was last saved or
 | `goal2/ui/s11_fixtures.py` | S11 Fixtures (T178; on the 16 × 32 grid, T211b): the coming round, or a country's coming fixtures. |
 | `goal2/desktop/native_desk_fixtures.py` | [designed: T170bv] The native Desk's S11 reads the committed fixtures for the next Play call. It counts published calls for the round label. |
 | `goal2/ui/s12_tournament.py` | S12 Tournament (T178): the displays and continents as tabs, a group's table beside its matches, the banner. |
-| `goal2/ui/native_tournament.py` | [designed: T170bw/T170bx] The native Desk opens Qualifying and reached Finals using committed group tables and fixtures. Finals includes stored competition scorers. Championship and Insert are tracked in #966. |
+| `goal2/ui/native_tournament.py` | [designed: T170bw/T170bx/T170by] The native Desk shows committed Qualifying and Finals tables, scorers and reached Championship brackets. Insert changes the saved competition after the first cycle. |
 | `goal2/ui/s13_history.py` | S13 History (T178): this career's results by season; the boxes without a source. |
 | `goal2/ui/match_day.py` | The match day (T167): `MatchDay`, the window's bridges and the order of S14, S15, S16, S17 and S20; the desk's `play_next_game`; the watch question's rule (`asks_watch`). |
 | `goal2/ui/s14_round.py` | S14 Round results (T167). |

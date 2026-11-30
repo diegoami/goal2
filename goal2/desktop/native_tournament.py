@@ -1,6 +1,8 @@
-"""[designed: T170bw/T170bx] Group views of one committed native competition."""
+"""[designed: T170bw/T170bx/T170by] Tournament views of one committed native competition."""
 
-from dataclasses import dataclass
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
 from copy import deepcopy
 
 from goal2.core import views
@@ -20,6 +22,8 @@ class TournamentView:
     _finals: tuple
     _scorers: dict
     finals_count: int
+    _brackets: dict
+    alternate: TournamentView | None = None
 
     def continent(self):
         return self.managed_continent
@@ -36,6 +40,9 @@ class TournamentView:
 
     def top_scorers(self, continent):
         return deepcopy(self._scorers.get(1 if self.world else continent, ()))
+
+    def bracket(self, continent):
+        return deepcopy(self._brackets.get(1 if self.world else continent))
 
 
 def _groups(source, continent, managed):
@@ -54,24 +61,38 @@ def read(campaign):
     if desk['team']['country'] != managed:
         raise ValueError('The current manager differs from the saved country.')
 
-    # [confirmed: 1771:8A87] The country argument selects a regional table.
+    world = bool(memory.game(0x40))
+    current = _competition(image, memory, desk, managed, world, historical=False)
+    # [confirmed: 1771:969C–96BD] Insert toggles the class only after year zero.
+    if memory.game(0x38, 2):
+        return replace(current, alternate=_competition(image, memory, desk, managed, not world, historical=True))
+    return current
+
+
+def _competition(image, memory, desk, managed, world, *, historical):
+    # [confirmed: 1771:8A87, 91CE] The country argument selects a regional table.
     representatives = {}
     for country in range(1, 129):
         representatives.setdefault(memory.country(country, 0x2C), country)
-    world = bool(memory.game(0x40))
-    reached_finals = desk['stage'] in views.FINALS_STAGES
+    reached_finals = historical or desk['stage'] in views.FINALS_STAGES
+    reached_bracket = historical or desk['stage'] in views.KNOCKOUT_STAGES
     groups, finals = [], []
     scorers = {}
+    brackets = {}
     for continent in range(1, 5):
         country = representatives[continent]
-        source = views.tournament(image, country=country, display='qualifying')
+        source = views.tournament(image, country=country, world=world, display='qualifying')
         groups.extend(_groups(source, continent, managed))
         # [confirmed: 1771:9028] World finals force country 1 and share the
         # same board, even when the manager represents another region.
         if reached_finals and (not world or continent == 1):
-            source = views.tournament(image, country=country, display='finals')
+            source = views.tournament(image, country=country, world=world, display='finals')
             finals.extend(_groups(source, continent, managed))
-            scorers[continent] = tuple(source['top_scorers'])
+            scorers[continent] = tuple(source.get('top_scorers', ()))
+        if reached_bracket and (not world or continent == 1):
+            bracket = views.bracket(image, country, world=world)
+            if bracket['matches']:
+                brackets[continent] = bracket
     finals_count = memory.ds_byte(0x1136 + world) if finals else 0
-    return TournamentView(managed, memory.country(managed, 0x2C), desk['year'], desk['stage'],
-                          world, tuple(groups), tuple(finals), scorers, finals_count)
+    return TournamentView(managed, memory.country(managed, 0x2C), desk['year'] - 2 * historical, desk['stage'],
+                          world, tuple(groups), tuple(finals), scorers, finals_count, brackets)

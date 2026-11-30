@@ -370,9 +370,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   the corner block at the top left, the competition's banner beside it, **RESULTS** in stencil line-art at the top
   right, the tabs under them and the two frames below. The four teams and the group's twelve matches are one row
   each under their headings, as the original's are, not spread across the frame.
-- **Actions**: **↑↓** group, **Space** continent, **←→** display, **Ins** Championship results on the Finals
-  display only, where the original prints that line (M244-G4C-05 step 9; t156-229 and t156-230 print none), **Esc**
-  desk. Read only. [designed: T242]
+- **Actions**: **↑↓** group, **Space** continent, **←→** display, **Esc** desk. Read only. [designed: T242]
+  [confirmed: T170by, T111/T113 original keys, 1771:969C–96BD] In the native view **Ins** switches the saved
+  competition after the first cycle. It keeps the selected display and names the competition it will open.
 - **Replaces**: `m244-tournament-group-f`, `m244-tournament-group-g`, `m244-world-finals-bracket`,
   `m244-world-qualifying-a`, `m244-world-qualifying-b`, `m244-final-qualifying-table`,
   `t156-227-tournament-europe`, `t156-228-tournament-americas`, `t156-229-tournament-finals`,

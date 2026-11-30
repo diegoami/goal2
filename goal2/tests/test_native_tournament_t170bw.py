@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from goal2.core import views
-from goal2.core.screens import DOWN, LEFT, SPACE
+from goal2.core.screens import DOWN, INSERT, LEFT, SPACE
 from goal2.desktop.native_save_owner import NativeSaveOwner
 from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
@@ -15,7 +15,7 @@ from goal2.game.season_publication import SeasonCampaign
 from goal2.tests import requires
 from goal2.tests.test_core_continuation_t111 import ARTIFACTS as CONTINENTAL, loaded as continental
 from goal2.tests.test_core_desktop_t105 import pair
-from goal2.tests.test_core_world_t113 import ARTIFACTS as WORLD, group_oracle, loaded as world
+from goal2.tests.test_core_world_t113 import ARTIFACTS as WORLD, bracket_oracle, group_oracle, loaded as world
 from goal2.ui import saves
 
 
@@ -140,4 +140,54 @@ class Finals(unittest.TestCase):
         self.assertEqual(view.finals_count, 0)
         self.assertEqual(view.finals()['groups'], ())
         self.assertEqual(view.top_scorers(1), ())
+
+
+@requires.need(modules=('unicorn',), files=(CONTINENTAL[2]['name'], WORLD[1]['name'], 'GOAL.DAT'))
+class Championship(unittest.TestCase):
+    def test_brackets_and_insert_match_the_original_competition_for_each_display(self):
+        from goal2.desktop.native_tournament import read
+
+        for is_world, load, index in ((False, continental, 2), (True, world, 1)):
+            with self.subTest(world=is_world):
+                driver = load(index)
+                image = Image.from_memory_component(driver.wait.state.memory_component())
+                owner = NativeSaveOwner(SeasonCampaign(image.state(engine_tables.load())))
+                before = owner.campaign.committed_snapshot()
+                saved = read(owner.campaign)
+                self.assertEqual(bool(saved.alternate), is_world)
+                driver.goto('tournament')
+                for display in ('championship', 'finals', 'qualifying'):
+                    for candidate in (saved, saved.alternate) if is_world else (saved,):
+                        wait = driver.wait
+                        self.assertEqual(wait.view['display'], display)
+                        self.assertEqual(wait.view['world'], candidate.world)
+                        region = views.Memory(wait.state).country(wait.view['country'], 0x2C)
+                        if display == 'championship':
+                            bracket = candidate.bracket(region)
+                            original = views.bracket(wait.state, wait.view['country'], world=candidate.world)
+                            self.assertEqual(bracket, dict(original, country=bracket['country']))
+                            bracket_oracle(self, wait, bracket)
+                            self.assertEqual(len(bracket['slots']), 16 if candidate.world else 4)
+                            if is_world:
+                                self.assertEqual(len(bracket['matches']), 8 if candidate.world else 4)
+                                self.assertEqual(len(bracket['places']), 0 if candidate.world else 3)
+                        else:
+                            rows = (candidate.finals() if display == 'finals' else candidate.tournament())['groups']
+                            expected = views.tournament(wait.state, country=wait.view['country'],
+                                                        world=candidate.world, display=display)
+                            self.assertEqual([g['matches'] for g in rows if g['continent'] == region],
+                                             [g['fixtures'] for g in expected['groups']])
+                        self.assertIn(str(candidate.year), wait.text)
+                        after = driver.core.press(INSERT)
+                        self.assertEqual(after.view['display'], display)
+                        self.assertEqual(after.view['world'], not candidate.world if is_world else candidate.world)
+                        if not is_world:
+                            self.assertEqual(after.text, wait.text)
+                    if display != 'qualifying':
+                        driver.press(LEFT, expect=('tournament',))
+                self.assertEqual(owner.campaign.committed_snapshot(), before)
+                with TemporaryDirectory() as directory:
+                    path = saves.write(owner, Path(directory), 'Championship')
+                    restored = saves.load(path, requires.CACHE / 'GOAL.DAT', native=True)
+                    self.assertEqual(read(restored.campaign), saved)
 
