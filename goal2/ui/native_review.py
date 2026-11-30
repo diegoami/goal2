@@ -1,10 +1,12 @@
-"""[designed: T170ai/#840] Live read-only review for the retained native pitch."""
+"""[designed: T170ai/T170cd] Live review and summary saving for the retained native pitch."""
 
 from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPushButton
 
+from goal2.core.views import Memory
+from goal2.engine.original_match.image import Image
 from goal2.game.country_card import card as country_card
 from goal2.game.player_card import card as player_card
 from goal2.game.roles import role
@@ -32,6 +34,7 @@ class NativeReviewScreen(Screen):
         self.state = None
         self.players = ()
         self.names = ()
+        self._summary_offered = False
         self.data = pitch.model.goaldat
 
         body = self.body = Cells(90, 25, 'nativeReviewBody')
@@ -96,7 +99,11 @@ class NativeReviewScreen(Screen):
                 self.show_view(view)
             elif self.waiting_here():
                 self.retry(self.driver.message)
+        self._offer_summary()
         return False
+
+    def shown(self):
+        self._offer_summary()
 
     def retry(self, message):
         self.phase = 'retry'
@@ -181,13 +188,38 @@ class NativeReviewScreen(Screen):
 
     def show_statistics(self):
         if self.available():
-            controller = self.pitch.controller
-            state = SimpleNamespace(goaldat=self.data, state=self.state)
-            phase = self.statistics_phase
-            stats = BoardScreen(self.window_, state, self.names, controller.display.kind,
-                                phase, board(controller.shown(), phase, False),
-                                lambda _: self.window_.pop(), controller.kits)
-            self.window_.push(stats)
+            return self._open_board()
+
+    def _offer_summary(self):
+        # [designed: T170cd] Only the first visible watched full-time review
+        # offers to record. Its native match remains held through the prompt.
+        if (self.statistics_phase == 'full' and not self._summary_offered
+                and self.available() and not self.pitch.controller.quick):
+            self._summary_offered = True
+            self._open_board(save_summary=True)
+
+    def _open_board(self, *, save_summary=False):
+        controller = self.pitch.controller
+        phase = self.statistics_phase
+        final_board = self.snapshot.snapshot.data['board'] if phase == 'full' else None
+        values = board(controller.shown(), phase, False, final_board=final_board)
+        names = self.names
+        if final_board is not None:
+            memory = Memory(Image.from_memory_component(self.state.mem))
+            names = tuple(memory.country_name(country) for country in self.snapshot.sides)
+            values['scorer_names'] = [[memory.raw_player_name(word) for word, _ in side]
+                                      for side in values['scorers']]
+            word = values['man_of_the_match']
+            values['motm_name'] = memory.raw_player_name(word) if word else ''
+        model = SimpleNamespace(goaldat=self.data, state=self.state)
+
+        def return_to_review(_):
+            if self.window_.current() is stats:
+                self.window_.pop()
+
+        stats = BoardScreen(self.window_, model, names, controller.display.kind,
+                            phase, values, return_to_review, controller.kits, save_summary=save_summary)
+        return self.window_.push(stats)
 
     def exit_review(self):
         if self.available():

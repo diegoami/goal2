@@ -223,8 +223,10 @@ def goal_data(pitch, event):
 def summary_data(screen):
     from goal2.ui.squad_card import full_name
     data = copy.deepcopy(screen.data)
-    data['scorer_names'] = [[full_name(screen.model, word) for word, minute in side] for side in data['scorers']]
-    data['motm_name'] = full_name(screen.model, data['man_of_the_match']) if data['man_of_the_match'] else ''
+    if 'scorer_names' not in data:
+        data['scorer_names'] = [[full_name(screen.model, word) for word, _ in side] for side in data['scorers']]
+    if 'motm_name' not in data:
+        data['motm_name'] = full_name(screen.model, data['man_of_the_match']) if data['man_of_the_match'] else ''
     return {'countries': list(screen.countries), 'kind': screen.kind,
             'kits': {'shirt': list(screen.kits.shirt), 'keeper': list(screen.kits.keeper)}, 'board': data}
 

@@ -527,6 +527,10 @@ loading another career does not change what it shows. A quick result has no summ
 [designed: T170cc] The native Desk uses the same F3/F4 readers. Playback and summary viewing leave the native
 career and its named save untouched.
 
+[designed: T170cd] The first visible native watched full-time review offers summary saving. S20 uses the verified
+final board and the stopped image's names. The prompt and S21 return to review. The player still chooses Exit
+before the retained match continues.
+
 `test_ui_replay_t181` checks bounded recording, every replayed paint in order, the manual/automatic/quick paths,
 named-goal F3 playback, atomic replacement, damaged-file refusal and F4's frozen board. Its slow case plays an actual
 watched match with replay and compares the published career and result to the same bridge match with the same
