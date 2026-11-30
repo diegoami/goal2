@@ -476,6 +476,9 @@ screen changes meaning.
   [confirmed: T156-R1 steps 0, 242–244; E031 C11–C12].
 - **Renaming the manager (S06, *manager's name*).** A name line in the manager's box, 14 characters at most as S04's;
   Enter gives the name through `rename_manager`, Esc keeps the old one. The career is then unsaved.
+  [designed: T170cb] The native Desk applies the original ASCII initial and surname encoding. The edit belongs to
+  the manager and revision that opened the line. A changed name is published to the saved career, and confirming
+  the same name keeps its revision and dirty status.
 - **A new career (S06, *new career*).** With anything unsaved it asks S21's *Do you want to save this game?* first
   (`ask_to_save`, titled *new career*): Y the name box, then S03; N S03 without saving; Esc stays. With nothing
   unsaved it goes straight to S03. S03 opens over the desk: Esc returns to the desk and its career, and a career

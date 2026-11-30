@@ -28,7 +28,7 @@ PUBLISHABLE = ('complete', 'deferred-rollover')
 _COMPARED = ('call_number', 'status', 'input_hash', 'output_hash', 'rng_words')
 _INSTALLING = object()
 _DIGEST = re.compile(r'[0-9a-f]{64}')
-_MANAGEMENT_ACTIONS = ('select-twenty', 'player-position', 'squad-move', 'player-tactic', 'team-tactic')
+_MANAGEMENT_ACTIONS = ('select-twenty', 'player-position', 'squad-move', 'player-tactic', 'team-tactic', 'manager-name')
 
 
 @dataclass(frozen=True)
@@ -162,6 +162,9 @@ class SeasonCampaign:
         edited = Image.from_state(value, tables)
         if _management_boundary(original) != _management_boundary(edited):
             raise ValueError('native management edit changed the manager or calendar')
+        if action == 'manager-name':
+            from goal2.game.native_manager_name import verify_manager_name_edit
+            verify_manager_name_edit(original, edited)
         if input_hash == output_hash:
             return None
         record = PublishedManagementEdit(action, input_hash, output_hash)

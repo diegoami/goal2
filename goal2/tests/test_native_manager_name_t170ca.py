@@ -90,6 +90,29 @@ class Original(unittest.TestCase):
 
 @requires.need(files=(REFERENCE['asset'], 'GOAL.DAT'))
 class Boundary(unittest.TestCase):
+    def test_publication_rejects_other_bytes_and_a_stale_name(self):
+        from goal2.game.native_manager_name import rename_manager
+
+        tables = engine_tables.load()
+        campaign = SeasonCampaign(Image.from_bytes(reference_raw()).state(tables))
+        original = campaign.committed_snapshot()
+        edit = rename_manager(original[0], 'M Name')
+        forged = Image.from_state(edit['state'], tables)
+        forged.memory[forged.DS * 16 + 0xC1A] ^= 1
+        extra = forged.state(tables)
+        with self.assertRaisesRegex(ValueError, 'other career bytes'):
+            campaign.publish_management(extra, action='manager-name', revision=0,
+                                        input_hash=edit['input_hash'], output_hash=canonical_hash(extra))
+        self.assertEqual(campaign.committed_snapshot(), original)
+        ledger = campaign.publish_management(edit['state'], action='manager-name', revision=0,
+                                             input_hash=edit['input_hash'], output_hash=edit['output_hash'])
+        self.assertEqual(ledger.action, 'manager-name')
+        committed = campaign.committed_snapshot()
+        with self.assertRaisesRegex(ValueError, 'stale'):
+            campaign.publish_management(edit['state'], action='manager-name', revision=0,
+                                        input_hash=edit['input_hash'], output_hash=edit['output_hash'])
+        self.assertEqual(campaign.committed_snapshot(), committed)
+
     def test_invalid_text_or_manager_and_inactive_state_refuse(self):
         from goal2.game.native_manager_name import rename_manager
 

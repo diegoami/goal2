@@ -115,10 +115,6 @@ class Journey(unittest.TestCase):
                 self.key(key)
                 self.assertIs(self.window.current(), desk)
                 self.assertIn('unavailable', desk.note.text())
-            for option in (desk.options[6],):
-                self.click(option)
-                self.assertIs(self.window.current(), desk)
-                self.assertIn('unavailable', desk.note.text())
         self.assertEqual(desk.model.campaign.committed_snapshot(), original)
         self.click(desk.options[-1])
         self.assertIsInstance(self.window.current(), ReimportScreen)
@@ -193,6 +189,100 @@ class Journey(unittest.TestCase):
         while not predicate() and monotonic() < deadline:
             QTest.qWait(5)
         self.assertTrue(predicate())
+
+    def test_native_manager_name_is_committed_and_reloaded_through_the_desk(self):
+        from goal2.desktop.native_team_info import read
+        from goal2.game.native_manager_name import rename_manager
+
+        path = saves.write(self.owner, self.target.saves, 'The native manager')
+        self.window.start_native()
+        self.key(Qt.Key.Key_Return)
+        desk = self.window.current()
+        owner = desk.model
+        campaign = owner.campaign
+        before = campaign.committed_snapshot()
+        option = desk.options[6]
+        with patch('goal2.game.engine_process.EngineProcess.__init__',
+                   side_effect=AssertionError('naming must not launch an engine')):
+            desk.highlight(desk.options.index(option))
+            self.key(Qt.Key.Key_Return)
+            self.assertTrue(desk.naming)
+            QTest.keyClicks(self.window, owner.desk_view().manager.name.strip())
+            self.key(Qt.Key.Key_Return)
+            self.assertFalse(desk.naming)
+            self.assertFalse(owner.unsaved)
+            self.assertEqual(campaign.committed_snapshot(), before)
+            self.click(option)
+            self.assertTrue(desk.naming)
+            QTest.keyClicks(self.window, 'M navarrox')
+            self.key(Qt.Key.Key_Backspace)
+            self.key(Qt.Key.Key_Return)
+            self.assertFalse(desk.naming)
+            self.assertTrue(owner.unsaved)
+            expected = rename_manager(before[0], 'M navarro')
+            self.assertEqual(campaign.state, expected['state'])
+            self.assertEqual(campaign.committed_snapshot()[1][0].action, 'manager-name')
+            self.assertEqual(desk.manager['name'].text(), 'M Navarro')
+            self.assertEqual(owner.desk_view().managers[0].name, 'M Navarro')
+            self.assertEqual(read(campaign).card(owner.desk_view().team.country)['manager'], 'M Navarro')
+            self.key(Qt.Key.Key_F7)
+            self.key(Qt.Key.Key_Return)
+            self.assertIs(self.window.current(), desk)
+            self.assertFalse(owner.unsaved)
+            restored = saves.load(path, self.target.goal_dat, native=True)
+            self.assertEqual(restored.campaign.committed_snapshot(), campaign.committed_snapshot())
+            self.assertEqual(restored.desk_view().manager.name, 'M Navarro')
+
+    def test_native_manager_name_fences_help_escape_staleness_and_replacement(self):
+        desk = self.window.open_career(self.owner)
+        campaign = self.owner.campaign
+        before = campaign.committed_snapshot()
+        option = desk.options[6]
+        self.click(option)
+        QTest.keyClicks(self.window, 'M Name')
+        self.key(Qt.Key.Key_F1)
+        self.assertIsInstance(self.window.current(), HelpScreen)
+        desk.give_name()
+        self.assertEqual(campaign.committed_snapshot(), before)
+        self.key(Qt.Key.Key_Escape)
+        self.assertIs(self.window.current(), desk)
+        self.assertTrue(desk.naming)
+        self.click(desk.options[0])
+        self.assertIs(self.window.current(), desk)
+        self.assertEqual(desk.name_field.text, 'M Name')
+        self.key(Qt.Key.Key_Escape)
+        self.assertEqual(campaign.committed_snapshot(), before)
+
+        self.click(option)
+        desk.name_field.set_text('É Name')
+        self.key(Qt.Key.Key_Return)
+        self.assertTrue(desk.naming)
+        self.assertIn('ASCII', desk.note.text())
+        owner = self.owner
+        owner.rename_manager('A Newer', revision=0, manager=1)
+        newer = campaign.committed_snapshot()
+        desk.name_field.set_text('N Stale')
+        self.key(Qt.Key.Key_Return)
+        self.assertIn('stale', desk.note.text())
+        self.assertEqual(campaign.committed_snapshot(), newer)
+        self.key(Qt.Key.Key_Escape)
+        self.click(option)
+        QTest.keyClicks(self.window, 'R Replaced')
+        replacement = fixture_owner(reference_raw())
+        self.window.open_career(replacement)
+        desk.give_name()
+        self.assertEqual(campaign.committed_snapshot(), newer)
+        self.assertEqual(replacement.campaign.committed_snapshot(), before)
+
+        image = Image.from_bytes(reference_raw())
+        memory = Memory(image)
+        image.memory[image.far(GAME_PTR) + 0x47 + memory.game(1)] = 1
+        dismissed = NativeSaveOwner(SeasonCampaign(image.state(engine_tables.load())))
+        desk = self.window.open_career(dismissed)
+        self.click(desk.options[6])
+        self.assertFalse(desk.naming)
+        self.assertIn('dismissed', desk.note.text())
+        self.assertEqual(dismissed.campaign.revision, 0)
 
     def test_native_desk_history_shows_committed_sections_from_keyboard_and_pointer(self):
         from PySide6.QtCore import QPoint

@@ -29,6 +29,7 @@ class NativeDeskScreen(DeskScreen):
 
     def __init__(self, window, model):
         self.native_round = None
+        self._name_edit = None
         super().__init__(window, model)
 
     def refresh(self):
@@ -190,6 +191,44 @@ class NativeDeskScreen(DeskScreen):
             return self.say(f'Cannot open native History: {exc}')
         return self.window_.push(screen)
 
+    def activate(self, option):
+        if not self.naming:
+            return super().activate(option)
+
+    def _owns_name_line(self):
+        return self.window_.current() is self and self.window_.career is self.model
+
+    def rename(self):
+        if self.naming or not self._owns_name_line():
+            return None
+        view = self.model.desk_view()
+        if view.sacked:
+            return self.say('The manager has been dismissed.')
+        if view.status == 'deferred-rollover':
+            return self.say('The season is complete. The manager name is unavailable.')
+        self._name_edit = self.model.campaign, view
+        return super().rename()
+
+    def _name_placeholder(self):
+        return self._name_edit[1].manager.name.strip() or MANAGER
+
+    def _commit_name(self, text):
+        campaign, view = self._name_edit
+        if self.model.campaign is not campaign:
+            raise ValueError('The manager name edit is stale. Reopen the name line.')
+        try:
+            return self.model.rename_manager(text, revision=view.revision, manager=view.manager.number)
+        except RuntimeError as exc:
+            raise ValueError(str(exc)) from exc
+
+    def give_name(self):
+        if self.naming and self._owns_name_line():
+            return super().give_name()
+
+    def close_name(self):
+        self._name_edit = None
+        super().close_name()
+
     def closing(self):
         self.close_native_round()
         super().closing()
@@ -198,4 +237,4 @@ class NativeDeskScreen(DeskScreen):
         self.say('This action is unavailable for the native campaign.')
 
     # [designed: T170bb/#817] Keep S06's controls and focus order while each action gets its native owner.
-    recordings = rename = _unavailable
+    recordings = _unavailable
