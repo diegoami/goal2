@@ -94,7 +94,7 @@ class Ownership(unittest.TestCase):
                 self.assertIs(session.pending_match, held)
 
 
-def actual(value, advance=False):
+def actual(value, advance=False, *, staged=False):
     """Actual production Session operation under positive backend/EXE denial."""
     import builtins
     import io
@@ -126,7 +126,33 @@ def actual(value, advance=False):
         keys = route.Keys(route.DEFAULT_KEYS)
         session = SeasonSession(value, keys=keys)
         before = session.observe(); original = copy.deepcopy(value)
-        result = session.select_twenty()
+        if staged:
+            if expected['allowed']:
+                checks = []
+
+                def cancel_during_selection():
+                    checks.append(None)
+                    if len(checks) == 3:
+                        raise InterruptedError('assistant cancelled during original selection')
+
+                with unittest.TestCase().assertRaises(InterruptedError):
+                    session.prepare_twenty(cancel_during_selection)
+                assert session.state == value and session.observe() == before
+            prepared = session.prepare_twenty()
+            assert session.state == value and session.observe() == before
+            if expected['allowed']:
+                assert prepared['state'] == expected['state']
+                session.abort_twenty(prepared['proposal'])
+                assert session.state == value and session.observe() == before
+                prepared = session.prepare_twenty()
+                assert prepared['state'] == expected['state']
+                result = session.commit_twenty(prepared['proposal'])
+                assert result == {key: prepared[key] for key in ('selection', 'observation')}
+            else:
+                assert prepared['proposal'] is prepared['state'] is None
+                result = prepared
+        else:
+            result = session.select_twenty()
         assert value == original and keys.waiting is None
         assert result['selection']['allowed'] == expected['allowed']
         assert result['selection']['refusal'] == expected['refusal']
@@ -152,9 +178,9 @@ def actual(value, advance=False):
             boundary = session.observe(); key_state = copy.deepcopy(vars(keys))
             continuation = session._continuation
             with patch('goal2.game.best_twenty.recommend', side_effect=AssertionError('held helper entered')):
-                try: session.select_twenty()
-                except ValueError: pass
-                else: raise AssertionError('held selection accepted')
+                for action in (session.prepare_twenty, session.select_twenty) if staged else (session.select_twenty,):
+                    with unittest.TestCase().assertRaises(ValueError):
+                        action()
             assert session.pending_match is match and session._continuation is continuation
             assert session.observe() == boundary and vars(keys) == key_state
             assert match.m.read(0, MEM_SIZE) == memory and {r: match.m.reg(r) for r in REGS} == registers
@@ -163,6 +189,8 @@ def actual(value, advance=False):
 
 
 class Native(unittest.TestCase):
+    staged = False
+
     def test_original_opening_and_following_actual_route_entry(self):
         from goal2.tests.test_best_twenty_t183a import OriginalAction, records
         from goal2.tests.pypy_engine import call
@@ -171,7 +199,7 @@ class Native(unittest.TestCase):
         driver = OriginalAction().source()
         value = Image.from_memory_component(driver.wait.state.memory_component()).state(engine_tables.load())
         original = OriginalAction().compare(driver)
-        observed = call(__name__+':actual', value, True)
+        observed = call(__name__+':actual', value, True, staged=self.staged)
         self.assertTrue(observed['result']['allowed'])
         self.assertEqual(records(Image.from_state(observed['state'], engine_tables.load())),
                          records(Image.from_state(original['state'], engine_tables.load())))
@@ -192,7 +220,7 @@ class Native(unittest.TestCase):
         driver = Driver(Core.load(raw, goal_dat=requires.CACHE/'GOAL.DAT'))
         value = Image.from_memory_component(driver.wait.state.memory_component()).state(engine_tables.load())
         original = OriginalAction().compare(driver)
-        observed = call(__name__+':actual', value)
+        observed = call(__name__+':actual', value, staged=self.staged)
         self.assertEqual(observed['result']['refusal'], original['refusal'])
         self.assertFalse(observed['result']['allowed'])
         self.assertEqual(observed['state'], value)

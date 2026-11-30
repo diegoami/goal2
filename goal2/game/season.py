@@ -4,10 +4,13 @@
 hold an ordinary Match; only its own completed Match may resume that call.
 This module adds detached observations, not a calendar or match decision policy.
 """
+from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import dataclass
 import hashlib
+from itertools import count
 import json
+from threading import Lock
 
 from goal2.engine.original_match import route
 from goal2.engine.original_match.image import Image
@@ -38,6 +41,17 @@ class SeasonObservation:
     rng_words: tuple
 
 
+@dataclass(frozen=True)
+class TwentyProposal:
+    """[designed: T183f/#775] An in-process capability for one staged selection."""
+    id: int
+    input_hash: str
+    output_hash: str
+
+
+_proposal_ids = count(1)
+
+
 class SeasonSession:
     """Own state/2, verified tables, persistent keys and a live continuation.
 
@@ -62,6 +76,8 @@ class SeasonSession:
         self._call_number=0
         self._input_hash=canonical_hash(value)
         self._fixture_cursor=self._news_cursor=0
+        self._mutation = Lock()
+        self._staged_twenty = None
 
     @property
     def state(self):
@@ -84,19 +100,35 @@ class SeasonSession:
         """Read detached current boundary data without delivering deltas again."""
         return self._observation()
 
-    def select_twenty(self):
-        """[designed: T183e/#773] Explicit assistant at a completed manager boundary.
+    @contextmanager
+    def _mutating(self):
+        # [designed: T183f] The callback can observe but cannot reenter an active operation.
+        if not self._mutation.acquire(blocking=False):
+            raise ValueError('a season operation is already in progress')
+        try:
+            yield
+        finally:
+            self._mutation.release()
 
-        [confirmed: T183a/F031 and #771] Use the original preparation/selection
-        on private native state. A refusal never publishes its prepared state.
-        This synchronous owner operation consumes no round or persistent key;
-        worker cancellation and window delivery belong to their own contract.
-        """
+    def _require_no_proposal(self):
+        if self._staged_twenty is not None:
+            raise ValueError('commit or abort the staged assistant proposal first')
+
+    def prepare_twenty(self, check_cancel=None):
+        """[designed: T183f] Return a detached candidate and leave the live boundary intact."""
+        with self._mutating():
+            return self._prepare_twenty(check_cancel)
+
+    def _prepare_twenty(self, check_cancel):
+        self._require_no_proposal()
         if (self._status not in ('ready','complete') or self._pending is not None
                 or self._continuation is not None):
             raise ValueError('the assistant needs a completed manager boundary without a held match')
+        if check_cancel is not None and not callable(check_cancel):
+            raise ValueError('assistant cancellation must be a callback')
         from goal2.game.best_twenty import recommend
-        answer=recommend(deepcopy(self._state))
+        value = deepcopy(self._state)
+        answer = recommend(value) if check_cancel is None else recommend(value, check_cancel=check_cancel)
         allowed=answer['allowed']
         if type(allowed) is not bool:
             raise ValueError('invalid assistant completion')
@@ -104,13 +136,54 @@ class SeasonSession:
                                 country=answer['country'],manager=answer['manager'],
                                 changed=answer['changed'] if allowed else False,
                                 recruited=answer['recruited'] if allowed else []))
-        value=deepcopy(answer['state']) if allowed else self._state
-        # Validate and construct all return data before the single commit.
-        # Round identity, key policy and delta cursors deliberately stay put.
-        observed=self._observation(state=value)
-        if allowed:
-            self._state=value
-        return dict(selection=selection,observation=observed)
+        if not allowed:
+            if check_cancel is not None:
+                check_cancel()
+            return dict(selection=selection, observation=self.observe(), proposal=None, state=None)
+
+        candidate = deepcopy(answer['state'])
+        observation = self._observation(state=candidate)
+        proposal = TwentyProposal(next(_proposal_ids), canonical_hash(self._state), observation.output_hash)
+        prepared = dict(selection=selection, observation=observation, proposal=proposal, state=candidate)
+        detached = deepcopy(prepared)
+        if check_cancel is not None:
+            check_cancel()
+        self._staged_twenty = prepared
+        return detached
+
+    def _matching_twenty(self, proposal):
+        prepared = self._staged_twenty
+        if (prepared is None or type(proposal) is not TwentyProposal or type(proposal.id) is not int
+                or type(proposal.input_hash) is not str or type(proposal.output_hash) is not str
+                or proposal != prepared['proposal'] or proposal.input_hash != canonical_hash(self._state)):
+            raise ValueError('the assistant proposal does not match the current season boundary')
+        return prepared
+
+    def commit_twenty(self, proposal):
+        """[designed: T183f] Retain the private candidate once and return its accepted observation."""
+        with self._mutating():
+            return self._commit_twenty(proposal)
+
+    def _commit_twenty(self, proposal):
+        prepared = self._matching_twenty(proposal)
+        result = dict(selection=prepared['selection'], observation=prepared['observation'])
+        self._state = prepared['state']
+        self._staged_twenty = None
+        return result
+
+    def abort_twenty(self, proposal):
+        """[designed: T183f] Discard the matching proposal and keep the current boundary."""
+        with self._mutating():
+            self._matching_twenty(proposal)
+            self._staged_twenty = None
+
+    def select_twenty(self):
+        """[designed: T183e/T183f] Apply synchronously with the existing result format."""
+        with self._mutating():
+            prepared = self._prepare_twenty(None)
+            if prepared['proposal'] is not None:
+                return self._commit_twenty(prepared['proposal'])
+            return dict(selection=prepared['selection'], observation=prepared['observation'])
 
     def _accept(self,step,new_call=False,input_hash=None):
         # Upstream observations are shallow. Copy every nested published value.
@@ -131,20 +204,24 @@ class SeasonSession:
         return self._observation(fixtures[fixture_start:],pages[page_start:])
 
     def advance(self):
-        if self._status=='deferred-rollover':
-            return self.observe()
-        if self._status not in ('ready','complete'):
-            raise ValueError('complete the pending match and resume its original call first')
-        value=deepcopy(self._state)
-        input_hash=canonical_hash(value)
-        step=route.play_round(value,self._tables,self._keys)
-        return self._accept(step,new_call=True,input_hash=input_hash)
+        with self._mutating():
+            self._require_no_proposal()
+            if self._status=='deferred-rollover':
+                return self.observe()
+            if self._status not in ('ready','complete'):
+                raise ValueError('complete the pending match and resume its original call first')
+            value=deepcopy(self._state)
+            input_hash=canonical_hash(value)
+            step=route.play_round(value,self._tables,self._keys)
+            return self._accept(step,new_call=True,input_hash=input_hash)
 
     def resume(self,match):
-        # Reject before entering the backend, changing counters or consuming keys.
-        if self._status!='match' or self._pending is None or match is not self._pending:
-            raise ValueError('foreign or already consumed season match')
-        if not match.over:
-            raise ValueError('season match is incomplete')
-        step=route.resume_round(self._continuation,match)
-        return self._accept(step)
+        with self._mutating():
+            self._require_no_proposal()
+            # Reject before entering the backend, changing counters or consuming keys.
+            if self._status!='match' or self._pending is None or match is not self._pending:
+                raise ValueError('foreign or already consumed season match')
+            if not match.over:
+                raise ValueError('season match is incomplete')
+            step=route.resume_round(self._continuation,match)
+            return self._accept(step)
