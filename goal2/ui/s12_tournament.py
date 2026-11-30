@@ -105,7 +105,7 @@ class TournamentScreen(Screen):
         # m244-world-finals-bracket.png] The opening stage's Qualifying and Championship displays print no "Hit Ins
         # for Championship results" line; the World Cup bracket's Finals display does. The key is shown there only.
         self.ins_key = self.bindings[-1]
-        self.ins_key.shown = False
+        self.ins_key.shown = self._shows_championship_results()
         last_on_the_bar(self, self.escape_text)
         self._build()
         self._show()
@@ -119,6 +119,7 @@ class TournamentScreen(Screen):
         from goal2.ui.country_parts import framed
         from goal2.ui.stencil import StencilTitle
         body = Cells(90, BODY_ROWS, "tournamentBody")
+        self.body_area = body
         self.body_layout.addWidget(body, 1)
         # [confirmed: m244-tournament-group-f.png, m244-world-qualifying-a.png] the corner block at the top left, the
         # competition's banner beside it, `RESULTS` in outline at the top right.
@@ -147,6 +148,7 @@ class TournamentScreen(Screen):
                 body.put(tab,start+i*step,TABS_AT,width)
                 store.append(tab)
         table, inner = framed("", 45, LIST_ROWS)
+        self.table_panel = table
         self.table_area = inner
         self.table_heading = table.rule
         self.header = CellTableRow(-1,TABLE)
@@ -168,6 +170,7 @@ class TournamentScreen(Screen):
         inner.put(self.message_label,0,11,45,3)
         body.put(table,0,LIST_AT,45,LIST_ROWS+1)
         matches, inner = framed("",44,LIST_ROWS)
+        self.matches_panel = matches
         self.matches_area = inner
         self.matches_heading = matches.rule
         self.match_rows = []

@@ -279,11 +279,14 @@ class Journey(unittest.TestCase):
                     self.click(desk.options[2])
                     page = self.window.current()
                     self.assertIsInstance(page, TournamentScreen)
+                    if scored:
+                        self.assertEqual(page.display, 2)
+                        self.click(page.display_tabs[1])
                     self.assertEqual(page.display, 1)
                     self.assertEqual(len(page.table()), 4)
                     self.assertEqual(len(page.matches()), 6)
                     self.assertIn('finals', page.table_heading.text())
-                    self.assertFalse(page.ins_key.shown)
+                    self.assertEqual(page.ins_key.shown, is_world)
                     source = read(owner.campaign)
                     scorers = source.top_scorers(page.continent())
                     self.assertEqual(bool(scorers), scored)
@@ -317,6 +320,74 @@ class Journey(unittest.TestCase):
                     self.key(Qt.Key.Key_Escape)
                     self.assertIs(self.window.current(), desk)
                 self.assertEqual(owner.campaign.committed_snapshot(), before)
+
+    def test_native_desk_championship_draws_partial_and_historical_brackets(self):
+        from PySide6.QtCore import QPoint
+
+        from goal2.tests.test_core_world_t113 import ARTIFACTS, loaded
+        from goal2.ui.cells import plain
+        from goal2.ui.s12_tournament import TournamentScreen
+
+        requires.require(modules=('unicorn',), files=(ARTIFACTS[1]['name'],))
+        image = Image.from_memory_component(loaded(1).wait.state.memory_component())
+        owner = NativeSaveOwner(SeasonCampaign(image.state(engine_tables.load())))
+        before = owner.campaign.committed_snapshot()
+        desk = self.window.open_career(owner)
+        with patch('goal2.game.engine_process.EngineProcess.__init__',
+                   side_effect=AssertionError('bracket viewing cannot launch a worker')):
+            self.click(desk.options[2])
+            page = self.window.current()
+            self.assertIsInstance(page, TournamentScreen)
+            self.assertEqual(page.display, 2)
+            self.assertTrue(page.bracket_area.isVisible())
+            self.assertFalse(page.table_panel.isVisible())
+            canvas = '\n'.join(plain(row.text()).replace('\xa0', ' ') for row in page.bracket_rows)
+            initial = page.model.bracket(page.continent())
+            for match in initial['matches']:
+                self.assertIn(match['first_name'], canvas)
+                self.assertIn(match['second_name'], canvas)
+                self.assertIsNone(match['score'])
+            self.assertIn('............', canvas)
+            self.assertIn('TOP SCORERS', canvas)
+            self.assertEqual(page.ins_key.text, 'Championship results')
+            def fits():
+                for width, height in ((900, 640), (1440, 900), (1920, 1080), (2110, 1213)):
+                    self.window.resize(width, height)
+                    self.app.processEvents()
+                    for row in page.bracket_rows:
+                        corner = row.mapTo(page, QPoint(row.width(), row.height()))
+                        self.assertLessEqual(corner.y(), page.height())
+                        self.assertLessEqual(row.fontMetrics().horizontalAdvance(plain(row.text())), row.width())
+
+            fits()
+            self.key(Qt.Key.Key_Insert)
+            self.assertEqual(page.display, 2)
+            self.assertFalse(page.model.world)
+            self.assertEqual(page.ins_key.text, 'World Cup results')
+            self.assertTrue(page.bracket_area.isVisible())
+            historical = '\n'.join(plain(row.text()).replace('\xa0', ' ') for row in page.bracket_rows)
+            self.assertIn('Scotland', historical)
+            self.assertIn('Yugoslavia', historical)
+            self.assertIn('Germany', historical)
+            previous = page.model.bracket(page.continent())
+            for match in previous['matches']:
+                self.assertIn('v'.join(map(str, match['score'])), historical)
+                self.assertIn(match['first_name'] if match['winner'] == match['first'] else match['second_name'],
+                              historical)
+            self.assertIn(previous['winner_mark'], historical)
+            fits()
+            self.assertEqual(page.model.year, page.current_competition.year - 2)
+            self.key(Qt.Key.Key_Left)
+            self.assertEqual(page.display, 1)
+            self.assertTrue(page.table_panel.isVisible())
+            self.assertTrue(page.bracket_area.isHidden())
+            self.key(Qt.Key.Key_Insert)
+            self.assertEqual(page.display, 1)
+            self.assertTrue(page.model.world)
+            self.assertEqual(len(page.matches()), 6)
+            self.key(Qt.Key.Key_Escape)
+            self.assertIs(self.window.current(), desk)
+        self.assertEqual(owner.campaign.committed_snapshot(), before)
 
     def test_native_desk_fixture_list_opens_the_coming_round_by_keyboard_and_pointer(self):
         from goal2.ui.s11_fixtures import CHECK, FixturesScreen, LATER_WATCH, OWN_WATCHED

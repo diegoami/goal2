@@ -1,17 +1,30 @@
-"""[designed: T170bw/T170bx] S12 groups from the committed native Desk."""
+"""[designed: T170bw/T170bx/T170by] S12 from the committed native Desk."""
+
+from html import escape
 
 from PySide6.QtCore import Qt
 
+from goal2.desktop.bracket_page import bracket_lines
+from goal2.desktop.model import CHAMPIONSHIPS
+from goal2.desktop.player_card import CYAN, GOLD, GREY, WHITE, YELLOW
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
+from goal2.ui.cells import Cells
 from goal2.ui.country_parts import framed
-from goal2.ui.s12_tournament import DISPLAYS, TournamentScreen
+from goal2.ui.s12_tournament import BODY_ROWS, DISPLAYS, LIST_AT, TournamentScreen
+
+
+BRACKET_COLS = 88
+BRACKET_ROWS = BODY_ROWS - LIST_AT
+BRACKET_PALETTE = {CYAN: theme.HEADING, GOLD: theme.VALUE, GREY: theme.FRAME_DARK,
+                   WHITE: theme.TEXT_BRIGHT, YELLOW: theme.VALUE}
 
 
 class NativeTournamentScreen(TournamentScreen):
     GRID = True
 
     def __init__(self, window, model):
+        self.current_competition = model
         self.finals_view = model.finals()
         super().__init__(window, model)
 
@@ -28,8 +41,13 @@ class NativeTournamentScreen(TournamentScreen):
             self.scorer_rows.append(row)
         self.no_scorers = inner.text('No scorers recorded.', 'sub', 1, 0, 40)
         self.matches_area.put(self.scorers, 0, 8, 44, 4)
+        self.bracket_area = Cells(BRACKET_COLS, BRACKET_ROWS, 'nativeChampionshipBracket')
+        self.bracket_rows = [self.bracket_area.text('', '', 0, row, BRACKET_COLS) for row in range(BRACKET_ROWS)]
+        self.body_area.put(self.bracket_area, 1, LIST_AT, BRACKET_COLS, BRACKET_ROWS)
 
     def _initial_display(self):
+        if self.model.bracket(self.model.continent()) is not None:
+            return 2
         return 1 if self.model.finals_count else 0
 
     def _group_view(self):
@@ -46,7 +64,8 @@ class NativeTournamentScreen(TournamentScreen):
 
     def _group_phase(self, group):
         if self.display != 1:
-            return super()._group_phase(group)
+            return ('World Cup qualifying' if self.model.world else
+                    CHAMPIONSHIPS[group['continent']].split()[0].lower() + ' qualifying')
         return 'World Cup finals' if self.model.world else 'finals'
 
     def _group_note(self, group):
@@ -67,9 +86,23 @@ class NativeTournamentScreen(TournamentScreen):
 
     def _show(self):
         super()._show()
+        bracket = self.model.bracket(self.continent()) if self.display == 2 else None
+        self.bracket_area.setVisible(bracket is not None)
+        self.table_panel.setVisible(bracket is None)
+        self.matches_panel.setVisible(bracket is None)
+        if bracket is not None:
+            lines = bracket_lines(bracket, (self.model.managed_country,),
+                                  width=BRACKET_COLS, height=BRACKET_ROWS, world_offset=3)
+            for row, parts in zip(self.bracket_rows, lines):
+                # The canvas is fixed-width; right padding must not set the label's minimum width.
+                tail, tone = parts[-1]
+                parts[-1] = (tail.rstrip(), tone)
+                row.setText(''.join(f'<span style="color:{BRACKET_PALETTE[colour]}">'
+                                    f'{escape(value).replace(" ", "&nbsp;")}</span>' for value, colour in parts))
         regional = not self._world_finals()
-        if self.continent_key.shown != regional:
-            self.continent_key.shown = regional
+        caption = 'Championship results' if self.model.world else 'World Cup results'
+        if self.continent_key.shown != regional or self.ins_key.text != caption:
+            self.continent_key.shown, self.ins_key.text = regional, caption
             self._refresh_bar()
         for tab in self.continent_tabs:
             tab.setEnabled(regional)
@@ -95,7 +128,13 @@ class NativeTournamentScreen(TournamentScreen):
         return f'{display} · unavailable', note
 
     def _shows_championship_results(self):
-        return False
+        return self.current_competition.alternate is not None
 
     def championship_results(self):
-        return None
+        other = self.current_competition.alternate
+        if other is None:
+            return None
+        self.model = other if self.model is self.current_competition else self.current_competition
+        self.view = self.model.tournament()
+        self.finals_view = self.model.finals()
+        self.choose_display(self.display)
