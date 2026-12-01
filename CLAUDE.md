@@ -1,7 +1,7 @@
 # goal2
 
 The faithful rebuild of *goal (version 2)* (New Era Software, 1993) and the bot that plays a
-country competently for idle play (the owner, 2026-10-11), built from the evidence of the private
+country competently for idle play (the owner, 2026-10-11), built from the evidence of the public
 `goal2-archaeology` repository (findings `F0nn`, task records, releases). Python. The plan is
 [`docs/plan.md`](docs/plan.md); how work runs is [`docs/process.md`](docs/process.md). Tasks are
 `docs/tasks/T<nn>.md`, indexed in `docs/tasks/README.md`.

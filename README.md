@@ -4,7 +4,7 @@ Agent instructions: [AGENTS.md](AGENTS.md) for Codex, [CLAUDE.md](CLAUDE.md) for
 Claude Code; both follow [docs/process.md](docs/process.md).
 
 A faithful rebuild of *goal (version 2)* (New Era Software, 1993) as a native Windows desktop game,
-and the bot that plays a country competently for idle play [designed: owner, 2026-10-11]. Everything here is built from the evidence of the private
+and the bot that plays a country competently for idle play [designed: owner, 2026-10-11]. Everything here is built from the evidence of the public
 [goal2-archaeology](https://github.com/diegoami/goal2-archaeology) repository: its findings (`F0nn`,
 each with listing lines and run records), its task records and its releases.
 
@@ -13,9 +13,10 @@ each with listing lines and run records), its task records and its releases.
   commit, findings). Vendored files are never edited here.
 - **Evidence tags** (`CLAUDE.md` rule 12): every behaviour claim in code or docs is `[confirmed]`,
   `[derived]` or `[designed]`.
-- **Private forever**: nothing of the original GOAL2 — no asset, savestate or executable byte — is
-  committed; states load from local caches and the archaeology releases by path, git-ignored
-  (game-archaeologist U17/U21).
+- **Original game inputs**: the archaeology project publishes reference artifacts and
+  savestates as release assets. For this rebuild, fetch runtime inputs from the owner's
+  private Google Drive folder into the git-ignored `.cache/` with `tools/artifacts.py`.
+  Keep original files out of rebuild commits and releases. See [Where artifacts live](docs/artifacts.md).
 
 ## The UI
 

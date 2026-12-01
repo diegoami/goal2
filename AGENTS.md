@@ -7,7 +7,7 @@ other clients follow the same steps with their own tools. [designed: owner, 2026
 
 goal2 rebuilds the 1993 DOS game *goal (version 2)* as a native Windows desktop game in Python. The
 redesigned window is `goal2/ui` (PySide6). The match engine is a sealed Python port of the
-original, run under PyPy in its own process. Everything rests on evidence from the private
+original, run under PyPy in its own process. Everything rests on evidence from the public
 goal2-archaeology repository.
 
 ## 1. Read, in this order
