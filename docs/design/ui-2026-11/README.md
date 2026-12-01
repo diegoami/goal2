@@ -473,6 +473,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   [derived: M244-G4C-07 step 56 and M244-G4C-08 step 5; designed: #862]
   [designed: #673, T257] The corner and framed prompt share the top band. The prompt keeps the match context and
   tells the player which selection lets play continue, leaving the complete card and roster in view.
+- **In-body cues** [confirmed: T156-R1 steps 43 and 46; M244-G4C-07 step 56]: the magenta movement hint sits
+  under the eleven for captain and taker. [designed: #679, T282] The order and undo cue sits at the foot of the
+  card, just above the key line, so the controls are visible beside all eleven numbered kick slots.
 - **Actions**: **↑↓** player, **Enter** choose ("Captain: kick off"), **C** computer select; no key:
   the computer's pick stands after the original's wait (6–12 s for a taker in T156-R1). For the penalty
   order, **Esc** undoes a pick.

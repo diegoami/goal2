@@ -205,6 +205,28 @@ class ChooseOnTheGrid(Base):
                 self.assertTrue(screen.wait_box.isVisibleTo(screen))
                 self.assertLessEqual(len(screen.wait_detail.lines()), 3, screen.wait_detail.text())
 
+    def test_choice_hints_fit_below_the_eleven_or_card(self):
+        for mode in ("captain", "taker", "order"):
+            with self.subTest(mode=mode):
+                self.mode = mode
+                window, screen = self.canonical(self.make)
+                hint = screen.area.findChild(QLabel, "hint")
+                self.assertIsNotNone(hint)
+                self.assertTrue(hint.isVisibleTo(screen))
+                self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+                self.assertEqual(len(screen.strip.shown_texts()), 11)
+                if mode == "order":
+                    self.assertIn("↑↓ then Enter", hint.text())
+                    self.assertIn("Esc to undo", hint.text())
+                    self.assertGreater(hint.y(), screen.card.geometry().bottom())
+                    self.assertLess(hint.geometry().right(), screen.order_panel.x())
+                    self.assertEqual(len(screen.order_slots), 11)
+                else:
+                    self.assertEqual(hint.text(), "Use ↑↓ to move")
+                    self.assertEqual(hint.x(), screen.strip.x())
+                    self.assertGreater(hint.y(), screen.strip.geometry().bottom())
+                self.assertLess(hint.geometry().bottom(), screen.area.height())
+
     def test_the_bar_keeps_its_two_rows(self):
         for mode in ("captain", "taker", "order"):
             with self.subTest(mode=mode):
@@ -219,6 +241,8 @@ class ChooseOnTheGrid(Base):
         self.assertEqual([number.text() for number, _ in screen.order_slots],
                          [str(number) for number in range(1, 12)])
         self.assertEqual([name.text() for _, name in screen.order_slots], [""] * 11)
+        for number, name in screen.order_slots:
+            self.assertEqual(name.x() - number.geometry().right() - 1, round(cells.cell_w(screen)))
         self.assertEqual(screen.order_panel.x(), screen.strip.x())
         self.assertGreater(screen.order_panel.y(), screen.strip.geometry().bottom())
         self.longest(screen)
