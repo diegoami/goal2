@@ -13,9 +13,10 @@ each with listing lines and run records), its task records and its releases.
   commit, findings). Vendored files are never edited here.
 - **Evidence tags** (`CLAUDE.md` rule 12): every behaviour claim in code or docs is `[confirmed]`,
   `[derived]` or `[designed]`.
-- **Original game inputs (U17/U21)**: the archaeology project publishes reference artifacts
-  as GitHub release assets. Load the required files by path from a git-ignored local cache.
-  Keep original assets, savestates and executables out of rebuild commits.
+- **Original game inputs**: the archaeology project publishes reference artifacts and
+  savestates as release assets. For this rebuild, fetch runtime inputs from the owner's
+  private Google Drive folder into the git-ignored `.cache/` with `tools/artifacts.py`.
+  Keep original files out of rebuild commits and releases. See [Where artifacts live](docs/artifacts.md).
 
 ## The UI
 
