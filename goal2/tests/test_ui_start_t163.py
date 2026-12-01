@@ -25,7 +25,7 @@ requires.require(modules=("PySide6",))
 
 from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 from goal2.desktop import data_setup, fixed_page  # noqa: E402
 from goal2.desktop.model import STAGES, DesktopModel  # noqa: E402
@@ -123,6 +123,36 @@ class App(unittest.TestCase):
 
 @CAREER
 class NewGame(App):
+    def test_manager_cue_tracks_the_optional_year_field(self):
+        self.data()
+        window = self.window()
+        window.start()
+        self.key(window, Qt.Key.Key_N)
+        screen = window.current()
+        hint = screen.findChild(QLabel, "hint")
+        self.assertIsNotNone(hint)
+        self.assertTrue(hint.isVisibleTo(screen))
+        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+        self.assertIn("←→", hint.text())
+        self.assertIn("Enter", hint.text())
+        self.key(window, Qt.Key.Key_Tab)
+        self.assertTrue(screen.year_field.active)
+        self.assertIn("Type a year", hint.text())
+        self.assertIn("Tab", hint.text())
+        self.key(window, Qt.Key.Key_Right)
+        self.assertEqual(screen.chosen, 2)
+        self.assertIn("coming later", screen.note_text())
+        self.key(window, Qt.Key.Key_Left)
+        self.type(window, "1991")
+        self.click(screen.year_field)
+        self.assertFalse(screen.year_field.active)
+        self.assertIn("←→", hint.text())
+        self.assertIn("starts in 1992", screen.start_year_shown())
+        self.fits(window)
+        self.key(window, Qt.Key.Key_Return)
+        self.assertIsInstance(window.current(), CountryScreen)
+        self.assertEqual(window.current().start_year, 1992)
+
     def test_through_new_game_the_career_is_the_models(self):
         self.data()
         window = self.window()

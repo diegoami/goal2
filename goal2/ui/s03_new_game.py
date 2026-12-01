@@ -71,10 +71,11 @@ class NewGameScreen(Screen):
 
     def _build(self):
         """[designed: owner, #667; T214] Six manager choices and the complete year/availability notes on the cell grid."""
-        from goal2.ui.cells import Cells,CellLabel,CellPara
+        from goal2.ui.cells import Cells, CellLabel, CellPara, FittedCellLabel
         from goal2.ui.cell_parts import CellLineField
         from goal2.ui.corner_block import CornerBlock
         from goal2.ui.country_parts import framed
+        from goal2.ui.squad_card import colour
         body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "newGameBody")
         self.body_layout.addWidget(body,1)
         # [designed: T263] Step and year context stay with the manager choices beside the corner.
@@ -106,6 +107,11 @@ class NewGameScreen(Screen):
         note.put(self.note,0,0,64,5)
         inner.put(self.note_box,0,16,64,6)
         body.put(frame, CornerBlock.COLS + 1, 1, 64, 23)
+        # [confirmed: title-player-count.png] The magenta key cue sits at the foot.
+        self.navigation_hint = FittedCellLabel("", "hint")
+        self.navigation_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        colour(self.navigation_hint, theme.KEY_HINT)
+        body.put(self.navigation_hint, 0, body.rows - 1, body.cols)
 
     # What the screen shows.
     def year(self):
@@ -131,6 +137,8 @@ class NewGameScreen(Screen):
             refresh(digit)
         self.year_field.placeholder = str(clock_year())
         self.year_field.set_text(self.year_field.text)
+        self.navigation_hint.setText("Type a year · Tab to finish editing" if self.year_field.active
+                                     else "Use ←→ to choose a number · Enter to accept")
         _, words = self.year()
         set_para(self.year_note, words)
         if note is None and self.chosen > 1:

@@ -214,6 +214,9 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
 - **Actions**: **←→** number, **Enter** accept, Tab to the year field, Esc back to S02.
 - [designed: #673, T263] The corner sits beside the choice frame. The step number is on the frame's rule so
   players can see their setup progress alongside the digits and optional year.
+- [confirmed: title-player-count.png] The magenta browse and select cue sits at the foot.
+  [designed: #679, T285] It uses the last body row above the key line. When the year field is
+  active, the cue names typing and Tab so the player can see how to finish editing.
 - **Departs** [designed: owner decision 9, #526]: the original takes the year from the PC clock without asking
   (NG-9). goal2 does the same by default, and the one optional field lets the player change it. Today's 1990/1992
   list goes.
