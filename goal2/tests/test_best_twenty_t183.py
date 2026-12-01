@@ -149,6 +149,31 @@ class NativeSquadAcceptance(unittest.TestCase):
             self.assertTrue(self.window.grab().save(str(Path(folder) / name)))
 
     @requires.need(slow=True, files=(BUNDLE,))
+    def test_later_career_same_page_repeat_keeps_original_order(self):
+        from goal2.core.screens import INSERT, LEFT, RIGHT
+
+        driver = self.driver(self.annual(1))
+        owner, page = self.open_squad(self.native_state(driver))
+        driver.goto('select-squad')
+        for action in ('pointer', 'repeat', 'after browsing the pool'):
+            with self.subTest(action=action):
+                if action == 'after browsing the pool':
+                    # [confirmed: T183l] The pane round trip preserves the original roster.
+                    driver.press(RIGHT, expect=('select-squad-pool',))
+                    driver.press(LEFT, expect=('select-squad',))
+                    QTest.keyClick(self.window, Qt.Key.Key_Right)
+                    QTest.keyClick(self.window, Qt.Key.Key_Left)
+                driver.press(INSERT, expect=('select-squad',))
+                expected = oracle.records(Image.from_memory_component(driver.wait.state.memory_component()))
+                self.ask(page, pointer=action == 'pointer')
+                self.assertIs(self.window.current(), page)
+                actual = oracle.records(Image.from_state(owner.campaign.state, engine_tables.load()))
+                for field in expected:
+                    self.assertTrue(actual[field] == expected[field], field)
+                self.assertEqual([row['id'] for row in page.rows('squad')], expected['squad'])
+        self.assertIn('No stronger players found', page.note.text())
+
+    @requires.need(slow=True, files=(BUNDLE,))
     def test_later_career_pointer_and_reopened_insert_equal_original_records(self):
         raw = self.annual(1)
         self.assertEqual(hashlib.sha256(raw).hexdigest(),

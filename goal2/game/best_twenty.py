@@ -14,7 +14,7 @@ def _words(image, address, count):
     return [int.from_bytes(image.memory[address + 2*i:address + 2*i + 2], 'little') for i in range(count)]
 
 
-def recommend(state, *, check_cancel=None, extra_places=0):
+def recommend(state, *, check_cancel=None, extra_places=0, prepared_page=False):
     """Return a completed private candidate; caller owns publication/refusal policy.
 
     No live input is mutated. The state includes original-owned refusal effects;
@@ -23,6 +23,8 @@ def recommend(state, *, check_cancel=None, extra_places=0):
     """
     if type(extra_places) is not int or extra_places not in (0,2,4):
         raise ValueError('additional assistant places must be0,2or4')
+    if type(prepared_page) is not bool:
+        raise ValueError('prepared page must be boolean')
     if check_cancel is not None:
         check_cancel()
     tables = engine_tables.load()
@@ -85,11 +87,14 @@ def recommend(state, *, check_cancel=None, extra_places=0):
     m.write(game + 1, bytes([image.memory[squad_at + 0x2E] - 128]))
     m.write(ds + 0xC20, b'\0')
     ss, sp = m.seg(0x3052), 0x3000
-    m.far_call('1771:52CC', (country,), '0791:E491', ss, sp)
-    m.set_reg('bp', 0x3456)
-    m.run(m.lin('0791:E491'), fresh=True)
-    if m.frames or m.reg('sp') != sp + 6:
-        raise RuntimeError('SELECT TEAM preparation did not return with its original ABI')
+    # [confirmed: T183k/#1013] 52CC belongs to entry into the page.
+    # An acknowledged assistant repeat on the same roster resumes at DC7E.
+    if not prepared_page:
+        m.far_call('1771:52CC', (country,), '0791:E491', ss, sp)
+        m.set_reg('bp', 0x3456)
+        m.run(m.lin('0791:E491'), fresh=True)
+        if m.frames or m.reg('sp') != sp + 6:
+            raise RuntimeError('SELECT TEAM preparation did not return with its original ABI')
     m.far_call('0791:DC7E', (), '0791:E788', ss, sp)
     m.write(ss*16 + sp, (0xE788).to_bytes(2, 'little'))
     m.set_reg('bp', 0x3456)

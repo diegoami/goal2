@@ -72,15 +72,19 @@ class SeasonWorker:
         """[designed: T183g/#1000] Own a staged proposal across numbered worker requests."""
         action, number = header.get('action'), header.get('request')
         field = 'input_hash' if action == 'prepare' else 'proposal'
+        fields = {'op', 'request', 'action', field}
+        prepared_page = header.get('prepared_page', False)
+        if action == 'prepare' and 'prepared_page' in header:
+            fields.add('prepared_page')
         if (header.get('op') != 'season_assistant' or action not in ('prepare', 'commit', 'abort')
-                or set(header) != {'op', 'request', 'action', field}
+                or set(header) != fields or type(prepared_page) is not bool
                 or type(number) is not int or number <= self._assistant_request):
             raise SeasonRequestError('invalid or stale native assistant request')
         self._assistant_request = number
         if self.session is None:
             raise SeasonRequestError('explicitly open a season before requesting the assistant')
         if action == 'prepare':
-            return self._prepare_assistant(number, header['input_hash'], check_cancel)
+            return self._prepare_assistant(number, header['input_hash'], check_cancel, prepared_page)
 
         binding = header['proposal']
         if self._assistant_proposal is None or not isinstance(binding, dict):
@@ -99,12 +103,12 @@ class SeasonWorker:
         self._assistant_proposal = None
         return result
 
-    def _prepare_assistant(self, number, input_hash, check_cancel):
+    def _prepare_assistant(self, number, input_hash, check_cancel, prepared_page):
         if self.assistant_pending:
             raise SeasonRequestError('resolve the staged assistant proposal first')
         if type(input_hash) is not str or input_hash != self.session.observe().output_hash:
             raise SeasonRequestError('native assistant input hash differs from the live boundary')
-        prepared = self.session.prepare_twenty(check_cancel)
+        prepared = self.session.prepare_twenty(check_cancel, prepared_page=prepared_page)
         proposal = prepared['proposal']
         result = dict(request=number, action='prepare', selection=prepared['selection'],
                       observation=asdict(prepared['observation']), proposal=None, state=prepared['state'])

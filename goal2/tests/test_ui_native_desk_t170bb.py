@@ -244,7 +244,7 @@ class Journey(unittest.TestCase):
                 self.key(key)
             self.assertIs(self.window.current(), page)
             self.assertIsNone(page.picked)
-            make.assert_called_once_with(self.owner, self.owner.campaign.revision)
+            make.assert_called_once_with(self.owner, self.owner.campaign.revision, prepared_page=False)
             edit.assert_not_called()
             self.key(Qt.Key.Key_F1)
             job.poll.reset_mock()
@@ -281,6 +281,26 @@ class Journey(unittest.TestCase):
             self.window.leave()
             job.cancel.assert_called_once()
             self.assertEqual(replacement.campaign.committed_snapshot(), before)
+
+    def test_native_squad_assistant_preparation_is_bound_to_the_campaign_revision(self):
+        self.window.open_career(self.owner)
+        self.key(Qt.Key.Key_Space)
+        page = self.window.current()
+        with patch('goal2.ui.native_squad.NativeAssistantJob') as make:
+            job = make.return_value
+            job.poll.return_value = ('committed', {'selection': {'recruited': []}})
+            self.key(Qt.Key.Key_A)
+            self.wait_for(lambda: page._assistant_token is None)
+            make.assert_called_with(self.owner, 0, prepared_page=False)
+            self.key(Qt.Key.Key_Insert)
+            self.wait_for(lambda: page._assistant_token is None)
+            make.assert_called_with(self.owner, 0, prepared_page=True)
+            manager = self.owner.desk_view().manager.number
+            self.owner.rename_manager('M Navarro', revision=0, manager=manager)
+            page.reload_committed()
+            self.key(Qt.Key.Key_Insert)
+            self.wait_for(lambda: page._assistant_token is None)
+            make.assert_called_with(self.owner, 1, prepared_page=False)
 
     def wait_for(self, predicate):
         from time import monotonic

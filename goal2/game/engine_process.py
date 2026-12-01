@@ -333,12 +333,14 @@ class EngineProcess:
                     and self._assistant_request[0] == number):
                 life.process.kill()
 
-    def prepare_season_assistant(self, input_hash):
+    def prepare_season_assistant(self, input_hash, *, prepared_page=False):
         """[designed: T183h] Acquire a lease on the live season and prepare a private candidate."""
         from goal2.game.season_assistant_wire import hex_word
 
         if not hex_word(input_hash, 64):
             raise ValueError('native assistant needs a canonical input hash')
+        if type(prepared_page) is not bool:
+            raise ValueError('prepared page must be boolean')
         with self._lock:
             self._usable()
             if self.busy or not self._season_active or self._life is None:
@@ -346,7 +348,8 @@ class EngineProcess:
             number = self._season_assistant_requests + 1
             lease = _SeasonAssistantLease(self._life, threading.current_thread(), number, input_hash, number)
             self._season_assistant = lease
-            self._send_season_assistant(lease, 'prepare', input_hash=input_hash)
+            fields = {'prepared_page': True} if prepared_page else {}
+            self._send_season_assistant(lease, 'prepare', input_hash=input_hash, **fields)
             return number
 
     def commit_season_assistant(self, number):

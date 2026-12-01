@@ -114,12 +114,14 @@ class SeasonSession:
         if self._staged_twenty is not None:
             raise ValueError('commit or abort the staged assistant proposal first')
 
-    def prepare_twenty(self, check_cancel=None):
+    def prepare_twenty(self, check_cancel=None, *, prepared_page=False):
         """[designed: T183f] Return a detached candidate and leave the live boundary intact."""
+        if type(prepared_page) is not bool:
+            raise ValueError('prepared page must be boolean')
         with self._mutating():
-            return self._prepare_twenty(check_cancel)
+            return self._prepare_twenty(check_cancel, prepared_page=prepared_page)
 
-    def _prepare_twenty(self, check_cancel):
+    def _prepare_twenty(self, check_cancel, *, prepared_page=False):
         self._require_no_proposal()
         if (self._status not in ('ready','complete') or self._pending is not None
                 or self._continuation is not None):
@@ -127,8 +129,12 @@ class SeasonSession:
         if check_cancel is not None and not callable(check_cancel):
             raise ValueError('assistant cancellation must be a callback')
         from goal2.game.best_twenty import recommend
-        value = deepcopy(self._state)
-        answer = recommend(value) if check_cancel is None else recommend(value, check_cancel=check_cancel)
+        options = {}
+        if check_cancel is not None:
+            options['check_cancel'] = check_cancel
+        if prepared_page:
+            options['prepared_page'] = True
+        answer = recommend(deepcopy(self._state), **options)
         allowed=answer['allowed']
         if type(allowed) is not bool:
             raise ValueError('invalid assistant completion')
