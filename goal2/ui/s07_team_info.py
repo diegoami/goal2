@@ -85,7 +85,16 @@ class TeamInfoScreen(Screen):
         self.body_layout.addWidget(body, 1)
         self.area = body
         body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        body.text(self.title, "h1", CornerBlock.COLS + 1, 2)
+        title_at, hints_at = CornerBlock.COLS + 1, 36
+        body.text(self.title, "h1", title_at, 2, hints_at - title_at - 1)
+        # [designed: #679, T277] Use the top band for the cues and keep all rows in the card and rankings.
+        self.navigation_hint = CellPara("Use ←→↑↓ to select\n\nEnter for fixtures\n\nEsc to exit", "hint", fit_width=True)
+        colour(self.navigation_hint, theme.KEY_HINT)
+        body.put(self.navigation_hint, hints_at, 0, LIST_AT - hints_at - 1, card_at)
+        self.rank_hint = FittedCellLabel("Ins swaps world/continental", "hint")
+        self.rank_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+        colour(self.rank_hint, theme.KEY_HINT)
+        body.put(self.rank_hint, LIST_AT, 2, LIST_COLS)
         self.card_view = CountryCard(family=self.window_.family, compact=True)
         body.put(self.card_view, 0, card_at, CountryCard.COLS, CountryCard.ROWS)
         self.countries_frame, inner = framed("world ranking", LIST_COLS, GROUP + 1)

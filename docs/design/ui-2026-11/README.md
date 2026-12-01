@@ -290,6 +290,8 @@ changing its 14-character limit or the game rules.
   [designed: #673, T253] The corner block and Team info title sit above the card and ranking list. Removing the
   three blank rows between the left-hand panels fits the complete card into 21 rows so a player can read all four
   performance bars alongside the tactics at the usual text size.
+- [confirmed: m244-team-info-2030.png; designed: #679, T277] The top band shows magenta browse, Fixtures
+  and exit hints, with a compact Ins cue above the country list. All sixteen countries and the card keep their rows.
 - **Actions**: **arrows** country, **Ins** ranking, **Space** that country's players (the S08 card, read
   only), **T** its tactics, **Enter** its fixtures, **Esc** desk.
 - **Replaces**: `m244-team-info-2030`, `m244-team-info-players-2030`. [confirmed: M244-G4C-05 steps 2–6]
