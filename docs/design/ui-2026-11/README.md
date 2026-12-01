@@ -446,6 +446,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - [designed: #673, #674, T256] The corner and score share the top band. The outlined `bench` sits below the
   actions in the match and saved-goal menus. While the watch question is open it uses the stencil's two rows,
   giving the player room to read both answers while both elevens remain visible.
+- [designed: #679, T281] The magenta navigation cue sits above the shared options and the Ins hint names the
+  replay state below the lineups. Both cues clear during the watch question. Saved goals cue Play and Exit.
 - **Actions**: **arrows** choose, **Enter** open; **Ins** action replay on/off. *play* names what follows:
   "choose your captain, then kick-off" before the match, "second half" at half time. [designed: #523, the owner
   did not know that kick-off waits for a captain]
