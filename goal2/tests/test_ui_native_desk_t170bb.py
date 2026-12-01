@@ -1310,6 +1310,7 @@ class Journey(unittest.TestCase):
                 self.key(Qt.Key.Key_Return)
                 job = editor.squad_job
                 self.assertEqual(editor.enter_hint_text(), 'Please wait')
+                self.assertFalse(editor.navigation_hint.isVisibleTo(editor))
                 self.key(Qt.Key.Key_Return)
                 self.assertIs(editor.squad_job, job)
                 self.key(Qt.Key.Key_F1)
@@ -1322,6 +1323,7 @@ class Journey(unittest.TestCase):
             self.assertIs(self.window.current(), editor)
             self.wait_for(lambda: campaign.revision == 1)
             publish_spy.assert_called_once()
+            self.assertTrue(editor.navigation_hint.isVisibleTo(editor))
         self.assertIs(editor.model, squad.model)
 
     def test_native_tactic_departure_fences_late_delivery_on_all_paths(self):

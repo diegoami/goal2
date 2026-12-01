@@ -103,7 +103,9 @@ class Window(unittest.TestCase):
         assert_fits(self, case.win)
 
         old = editor.lines()
+        self.assertTrue(editor.navigation_hint.isVisibleTo(editor))
         case.key(Qt.Key.Key_Return)
+        self.assertFalse(editor.navigation_hint.isVisibleTo(editor))
         QTest.mouseClick(editor.rows[0], Qt.MouseButton.LeftButton)
         self.assertEqual(editor.lines(), old)
         self.assertEqual(case.owner.sent[-1], ('answer', {
@@ -115,6 +117,7 @@ class Window(unittest.TestCase):
         stage(4, 16)
         self.assertIsInstance(case.win.current(), HelpScreen)
         self.assertFalse(editor.pending)
+        self.assertTrue(editor.navigation_hint.isVisibleTo(editor))
         self.assertTrue(editor.lines()[0][1].endswith(' P'))
         case.key(Qt.Key.Key_Escape)
 

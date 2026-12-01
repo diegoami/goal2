@@ -88,6 +88,10 @@ class PlayerTacticsScreen(Screen):
             inner.put(line, 0, i, 34)
             self.rows.append(line)
         body.put(own, 35, 5, 34, 6)
+        # [designed: #679, T280] Put the cue beside the editor while keeping the card and roster intact.
+        self.navigation_hint = FittedCellLabel("↑↓←→ select · Enter to alter", "hint")
+        colour(self.navigation_hint, theme.KEY_HINT)
+        body.put(self.navigation_hint, 36, 11, 32)
         self.explain = CellPara(EXPLAIN if self.bench is None else EXPLAIN_MATCH, "sub")
         body.put(self.explain, 0, 19, 69, 6)
         skills, inner = framed("skills", 34, len(SKILLS))
