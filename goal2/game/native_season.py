@@ -119,6 +119,10 @@ class NativeSeasonOwner:
     @property
     def disposed(self):return self._disposed.is_set()
 
+    def wait_disposed(self):
+        """[designed: T183i] A background caller can wait for shared lease retirement."""
+        self._disposed.wait()
+
     @property
     def input_hash(self):return self._input_hash
 
