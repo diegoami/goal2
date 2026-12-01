@@ -23,7 +23,8 @@ from __future__ import annotations
 import subprocess
 import sys
 import threading
-from dataclasses import asdict
+from copy import deepcopy
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from goal2.game.engine_server import (KINDS, MAX_HEADER, MAX_PAYLOAD, OPTIONS, ProtocolError, encode_packet,
@@ -40,6 +41,7 @@ STDERR_TAIL = 4096
 _MANAGEMENT_REPLIES = ('position', 'position_error', 'roster_move', 'roster_move_error',
                        'pool_pick', 'pool_pick_error', 'own_tactic', 'own_tactic_error',
                        'team_tactic', 'team_tactic_error')
+_SEASON_ASSISTANT_REPLIES = ('season_assistant', 'season_assistant_error', 'season_assistant_cancelled')
 
 
 class _Life:
@@ -50,6 +52,18 @@ class _Life:
         self.quiet = False          # close(): the end is not a death
         self.stderr = bytearray()
         self.drain = None
+
+
+@dataclass
+class _SeasonAssistantLease:
+    life: _Life
+    owner: threading.Thread
+    number: int
+    input_hash: str
+    request: int
+    action: str = 'prepare'
+    offer: dict | None = None
+    timer: threading.Timer | None = None
 
 
 class EngineProcess:
@@ -80,6 +94,8 @@ class EngineProcess:
         self._assistant_request = None
         self._assistant_requests = 0
         self._assistant_cancelled = False
+        self._season_assistant = None
+        self._season_assistant_requests = 0
         self._management_request = None
         self._management_requests = 0
         self._management_cancel = None
@@ -112,6 +128,7 @@ class EngineProcess:
     def busy(self) -> bool:
         return (self._match is not None or self._completion is not None
                 or self._season_request is not None or self._assistant_request is not None
+                or self._season_assistant is not None
                 or self._management_request is not None)
 
     def edit_position(self, state, *, revision, player, key):
@@ -315,6 +332,78 @@ class EngineProcess:
             if (self._life is life and self._assistant_request is not None
                     and self._assistant_request[0] == number):
                 life.process.kill()
+
+    def prepare_season_assistant(self, input_hash):
+        """[designed: T183h] Acquire a lease on the live season and prepare a private candidate."""
+        from goal2.game.season_assistant_wire import hex_word
+
+        if not hex_word(input_hash, 64):
+            raise ValueError('native assistant needs a canonical input hash')
+        with self._lock:
+            self._usable()
+            if self.busy or not self._season_active or self._life is None:
+                raise ValueError('native assistant needs an idle live season')
+            number = self._season_assistant_requests + 1
+            lease = _SeasonAssistantLease(self._life, threading.current_thread(), number, input_hash, number)
+            self._season_assistant = lease
+            self._send_season_assistant(lease, 'prepare', input_hash=input_hash)
+            return number
+
+    def commit_season_assistant(self, number):
+        """[designed: T183h] The preparing thread explicitly accepts its verified proposal."""
+        with self._lock:
+            self._usable()
+            lease = self._matching_season_assistant(number)
+            if lease is None or lease.action != 'offered':
+                raise ValueError('no matching native assistant proposal to commit')
+            if lease.owner is not threading.current_thread():
+                raise ValueError('native assistant commit requires the owner thread')
+            self._send_season_assistant(lease, 'commit', proposal=lease.offer['proposal'])
+
+    def cancel_season_assistant(self, number):
+        """[designed: T183h] Release only after cancellation or abort is acknowledged."""
+        with self._lock:
+            lease = self._matching_season_assistant(number)
+            if self.closed or lease is None or lease.timer is not None or lease.action not in ('prepare', 'offered'):
+                return False
+            if lease.action == 'prepare':
+                self._write_season_assistant(dict(op='season_assistant_cancel', request=number))
+            else:
+                self._send_season_assistant(lease, 'abort', proposal=lease.offer['proposal'])
+            lease.timer = threading.Timer(self.cancel_deadline, self._season_assistant_overdue, args=(lease,))
+            lease.timer.daemon = True
+            lease.timer.start()
+            return True
+
+    def _matching_season_assistant(self, number):
+        lease = self._season_assistant
+        if type(number) is int and lease is not None and lease.number == number and lease.life is self._life:
+            return lease
+        return None
+
+    def _send_season_assistant(self, lease, action, **fields):
+        self._season_assistant_requests += 1
+        lease.request = self._season_assistant_requests
+        lease.action = action
+        self._write_season_assistant(dict(op='season_assistant', action=action, request=lease.request, **fields))
+
+    def _write_season_assistant(self, header):
+        try:
+            self._send(header)
+        except OSError:
+            # [designed: T183h] A partial write cannot be retried on the same lease.
+            self._life.process.kill()
+            raise
+
+    def _season_assistant_overdue(self, lease):
+        with self._lock:
+            if self._season_assistant is lease and self._life is lease.life and not self.closed:
+                lease.life.process.kill()
+
+    def _clear_season_assistant(self):
+        lease, self._season_assistant = self._season_assistant, None
+        if lease is not None and lease.timer is not None:
+            lease.timer.cancel()
 
     @property
     def season_active(self):
@@ -595,6 +684,7 @@ class EngineProcess:
             self._reset_season_pitch()
             self._assistant_request = None
             self._assistant_cancelled = False
+            self._clear_season_assistant()
             self._clear_management()
             self._match = None
             self._take_completion()
@@ -613,7 +703,8 @@ class EngineProcess:
         value = _restore_json_value(header.get("value"), "engine reply")
         with self._lock:
             if self._life is not life:
-                if kind in ('assistant', 'assistant_error', 'assistant_cancelled', *_MANAGEMENT_REPLIES):
+                if kind in ('assistant', 'assistant_error', 'assistant_cancelled', *_MANAGEMENT_REPLIES,
+                            *_SEASON_ASSISTANT_REPLIES):
                     return None
                 return kind, value
             if kind == "ready":
@@ -624,6 +715,10 @@ class EngineProcess:
                 if life.quiet:
                     return None
                 kind, value = self._decode_management(kind, value, payload)
+            elif kind in _SEASON_ASSISTANT_REPLIES:
+                if life.quiet:
+                    return None
+                return self._decode_season_assistant(kind, value, payload)
             elif kind in ('assistant', 'assistant_error', 'assistant_cancelled'):
                 import json
                 from goal2.game.season import canonical_hash
@@ -836,6 +931,8 @@ class EngineProcess:
                     raise ProtocolError(f'unbound error during {self._management_request[0]} request')
                 if self._assistant_request is not None:
                     raise ProtocolError('unbound error during assistant request')
+                if self._season_assistant is not None:
+                    raise ProtocolError('unbound error during native assistant request')
                 if not isinstance(value, str):
                     raise ProtocolError("invalid error reply")
                 self._match = None
@@ -843,6 +940,64 @@ class EngineProcess:
             else:
                 raise ProtocolError(f"unknown engine reply: {kind!r}")
         return kind, value
+
+    def _decode_season_assistant(self, kind, value, payload):
+        from goal2.game.season_assistant_wire import (check_observation, check_proposal, check_selection,
+                                                      decode_candidate)
+
+        lease = self._season_assistant
+        if (lease is None or lease.action == 'offered' or not isinstance(value, dict)
+                or type(value.get('request')) is not int or value['request'] != lease.request):
+            raise ProtocolError('stale or unsolicited native assistant reply')
+        cancelled = ('season_assistant_cancelled', {'request': lease.number})
+        if kind != 'season_assistant':
+            expected = {'request', 'error'} if kind == 'season_assistant_error' else {'request'}
+            if (lease.action != 'prepare' or payload or set(value) != expected
+                    or (kind == 'season_assistant_error' and not isinstance(value['error'], str))
+                    or (kind == 'season_assistant_cancelled' and lease.timer is None)):
+                raise ProtocolError('invalid native assistant terminal reply')
+            self._clear_season_assistant()
+            return cancelled if lease.timer is not None else (kind, value)
+
+        fields = {'request', 'action', 'proposal'}
+        if lease.action != 'abort':
+            fields.update(('selection', 'observation'))
+        if set(value) != fields or value['action'] != lease.action:
+            raise ProtocolError('invalid native assistant response fields')
+        proposal = value['proposal']
+        if lease.action == 'prepare' and proposal is None:
+            check_selection(value['selection'])
+            check_observation(value['observation'], lease.input_hash)
+            if payload or value['selection']['allowed']:
+                raise ProtocolError('invalid native assistant refusal payload')
+            self._clear_season_assistant()
+            return cancelled if lease.timer is not None else (kind, value)
+
+        check_proposal(proposal, lease.number, lease.input_hash)
+        if lease.action != 'prepare' and proposal != lease.offer['proposal']:
+            raise ProtocolError('native assistant acknowledgement differs from its proposal')
+        if lease.action == 'abort':
+            if payload:
+                raise ProtocolError('native assistant abort returned a state')
+            self._clear_season_assistant()
+            return cancelled
+
+        check_selection(value['selection'])
+        check_observation(value['observation'], proposal['output_hash'])
+        if not value['selection']['allowed']:
+            raise ProtocolError('native assistant proposal cannot be refused')
+        state = decode_candidate(payload, proposal['output_hash'])
+        if lease.action == 'prepare':
+            lease.offer = deepcopy(value)
+            if lease.timer is not None:
+                self._send_season_assistant(lease, 'abort', proposal=lease.offer['proposal'])
+                return None
+            lease.action = 'offered'
+        else:
+            if any(value[key] != lease.offer[key] for key in ('selection', 'observation')):
+                raise ProtocolError('native assistant commit differs from its accepted offer')
+            self._clear_season_assistant()
+        return kind, dict(value, request=lease.number, state=state)
 
     def _take_completion(self):
         """Called under the lifecycle lock: consume or discard the held result."""
