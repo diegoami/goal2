@@ -51,7 +51,7 @@ class PlayerTacticsScreen(Screen):
             self.marks = bench.can_mark(word)
         self.marks = self.marks and allow_marking
         self.line = 0
-        self._build()
+        self._build(during)
         self.bind((Qt.Key.Key_Up,), "", lambda: self.choose(self.line - 1), captions=("",), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.choose(self.line + 1), captions=("",), shown=False)
         self.bind((Qt.Key.Key_Left,), "", lambda: self.choose(self.line - 1), captions=("",), shown=False)
@@ -62,7 +62,7 @@ class PlayerTacticsScreen(Screen):
         self.set_enter("Alter tactic", self.alter)
         self.refresh()
 
-    def _build(self):
+    def _build(self, during):
         """[designed: owner, #667; T212b] The editable lines beside all twelve skills and five traits, with the twenty at the right."""
         from goal2.ui.cells import Cells, CellPara, FittedCellLabel
         from goal2.ui.cell_parts import CellTableRow, CellBars
@@ -73,11 +73,22 @@ class PlayerTacticsScreen(Screen):
         # [designed: T265] The narrower header stacks readiness and position below the selected player.
         body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
         header_at = CornerBlock.COLS + 1
+        if during:
+            from goal2.ui.stencil import StencilTitle
+            # [confirmed: E015-r0007 state 150] The bench editor keeps the Players title.
+            # [designed: T286] Keep the selected player's details beside it and give the descender room.
+            title_at = header_at
+            header_at = 35
+            title_cols = header_at - title_at
+            subtitle = body.text("tactics & subs", "sub", title_at, 0, title_cols)
+            colour(subtitle, theme.HEADING)
+            body.put(StencilTitle("Players", rows=3, columns=title_cols),
+                     title_at, 1, title_cols, CornerBlock.ROWS - 1)
         header_cols = 69 - header_at
         head, inner = framed("player tactics", header_cols, CornerBlock.ROWS - 1)
         self.code = inner.text("", "roleCode", 0, 0, 2)
         self.name = inner.text("", "h1", 3, 0, header_cols - 3)
-        self.facts = CellPara("", "sub")
+        self.facts = CellPara("", "sub", fit_width=during)
         inner.put(self.facts, 0, 1, header_cols, CornerBlock.ROWS - 2)
         body.put(head, header_at, 0, header_cols, CornerBlock.ROWS)
         own, inner = framed("his own tactics", 34, 5)

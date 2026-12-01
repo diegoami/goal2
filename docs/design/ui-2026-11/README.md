@@ -140,6 +140,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S15 Match menu | `bench` below the actions | T256 |
 | S16 Penalty order | `Penalty Shoot-out` in light red beside the corner | T283 |
 | S07 Read-only players | `Players` beside the corner and under the movement cue | T284 |
+| S09 In-match individual tactics | `Players` beside the corner with a cyan tactics subtitle | T286 |
 | S19 Bench | `Players` in the top band with a cyan tactics subtitle | T259 |
 | S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
@@ -341,6 +342,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   The roster includes occupied extra squad places and highlights the player being edited.
   [designed: #673, T265] The corner sits beside the Player tactics frame. The selected player's position,
   club position and readiness sit below the name so a manager can check the player while editing tactics.
+  [confirmed: squad-substitution-tactic.png] The in-match bench editor retains the Players stencil
+  and cyan tactics subtitle. [designed: #674, T286] The selected player's frame sits to their right,
+  keeping those details legible with five tactic lines and all twenty-two roster places in view.
   [designed: #679, T280] The magenta arrow and Enter cue sits below the editor so the roster keeps its rows.
   The cue hides while a native edit awaits confirmation.
 - **Actions**: **arrows** line, **Enter** alter, **Esc** back to the card. Reached by **T** from

@@ -153,6 +153,24 @@ class TacticsOnTheGrid(Base):
                 self.assertLess(hint.geometry().bottom(), traits.y())
                 self.assertLess(hint.geometry().right(), screen.strip.x())
 
+    def test_players_stencil_names_the_bench_editor(self):
+        self.kind = PlayerTacticsScreen
+        _, editor = self.canonical(self.make)
+        self.assertIsNone(editor.findChild(StencilTitle))
+        self.live = self.complete = True
+        window, editor = self.canonical(self.make)
+        title = editor.findChild(StencilTitle)
+        self.assertIsNotNone(title)
+        self.assertEqual(title.text, "Players")
+        self.assertGreaterEqual(title.height(), 1.3 * title.ink_box().height())
+        name_at = editor.name.mapTo(title.parentWidget(), QPoint(0, 0)).x()
+        self.assertLess(title.geometry().right(), name_at)
+        self.assertEqual(len(editor.lines()), 5)
+        self.assertEqual(len(editor.strip.shown_texts()), 20)
+        editor.facts.setText("defensive midfield · club position defensive midfield · not quite fit")
+        self.relayout(window)
+        self.assertLessEqual(len(editor.facts.lines()), self.rows_of(editor.facts))
+
     def test_the_originals_tactics_title_names_the_right_column(self):
         """[designed: owner, 2026-11-28, #674; T250; confirmed: team-tactics.png] `Tactics` in outline over the column
         the original titles, with the squad under it and the country on the strip's own rule."""
