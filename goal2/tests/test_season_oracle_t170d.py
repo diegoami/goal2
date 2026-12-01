@@ -9,11 +9,14 @@ fields are read through the far pointers, and the route's key policy and the Cor
 Slow cases (GOAL2_SLOW=1; Unicorn, PyPy and the T111 checkpoints in .cache): the original's play_round against the
 sealed SeasonSession on real careers, and the same comparison failing on a deliberately altered sealed input.
 """
+from contextlib import nullcontext
 from dataclasses import dataclass
 import functools
 import hashlib
 import json
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from goal2.tests import requires, season_oracle as so
 
@@ -28,6 +31,51 @@ def fake_fields():
     out = {name: bytes((i * 7 + len(name)) % 251 for i in range(size)) for name, _, size, _, _ in so.FIELD_SPECS}
     out.update({"7B62": 0x1234, "8336": 0xBEEF})
     return out
+
+
+class PlayBoundary(unittest.TestCase):
+    def run_press(self, polls, *, returned=True, entered=False):
+        hooks = {}
+        machine = SimpleNamespace(DS=0, at=hooks.__setitem__, read=None, reg=lambda _: 1)
+        core = SimpleNamespace(m=machine, keys=(), live_frames=nullcontext)
+        position = dict(stage=3, cursor=1105, count=1345, rounds=1)
+        start = fake_fields()
+        after = so.corrupt(so.corrupt(start, 'game'), '7B62')
+
+        def play_round(**_):
+            for site, replay in polls:
+                # Exercise the observer if present so the baseline reaches the old failure.
+                if site in hooks:
+                    hooks[site](replay)
+            if entered:
+                hooks[so.SITE_ENTRY](False)
+            if returned and '000E:77CB' in hooks:
+                hooks['000E:77CB'](False)
+
+        driver = SimpleNamespace(log=(), play_round=play_round, wait=SimpleNamespace(kind='manager-menu'))
+        with patch.object(so, '_core_driver', return_value=(core, driver)), \
+                patch.object(so, 'observe', side_effect=[start, after]), \
+                patch.object(so, 'game_facts', return_value=position):
+            so.core_rounds(b'', None, 1)
+
+    def test_known_early_returns_identify_the_action_and_changed_fields(self):
+        for site, action in (('000E:7788', 'retirements'), ('000E:77AC', 'finals_news')):
+            with self.subTest(action=action):
+                with self.assertRaises(so.NonRoundPlay) as caught:
+                    self.run_press([(site, False)])
+                error = caught.exception
+                self.assertEqual(error.action, action)
+                self.assertEqual(error.before, error.after)
+                self.assertEqual(error.before['cursor'], 1105)
+                self.assertEqual(error.changed_fields, ('game', '7B62'))
+
+    def test_unidentified_exit_keeps_the_strict_missing_site_failure(self):
+        cases = (([], True, False), ([('000E:77AC', True)], True, False),
+                 ([('000E:77AC', False)], False, False), ([('000E:77AC', False)], True, True))
+        for polls, returned, entered in cases:
+            with self.subTest(polls=polls, returned=returned, entered=entered), \
+                    self.assertRaisesRegex(AssertionError, 'at no observed site'):
+                self.run_press(polls, returned=returned, entered=entered)
 
 
 class Comparator(unittest.TestCase):
