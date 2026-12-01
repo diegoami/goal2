@@ -221,7 +221,10 @@ class SquadScreen(Screen):
         body.put(self.search_button, controls_at, 1, 27)
         self.position_button = FilterButton("P", "", lambda: self.step_position(1))
         body.put(self.position_button, controls_at, 2, 36)
-        self.hint = body.text("A assistant", "sub", controls_at + 37, 2)
+        assistant_at = controls_at + 37
+        self.hint = FittedCellLabel("A assistant (Ins)", "hint")
+        colour(self.hint, theme.KEY_HINT)
+        body.put(self.hint, assistant_at, 2, LEFT_COLS - assistant_at)
         self.card = GridCard(segmented_bars=True)
         body.put(self.card, 0, CARD_AT, GridCard.COLS, GridCard.ROWS)
         self.note = CellPara("", "sub")
@@ -230,6 +233,11 @@ class SquadScreen(Screen):
         self.use_strip(expanded=False)
         self.main_layout.removeWidget(self.wait_box)
         body.put(self.wait_box, 0, WAIT_AT, BODY_COLS, WAIT_ROWS)
+        # [designed: #679, T279] The idle cue shares the move instructions' space below the card.
+        switch_lists = "←→ switch lists · " if self.model.pool_view() is not None else ""
+        self.browse_hint = FittedCellLabel(f"{switch_lists}↑↓ find a player · Enter to select", "hint")
+        colour(self.browse_hint, theme.KEY_HINT)
+        body.put(self.browse_hint, 1, WAIT_AT + 1, LEFT_COLS - 2)
 
     def use_strip(self, *, expanded):
         if self.strip is not None:
@@ -356,6 +364,10 @@ class SquadScreen(Screen):
             self.wait_for(f"Put {full_name(self.model, self.picked[1])} here", detail)
         else:
             self.wait_for(None)
+        browsing = not (self.searching or self.editing or self._assistant_token is not None)
+        self.hint.setVisible(browsing and self.side == "squad")
+        self.browse_hint.setVisible(browsing and bool(rows) and self.picked is None
+                                    and not getattr(self.model, "held_block_reason", ""))
         self._refresh_hint()
 
     def _show_filters(self, rows):
@@ -671,6 +683,8 @@ class SquadScreen(Screen):
         if word is None:
             return
         self.editing = True
+        self.hint.hide()
+        self.browse_hint.hide()
         self.card.edit_name(True, self.model.goaldat.player_names[word])
         self._refresh_hint()
 
