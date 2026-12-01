@@ -149,8 +149,21 @@ sent a proposal has no effect. The client must resolve that proposal with
 numbered abort and wait for its acknowledgement. Season observation can read
 the current live state while the proposal is outstanding. Season mutations
 and other assistant operations refuse until it is resolved. Process loss
-discards the proposal and requires an explicit new session open. The
-parent-side lease and Squad controls follow in separate tasks.
+discards the proposal and requires an explicit new session open.
+
+[designed: T183h/#1003] `EngineProcess.prepare_season_assistant(input_hash)`
+returns a logical request for the live season. The engine is busy until
+refusal, failure, commit or cancellation acknowledgement. An allowed
+`season_assistant` prepare reply carries the validated detached state.
+The preparing thread can call `commit_season_assistant(request)` to accept
+the private binding. The commit reply uses the same logical request and
+must match the original offer. Other callers can cancel through
+`cancel_season_assistant(request)` until commit is sent. If the result
+crosses cancellation in transit the client sends numbered abort and emits
+`season_assistant_cancelled` after the acknowledgement. A proposal already
+queued for an owner becomes stale when cancellation starts. Failed validation
+ends that child. A cancellation deadline applies only to the same lease
+and process. The native career owner and Squad controls follow separately.
 
 [designed: T170o/#735] `EngineProcess.season_open(state, keys=None)` explicitly opens
 accepted state/2 in the same PyPy process. It sends `action=open`, with a binary
