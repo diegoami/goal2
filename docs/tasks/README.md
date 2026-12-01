@@ -397,6 +397,7 @@ operational status.
 - [T215](T215.md): land the 32 px foundation: both lists empty, the branch reaches main (#667).
 
 - [T170e](T170e.md): the 1992 season, stage 2 to its terminal boundary, compared to Core (#566).
+- [T170fa](T170fa.md): original stage-5 start and sealed opening-round proof (#1027).
 
 - [T170g](T170g.md): settle the pre-kick-off held-Match seam: the accepted S08/S10 edits after the S14 prefix, preserved on the same held Match (#718; upstream request goal2-archaeology #709).
 
