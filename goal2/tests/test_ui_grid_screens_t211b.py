@@ -684,6 +684,36 @@ class TournamentOnTheGrid(Base):
         self.assertGreaterEqual(tab_y, corner.mapTo(screen, QPoint(0, 0)).y() + corner.height(), "the tabs under the corner")
         self.assertGreaterEqual(screen.table_rows[0].mapTo(screen, QPoint(0, 0)).y(), tab_y, "the frames under the tabs")
 
+    def test_the_tournament_hints_follow_the_group_and_tabs(self):
+        from PySide6.QtTest import QTest
+
+        window, screen = self.fitting(self.make)
+        group_hint = getattr(screen, "group_hint", None)
+        self.assertIsNotNone(group_hint)
+        self.assertEqual(group_hint.text(), "Use ↑↓ to select group")
+        self.assertEqual(screen.display_hint.text(), "Use ←→ to select display")
+        self.assertEqual(screen.continent_hint.text(), "Space selects continent")
+        for hint in (group_hint, screen.display_hint, screen.continent_hint):
+            self.assertTrue(hint.isVisibleTo(screen))
+            self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+        table_bottom = screen.table_rows[-1].geometry().bottom()
+        self.assertGreater(group_hint.y(), table_bottom)
+        self.assertLess(screen.display_hint.geometry().bottom(), screen.display_tabs[0].y())
+        self.assertLess(screen.continent_hint.geometry().bottom(), screen.continent_tabs[0].y())
+
+        group = screen.group
+        QTest.keyClick(window, Qt.Key.Key_Up if group else Qt.Key.Key_Down)
+        self.assertNotEqual(screen.group, group)
+        region = screen.continent()
+        QTest.keyClick(window, Qt.Key.Key_Space)
+        self.assertNotEqual(screen.continent(), region)
+        QTest.keyClick(window, Qt.Key.Key_Right)
+        self.assertEqual(screen.display, 1)
+        self.assertFalse(group_hint.isVisibleTo(screen))
+        self.assertTrue(screen.display_hint.isVisibleTo(screen))
+        QTest.keyClick(window, Qt.Key.Key_Left)
+        self.assertTrue(group_hint.isVisibleTo(screen))
+
     def test_the_table_and_the_matches_are_consecutive_rows(self):
         """[confirmed: m244-tournament-group-f.png] the original's four teams and its twelve matches are one row each,
         under their headings, not spread across the frame."""

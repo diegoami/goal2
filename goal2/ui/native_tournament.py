@@ -68,11 +68,6 @@ class NativeTournamentScreen(TournamentScreen):
                     CHAMPIONSHIPS[group['continent']].split()[0].lower() + ' qualifying')
         return 'World Cup finals' if self.model.world else 'finals'
 
-    def _group_note(self, group):
-        if self._world_finals():
-            return f"Group {group['group']} of {self._group_count()} · ↑↓ another group."
-        return super()._group_note(group)
-
     def move_group(self, step):
         if self.display != 1 or not self.model.finals_count:
             return super().move_group(step)
@@ -100,6 +95,7 @@ class NativeTournamentScreen(TournamentScreen):
                 row.setText(''.join(f'<span style="color:{BRACKET_PALETTE[colour]}">'
                                     f'{escape(value).replace(" ", "&nbsp;")}</span>' for value, colour in parts))
         regional = not self._world_finals()
+        self.continent_hint.setVisible(regional)
         caption = 'Championship results' if self.model.world else 'World Cup results'
         if self.continent_key.shown != regional or self.ins_key.text != caption:
             self.continent_key.shown, self.ins_key.text = regional, caption

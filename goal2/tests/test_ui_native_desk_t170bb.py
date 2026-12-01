@@ -549,6 +549,7 @@ class Journey(unittest.TestCase):
                         self.assertEqual(page.continent(), region)
                         self.assertEqual(page.table(), table)
                         self.assertFalse(page.continent_key.shown)
+                        self.assertFalse(page.continent_hint.isVisibleTo(page))
                         self.assertFalse(any(tab.isEnabled() for tab in page.continent_tabs))
                     else:
                         self.assertNotEqual(page.continent(), region)
@@ -558,6 +559,7 @@ class Journey(unittest.TestCase):
                     self.assertEqual(len(page.matches()), 12)
                     self.assertTrue(page.scorers.isHidden())
                     self.assertTrue(all(tab.isEnabled() for tab in page.continent_tabs))
+                    self.assertTrue(page.continent_hint.isVisibleTo(page))
                     self.click(page.display_tabs[1])
                     self.assertEqual(page.display, 1)
                     self.assertEqual(len(page.matches()), 6)
