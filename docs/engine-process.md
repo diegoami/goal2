@@ -163,7 +163,17 @@ crosses cancellation in transit the client sends numbered abort and emits
 `season_assistant_cancelled` after the acknowledgement. A proposal already
 queued for an owner becomes stale when cancellation starts. Failed validation
 ends that child. A cancellation deadline applies only to the same lease
-and process. The native career owner and Squad controls follow separately.
+and process.
+
+[designed: T183i/#1007] `NativeAssistantJob(owner, revision)` opens the
+committed native state in a temporary season on the shared engine. Owner-thread
+`poll()` accepts a staged offer only while the same campaign, revision and
+input hash are current. Commit runs on the thread that owns the preparation.
+The job retires its session before returning the terminal result, and the
+owner publishes only a verified commit via the `select-twenty` management ledger.
+Owner-thread `cancel()` fences publication even after the private commit.
+Refusal, process loss and stale results leave the campaign intact. The Squad
+screen can poll while it owns delivery and cancel when leaving.
 
 [designed: T170o/#735] `EngineProcess.season_open(state, keys=None)` explicitly opens
 accepted state/2 in the same PyPy process. It sends `action=open`, with a binary
