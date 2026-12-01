@@ -354,6 +354,7 @@ operational status.
 - [T183h](T183h.md): EngineProcess lease and reply validation for staged native assistant proposals (#1003).
 - [T183i](T183i.md): publish a verified native assistant selection through the campaign ledger (#1007).
 - [T183j](T183j.md): enable A and Insert for the native Squad assistant (#1009).
+- [T183k](T183k.md): verify native Squad pointer and later-career assistant acceptance (#1012).
 - [T188a](T188a.md): authoritative edits while the original remains stopped (#599).
 - [T188b](T188b.md): apply stopped substitutions immediately in the squad (#599).
 - [T189](T189.md): focused PR checks and full validation at integrated milestones (#606).
