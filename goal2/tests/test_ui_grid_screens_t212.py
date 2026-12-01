@@ -226,6 +226,8 @@ class ChooseOnTheGrid(Base):
                     self.assertEqual(hint.x(), screen.strip.x())
                     self.assertGreater(hint.y(), screen.strip.geometry().bottom())
                 self.assertLess(hint.geometry().bottom(), screen.area.height())
+                screen.computer_select()
+                self.assertFalse(hint.isVisibleTo(screen))
 
     def test_the_bar_keeps_its_two_rows(self):
         for mode in ("captain", "taker", "order"):
@@ -242,7 +244,7 @@ class ChooseOnTheGrid(Base):
                          [str(number) for number in range(1, 12)])
         self.assertEqual([name.text() for _, name in screen.order_slots], [""] * 11)
         for number, name in screen.order_slots:
-            self.assertEqual(name.x() - number.geometry().right() - 1, round(cells.cell_w(screen)))
+            self.assertEqual(name.x() - number.x(), round(3 * cells.cell_w(screen)))
         self.assertEqual(screen.order_panel.x(), screen.strip.x())
         self.assertGreater(screen.order_panel.y(), screen.strip.geometry().bottom())
         self.longest(screen)

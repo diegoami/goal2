@@ -117,6 +117,7 @@ class ChooseScreen(Screen):
             hint = FittedCellLabel("Use ↑↓ to move", "hint")
             body.put(hint, STRIP_AT, STRIP_ROW + STRIP_ROWS, STRIP_COLS)
         colour(hint, theme.KEY_HINT)
+        self.navigation_hint = hint
         self.set_enter(enter, self.choose)
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
@@ -151,7 +152,8 @@ class ChooseScreen(Screen):
         body.put(self.order_panel, STRIP_AT, ORDER_ROW, STRIP_COLS, STRIP_ROWS)
         self.order_slots = []
         for i in range(min(self.takers, len(self.eleven))):
-            number = slots.text(str(i + 1), "kickNumber", 1, i, 2)
+            # The third cell leaves room for two digits at fractional Windows scales.
+            number = slots.text(str(i + 1), "kickNumber", 1, i, 3)
             name = slots.text("", "kickPlayer", 4, i, STRIP_COLS - 5)
             name.setTextFormat(Qt.TextFormat.PlainText)
             self.order_slots.append((number, name))
@@ -194,6 +196,7 @@ class ChooseScreen(Screen):
             return
         self.done = True
         self.timer.stop()
+        self.navigation_hint.hide()
         self.answer_to(value)
 
     def choose(self):
