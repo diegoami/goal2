@@ -139,6 +139,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S14 Round results | `RESULTS` at the top right | T255 |
 | S15 Match menu | `bench` below the actions | T256 |
 | S16 Penalty order | `Penalty Shoot-out` in light red beside the corner | T283 |
+| S07 Read-only players | `Players` beside the corner and under the movement cue | T284 |
 | S19 Bench | `Players` in the top band with a cyan tactics subtitle | T259 |
 | S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
@@ -293,6 +294,10 @@ changing its 14-character limit or the game rules.
   performance bars alongside the tactics at the usual text size.
 - [confirmed: m244-team-info-2030.png; designed: #679, T277] The top band shows magenta browse, Fixtures
   and exit hints, with a compact Ins cue above the country list. All sixteen countries and the card keep their rows.
+- [confirmed: m244-team-info-players-2030.png] The read-only Players page has the corner, a Players stencil and
+  a magenta movement hint above the card, with the country on the roster frame. [designed: #673, #674, #679,
+  T284] The shared page uses this band in country selection and Match Menu as well, so players can recognize
+  the same browsing controls. The full card and twenty roster rows fit together.
 - **Actions**: **arrows** country, **Ins** ranking, **Space** that country's players (the S08 card, read
   only), **T** its tactics, **Enter** its fixtures, **Esc** desk.
 - **Replaces**: `m244-team-info-2030`, `m244-team-info-players-2030`. [confirmed: M244-G4C-05 steps 2–6]

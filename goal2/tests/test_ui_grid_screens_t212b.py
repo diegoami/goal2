@@ -13,6 +13,7 @@ from goal2.ui.corner_block import CornerBlock
 from goal2.ui.frame import Frame
 from goal2.ui.stencil import StencilTitle
 from PySide6.QtCore import QPoint
+from PySide6.QtWidgets import QLabel
 
 @CAREER
 class TacticsOnTheGrid(Base):
@@ -237,7 +238,7 @@ class TacticsOnTheGrid(Base):
         from goal2.desktop import fixed_page
         self.kind = TeamPlayersScreen
         window, screen = self.canonical(self.make)
-        self.assertEqual(screen.players_heading.text(), "Trinidad/Tobago · the twenty")
+        self.assertEqual(screen.strip.label, "trinidad/tobago")
         self.assertEqual(fixed_page.problems(window), [])
         self.kind = CountryTacticsScreen
         window, screen = self.canonical(self.make)
@@ -245,6 +246,26 @@ class TacticsOnTheGrid(Base):
         for row in screen.rows:
             row.chosen.emit(0)
         self.assertEqual(window.career.state, before)
+
+    def test_read_only_players_identity_fits_above_the_card_beside_the_roster(self):
+        self.kind = TeamPlayersScreen
+        _, screen = self.canonical(self.make)
+        corner = screen.findChild(CornerBlock)
+        title = screen.findChild(StencilTitle)
+        hint = screen.findChild(QLabel, "hint")
+        self.assertIsNotNone(corner)
+        self.assertIsNotNone(title)
+        self.assertIsNotNone(hint)
+        self.assertFalse(screen.name_label.isVisibleTo(screen))
+        self.assertEqual((corner.x(), corner.y()), (0, 0))
+        self.assertEqual(title.text, "Players")
+        self.assertGreaterEqual(title.height(), 1.3 * title.ink_box().height())
+        self.assertIn("↑↓", hint.text())
+        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+        self.assertLess(hint.geometry().bottom(), title.y())
+        self.assertLess(title.geometry().bottom(), screen.card.y())
+        self.assertLess(screen.card.geometry().right(), screen.strip.x())
+        self.assertEqual(len(screen.strip.shown_texts()), 20)
 
 
 if __name__ == "__main__":

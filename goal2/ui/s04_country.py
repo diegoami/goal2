@@ -487,6 +487,7 @@ class PlayersScreen(Screen):
     [designed: owner, 2026-10-21, T99], with performance and cards) beside its strip of the twenty.
     [confirmed: T156-R1 step 4, Space in the country browser; designed: S04 "the S08 card, read only"; T163 6a]"""
     GRID = True   # [designed: owner, #667; T214]
+    shows_title_bar = False   # [designed: #673, T284] The corner and stencil identify the page.
     title = "new game · step 2 of 3 · players"
     pre_game = True
 
@@ -501,8 +502,8 @@ class PlayersScreen(Screen):
         self.bindings.remove(esc)
         self.bindings.append(esc)
         self._refresh_bar()
+        self.heading = country_name
         self._build_players()
-        self.heading = f"{country_name} · the twenty"
         self._show()
 
     @staticmethod
@@ -519,26 +520,30 @@ class PlayersScreen(Screen):
         return [card(browser.state, word, browser.goaldat) for word in words], eleven
 
     def _build_players(self):
-        """[designed: T214] The same read-only card as S07, shared by its TeamPlayersScreen subclass."""
-        from goal2.ui.cell_parts import GridCard,GridStrip
-        body=Cells(90,25,"playersBody")
-        self.body_layout.addWidget(body,1)
-        self.players_heading=body.text("","sub",0,21,69)
-        self.players_heading.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.card=GridCard()
-        body.put(self.card,0,0,69,self.card.ROWS)
-        self.strip=GridStrip(cols=20)
+        """[confirmed: M244-G4C-05 step 4] The Players title and cue sit above the card, beside the roster."""
+        from goal2.ui.cell_parts import GridCard, GridStrip
+        from goal2.ui.squad_card import colour
+        from goal2.ui.stencil import StencilTitle
+        body = Cells(BODY_COLS, COUNTRY_ROWS, "playersBody")
+        self.body_layout.addWidget(body, 1)
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        title_at = CornerBlock.COLS + 4
+        body.put(StencilTitle("Players", rows=3), title_at, 1, GridCard.COLS - title_at, CornerBlock.ROWS - 1)
+        hint = FittedCellLabel("Use ↑↓ to find", "hint")
+        colour(hint, theme.KEY_HINT)
+        body.put(hint, title_at + 7, 0, 20)
+        self.card = GridCard()
+        body.put(self.card, 0, CornerBlock.ROWS, GridCard.COLS, GridCard.ROWS)
+        strip_at = GridCard.COLS + 1
+        self.strip = GridStrip(cols=BODY_COLS - strip_at)
         self.strip.chosen.connect(self.pick)
-        body.put(self.strip,70,0,20,22)
+        body.put(self.strip, strip_at, 0, self.strip.cols, 22)
 
     def _show(self):
         c = self.cards[self.index]
         self.card.set_card(c)
         self.strip.show_rows(self.heading, [(c["role"], c["line"], c["full_name"]) for c in self.cards],
                              self.index, gap=self.eleven == 11)
-
-        self.players_heading.setText(self.heading)
-        self.strip.set_label(self.heading.removesuffix(" · the twenty"))
 
     @property
     def player_name(self):
