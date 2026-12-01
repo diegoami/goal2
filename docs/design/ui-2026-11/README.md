@@ -332,6 +332,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   The roster includes occupied extra squad places and highlights the player being edited.
   [designed: #673, T265] The corner sits beside the Player tactics frame. The selected player's position,
   club position and readiness sit below the name so a manager can check the player while editing tactics.
+  [designed: #679, T280] The magenta arrow and Enter cue sits below the editor so the roster keeps its rows.
+  The cue hides while a native edit awaits confirmation.
 - **Actions**: **arrows** line, **Enter** alter, **Esc** back to the card. Reached by **T** from
   S08 and from the bench S19.
 - **Replaces**: `m244-individual-tactics`, `m244-position-tactic-toggle`, `mark-protect-zone`,

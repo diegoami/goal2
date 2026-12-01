@@ -134,6 +134,24 @@ class TacticsOnTheGrid(Base):
                 self.assertEqual(len(screen.lines()), 5 if live else 4)
                 self.key_bar_is_two_rows(window, screen)
 
+    def test_player_tactics_hint_fits_between_editor_and_traits(self):
+        self.kind = PlayerTacticsScreen
+        for live in (False, True):
+            with self.subTest(live=live):
+                self.live = self.complete = live
+                _, screen = self.fitting(self.make)
+                hint = getattr(screen, "navigation_hint", None)
+                self.assertIsNotNone(hint)
+                self.assertTrue(hint.isVisibleTo(screen))
+                self.assertEqual(hint.text(), "↑↓←→ select · Enter to alter")
+                self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+                area = hint.parentWidget()
+                last = screen.rows[-1].mapTo(area, QPoint(0, screen.rows[-1].height())).y()
+                traits = next(frame for frame in screen.findChildren(Frame) if frame.label == "characteristics")
+                self.assertGreaterEqual(hint.y(), last)
+                self.assertLess(hint.geometry().bottom(), traits.y())
+                self.assertLess(hint.geometry().right(), screen.strip.x())
+
     def test_the_originals_tactics_title_names_the_right_column(self):
         """[designed: owner, 2026-11-28, #674; T250; confirmed: team-tactics.png] `Tactics` in outline over the column
         the original titles, with the squad under it and the country on the strip's own rule."""

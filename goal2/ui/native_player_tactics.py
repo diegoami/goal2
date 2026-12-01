@@ -31,6 +31,7 @@ class NativePlayerTacticsScreen(PlayerTacticsScreen):
 
     def refresh(self):
         super().refresh()
+        self.navigation_hint.setVisible(not self.pending)
         if self.marks:
             current = (full_name(self.model, self.current_mark) if 0 < self.current_mark < len(self.model.state.players)
                        else self.card()['mark'])
