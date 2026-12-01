@@ -198,8 +198,10 @@ the name (`rename_player`). A later task puts them on the desk: `goal2.ui.s08_sq
   T183b's, not the inherited halftime context. A progress note explains Esc cancellation; only a current
   verified candidate is published. Refusal, cancellation, stale replies and failures leave the selection
   untouched; feedback distinguishes recruits from no stronger players. Data edits wait for completion,
-  while navigation/help stay responsive. Finish a name entry before asking. Later native-season contexts
-  remain T183's separate acceptance gate. **R** / **Shift+R** the next or
+  while navigation/help stay responsive. Finish a name entry before asking.
+  [designed: T183j] The native Desk's Squad uses the same keys on the squad pane. Delivery waits behind Help,
+  and leaving cancels the job. The confirmed result refreshes the squad and pool and saves with the native career.
+  **R** / **Shift+R** the next or
   previous position, **C** the club position, **T** S09, **F2** the name line in the card's header (at most 12
   characters; Enter gives the name, Esc keeps the old one), **Esc** back. **/** and **P**, the pool's search and
   position filter, are T177's (below).

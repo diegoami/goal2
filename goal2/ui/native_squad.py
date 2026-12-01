@@ -7,6 +7,7 @@ from goal2.desktop.native_player_cards import read_player_data
 from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
 from goal2.game.campaign_pool import fold
+from goal2.game.native_assistant_job import NativeAssistantJob
 from goal2.game.native_squad_job import NativeSquadJob
 from goal2.ui.s08_squad import SquadScreen
 
@@ -15,7 +16,6 @@ _WAIT = {'position': 'Changing position…', 'pool_pick': 'Checking pool selecti
          'roster_move': 'Moving players…'}
 _REFUSALS = {'finals': 'Cannot alter squad during finals.', 'tour': 'Cannot alter squad whilst on tour.'}
 _ACTIONS = {'position': 'player-position', 'roster_move': 'squad-move'}
-_DEFERRED_KEYS = {Qt.Key.Key_A, Qt.Key.Key_Insert, Qt.Key.Key_F2}
 
 
 def _row(source):
@@ -65,7 +65,7 @@ class NativeSquadScreen(SquadScreen):
         self.squad_timer.setInterval(20)
         self.squad_timer.timeout.connect(self._poll_squad)
         for binding in self.bindings:
-            if _DEFERRED_KEYS.intersection(binding.keys):
+            if Qt.Key.Key_F2 in binding.keys:
                 binding.shown = False
         self._refresh_bar()
 
@@ -76,14 +76,63 @@ class NativeSquadScreen(SquadScreen):
     def enter_hint_text(self):
         if self.searching:
             return super().enter_hint_text()
-        if self.squad_job is not None:
+        if self.squad_job is not None or self._assistant_token is not None:
             return 'Please wait'
         return super().enter_hint_text() if self.enter_action and self.current() is not None else ''
 
     def _unavailable(self, *_):
         self.say('This squad action is unavailable.')
 
-    assistant = new_name = _unavailable
+    new_name = _unavailable
+
+    def assistant(self):
+        # [confirmed: E031 C28–C29i] The recommendation starts on the squad pane.
+        if not self._edit_ready() or not self.isVisible():
+            return
+        if self.side != 'squad':
+            return self.say('Left: show your squad, then A for the assistant.')
+        try:
+            self._assistant_token = NativeAssistantJob(self.owner, self.revision)
+        except (OSError, RuntimeError, ValueError) as exc:
+            return self.say(str(exc))
+        self.picked = None
+        self.say(self.assistant_wait())
+        self._assistant_timer.start()
+
+    def _poll_assistant(self):
+        job = self._assistant_token
+        if job is None:
+            return
+        if self.window_.career is not self.owner:
+            self.stop_assistant()
+            return
+        # [designed: T183j] Help can cover an offer or its terminal acknowledgement.
+        if self.window_.current() is not self or not self.isVisible():
+            return
+        outcome = job.poll()
+        if outcome is None:
+            return
+        self._assistant_timer.stop()
+        self._assistant_token = None
+        kind, reply = outcome
+        if kind == 'committed':
+            self.reload_committed()
+            count = len(reply['selection']['recruited'])
+            if count:
+                return self.say(f"Recruited {count} player{'s' if count != 1 else ''}.\n"
+                                'Review your twenty before playing.')
+            return self.say('No stronger players found.\nYour twenty is ready to review.')
+        if kind == 'refused':
+            return self.say(_REFUSALS[reply['refusal']])
+        if kind == 'cancelled':
+            return self.say('Assistant selection cancelled.')
+        self.reload_committed()
+        self.say(reply)
+
+    def stop_assistant(self, *, close=False):
+        if self._assistant_token is not None:
+            self._assistant_token.cancel()
+        super().stop_assistant(close=close)
 
     def his_tactics(self):
         if self._edit_ready() and (word := self.current()) is not None:
@@ -91,7 +140,8 @@ class NativeSquadScreen(SquadScreen):
             return self.window_.push(NativeSquadTacticsScreen(self.window_, self, word))
 
     def _edit_ready(self):
-        if (self.squad_job is not None or self.searching or self.window_.current() is not self
+        if (self.squad_job is not None or self._assistant_token is not None
+                or self.searching or self.window_.current() is not self
                 or self.window_.career is not self.owner):
             return False
         if self.revision != self.owner.campaign.revision:
@@ -197,6 +247,8 @@ class NativeSquadScreen(SquadScreen):
             self.cursor[side] = next((i for i, row in enumerate(self.rows(side)) if row['id'] == word), 0)
 
     def cancel_squad_edit(self):
+        if self._assistant_token is not None:
+            self.stop_assistant()
         if self.squad_job is not None:
             self.squad_job.cancel()
             self.squad_job = None

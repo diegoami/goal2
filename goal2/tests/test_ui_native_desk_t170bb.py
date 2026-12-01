@@ -165,11 +165,10 @@ class Journey(unittest.TestCase):
             self.assertIsNone(page.current())
             self.key(Qt.Key.Key_Left)
             self.assertEqual(page.current(), roster[1]['player'])
-            for key in (Qt.Key.Key_A, Qt.Key.Key_Insert, Qt.Key.Key_F2):
-                self.key(key)
-                self.assertIs(self.window.current(), page)
-                self.assertIn('unavailable', page.note.text())
-                self.assertIsNone(page.picked)
+            self.key(Qt.Key.Key_F2)
+            self.assertIs(self.window.current(), page)
+            self.assertIn('unavailable', page.note.text())
+            self.assertIsNone(page.picked)
             self.key(Qt.Key.Key_Escape)
             self.assertIs(self.window.current(), desk)
             self.click(next(option for option in desk.options if option.enter == 'Select squad'))
@@ -177,6 +176,106 @@ class Journey(unittest.TestCase):
             self.key(Qt.Key.Key_Escape)
             self.assertIs(self.window.current(), desk)
         self.assertEqual(desk.model.campaign.committed_snapshot(), committed)
+
+    def test_native_squad_assistant_key_saves_the_original_recommendation(self):
+        from goal2.core.views import squad
+        from goal2.tests.test_best_twenty_t183a import OriginalAction, records
+
+        original = OriginalAction()
+        driver = original.source()
+        tables = engine_tables.load()
+        initial = Image.from_memory_component(driver.wait.state.memory_component()).state(tables)
+        expected = Image.from_state(original.compare(driver)['state'], tables)
+        owner = NativeSaveOwner(SeasonCampaign(initial))
+        path = saves.write(owner, self.target.saves, 'Recommended twenty')
+        desk = self.window.open_career(owner)
+        self.key(Qt.Key.Key_Space)
+        page = self.window.current()
+        country = owner.desk_view().team.country
+        final_words = {row['player'] for row in squad(Memory(expected), country)}
+        survivor = next(i for i, row in enumerate(page.rows()) if row['id'] in final_words)
+        page.click_row(survivor)
+        selected = page.current()
+        self.key(Qt.Key.Key_A)
+        job = page._assistant_token
+        self.assertIsNotNone(job)
+        self.assertIn('choosing', page.note.text())
+        self.key(Qt.Key.Key_F1)
+        self.assertIsInstance(self.window.current(), HelpScreen)
+        self.wait_for(lambda: job._replies.qsize() > 0)
+        self.assertEqual(owner.campaign.committed_snapshot(), (initial, ()))
+        self.key(Qt.Key.Key_Escape)
+        self.wait_for(lambda: page._assistant_token is None)
+        self.assertEqual(records(Image.from_state(owner.campaign.state, tables)), records(expected))
+        self.assertEqual(page.current(), selected)
+        self.assertTrue(owner.unsaved)
+        self.assertEqual(owner.campaign.committed_snapshot()[1][0].action, 'select-twenty')
+        self.assertIn('Recruited', page.note.text())
+        self.key(Qt.Key.Key_Escape)
+        self.assertIs(self.window.current(), desk)
+        self.key(Qt.Key.Key_F7)
+        self.key(Qt.Key.Key_Return)
+        restored = saves.load(path, self.target.goal_dat, native=True)
+        self.assertEqual(restored.campaign.committed_snapshot(), owner.campaign.committed_snapshot())
+
+    def test_native_squad_assistant_defers_and_cancels_with_its_screen(self):
+        desk = self.window.open_career(self.owner)
+        before = self.owner.campaign.committed_snapshot()
+        self.key(Qt.Key.Key_Space)
+        page = self.window.current()
+        with patch('goal2.ui.native_squad.NativeAssistantJob') as make, \
+                patch('goal2.ui.native_squad.NativeSquadJob') as edit:
+            job = make.return_value
+            job.poll.return_value = None
+            self.key(Qt.Key.Key_Right)
+            self.key(Qt.Key.Key_Insert)
+            make.assert_not_called()
+            self.assertIn('show your squad', page.note.text())
+            self.key(Qt.Key.Key_Left)
+            self.key(Qt.Key.Key_Insert)
+            page._assistant_timer.stop()
+            self.assertIs(page._assistant_token, job)
+            for key in (Qt.Key.Key_A, Qt.Key.Key_Insert, Qt.Key.Key_R, Qt.Key.Key_T, Qt.Key.Key_Return):
+                self.key(key)
+            self.assertIs(self.window.current(), page)
+            self.assertIsNone(page.picked)
+            make.assert_called_once_with(self.owner, self.owner.campaign.revision)
+            edit.assert_not_called()
+            self.key(Qt.Key.Key_F1)
+            job.poll.reset_mock()
+            page._poll_assistant()
+            job.poll.assert_not_called()
+            self.key(Qt.Key.Key_Escape)
+            self.key(Qt.Key.Key_Escape)
+            self.assertIs(self.window.current(), desk)
+            job.cancel.assert_called_once()
+            self.assertEqual(self.owner.campaign.committed_snapshot(), before)
+
+            for outcome, message in ((('refused', {'refusal': 'finals'}), 'during finals'),
+                                     (('error', 'The squad recommendation is stale.'), 'stale')):
+                self.key(Qt.Key.Key_Space)
+                page = self.window.current()
+                job.poll.return_value = outcome
+                self.key(Qt.Key.Key_Insert)
+                self.wait_for(lambda: page._assistant_token is None)
+                self.assertIn(message, page.note.text())
+                self.assertEqual(self.owner.campaign.committed_snapshot(), before)
+                self.key(Qt.Key.Key_Escape)
+
+            self.key(Qt.Key.Key_Space)
+            job.poll.return_value = None
+            job.cancel.reset_mock()
+            self.key(Qt.Key.Key_Insert)
+            replacement = fixture_owner(reference_raw())
+            self.window.open_career(replacement)
+            job.cancel.assert_called_once()
+            self.assertEqual(self.owner.campaign.committed_snapshot(), before)
+            job.cancel.reset_mock()
+            self.key(Qt.Key.Key_Space)
+            self.key(Qt.Key.Key_Insert)
+            self.window.leave()
+            job.cancel.assert_called_once()
+            self.assertEqual(replacement.campaign.committed_snapshot(), before)
 
     def wait_for(self, predicate):
         from time import monotonic
