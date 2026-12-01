@@ -35,6 +35,7 @@ from goal2.ui.country_parts import framed
 from goal2.ui.frame import PanelOutline
 from goal2.ui.screen import Screen
 from goal2.ui.squad_card import LINE_COLOUR, colour
+from goal2.ui.stencil import StencilTitle
 
 WAIT_MS = 10_000   # [confirmed: F030, 0791:CC7B wait_or_key(1000) of 10 nominal ms]
 ROLES = {1: "captain", 2: "corner", 3: "penalty", 4: "free kick", 5: "goal kick"}   # [confirmed: F030, DS:0A29]
@@ -134,18 +135,28 @@ class ChooseScreen(Screen):
         prompt_cols = GridCard.COLS - prompt_at
         panel = Cells(prompt_cols, WAIT_ROWS, "choicePrompt")
         body.put(panel, prompt_at, 0, prompt_cols, WAIT_ROWS)
-        if match:
-            panel.text(match, "sub", 1, 0, prompt_cols - 2)
+        wait_row = 1
+        if self.mode == "order":
+            # [confirmed: M244-G4C-07 step 56] The red stencil names the order above the card.
+            # [designed: T283] Give its descender a third row and keep two rows for choice feedback.
+            wait_row = 3
+            panel.put(StencilTitle("Penalty Shoot-out", rows=2, colour=theme.TITLE_BANNER),
+                      1, 0, prompt_cols - 2, wait_row)
+            self.wait_head.hide()
+            self.wait_detail.fit_width = True
+        else:
+            if match:
+                panel.text(match, "sub", 1, 0, prompt_cols - 2)
+
+            def edges():
+                right, bottom = panel.width() - 1, panel.height() - 1
+                return ((0, 0, right, 0), (0, bottom, right, bottom), (0, 0, 0, bottom), (right, 0, right, bottom))
+
+            panel.grid.addWidget(PanelOutline(panel, edges))
         self.main_layout.removeWidget(self.wait_box)
-        panel.put(self.wait_box, 1, 1, prompt_cols - 2, WAIT_ROWS - 1)
+        panel.put(self.wait_box, 1, wait_row, prompt_cols - 2, WAIT_ROWS - wait_row)
         self.wait_box.layout().addStretch(1)
         colour(self.wait_detail, theme.TEXT_BRIGHT)
-
-        def edges():
-            right, bottom = panel.width() - 1, panel.height() - 1
-            return ((0, 0, right, 0), (0, bottom, right, bottom), (0, 0, 0, bottom), (right, 0, right, bottom))
-
-        panel.grid.addWidget(PanelOutline(panel, edges))
 
     def _place_order(self, body):
         self.order_panel, slots = framed("kick order", STRIP_COLS, STRIP_ROWS - 1)
