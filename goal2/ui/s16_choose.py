@@ -29,7 +29,7 @@ from PySide6.QtCore import Qt, QTimer
 
 from goal2.ui import theme
 from goal2.ui.cell_parts import GridCard, GridStrip
-from goal2.ui.cells import Cells
+from goal2.ui.cells import Cells, FittedCellLabel
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import framed
 from goal2.ui.frame import PanelOutline
@@ -108,6 +108,16 @@ class ChooseScreen(Screen):
             self._place_order(body)
             self.wait_for("Choose your penalty takers", f"Pick {takers} takers in order.")
             enter = "Add to the order"
+        # [confirmed: T156-R1 steps 43 and 46; M244-G4C-07 step 56] The movement hint
+        # sits below the eleven. The order and undo instructions sit at the foot.
+        if mode == "order":
+            hint = FittedCellLabel("Use ↑↓ then Enter to select the order · Esc to undo", "hint")
+            body.put(hint, 1, BODY_ROWS - 1, GridCard.COLS - 1)
+        else:
+            hint = FittedCellLabel("Use ↑↓ to move", "hint")
+            body.put(hint, STRIP_AT, STRIP_ROW + STRIP_ROWS, STRIP_COLS)
+        colour(hint, theme.KEY_HINT)
+        self.navigation_hint = hint
         self.set_enter(enter, self.choose)
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
@@ -142,8 +152,9 @@ class ChooseScreen(Screen):
         body.put(self.order_panel, STRIP_AT, ORDER_ROW, STRIP_COLS, STRIP_ROWS)
         self.order_slots = []
         for i in range(min(self.takers, len(self.eleven))):
-            number = slots.text(str(i + 1), "kickNumber", 1, i, 2)
-            name = slots.text("", "kickPlayer", 3, i, STRIP_COLS - 4)
+            # The third cell leaves room for two digits at fractional Windows scales.
+            number = slots.text(str(i + 1), "kickNumber", 1, i, 3)
+            name = slots.text("", "kickPlayer", 4, i, STRIP_COLS - 5)
             name.setTextFormat(Qt.TextFormat.PlainText)
             self.order_slots.append((number, name))
 
@@ -185,6 +196,7 @@ class ChooseScreen(Screen):
             return
         self.done = True
         self.timer.stop()
+        self.navigation_hint.hide()
         self.answer_to(value)
 
     def choose(self):
