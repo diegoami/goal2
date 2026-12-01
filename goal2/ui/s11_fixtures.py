@@ -182,8 +182,11 @@ class FixturesScreen(Screen):
             empty = f"{self.index + 1} of {len(self.items)}"
         self.empty.setText(empty)
         self.scroll_hint.setVisible(len(self.items) > 1)
-        self.note.setText(self.message)
-        self.set_enter(action(self.items[self.index])[1] if self.items else "", self.enter)
+        caption = action(self.items[self.index])[1] if self.items else ""
+        # [designed: #679, T276] This route explains the selected action when Enter is pressed.
+        note = (self.message or f"Enter for details\n{caption}") if caption else ""
+        self.note.setText(note)
+        self.set_enter(caption, self.enter)
 
     def shown_rows(self):
         """The rows as they read: (watch, first, v, second, kind, at kick-off)."""
