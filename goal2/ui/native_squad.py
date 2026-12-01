@@ -59,6 +59,7 @@ class NativeSquadScreen(SquadScreen):
     def __init__(self, window, owner):
         self.owner = owner
         self.squad_job = None
+        self._prepared_assistant = None
         self.revision = owner.campaign.revision
         super().__init__(window, _NativeSquadModel(owner.campaign), back='desk')
         self.squad_timer = QTimer(self)
@@ -94,8 +95,11 @@ class NativeSquadScreen(SquadScreen):
             return
         if self.side != 'squad':
             return self.say('Left: show your squad, then A for the assistant.')
+        prepared = self._prepared_assistant
+        prepared_page = (prepared is not None and prepared[0] is self.owner.campaign
+                         and prepared[1] == self.revision)
         try:
-            self._assistant_token = NativeAssistantJob(self.owner, self.revision)
+            self._assistant_token = NativeAssistantJob(self.owner, self.revision, prepared_page=prepared_page)
         except (OSError, RuntimeError, ValueError) as exc:
             return self.say(str(exc))
         self.picked = None
@@ -120,6 +124,8 @@ class NativeSquadScreen(SquadScreen):
         kind, reply = outcome
         if kind == 'committed':
             self.reload_committed()
+            # [designed: T183l] Only a verified commit can prepare this page.
+            self._prepared_assistant = self.owner.campaign, self.revision
             count = len(reply['selection']['recruited'])
             if count:
                 return self.say(f"Recruited {count} player{'s' if count != 1 else ''}.\n"

@@ -175,6 +175,11 @@ Owner-thread `cancel()` fences publication even after the private commit.
 Refusal, process loss and stale results leave the campaign intact. The Squad
 screen can poll while it owns delivery and cancel when leaving.
 
+[designed: T183l/#1013] A native Squad page records the campaign and revision
+of its last acknowledged assistant result. Requests at that same page boundary
+carry `prepared_page: true`, so the worker continues at the selection routine.
+Fresh pages and other management revisions use the existing entry preparation.
+
 [designed: T170o/#735] `EngineProcess.season_open(state, keys=None)` explicitly opens
 accepted state/2 in the same PyPy process. It sends `action=open`, with a binary
 UTF-8 JSON payload containing `state` and `keys`. The worker owns one `SeasonSession`,

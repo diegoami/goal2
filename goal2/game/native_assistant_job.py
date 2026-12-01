@@ -13,11 +13,14 @@ from goal2.game.season import canonical_hash
 class NativeAssistantJob:
     """Hold one shared native season until the staged request is resolved and retired."""
 
-    def __init__(self, owner, revision):
+    def __init__(self, owner, revision, *, prepared_page=False):
+        if type(prepared_page) is not bool:
+            raise ValueError('Prepared page must be boolean.')
         self._owner = owner
         self._thread = current_thread()
         self._campaign = owner.campaign
         self._revision = revision
+        self._prepared_page = prepared_page
         self._state, _ = self._campaign.committed_snapshot()
         self._input_hash = canonical_hash(self._state)
         if not self._current():
@@ -102,7 +105,7 @@ class NativeAssistantJob:
         if native.status != 'boundary':
             raise ValueError(native.message or 'The native career could not be opened for the assistant.')
         engine = native.shared.engine
-        number = engine.prepare_season_assistant(self._input_hash)
+        number = engine.prepare_season_assistant(self._input_hash, prepared_page=self._prepared_page)
         kind, reply = self._receive(native, number, 'prepare')
         if kind != 'prepared':
             return kind, reply
