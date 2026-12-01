@@ -85,8 +85,8 @@ class NonRoundPlay(AssertionError):
         changed = ", ".join(self.changed_fields) or "none"
         super().__init__(
             f"round {number}: Play returned to the manager menu after {action}, before round entry "
-            f"(stage {before['stage']}->{after['stage']}, cursor {before['cursor']}->{after['cursor']}; "
-            f"changed fields: {changed})"
+            f"(stage {before['stage']}->{after['stage']}, cursor {before['cursor']}->{after['cursor']}). "
+            f"Changed fields were {changed}."
         )
 
 
