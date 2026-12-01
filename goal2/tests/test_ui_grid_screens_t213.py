@@ -199,6 +199,32 @@ class MatchDayOnTheGrid(Base):
                                      round(cells.cell_w(screen)))
                 self.key_bar_is_two_rows(window, screen)
 
+    def test_match_menu_hints_follow_watch_question_and_replay_state(self):
+        self.watch = None
+        window, screen = self.fitting(self.make)
+        hint = getattr(screen, "navigation_hint", None)
+        self.assertIsNotNone(hint)
+        self.assertFalse(hint.isVisibleTo(screen))
+        self.assertFalse(screen.replay_label.isVisibleTo(screen))
+        key(window, Qt.Key.Key_Y)
+        for label in (hint, screen.replay_label):
+            self.assertTrue(label.isVisibleTo(screen))
+            self.assertEqual(label.palette().color(label.foregroundRole()).name(), theme.KEY_HINT)
+        self.assertEqual(hint.lines(), ["Use ↑↓←→ to select", "Enter to open option"])
+        self.assertLess(hint.geometry().bottom(), screen.shared_options[0].y())
+        self.assertTrue(screen.replay_label.text().endswith("OFF"))
+        screen.day.set_replay_auto = lambda on: setattr(screen.day, "replay_auto", on)
+        key(window, Qt.Key.Key_Insert)
+        self.assertTrue(screen.replay_label.text().endswith("ON"))
+        key(window, Qt.Key.Key_Up)
+        self.assertIs(screen.highlighted(), screen.shared_options[1])
+        self.assertTrue(all(len(rows) == 11 for rows in screen.lineup_rows.values()))
+
+        self.kind = SavedGoalMenu
+        _, recording = self.canonical(self.make)
+        self.assertEqual(recording.navigation_hint.text(), "Use ↑↓ to select · Enter to open")
+        self.assertLess(recording.navigation_hint.geometry().bottom(), recording.play.y())
+
     def test_half_time_menu_has_even_lineups_and_boxed_actions(self):
         self.phase = "half"
         _, screen = self.canonical(self.make)

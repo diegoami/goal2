@@ -95,7 +95,7 @@ class MenuScreen(Screen):
         self.title = f"match menu · {names[self.home_country]} v {names[self.away_country]}"
         self.name_label.setText(self.title)
         # [designed: owner, #667; T213] Score and situation over the two elevens and the existing two-country menu.
-        from goal2.ui.cells import CellPara
+        from goal2.ui.cells import CellPara, FittedCellLabel
         from goal2.ui.frame import FrameRule
         kits = for_fixture(model, fixture)
         body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "matchBody")
@@ -110,7 +110,7 @@ class MenuScreen(Screen):
             goals = scoreboard.text(str(score[side]), "matchScoreValue", 23, row, 4)
             goals.setAlignment(Qt.AlignmentFlag.AlignCenter)
         head.put(scoreboard, 14, 1, 28, 2)
-        self.situation = CellPara(f"{day.kind_name.upper()} · location: {names[model.home(fixture)]} · {TIMES[phase]}", "sub")
+        self.situation = CellPara(f"{day.kind_name.upper()} · location: {names[model.home(fixture)]} · {TIMES[phase]}", "sub", fit_width=True)
         head.put(self.situation, 44, 1, 46, 2)
         body.put(head, 0, 0, body.cols, head.rows)
         middle = Cells(theme.COLS, self.SIDE_ROWS + 2, "matchMenuBody")
@@ -127,7 +127,7 @@ class MenuScreen(Screen):
             if key is not None:
                 self.bind((key,), enter.lower(), lambda: self.activate(item))
             old = item.text_label
-            item.text_label = CellPara(text, "optionText")
+            item.text_label = CellPara(text, "optionText", fit_width=True)
             item.layout().replaceWidget(old, item.text_label)
             old.setParent(None)
             old.deleteLater()
@@ -150,6 +150,11 @@ class MenuScreen(Screen):
             column.put(players, 1, 15, self.SIDE_COLS - 2, 2)
         shared_left = self.SIDE_COLS + 1
         shared_width = 90 - 2 * shared_left
+        # [designed: #679, T281] Put the movement cue above the shared choices and keep both elevens in view.
+        self.navigation_hint = CellPara("Use ↑↓←→ to select\nEnter to open option", "hint", fit_width=True)
+        self.navigation_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        colour(self.navigation_hint, theme.KEY_HINT)
+        middle.put(self.navigation_hint, shared_left, 3, shared_width, 2)
         tournament = option("tournament", self.tournament, enter="Tournament")
         stats = option("match stats", self.stats, enter="Match stats")
         middle.put(tournament, shared_left, 5, shared_width, 2)
@@ -176,8 +181,10 @@ class MenuScreen(Screen):
         self.note = CellPara("", "sub")
         colour(self.note, theme.VALUE)
         middle.put(self.note, shared_left, 10, shared_width, 5)
-        self.replay_label = middle.text("", "sub", 0, middle.rows - 1, middle.cols)
+        self.replay_label = FittedCellLabel("", "hint")
         self.replay_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        colour(self.replay_label, theme.KEY_HINT)
+        middle.put(self.replay_label, 0, middle.rows - 1, middle.cols)
         body.put(middle, 0, head.rows, body.cols, middle.rows)
         footer_at = head.rows + middle.rows
         self.bench_stencil = _bench_title(body, footer_at)
@@ -195,6 +202,8 @@ class MenuScreen(Screen):
     def wait_for(self, headline, detail=""):
         super().wait_for(headline, detail)
         self.bench_stencil.setVisible(headline is None)
+        self.navigation_hint.setVisible(headline is None)
+        self.replay_label.setVisible(headline is None)
 
     def _lineup(self, country):
         """A side's formation and eleven: yours from the model's eleven, the other from its record (F008, F024)."""
@@ -315,7 +324,7 @@ class MenuScreen(Screen):
 
     def _show_replay(self):
         on = self.day.replay_auto
-        self.replay_label.setText(f"automatic action replay {'ON' if on else 'OFF'} (Ins)")
+        self.replay_label.setText(f"Ins toggles automatic action replay · {'ON' if on else 'OFF'}")
 
     def toggle_replay(self):
         self.day.set_replay_auto(not self.day.replay_auto)
@@ -410,7 +419,7 @@ class SavedGoalMenu(Screen):
         data = record['data']
         from goal2.ui.kits import Kits
         kits = Kits(tuple(data['kits']['shirt']), tuple(data['kits']['keeper']))
-        from goal2.ui.cells import Cells, CellPara
+        from goal2.ui.cells import Cells, CellPara, FittedCellLabel
         from goal2.ui.country_parts import framed
         body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "savedGoalBody")
         self.body_layout.addWidget(body,1)
@@ -428,6 +437,10 @@ class SavedGoalMenu(Screen):
             for index,(role,name) in enumerate(saved[1]):
                 colour(inner.text(f"{role}  {name}","value",14,index,30),kits.colour(team))
             body.put(panel, 46 * column, CornerBlock.ROWS, 44, 12)
+        self.navigation_hint = FittedCellLabel("Use ↑↓ to select · Enter to open", "hint")
+        self.navigation_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        colour(self.navigation_hint, theme.KEY_HINT)
+        body.put(self.navigation_hint, 0, 17, body.cols)
         self.play = self.add_option("▶ play",lambda:self.play_goal(window,model),enter="Play")
         body.put(self.play,0,18,90,2)
         body.put(self.add_option("exit",window.pop,enter="Exit"),0,20,90,2)
