@@ -47,14 +47,14 @@ def say(text):
     print(f"[T170e] {text}", file=sys.stderr, flush=True)
 
 
-def build_start():
+def build_start(*, boot_date=BOOT_DATE):
     """(blob, start facts): the original's own new game, from the DOS date call to the first manager menu, saved.
     [confirmed: docs/core.md 'Booting at the DOS date call', NG-9, NG-10] `title_key="n"` is the desktop's boot: N
     pressed during the title tune."""
     from goal2.core import Core
     from goal2.core.driver import Driver
     began = time.monotonic()
-    wait = Core.boot((requires.CACHE / DATE_CALL).read_bytes(), BOOT_DATE, dos_time=BOOT_TIME, goal_dat=GOAL_DAT,
+    wait = Core.boot((requires.CACHE / DATE_CALL).read_bytes(), boot_date, dos_time=BOOT_TIME, goal_dat=GOAL_DAT,
                      title_key="n")
     booted = time.monotonic()
     driver = Driver(wait.core)
