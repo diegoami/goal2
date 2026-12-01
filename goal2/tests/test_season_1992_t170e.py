@@ -149,6 +149,9 @@ def core_season(blob):
             with capturing_core() as cores:
                 try:
                     got = so.core_rounds(current, GOAL_DAT, 1)
+                except so.NonRoundPlay as error:
+                    error.add_note(f"Season round {number} after {len(rounds)} completed rounds.")
+                    raise
                 except DriverError as error:
                     if "refuses the eleven" not in str(error) or attempts >= REPAIR_BOUND:
                         raise

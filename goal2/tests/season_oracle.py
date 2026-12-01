@@ -75,6 +75,21 @@ class OracleMismatch(AssertionError):
         super().__init__(f"round {round}: " + "; ".join(details))
 
 
+class NonRoundPlay(AssertionError):
+    """[designed: T170cg] An observed original Play return before round entry."""
+
+    def __init__(self, number, action, before, after, changed_fields):
+        self.action = action
+        self.before, self.after = before, after
+        self.changed_fields = tuple(changed_fields)
+        changed = ", ".join(self.changed_fields) or "none"
+        super().__init__(
+            f"round {number}: Play returned to the manager menu after {action}, before round entry "
+            f"(stage {before['stage']}->{after['stage']}, cursor {before['cursor']}->{after['cursor']}). "
+            f"Changed fields were {changed}."
+        )
+
+
 def observe(read, ds):
     """The seven fields from guest memory: `read(linear, size)` -> bytes, `ds` the data segment's linear address.
     Fields are bytes, the RNG words ints. Pure: nothing is written."""
@@ -277,12 +292,14 @@ def core_rounds(blob, goal_dat, rounds, *, entry=False):
     observed at its site (SITE_RETURN, or SITE_TERMINAL where the terminal predicate holds: the Core is stopped
     there). The Core is driven by the Driver with the route's keys (CORE_KEYS) and the default match answers; an
     eleven the original refuses raises (no repair). Stops, with the rounds so far, after the terminal step.
+    An observed retirement-only or finals-news-only Play raises NonRoundPlay.
 
     The press is the whole Play action of main_menu_loop 000E:7439, which can do something before it calls
     play_round 000E:70B9 (the route's entry): replace_retiree 000E:56F3 for a managed retiree an earlier ageing
     flagged. `facts["before_play_round"]` lists those sites, `facts["entry_changed"]` the fields they changed, and
     `entry=True` keeps the memory at the entry as `Round.entry`, the state the route's own call starts from."""
     from goal2.core import CoreError
+    from goal2.engine.original_match.route import ACTION_END, ACTION_SITES
     core, driver = _core_driver(blob, goal_dat)
     m = core.m
     ds = m.DS * 16
@@ -321,11 +338,25 @@ def core_rounds(blob, goal_dat, rounds, *, entry=False):
                 seen.setdefault("pre", []).append(site)
         return hit
 
+    def early_action(name):
+        def hit(replay):
+            if not replay and m.reg("ax") & 0xFF:
+                seen["early_action"] = name
+        return hit
+
+    def play_returned(replay):
+        if not replay:
+            seen["play_returned"] = True
+
     m.at(SITE_ENTRY, entered)
     for site in PRE_PLAY_SITES:
         m.at(site, pre_play(site))
     m.at(SITE_RETURN, returned)
     m.at(SITE_TERMINAL, stage_end)
+    for site, name in ACTION_SITES.items():
+        if name in ("retirements", "finals_news"):
+            m.at(site, early_action(name))
+    m.at(ACTION_END, play_returned)
     out = []
     for number in range(1, rounds + 1):
         seen.clear()
@@ -342,6 +373,11 @@ def core_rounds(blob, goal_dat, rounds, *, entry=False):
         if problems:
             raise OracleMismatch(number, ["keys"], problems)
         if "kind" not in seen:
+            if (seen.get("early_action") and seen.get("play_returned") and "entry_fields" not in seen
+                    and driver.wait.kind == "manager-menu"):
+                fields = observe(m.read, ds)
+                changed = [name for name in FIELDS if fields[name] != start[name]]
+                raise NonRoundPlay(number, seen["early_action"], before, game_facts(m.read, ds), changed)
             raise AssertionError(f"round {number}: the original returned from play_round at no observed site")
         changed = [n for n in FIELDS if start[n] != seen["entry_fields"][n]]
         out.append(Round(seen["kind"], seen["fields"], before, seen["after"], start, seen.get("entry", b""),
