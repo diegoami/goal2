@@ -383,7 +383,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   [designed: owner, 2026-11-28, #673/#674/T248; confirmed: m244-tournament-group-f.png] The original's top band:
   the corner block at the top left, the competition's banner beside it, **RESULTS** in stencil line-art at the top
   right, the tabs under them and the two frames below. The four teams and the group's twelve matches are one row
-  each under their headings, as the original's are, not spread across the frame.
+  each under their headings, as the original's are, not spread across the frame. [designed: #679, T278] The
+  magenta group cue sits below the standings, with display and continent cues above their tabs. The continent cue
+  clears when native World Cup Finals disables those tabs.
 - **Actions**: **↑↓** group, **Space** continent, **←→** display, **Esc** desk. Read only. [designed: T242]
   [confirmed: T170by, T111/T113 original keys, 1771:969C–96BD] In the native view **Ins** switches the saved
   competition after the first cycle. It keeps the selected display and names the competition it will open.

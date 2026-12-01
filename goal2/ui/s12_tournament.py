@@ -113,7 +113,7 @@ class TournamentScreen(Screen):
     def _build(self):
         """[designed: owner, #667; T213; T248] The original's top band (the corner block, the competition's banner and
         `RESULTS` in outline), the tabs under it, then the table and the twelve matches in two framed cell columns."""
-        from goal2.ui.cells import Cells, CellPara, CellLabel
+        from goal2.ui.cells import Cells, CellPara, CellLabel, FittedCellLabel
         from goal2.ui.cell_parts import CellTableRow
         from goal2.ui.corner_block import CornerBlock
         from goal2.ui.country_parts import framed
@@ -128,8 +128,12 @@ class TournamentScreen(Screen):
         body.put(self.banner, 14, 1, 50)
         self.stencil = StencilTitle("RESULTS", 3, columns=22)
         body.put(self.stencil, 66, 1, 22, 3)
-        body.text("display", "sub", 0, TABS_AT - 1, 8)
-        body.text("continent", "sub", 45, TABS_AT - 1, 9)
+        # [designed: #679, T278] Keep the navigation cues together with their controls.
+        self.display_hint = FittedCellLabel("Use ←→ to select display", "hint")
+        self.continent_hint = FittedCellLabel("Space selects continent", "hint")
+        for hint, column in ((self.display_hint, 0), (self.continent_hint, 45)):
+            colour(hint, theme.KEY_HINT)
+            body.put(hint, column, TABS_AT - 1, 30)
         self.display_tabs = []
         self.continent_tabs = []
         for labels, store, start, step, width, choose in (
@@ -163,7 +167,10 @@ class TournamentScreen(Screen):
             self._centre(row)
             inner.put(row,0,i+1,45)   # [designed: T248] four teams in four consecutive rows, as the original's table
             self.table_rows.append(row)
-        self.note = CellPara("","sub")
+        self.group_hint = FittedCellLabel("Use ↑↓ to select group", "hint")
+        colour(self.group_hint, theme.KEY_HINT)
+        inner.put(self.group_hint, 1, 6, 43)
+        self.note = CellPara("", "sub")
         inner.put(self.note,0,14,45,3)
         self.message_label = CellPara("","sub")
         colour(self.message_label,theme.VALUE)
@@ -222,7 +229,7 @@ class TournamentScreen(Screen):
         return GROUPS
 
     def _group_note(self, group):
-        return f"Group {group['group']} of {self._group_count()} · ↑↓ another group, Space another continent."
+        return f"Group {group['group']} of {self._group_count()}"
 
     def _show(self):
         for i, tab in enumerate(self.display_tabs):
@@ -232,6 +239,7 @@ class TournamentScreen(Screen):
         banner = self.model.competition(self.continent(), None if self.display == 0 else "FINALS")
         self.banner.setText(banner_text(banner))
         group = self.shown_group()
+        self.group_hint.setVisible(group is not None and self._group_count() > 1)
         own = self._managed_country()
         if group is None:
             self.table_area.move(self.note,0,3,45,5)
