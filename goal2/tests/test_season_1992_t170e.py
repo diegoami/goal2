@@ -37,6 +37,10 @@ BOOT_DATE, BOOT_TIME = (1990, 10, 4), (10, 0, 20, 95)
 DENMARK, MANAGER = 7, "bob"                 # [confirmed: T106] the country the traced new game chose, the name typed
 START = dict(stage=2, cursor=1, count=769, rounds=1)       # [confirmed: F023 §9; T111's stage-2 count 769]
 START_YEAR = 1992
+# [confirmed: #566 comment 7329620186, tail job t170e-stage4-tail at ff693347] the original paused at its stage-4 terminal
+# site, and the native replay with it, at cursor 1361 of 1361, one round remaining: round 5 of the tail takes the fixture
+# count from 1353 to 1361 as stage 4's last fixtures join, and the terminal step runs 1353 -> 1361. The first wording said 1353.
+TERMINAL = dict(stage=4, cursor=1361, count=1361, rounds=1)
 BOUND = 400                                 # rounds asked of each side: far more than the season has; it stops at the terminal
 NEEDS = dict(modules=("unicorn",), files=(DATE_CALL, "GOAL.DAT"))
 LABEL = "1992/stage 2, round {}"
@@ -260,6 +264,15 @@ _MILESTONE_REASON = milestone_gate(os.environ)
 season_gate = unittest.skipIf(_MILESTONE_REASON is not None, _MILESTONE_REASON or "")
 
 
+class TheTerminal(unittest.TestCase):
+    """The season's end is the observed one, and the terminal predicate accepts it and nothing a round earlier."""
+
+    def test_the_terminal_is_cursor_1361_of_1361_and_not_the_1353_a_round_earlier(self):
+        self.assertTrue(so.at_terminal(TERMINAL))
+        self.assertFalse(so.at_terminal(dict(stage=4, cursor=1353, count=1361, rounds=1)))
+        self.assertFalse(so.at_terminal(dict(stage=4, cursor=1353, count=1353, rounds=2)))
+
+
 class TheGate(unittest.TestCase):
     """The season is not played by accident: this control fails if the gate is dropped or a workflow turns it on."""
 
@@ -310,7 +323,7 @@ class Season(unittest.TestCase):
             self.assertEqual(c.facts["waiting"] is None, s.facts["waiting"] is None, label)
         # the season is the whole of the calendar from cursor 1 to the end of stage 4's fixtures
         self.assertEqual(core[0].before, START)
-        self.assertEqual((core[-1].after["stage"], core[-1].after["cursor"], core[-1].after["count"]), (4, 1353, 1353))
+        self.assertEqual({k: core[-1].after[k] for k in TERMINAL}, TERMINAL)
         say(f"every one of {len(core)} rounds equal on {len(so.FIELDS)} fields; managed matches "
             f"{sum(r.facts['matches'] for r in sealed)}; stages {sorted({r.after['stage'] for r in core})}")
 
