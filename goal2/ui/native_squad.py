@@ -72,6 +72,9 @@ class NativeSquadScreen(SquadScreen):
     def refresh(self):
         super().refresh()
         self.note.setText(_WAIT[self.squad_job.operation] if self.squad_job is not None else self.message)
+        if self.squad_job is not None:
+            self.hint.hide()
+            self.browse_hint.hide()
 
     def enter_hint_text(self):
         if self.searching:

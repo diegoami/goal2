@@ -311,7 +311,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   [designed: #862] Line-coloured names and a separate role column sit beside segmented skill bars.
   The pool frame shows its visible range and the card clears if a search has no results.
   [designed: #673, T264] The corner sits beside the tabs, filters and status. The status stays near the controls,
-  and the move instructions at the foot leave the full player card and roster visible.
+  and the move instructions at the foot leave the full player card and roster visible. [designed: #679, T279]
+  The magenta browse cue uses the same lower space when idle, and the A/Ins cue sits beside the filters on Squad.
 - **Actions**: **↑↓** player, **←→** squad / pool, **Enter** move player (Enter on a pool player,
   ← back, Enter on the player he replaces), **A** (or **Ins**) the assistant's recommended 20 [designed: owner playtest #766], **R** next position
   (Shift+R back), **C** club position, **T** his tactics, **F2** new name, **Esc** desk.

@@ -259,6 +259,33 @@ class SquadOnTheGrid(Base):
     def test_the_squad_fits_at_every_size(self):
         self.fitting(self.make)
 
+    def test_the_squad_and_pool_browse_cues_leave_room_for_move_instructions(self):
+        window, screen = self.fitting(self.make)
+        hint = getattr(screen, "browse_hint", None)
+        self.assertIsNotNone(hint)
+        self.assertEqual(hint.text(), "←→ switch lists · ↑↓ find a player · Enter to select")
+        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+        self.assertGreater(hint.y(), screen.card.geometry().bottom())
+        self.assertLess(hint.geometry().right(), screen.strip.x())
+        self.assertTrue(hint.isVisibleTo(screen))
+        self.assertTrue(screen.hint.isVisibleTo(screen))
+
+        screen.press_move()
+        self.assertFalse(hint.isVisibleTo(screen))
+        self.assertTrue(screen.wait_box.isVisibleTo(screen))
+        screen.press_move()
+        self.assertTrue(hint.isVisibleTo(screen))
+        screen.open_search()
+        self.assertFalse(hint.isVisibleTo(screen))
+        screen.close_search()
+        self.assertTrue(hint.isVisibleTo(screen))
+        self.assertFalse(screen.hint.isVisibleTo(screen))
+        screen.show_side("squad")
+        screen.new_name()
+        self.assertFalse(hint.isVisibleTo(screen))
+        screen.close_name()
+        self.assertTrue(hint.isVisibleTo(screen))
+
     def test_short_squad_fits_complete_key_captions_and_readiness(self):
         """[designed: T270, #679] Keep the existing two-row key strip at the reported Windows size."""
         window = self.window()
