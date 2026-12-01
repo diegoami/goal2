@@ -229,6 +229,30 @@ class ChooseOnTheGrid(Base):
                 screen.computer_select()
                 self.assertFalse(hint.isVisibleTo(screen))
 
+    def test_only_the_order_replaces_its_headline_with_the_red_stencil(self):
+        for mode in ("captain", "taker", "order"):
+            with self.subTest(mode=mode):
+                self.mode = mode
+                window, screen = self.canonical(self.make)
+                panel = screen.findChild(cells.Cells, "choicePrompt")
+                title = panel.findChild(StencilTitle)
+                if mode != "order":
+                    self.assertIsNone(title)
+                    self.assertTrue(screen.wait_head.isVisibleTo(screen))
+                    self.assertIn("Holland v Norway", [label.text() for label in panel.findChildren(QLabel)])
+                    continue
+                self.assertIsNotNone(title)
+                self.assertEqual((title.text, title.colour), ("Penalty Shoot-out", theme.TITLE_BANNER))
+                self.assertGreaterEqual(title.height(), 1.3 * title.ink_box().height())
+                self.assertLess(title.geometry().bottom(), screen.wait_box.y())
+                self.assertFalse(screen.wait_head.isVisibleTo(screen))
+                self.assertEqual(screen.wait_detail.text(), "Pick 11 takers in order.")
+                screen.wait_detail.setText("The selected player is unavailable. Choose from the available players at this stop.")
+                self.relayout(window)
+                self.assertEqual(len(screen.wait_detail.lines()), 2)
+                self.assertGreaterEqual(screen.wait_detail.height(), cells.row_px(screen, 2))
+                self.assertEqual(len(screen.order_slots), 11)
+
     def test_the_bar_keeps_its_two_rows(self):
         for mode in ("captain", "taker", "order"):
             with self.subTest(mode=mode):

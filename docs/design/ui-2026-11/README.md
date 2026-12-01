@@ -126,7 +126,7 @@ original asks. [confirmed: T156-R1 steps 36–45, 262–266; designed: owner dec
 | 28 | Group table, bulletin, hub (steps 316–318) | — | S12, S05, S06 | Same. |
 
 **Stencil titles.** [confirmed: fixtures-watch.png, m244-tournament-group-f.png, m244-history.png, team-tactics.png]
-Four of the original's screens are named in large monoline outline letters, and they are a large part of its
+Several of the original's screens are named in large monoline outline letters, and they are a large part of its
 personality at no cost in information: the titles sit where the screens already leave room. goal2 draws them as
 line-art with `goal2/ui/stencil.py` — never the body font scaled up, as the corner block is drawn — and adds none
 where the original has none [designed: owner, 2026-11-28, #674].
@@ -138,6 +138,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S12 Tournament | `RESULTS` at the top right | T248 |
 | S14 Round results | `RESULTS` at the top right | T255 |
 | S15 Match menu | `bench` below the actions | T256 |
+| S16 Penalty order | `Penalty Shoot-out` in light red beside the corner | T283 |
 | S19 Bench | `Players` in the top band with a cyan tactics subtitle | T259 |
 | S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
@@ -471,8 +472,11 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   above the card. The shoot-out shows the required numbered slots under the roster, using the players'
   line colours as slots fill. The roster stays browsable so earlier picks' cards can still be checked.
   [derived: M244-G4C-07 step 56 and M244-G4C-08 step 5; designed: #862]
-  [designed: #673, T257] The corner and framed prompt share the top band. The prompt keeps the match context and
-  tells the player which selection lets play continue, leaving the complete card and roster in view.
+  [designed: #673, T257] The corner and framed captain or taker prompt share the top band. The prompt keeps the
+  match context and tells the player which selection lets play continue. [confirmed: M244-G4C-07 step 56] The
+  order uses the red `Penalty Shoot-out` stencil beside the corner. [designed: #674, T283] Its height leaves
+  room underneath for the required pick count and native confirmation or refusal, with the full card, roster
+  and kick order visible.
 - **In-body cues** [confirmed: T156-R1 steps 43 and 46; M244-G4C-07 step 56]: the magenta movement hint sits
   under the eleven for captain and taker. [designed: #679, T282] The order and undo cue sits at the foot of the
   card, just above the key line, so the controls are visible beside all eleven numbered kick slots. The cue
