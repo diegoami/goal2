@@ -124,7 +124,8 @@ def repair_eleven(blob):
     does not call "ready to play" out, the last fit same-line bench player in, by the original's own
     squad-screen keys (Driver.swap, whose mark check #697 fixed to the screen's order). The original
     decides the legality; nothing is written to guest memory. Returns (the saved Core, (off, on))."""
-    from goal2.core import Core, Driver
+    from goal2.core import Core
+    from goal2.core.driver import Driver
     from goal2.tests.eleven_repair import repair_eleven as shared
     driver = Driver(Core.load(blob, goal_dat=GOAL_DAT))
     off, on = shared(driver)
