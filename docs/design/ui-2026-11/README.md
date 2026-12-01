@@ -364,8 +364,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   another country's, *Cancel or rearrange: later* on your own friendly. [designed: T242] [designed: owner,
   2026-11-28, #673/#674/T247; confirmed: fixtures-watch.png] Under the corner block the screen is named
   **Fixtures** in the original's stencil line-art, with *and results* in cyan beneath it. The list's rule names
-  the round. [designed: #679, T272] The magenta scroll cue sits above the Enter feedback at the top right, so the
-  player can see how to browse while reading the feedback. It appears when the selection can move.
+  the round. [designed: #679, T272, T276] The magenta scroll cue sits at the top right when the selection can
+  move. Below it, the selected action's name and the Enter cue tell the player where to find details. Pressing
+  Enter replaces the cue with the full explanation for that fixture.
 - **Actions**: **↑↓** scroll, **Enter** the named action, **Esc** desk.
 - **Replaces**: `fixtures-watch`, `fixtures-auto`, `m244-fixtures`, `m244-fixtures-watch`,
   `t156-224-fixture-list`. [confirmed: T156-R1 step 224; M244-G1A-03 steps 4–5; E031 C17–C18]

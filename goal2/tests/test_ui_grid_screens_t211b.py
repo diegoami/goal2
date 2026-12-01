@@ -577,6 +577,29 @@ class FixturesOnTheGrid(Base):
             self.assertFalse(hint.isVisibleTo(screen))
             self.assertEqual(len(screen.shown_rows()), count)
 
+    def test_the_enter_cue_matches_the_selected_fixture_until_feedback(self):
+        from PySide6.QtTest import QTest
+
+        window, screen = self.fitting(self.make)
+        row = screen.items[0]
+        screen.items = [dict(row, own=True, kind=2), dict(row, own=False), dict(row, own=True, kind=1)]
+        screen._show()
+        for index, (caption, explanation) in enumerate((
+                ("Play next game on the desk", OWN_WATCHED),
+                ("Watch match: later", LATER_WATCH),
+                ("Cancel or rearrange: later", LATER_FRIENDLY))):
+            self.assertEqual(screen.index, index)
+            self.assertEqual(screen.note.lines(), ["Enter for details", caption])
+            self.assertEqual(screen.enter_hint_text(), caption)
+            QTest.keyClick(window, Qt.Key.Key_Return)
+            self.assertEqual(screen.note.text(), explanation)
+            self.assertLessEqual(len(screen.note.lines()), self.rows_of(screen.note))
+            if index < len(screen.items) - 1:
+                screen.click_row(index + 1)
+        screen.items = []
+        screen._show()
+        self.assertEqual(screen.note.text(), "")
+
     def test_the_bar_keeps_its_two_rows_for_each_enter_hint(self):
         window, screen = self.canonical(self.make)
         self.key_bar_is_two_rows(window, screen)
