@@ -365,6 +365,32 @@ class TeamInfoOnTheGrid(Base):
         self.assertTrue(card.performance_heading.isHidden())
         self.assertEqual(card.tactics_frame.y(), card.performance_heading.y())
 
+    def test_team_info_hints_keep_the_card_and_list_and_describe_their_keys(self):
+        from PySide6.QtTest import QTest
+
+        window, screen = self.fitting(self.make)
+        navigation = getattr(screen, "navigation_hint", None)
+        self.assertIsNotNone(navigation)
+        self.assertEqual(navigation.lines(), ["Use ←→↑↓ to select", "", "Enter for fixtures", "", "Esc to exit"])
+        self.assertEqual(screen.rank_hint.text(), "Ins swaps world/continental")
+        for hint in (navigation, screen.rank_hint):
+            self.assertTrue(hint.isVisibleTo(screen))
+            self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+            self.assertLess(hint.geometry().bottom(), screen.card_view.y())
+        self.assertLess(navigation.geometry().right(), screen.countries_frame.x())
+        self.assertEqual(screen.rank_hint.x(), screen.countries_frame.x())
+        self.assertEqual(sum(row.isVisibleTo(screen) for row in screen.rows), GROUP)
+
+        chosen = screen.chosen()
+        QTest.keyClick(window, Qt.Key.Key_Insert)
+        self.assertEqual(screen.countries_frame.label, "continental ranking")
+        self.assertEqual(screen.chosen(), chosen)
+        QTest.keyClick(window, Qt.Key.Key_Return)
+        self.assertIsInstance(window.current(), FixturesScreen)
+        self.assertEqual(window.current().country, chosen[0])
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        self.assertIs(window.current(), screen)
+
     def test_it_is_not_on_either_pending_list(self):
         self.not_pending("TeamInfoScreen", TeamInfoScreen)
 
