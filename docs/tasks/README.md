@@ -532,3 +532,4 @@ operational status.
 - [T170ce](T170ce.md): replay and save native watched goals (#995).
 - [T170cg](T170cg.md): diagnose original Play actions that return before a round (#1020).
 - [T170ch](T170ch.md): vendor upstream T140's sealed `play_action()` and the pre-Play ports (route.py, port/preplay.py) at `cf89f932` (#566).
+- [T170ci](T170ci.md): `SeasonSession.press()`, one press of the Play action on the vendored `play_action` (#566).
