@@ -247,18 +247,26 @@ class CountryTacticsScreen(Screen):
     GRID = True   # [designed: owner, #667; T212b]
     # [confirmed: F010, the team tactics screen's order DS:6BBF; the words of goal2.game.country_card, F008]
     title = "team info · tactics"
+    # [derived: team-tactics.png, m244-team-tactics.png; S10, T250/T254] The original's tactics page carries the corner
+    # at the top left and `Tactics` over the right-hand column. [designed: #673, #674, T289] This read-only page takes
+    # the same identity as the team's own (S10), so the player recognizes the page in either role.
+    shows_title_bar = False
 
     def __init__(self, window, model, country):
         super().__init__(window)
         c, values, roster = self._read_data(model, country)
         from goal2.ui.cell_parts import CellTableRow, GridStrip
-        body = Cells(90, 25, "countryTacticsBody")
+        from goal2.ui.s10_team_tactics import STRIP_AT, STRIP_COLS, TITLE_ROWS
+        from goal2.ui.stencil import StencilTitle
+        body = Cells(90, theme.ROWS - self.KEY_ROWS, "countryTacticsBody")
         self.body_layout.addWidget(body, 1)
-        head, inner = framed("team", 69, 2)
-        inner.text(c["name"], "h1", 0, 0, 34)
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        team_at = CornerBlock.COLS + 1
+        head, inner = framed("team", 69 - team_at, 2)
+        inner.text(c["name"], "h1", 0, 0, 22)
         note = CellPara(f"formation {c['formation']} · read only", "sub")
-        inner.put(note, 35, 0, 34, 2)
-        body.put(head, 0, 0, 69, 3)
+        inner.put(note, 23, 0, 69 - team_at - 23, 2)
+        body.put(head, team_at, 0, 69 - team_at, 3)
         self.rows = []
         for heading, first, count, at in (("team tactics", 0, 3, 5), ("player defaults", 3, 5, 12)):
             frame, inner = framed(heading, 69, count * 2)
@@ -271,11 +279,13 @@ class CountryTacticsScreen(Screen):
             body.put(frame, 0, at, 69, count * 2 + 1)
         footer = body.text("only your own tactics are yours to change", "sub", 0, 24, 69)
         footer.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.strip = GridStrip(cols=20)
+        self.stencil = StencilTitle("Tactics", TITLE_ROWS, columns=STRIP_COLS)
+        body.put(self.stencil, STRIP_AT + 1, 0, STRIP_COLS - 2, TITLE_ROWS)   # a cell clear of the column's edges
+        self.strip = GridStrip(cols=STRIP_COLS)
         self.strip.show_rows(c["name"], roster, -1, True)
         for row in self.strip.rows:
             row.setCursor(Qt.CursorShape.ArrowCursor)
-        body.put(self.strip, 70, 0, 20, 22)
+        body.put(self.strip, STRIP_AT, TITLE_ROWS, STRIP_COLS, 22)
 
     @staticmethod
     def _read_data(model, country):

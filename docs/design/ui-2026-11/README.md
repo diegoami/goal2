@@ -140,6 +140,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S15 Match menu | `bench` below the actions | T256 |
 | S16 Penalty order | `Penalty Shoot-out` in light red beside the corner | T283 |
 | S07 Read-only players | `Players` beside the corner and under the movement cue | T284 |
+| S07 Read-only tactics | `Tactics` over the roster column, as S10 | T289 |
 | S09 In-match individual tactics | `Players` beside the corner with a cyan tactics subtitle | T286 |
 | S20 Quick result | `QUICK` over `RESULT` in the central panel | T287 |
 | S20 Watched board | a small `MATCH` and amber `STATISTICS` below the bars; beside the corner in the rebuild | T288 |
@@ -304,6 +305,9 @@ changing its 14-character limit or the game rules.
   a magenta movement hint above the card, with the country on the roster frame. [designed: #673, #674, #679,
   T284] The shared page uses this band in country selection and Match Menu as well, so players can recognize
   the same browsing controls. The full card and twenty roster rows fit together.
+- [derived: team-tactics.png, m244-team-tactics.png; S10] The read-only Country Tactics page (T) has the corner at
+  the top left and `Tactics` over the roster column. [designed: #673, #674, T289] It takes S10's identity, so players
+  recognize a tactics page whether or not they can edit it. The eight lines and twenty players keep their rows.
 - **Actions**: **arrows** country, **Ins** ranking, **Space** that country's players (the S08 card, read
   only), **T** its tactics, **Enter** its fixtures, **Esc** desk.
 - **Replaces**: `m244-team-info-2030`, `m244-team-info-players-2030`. [confirmed: M244-G4C-05 steps 2–6]
