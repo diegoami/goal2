@@ -174,6 +174,7 @@ class Journey(unittest.TestCase):
         self.assertEqual(start.facts['manager'].text(), owner.summary()['manager'])
         known = owner.save_path.read_bytes()
         owner.save_path.write_bytes(b'broken')
+        self.key(Qt.Key.Key_Y)   # [designed: owner, 2026-12-02, #1035; T292] Y opens the named list
         self.key(Qt.Key.Key_Y)
         self.assertIn('cannot be opened', start.problem.text())
         self.assertIn('not a goal2 save', start.problem.text())

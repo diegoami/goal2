@@ -20,9 +20,14 @@ from goal2.ui import saves
 
 @CAREER
 class StartOnTheGrid(Base):
-    EMPTY=('default',)
+    EMPTY=('default','list')
     kind=ImportScreen
     saved=False
+
+    def states(self):
+        if self.kind is StartScreen and self.saved:
+            return (("default", lambda screen: None), ("list", lambda screen: screen.press_y()))
+        return super().states()
 
     def make(self,window):
         self.data()
@@ -46,6 +51,8 @@ class StartOnTheGrid(Base):
         self.saved=True
         self.every_state_fits()
         window,screen=self.canonical(self.make)
+        screen.press_y()   # [designed: owner, 2026-12-02, #1035; T292] Y opens the named list
+        self.relayout(window)
         self.assertEqual(len(screen.rows),5)
         expected=[entry.name for entry in screen.entries[:5]]
         self.assertEqual([row.cells[0].text() for row in screen.rows],expected)
@@ -58,32 +65,59 @@ class StartOnTheGrid(Base):
         screen.move(5)
         self.assertEqual(screen.rows[-1].cells[0].text(),screen.entries[-1].name)
 
-    def test_start_carries_the_original_corner_and_keeps_the_load_question_at_the_foot(self):
-        """[designed: owner, 2026-11-28, #673; T244] The original's corner block, not a wordmark, at the top left."""
+    def test_start_is_the_original_title_page(self):
+        """[confirmed: title-load-prompt.png; designed: owner, 2026-12-02, #1035; T292] The corner and the framed
+        copyright, the ruled tagline and credit bands, and the dotted Y/N prompt at the foot; Continue in the gap."""
         self.kind = StartScreen
         for self.saved in (False, True):
             with self.subTest(saved=self.saved):
                 window, screen = self.canonical(self.make)
                 corner = screen.findChild(CornerBlock)
-                self.assertIsNotNone(corner)
                 self.assertIs(screen.corner, corner)
                 self.assertEqual((corner.x(), corner.y()), (0, 0), "the corner block is at the top left")
-                self.assertTrue(corner.isVisibleTo(screen))
                 self.assertFalse(corner.findChildren(QLabel), "the block paints, it is not a label")
-                self.assertEqual([label.text() for label in screen.findChild(Cells, "startCopyright").findChildren(CellLabel)],
-                                 ["(c)", "new era", "software", "1993"])
-                self.assertEqual(screen.banner.shown_texts() if hasattr(screen.banner, "shown_texts") else
-                                 [label.text() for label in screen.banner.findChildren(CellLabel)],
+                copyright_ = screen.findChild(Cells, "startCopyright")
+                self.assertEqual([label.text() for label in copyright_.findChildren(CellLabel)],
+                                 ["(c)", "new", "era", "software", "1993"])
+                self.assertEqual(copyright_.geometry().right(), screen.area.width() - 1)
+                self.assertEqual([label.text() for label in screen.banner.findChildren(CellLabel)],
                                  ["THE international soccer management game"])
-                self.assertEqual(screen.menu_box.label, "load a saved game?")
-                self.assertGreater(screen.menu_box.y(), screen.body.height() * .8)
+                self.assertTrue(screen.banner.isVisibleTo(screen))
+                self.assertEqual(len(screen.credits), 3)
+                self.assertTrue(all(credit.isVisibleTo(screen) for credit in screen.credits))
+                self.assertIn("Mantra", screen.credits[0].text())
+                self.assertLess(screen.banner.mapTo(screen, screen.banner.rect().topLeft()).y(),
+                                screen.credits[0].mapTo(screen, screen.credits[0].rect().topLeft()).y())
+                self.assertLess(screen.area.height() - (screen.prompt.y() + screen.prompt.height()), screen.prompt.height(),
+                                "the prompt is the page's last row")
+                self.assertTrue(screen.prompt.text().startswith("■") and screen.prompt.text().endswith("■"))
+                self.assertFalse(screen.list_box.isVisibleTo(screen))
                 if self.saved:
-                    self.assertLess(screen.list_box.geometry().bottom(), screen.menu_box.y())
-                    self.assertTrue(screen.load_item.isVisibleTo(screen))
+                    self.assertIn("Do you want to load a saved game? (Y/N)", screen.prompt.text())
+                    self.assertTrue(screen.continue_box.isVisibleTo(screen))
+                    self.assertGreaterEqual(screen.continue_box.y(), corner.height())
+                    self.assertLess(screen.continue_box.geometry().bottom(), screen.bands.y())
+                    self.assertEqual(screen.enter_text.text(), "Continue")
+                    screen.press_y()
+                    self.relayout(window)
+                    self.assertTrue(screen.list_box.isVisibleTo(screen))
+                    self.assertFalse(screen.continue_box.isVisibleTo(screen))
+                    self.assertFalse(screen.banner.isVisibleTo(screen))
+                    self.assertIn("Which saved game?", screen.prompt.text())
+                    self.assertLess(screen.list_box.geometry().bottom(),
+                                    screen.credits[0].mapTo(screen.area, screen.credits[0].rect().topLeft()).y())
+                    self.assertEqual(screen.enter_text.text(), "Load")
+                    self.on_the_grid(window, 20)
+                    screen.escape()
+                    self.relayout(window)
+                    self.assertFalse(screen.list_box.isVisibleTo(screen))
+                    self.assertTrue(screen.continue_box.isVisibleTo(screen))
+                    self.assertIn("(Y/N)", screen.prompt.text())
                 else:
-                    self.assertFalse(screen.load_item.isVisibleTo(screen))
-                    self.assertTrue(screen.empty_load.isVisibleTo(screen))
-                    self.assertTrue(screen.new_item.property("on"))
+                    self.assertIn("No saved game yet", screen.prompt.text())
+                    self.assertFalse(screen.continue_box.isVisibleTo(screen))
+                    self.assertFalse(screen.y.shown)
+                    self.assertEqual(screen.enter_text.text(), "New game")
                 self.on_the_grid(window, 20)
 
     def test_friendly_carries_the_corner_beside_its_addition_tag(self):
