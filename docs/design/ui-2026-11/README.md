@@ -196,13 +196,21 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
 - **Purpose**: the title's question, *load a saved game?*, with the obvious answer first.
 - **Shows**: *Continue* with the last save's country, manager, next match and time saved; the title's choices;
   the list of saved games with country, year and stage, next match and time.
-- [confirmed: title-load-prompt.png; designed: owner, 2026-11-28, #673/T244] The original's corner block (`(c) NE'93`,
-  the lowercase `goal` letters as line-art, `v.2`) is at the top left, the copyright block at the top right, and the ruled tagline
-  band between them; the new/save choice stays at the foot of the page. A refused load puts its reason and retry
-  choices in that same lower region. The original's four credit bands are not shown: at 25 rows the Continue box and
-  the five-row save list need the room.
-- **Actions**: *Continue* (Enter; owner decision 4); **Y** load the highlighted save; **N** new game; ↑↓ choose a
-  save; Esc quit. A save that cannot be opened says why on this screen, with **Y** try again and **N** back.
+- [confirmed: title-load-prompt.png, title-player-count.png, t156-243-load-name.png] The original's title page:
+  - the corner, and the copyright at the top right in a dark-grey frame, with `(c)` and `1993` in cyan;
+  - an empty gap;
+  - full-width dark-grey rules banding the cyan tagline, an empty band and three credit bands (magenta labels and
+    joins, grey names);
+  - a cyan dotted prompt at the foot asking Y/N, which on Y asks for the save's name.
+
+  [designed: owner, 2026-12-02, #1035; T292] goal2 draws that page:
+  - *Continue* sits in the gap, with the friendly's F line and its GOAL2 ADDITION tag under it.
+  - Y opens the named list over the gap, the tagline and the empty band; the credits stay.
+  - A refused load shows its reason in the list's place, and the prompt asks to try again (Y/N), as the original's
+    file-not-found prompt does.
+- **Actions**: *Continue* (Enter; owner decision 4); **Y** the named list, where ↑↓ choose, **Y** or Enter load
+  and Esc returns to the title; **N** new game; **F** standalone friendly; Esc quit. A save that cannot be opened
+  says why on this screen, with **Y** try again and **N** back to the list.
 - **Replaces**: `title-load-prompt`, the load name (`m244-load-name`, `t156-243-load-name`) and
   `file-not-found-prompt`. [confirmed: T156-R1 steps 0, 242–244; E031 C11–C12; E015-r0008 state 10]
 - **Departs** [designed: owner decisions 4 and 8, #526]: the title asks Y/N and then for a file name, pre-filled

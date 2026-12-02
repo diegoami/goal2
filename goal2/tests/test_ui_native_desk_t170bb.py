@@ -105,6 +105,7 @@ class Journey(unittest.TestCase):
     def test_other_desk_actions_still_open_after_native_continue(self):
         saves.write(self.owner, self.target.saves, 'Sweden next')
         start = self.window.start_native()
+        self.key(Qt.Key.Key_Y)   # [designed: owner, 2026-12-02, #1035; T292] Y opens the named list
         self.key(Qt.Key.Key_Y)
         desk = self.window.current()
         self.assertIsInstance(desk, NativeDeskScreen)
