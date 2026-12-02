@@ -142,6 +142,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S07 Read-only players | `Players` beside the corner and under the movement cue | T284 |
 | S09 In-match individual tactics | `Players` beside the corner with a cyan tactics subtitle | T286 |
 | S20 Quick result | `QUICK` over `RESULT` in the central panel | T287 |
+| S20 Watched board | a small `MATCH` and amber `STATISTICS` below the bars; beside the corner in the rebuild | T288 |
 | S19 Bench | `Players` in the top band with a cyan tactics subtitle | T259 |
 | S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
@@ -594,6 +595,12 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - [confirmed: t156-270-quick-halftime.png and t156-310-quick-fulltime.png] The quick board uses two stacked
   magenta stencil words in a centered panel. [designed: #674, T287] The score and scorer lists stay in their
   board positions so players can scan them in either mode, even when the scorer lists use more rows.
+- [confirmed: t156-119-halftime-board.png, t156-192-fulltime-board.png] The watched half-time board names itself
+  with a small `MATCH` and `STATISTICS` line art, both in the card labels' brown, below the bars; at full time the
+  man of the match takes that place. [designed: #674, T288] The rebuild draws the title beside the corner, in the
+  rows where its full-time board shows the man of the match, because the dense scorer lists and the summary
+  question leave no rows under the bars. Every counter, both bars and every scorer row stay in view. The extra-time,
+  stop and pause boards carry the same title; the quick boards keep QUICK RESULT.
 - **Actions**: **Enter** (hit any key) continue, **Esc** bench. After a watched match, *exit* asks
   *save the match summary?* (**Y**/**N**) and a name of the player's choosing (S21's box).
 - **Replaces**: `t156-119-halftime-board`, `t156-192-fulltime-board`, `t156-270-quick-halftime`,
