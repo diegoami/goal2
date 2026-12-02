@@ -287,6 +287,24 @@ class MatchDayOnTheGrid(Base):
         self.assertEqual(image.pixelColor(0, image.height() // 2).name(), theme.FRAME)
         self.assertEqual(image.pixelColor(image.width() - 1, image.height() // 2).name(), theme.FRAME)
 
+    def test_the_tournament_names_its_competition_in_the_line_art_banner(self):
+        """[confirmed: m244-tournament-group-f.png; designed: owner, 2026-12-02, #1035; T297] The hub's banner beside the
+        corner, light-red lines over the yellow year and phase, left of `RESULTS`; it follows the continent's tab."""
+        self.kind = TournamentScreen
+        window, screen = self.canonical(self.make)
+        corner = screen.findChild(CornerBlock)
+        banner = screen.banner
+        self.assertEqual([line.text for line in banner.lines], ["European", "Championship"])
+        self.assertTrue(all(line.colour == theme.TITLE_BANNER for line in banner.lines))
+        self.assertTrue(banner.phase.text().endswith("QUALIFYING"))
+        self.assertGreater(banner.x(), corner.geometry().right())
+        self.assertLess(banner.geometry().right(), screen.stencil.x())
+        self.assertEqual(banner.height(), corner.height())
+        screen.choose_continent(1)
+        self.assertEqual(banner.lines[0].text, "African")
+        self.assertIn("African Championship", banner.text())
+        self.on_the_grid(window, 20)
+
     def test_tournament_tabs_missing_stages_and_results_message_fit(self):
         self.kind = TournamentScreen
         window,screen = self.canonical(self.make)

@@ -34,6 +34,7 @@ from goal2.ui import theme
 from goal2.ui.screen import Clickable, Screen, label, set_para
 from goal2.ui.squad_card import colour, last_on_the_bar
 
+BANNER_COLS = 50     # [designed: T297] the cells between the corner and `RESULTS`
 DISPLAYS = ("Qualifying", "Finals", "Championship")   # [confirmed: t156-227, the display buttons]
 # (continent number, tab) in the tabs' order. [confirmed: t156-227's continent buttons; F007 numbers 1..4 Europe,
 # America, Africa, Asia]
@@ -89,9 +90,9 @@ class TournamentScreen(Screen):
         self.tab = next(i for i, (number, _) in enumerate(TABS) if number == continent)
         self.group = own["group"] - 1 if own else 0
         self.message = ""
-        from goal2.ui.cells import CellLabel
-        self.banner = CellLabel("", "who")
-        self.banner.setTextFormat(Qt.TextFormat.RichText)
+        # [confirmed: m244-tournament-group-f.png; designed: owner, 2026-12-02, #1035; T297] the hub's line-art banner
+        from goal2.ui.competition_banner import CompetitionBanner
+        self.banner = CompetitionBanner(BANNER_COLS)
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move_group(-1), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move_group(1), shown=False)
         self.bind((), "group", None, captions=("↑", "↓"))
@@ -125,7 +126,7 @@ class TournamentScreen(Screen):
         # competition's banner beside it, `RESULTS` in outline at the top right.
         self.corner = CornerBlock()
         body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        body.put(self.banner, 14, 1, 50)
+        body.put(self.banner, CornerBlock.COLS + 1, 0, BANNER_COLS, CornerBlock.ROWS)
         self.stencil = StencilTitle("RESULTS", 3, columns=22)
         body.put(self.stencil, 66, 1, 22, 3)
         # [designed: #679, T278] Keep the navigation cues together with their controls.
@@ -237,7 +238,7 @@ class TournamentScreen(Screen):
         for i, tab in enumerate(self.continent_tabs):
             tab.set_on(i == self.tab)
         banner = self.model.competition(self.continent(), None if self.display == 0 else "FINALS")
-        self.banner.setText(banner_text(banner))
+        self.banner.show_banner(banner, "")
         group = self.shown_group()
         self.group_hint.setVisible(group is not None and self._group_count() > 1)
         own = self._managed_country()
