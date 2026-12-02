@@ -320,6 +320,27 @@ class MatchDayOnTheGrid(Base):
             self.assertLessEqual(len(screen.note.lines()),self.rows_of(screen.note))
             self.on_the_grid(window,20)
 
+    def test_quick_result_uses_two_centered_magenta_stencil_lines(self):
+        self.kind = BoardScreen
+        self.phase = "half"
+        _, watched = self.canonical(self.make)
+        self.assertIsNone(watched.banner)
+        self.assertEqual(len(watched.stat_rows), len(COUNTERS))
+        self.quick = True
+        for phase in ("half", "full"):
+            self.phase = phase
+            with self.subTest(phase=phase):
+                _, screen = self.canonical(self.make)
+                titles = screen.banner.findChildren(StencilTitle)
+                self.assertEqual([title.text for title in titles], ["QUICK", "RESULT"])
+                self.assertLess(titles[0].geometry().bottom(), titles[1].y())
+                for title in titles:
+                    self.assertEqual(title.colour, theme.KEY_HINT)
+                    self.assertAlmostEqual(title.ink_box().center().x(), title.width() / 2)
+                    self.assertGreaterEqual(title.height(), title.ink_box().height())
+                self.assertGreaterEqual(titles[0].height(), 1.04 * titles[0].ink_box().height())
+                self.assertEqual(screen.stat_rows, [])
+                self.assertEqual(screen.scorer_texts, watched.scorer_texts)
 
     def test_many_scorers_reflow_into_pairs_without_dropping_a_name_or_minute(self):
         from goal2.ui.frame import Frame

@@ -141,6 +141,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S16 Penalty order | `Penalty Shoot-out` in light red beside the corner | T283 |
 | S07 Read-only players | `Players` beside the corner and under the movement cue | T284 |
 | S09 In-match individual tactics | `Players` beside the corner with a cyan tactics subtitle | T286 |
+| S20 Quick result | `QUICK` over `RESULT` in the central panel | T287 |
 | S19 Bench | `Players` in the top band with a cyan tactics subtitle | T259 |
 | S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
@@ -590,6 +591,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   a QUICK RESULT banner stands in place of the statistics, as in the original.
 - [designed: #673, T260] The corner and score share the top band. The statistics and all scorer names stay in
   view, with one row for the summary question at the foot even on the dense board.
+- [confirmed: t156-270-quick-halftime.png and t156-310-quick-fulltime.png] The quick board uses two stacked
+  magenta stencil words in a centered panel. [designed: #674, T287] The score and scorer lists stay in their
+  board positions so players can scan them in either mode, even when the scorer lists use more rows.
 - **Actions**: **Enter** (hit any key) continue, **Esc** bench. After a watched match, *exit* asks
   *save the match summary?* (**Y**/**N**) and a name of the player's choosing (S21's box).
 - **Replaces**: `t156-119-halftime-board`, `t156-192-fulltime-board`, `t156-270-quick-halftime`,

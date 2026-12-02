@@ -141,16 +141,18 @@ class StencilTitle(QWidget):
 
     `rows` is the title's height in rows: a capital fills it, a small letter the x-height at its baseline. `columns`
     is the room the title has, and a title too wide for it is drawn shorter rather than clipped. `colour` is the
-    line-art's: the original's is the body's near-white.
+    line-art's: the usual title colour is the body's near-white. Centered titles align their ink within the
+    allotted width.
     """
 
     def __init__(self, text: str, rows: int = 4, *, columns: int | None = None, colour: str | None = None,
-                 parent=None):
+                 centered: bool = False, parent=None):
         super().__init__(parent)
         self.setObjectName("stencilTitle")
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.text, self.rows, self.columns = text, rows, columns
         self.colour = colour or theme.TEXT_BRIGHT
+        self.centered = centered
         self._units = width_in_units(text)
 
     def sizeHint(self) -> QSize:
@@ -166,7 +168,8 @@ class StencilTitle(QWidget):
             room = self.columns * cell_w(self)
             if width > room:   # a title too wide for its room is drawn shorter, never clipped
                 height, width = height * room / width, room
-        return QRectF(0, 0, width, height)
+        left = (self.width() - width) / 2 if self.centered else 0
+        return QRectF(left, 0, width, height)
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -175,7 +178,7 @@ class StencilTitle(QWidget):
         # A stroke is as wide as the corner block's hairline: inset by half of it so no stroke is cut by the box's edge.
         pen = max(1, round(cell_w(self) / 9))
         unit = box.height() - pen
-        painter.translate(pen / 2, pen / 2)
+        painter.translate(box.left() + pen / 2, pen / 2)
         painter.setPen(QPen(QColor(self.colour), pen))
         x = 0.0
         for char in self.text:

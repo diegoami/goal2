@@ -143,15 +143,24 @@ class BoardScreen(Screen):
                 inner.text(" · ".join(lines[2*row:2*row+2]),"value",0,row,44)
             body.put(frame, column, scorers_at, 44, scorer_rows + 1)
         dense = scorer_rows > 3
-        stats,inner = framed("match statistics",90,12 if dense else 15)
+        quick = data["quick"]
+        stats_rows = 12 if dense else 15
+        stats_cols = 40 if quick else body.cols
+        stats, inner = framed("" if quick else "match statistics", stats_cols, stats_rows)
         self.stat_rows = []
         self.bar_labels = []
-        if data["quick"]:
-            self.banner = inner.text("QUICK RESULT","h1",0,5,90)
-            self.banner.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            colour(self.banner,theme.KEY_HINT)
+        self.banner = stats if quick else None
+        if quick:
+            from goal2.ui.stencil import StencilTitle
+            # [confirmed: t156-270-quick-halftime.png] QUICK and RESULT are centered on separate lines.
+            title_rows = 5
+            line_spacing = title_rows + 1   # the Q descender fits in this extra row
+            top = (stats_rows - line_spacing - title_rows) // 2
+            for text, row, height in (("QUICK", top, line_spacing), ("RESULT", top + line_spacing, title_rows)):
+                title = StencilTitle(text, rows=title_rows, columns=stats_cols - 2,
+                                     colour=theme.KEY_HINT, centered=True)
+                inner.put(title, 0, row, stats_cols, height)
         else:
-            self.banner = None
             for col,team in ((0,home),(60,away)):
                 heading = inner.text(names[team],"sub",col,0,30)
                 heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -173,7 +182,7 @@ class BoardScreen(Screen):
                 self.bar_labels.append(bar_text)
                 if row == 1 or cols == 65:
                     bar_text.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        if not dense and not data["quick"]:
+        if not dense and not quick:
             # [designed: owner, #667; T213] Split the counters at their existing gaps. Repeat the countries at the
             # discipline section so its columns still name the sides; these are headings, never new match values.
             from goal2.ui.frame import FrameRule
@@ -183,7 +192,7 @@ class BoardScreen(Screen):
             inner.put(FrameRule(names[away]),73,8,17)
             inner.put(FrameRule("possession and territory"),0,12,90)
         stats_at = scorers_at + (scorer_rows + 1 if dense else 4)
-        body.put(stats, 0, stats_at, body.cols, 13 if dense else 16)
+        body.put(stats, (body.cols - stats_cols) // 2, stats_at, stats_cols, stats_rows + 1)
         # [designed: T260] The existing save question takes one row below the complete board.
         self.note = CellPara("","sub")
         body.put(self.note, 0, body.rows - 1, body.cols)
