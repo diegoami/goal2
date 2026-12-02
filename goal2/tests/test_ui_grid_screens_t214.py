@@ -83,6 +83,8 @@ class StartOnTheGrid(Base):
                 self.assertEqual([label.text() for label in screen.banner.findChildren(CellLabel)],
                                  ["THE international soccer management game"])
                 self.assertTrue(screen.banner.isVisibleTo(screen))
+                tagline = screen.banner.findChild(CellLabel)
+                self.assertTrue(tagline.alignment() & Qt.AlignmentFlag.AlignHCenter, "centred, as the original's")
                 self.assertEqual(len(screen.credits), 3)
                 self.assertTrue(all(credit.isVisibleTo(screen) for credit in screen.credits))
                 self.assertIn("Mantra", screen.credits[0].text())

@@ -93,6 +93,7 @@ class StartScreen(Screen):
         self.corner, self.copyright, self.bands = page.corner, page.copyright, page.bands
         self.banner, self.credits, self.prompt, self.band_rules = page.banner, page.credits, page.prompt, page.band_rules
         subtitle = CellLabel("THE international soccer management game", "titleBrand")
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.banner.put(subtitle, 0, 0, 90, 2)
         # The gap: Continue on the title.
         self.continue_box, inner = framed("continue", 78, 5)
