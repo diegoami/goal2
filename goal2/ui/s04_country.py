@@ -35,7 +35,8 @@ from goal2.ui import saves, theme
 from goal2.ui.cell_parts import CellLineField, CellTableRow, key_values
 from goal2.ui.cells import CellLabel, CellPara, Cells, FittedCellLabel
 from goal2.ui.corner_block import CornerBlock
-from goal2.ui.country_parts import (CellCharacteristics, CellFactsLine, CellLineBars, CellStripGlyphs, decoded, framed)
+from goal2.ui.country_parts import (CardRule, CellCharacteristics, CellFactsLine, CellLineBars, CellStripGlyphs,
+                                     card_lines, decoded, framed)
 from goal2.ui.screen import Screen
 from goal2.ui.start_look import coloured_codes, refresh
 
@@ -199,8 +200,9 @@ class CountryCard(Cells):
         self.performance.set_panel(performance)
         self.performance_heading.setVisible(performance is not None)
         # [designed: T211b, T253] The tactics follow whichever panel is visible above them.
-        tactics_at = self.performance_at + (self.performance_span if performance is not None else 0)
-        self.move(self.tactics_frame, 0, tactics_at, self.LEFT, 4)
+        if self.tactics_frame is not None:
+            tactics_at = self.performance_at + (self.performance_span if performance is not None else 0)
+            self.move(self.tactics_frame, 0, tactics_at, self.LEFT, 4)
         traits = c["characteristics"]
         self.averages.set({n["field"]: n["text"] for n in traits["numbers"]}, theme.VALUE)
         self.characteristics.set_panel(traits)
@@ -225,6 +227,114 @@ class CountryCard(Cells):
             for key, value in pairs:
                 values[key].setText(value)
         refresh(self)
+
+
+class RuledCountryCard(CountryCard):
+    """[confirmed: m244-team-info-2030.png, country-select.png] The country card as the original draws it: one ruled
+    panel, a fine frame round it and a rule down its middle. The left half has the team (its name, status, manager and
+    skill), the ranking now and top beside the formation and strips, the skills and, in a match, the performance; the
+    right half has the tactics: the team tactics and the player defaults, then the characteristics with the average caps
+    and age. Each section is a rule with its heading on it, at the left on the left half and at the right on the right
+    half; a right-hand line joins its label to its value by a rule, and a bar's label to its bar.
+    [designed: owner, 2026-12-02, #862; T295] The left half is 33 cells, the rule a cell and the right half 26: the
+    original's 34 and 27 less the frame's own cells, so the card keeps S04's and S07's 60 by 21 and the list its cell
+    apart. The eleven's role codes (a rebuild's line, T211b) keep their own section under the ranking. The same names
+    as `CountryCard`; `tactics_frame` is None, as the tactics never move."""
+    LEFT, GAP, RIGHT = 33, 1, 26
+    COLS = LEFT + GAP + RIGHT
+    RIGHT_AT = LEFT + GAP
+    SUB_AT = 16                # the left half's second column: status, skill, formation, strips
+
+    def __init__(self, chooser=False, *, match_context=False, family=None, rows=CountryCard.ROWS, compact=False):
+        if type(match_context) is not bool:
+            raise ValueError("match_context must be a boolean")
+        Cells.__init__(self, self.COLS, rows, "countryCard")
+        from goal2.ui.frame import PanelOutline
+        self.match_context = match_context
+        self.family = family or theme.FONT_FAMILY
+        self.chooser = chooser
+        self.first = None
+        self.tactics_frame = None
+        left, right, sub = self.LEFT, self.RIGHT, self.SUB_AT
+
+        def rule(label, row, *, at=0, cols=left, right_side=False):
+            widget = CardRule(label, right=right_side)
+            self.put(widget, at, row, cols)
+            return widget
+
+        # The left half: the team.
+        self.headings = {"team": rule("team", 0)}
+        self.name = self.text("", "h1", 0, 1, sub - 1)
+        self.team, self.shape = {}, {}
+        for row, (store, key) in ((1, ("team", "status")), (3, ("shape", "skill"))):
+            caption = self.text(key, "cardLabel", sub, row, len(key))
+            value = CellLabel("", "value")
+            self.put(value, sub + len(key) + 1, row, left - sub - len(key) - 1)
+            value.caption = caption
+            getattr(self, store)[key] = value
+        self.headings["manager"] = rule("manager", 2)
+        manager = CellLabel("", "value")
+        self.put(manager, 0, 3, sub - 1)
+        manager.caption = self.headings["manager"]
+        self.team["manager"] = manager
+        # The ranking now and top, and beside it, past a rule, the formation and the strips.
+        self.headings["ranking"] = rule("ranking now top", 4)
+        self.ranks = {}
+        for row, (key, caption) in ((5, ("world", "World")), (6, ("continental", ""))):
+            caption_label = self.text(caption, "cardLabel", 0, row, 7)
+            for column, name in ((7, key), (11, "top_" + key)):
+                value = CellLabel("", "value")
+                value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.put(value, column, row, 3)
+                value.caption = caption_label
+                self.ranks[name] = value
+        for row, key in ((5, "formation"), (6, "strips")):
+            caption = self.text(key, "cardLabel", sub, row, 9)
+            value = CellStripGlyphs(self.family) if key == "strips" else CellLabel("", "value")
+            self.put(value, sub + 10, row, left - sub - 10)
+            value.caption = caption
+            self.shape[key] = value
+        self.strip_view = self.shape["strips"]
+        self.shape["formation"].setTextFormat(Qt.TextFormat.RichText)
+        self.headings["line-up"] = rule("line-up", 7)
+        self.role_codes = self.text("", "value", 0, 8, left)
+        self.role_codes.setTextFormat(Qt.TextFormat.RichText)
+        self.headings["skills"] = rule("skills", 9)
+        self.skills = CellLineBars(tight=True)
+        self.put(self.skills, 0, 10, left, 4)
+        self.performance_heading = Cells(left, 5, "performance")
+        self.performance_heading.put(CardRule("performance"), 0, 0, left)
+        self.performance = CellLineBars(tight=True)
+        self.performance_heading.put(self.performance, 0, 1, left, 4)
+        self.put(self.performance_heading, 0, 14, left, 5)
+        self.performance_heading.hide()
+        # The right half: the tactics, the team tactics, the player defaults and the characteristics.
+        at = self.RIGHT_AT
+        self.headings["tactics"] = rule("tactics", 0, at=at, cols=right, right_side=True)
+        self.headings["team tactics"] = rule("team tactics", 1, at=at, cols=right, right_side=True)
+        tactic_rows, self.tactics = card_lines((("defence system", "defence system"), ("protection", "protection"),
+                                                ("offside", "offside")), right)
+        self.put(tactic_rows, at, 2, right, 3)
+        self.headings["player defaults"] = rule("player defaults", 5, at=at, cols=right, right_side=True)
+        default_rows, self.defaults = card_lines((("positioning", "positioning"), ("possession", "possession"),
+                                                  ("passing", "passing"), ("tackling", "tackling"),
+                                                  ("marking", "marking")), right)
+        self.put(default_rows, at, 6, right, 5)
+        self.headings["characteristics"] = rule("characteristics", 11, at=at, cols=right, right_side=True)
+        self.averages = CellFactsLine(right)
+        self.put(self.averages, at, 12, right, 1)
+        self.characteristics = CellCharacteristics()
+        self.put(self.characteristics, at, 13, self.characteristics.cols, 4)
+        # The frame round the card and the rule down its middle, under the headings' rules.
+        def outline():
+            width, height = self.width() - 1, self.height() - 1
+            middle = self.findChild(CardRule).height() // 2 if self.findChild(CardRule) else 0
+            x = round((self.LEFT + 0.5) * width / self.COLS)
+            return ((0, middle, 0, height), (width, middle, width, height), (0, height, width, height),
+                    (x, middle, x, height))
+
+        self.outline = PanelOutline(self, outline)
+        self.grid.addWidget(self.outline)
 
 
 class CountryScreen(Screen):

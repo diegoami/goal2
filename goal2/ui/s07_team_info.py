@@ -29,7 +29,7 @@ from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import framed
 from goal2.ui.frame import DASH
 from goal2.ui.s04_country import (BODY_COLS, GROUP, LIST_AT, LIST_COLS, PREVIEW_MS, CountryCard, PlayersScreen,
-                                  averages, ordered)
+                                  RuledCountryCard, averages, ordered)
 from goal2.ui.s06_desk import next_match
 from goal2.ui.screen import Screen
 from goal2.ui.squad_card import colour
@@ -95,7 +95,8 @@ class TeamInfoScreen(Screen):
         self.rank_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
         colour(self.rank_hint, theme.KEY_HINT)
         body.put(self.rank_hint, LIST_AT, 2, LIST_COLS)
-        self.card_view = CountryCard(family=self.window_.family, compact=True)
+        # [confirmed: m244-team-info-2030.png; designed: owner, 2026-12-02, #862; T295] the original's ruled card
+        self.card_view = RuledCountryCard(family=self.window_.family)
         body.put(self.card_view, 0, card_at, CountryCard.COLS, CountryCard.ROWS)
         self.countries_frame, inner = framed("world ranking", LIST_COLS, GROUP + 1)
         self.rows = []

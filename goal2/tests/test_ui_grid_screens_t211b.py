@@ -357,13 +357,16 @@ class TeamInfoOnTheGrid(Base):
         card.set_card(data)
         self.relayout(window)
         self.assertFalse(card.performance_heading.isHidden())
-        self.assertEqual(card.tactics_frame.y(), card.performance_heading.y() + card.performance_heading.height())
-        self.assertEqual(card.tactics_frame.y() + card.tactics_frame.height(), card.height())
+        # [confirmed: m244-team-info-2030.png; T295] the ruled card: performance under the skills on the left half,
+        # inside the card; the tactics stay on the right half whether or not it shows
+        self.assertIsNone(card.tactics_frame)
+        self.assertGreater(card.performance_heading.y(), card.skills.y())
+        self.assertLessEqual(card.performance_heading.geometry().bottom(), card.height())
+        self.assertLess(card.performance_heading.geometry().right(), card.headings["tactics"].x())
         card.match_context = False
         card.set_card(data)
         self.relayout(window)
         self.assertTrue(card.performance_heading.isHidden())
-        self.assertEqual(card.tactics_frame.y(), card.performance_heading.y())
 
     def test_team_info_hints_keep_the_card_and_list_and_describe_their_keys(self):
         from PySide6.QtTest import QTest
@@ -397,8 +400,10 @@ class TeamInfoOnTheGrid(Base):
     def test_its_country_list_frame_names_the_ranking_in_use(self):
         window, screen = self.canonical(self.make)
         labels = [frame.label for frame in screen.findChildren(Frame)]
-        self.assertEqual(sorted(labels), sorted(["team", "skills", "performance", "team tactics", "ranking", "line-up",
-                                                  "characteristics", "player defaults", "world ranking"]))
+        self.assertEqual(labels, ["world ranking"], "the card is one ruled panel, the list its own frame")
+        self.assertEqual(sorted(screen.card_view.headings), sorted(["team", "manager", "ranking", "line-up", "skills",
+                                                                     "tactics", "team tactics", "player defaults",
+                                                                     "characteristics"]))
         self.assertEqual(grid_check.cards(window), [])
         self.assertEqual(screen.countries_frame.y(), screen.card_view.y())
         chosen = screen.chosen()
@@ -407,6 +412,37 @@ class TeamInfoOnTheGrid(Base):
         self.assertEqual(screen.chosen(), chosen)
         start = screen.index // 16 * 16
         self.assertEqual(screen.group_note.text(), f"{start + 1}–{start + 16} of 128")
+
+    def test_the_card_is_the_original_ruled_panel(self):
+        """[confirmed: m244-team-info-2030.png; designed: owner, 2026-12-02, #862; T295] One ruled panel: the left half's
+        headings start at the left, the right half's end at the right, a line's value ends at the card's edge with a rule
+        from its label, a bar's label is joined to its bar, and nothing inside the card is a framed box."""
+        from goal2.ui.country_parts import CardLine, CardRule
+        window, screen = self.canonical(self.make)
+        card = screen.card_view
+        cell = cells.cell_w(card)
+        self.assertEqual(card.findChildren(Frame), [])
+        left = [card.headings[key] for key in ("team", "manager", "ranking", "line-up", "skills")]
+        right = [card.headings[key] for key in ("tactics", "team tactics", "player defaults", "characteristics")]
+        for heading in left:
+            self.assertEqual(heading.x(), 0)
+            self.assertTrue(heading.text().startswith(heading.label.replace(" ", "-")), heading.text())
+            self.assertLess(heading.geometry().right(), card.RIGHT_AT * cell)
+        for heading in right:
+            self.assertEqual(round(heading.x() / cell), card.RIGHT_AT)
+            self.assertTrue(heading.text().endswith(heading.label.replace(" ", "-")), heading.text())
+            self.assertTrue(heading.text().startswith("-"), heading.text())
+        self.assertEqual(card.headings["ranking"].text()[:15], "ranking-now-top")
+        for values in (card.tactics, card.defaults):
+            for value in values.values():
+                line = value.parentWidget()
+                self.assertIsInstance(line, CardLine)
+                self.assertTrue(value.alignment() & Qt.AlignmentFlag.AlignRight)
+                self.assertEqual(round((line.mapTo(card, QPoint(0, 0)).x() + line.width()) / cell), card.COLS)
+                self.assertTrue(value.text(), "every line has its value")
+        self.assertEqual(len(card.skills.findChildren(CardRule)), 3, "keeper, defence and attack are joined to their bars")
+        self.assertEqual(card.skills.cols, 33)
+        self.on_the_grid(window, 20)
 
     def test_the_card_is_the_same_60_cells_as_s04s_and_the_list_the_same_29(self):
         window, screen = self.canonical(self.make)

@@ -42,16 +42,21 @@ class CellLineBars(Cells):
     """The four lines' bars (keeper, defence, midfield, attack) as `team_card.LineBars`, in cells: a brown label, a bar of 25 cells
     that is a row of the original's two colours. The same `panel`, `rows`, `labels`, `set_panel` and `text`."""
 
-    def __init__(self, *, segmented=False):
-        super().__init__(LINE_LABEL_COLS + 1 + LINE_BAR_COLS, len(LINES), "lineBars")
+    def __init__(self, *, segmented=False, tight=False):
+        """`tight`: [confirmed: m244-team-info-2030.png] the ruled card's bars, each label joined to its bar by a rule and
+        the bar in the next cell (33 cells; `midfield` touches its bar)."""
+        gap = 0 if tight else 1
+        super().__init__(LINE_LABEL_COLS + gap + LINE_BAR_COLS, len(LINES), "lineBars")
         self.panel = None
         self.rows, self.labels = {}, {}
         for number, name in enumerate(LINES):
+            if tight and len(name) < LINE_LABEL_COLS:
+                self.put(CardRule(""), len(name), number, LINE_LABEL_COLS - len(name))
             heading = CellLabel(name, "barLabel")
             colour(heading, theme.CARD_LABEL)
-            self.put(heading, 0, number, LINE_LABEL_COLS)
+            self.put(heading, 0, number, len(name) if tight else LINE_LABEL_COLS)
             bar = CellBar(segmented=segmented)
-            self.put(bar, LINE_LABEL_COLS + 1, number, LINE_BAR_COLS)
+            self.put(bar, LINE_LABEL_COLS + gap, number, LINE_BAR_COLS)
             self.rows[name], self.labels[name] = (bar, heading), heading
         self.set_panel(None)
 
@@ -241,6 +246,90 @@ class CellTeamHeader(Cells):
         TeamHeader.set_card(self, card)
 
 
+class CardRule(QWidget):
+    """[confirmed: m244-team-info-2030.png, country-select.png] One row of the ruled card: a fine rule through the row's
+    middle with the heading's words on it, at the left (`team`) or ending at the right (`tactics`); a space between words
+    keeps the rule (`ranking now top`). An empty label is a plain leader rule. [designed: owner, 2026-12-02, T295]"""
+
+    def __init__(self, label: str, *, right: bool = False, colour: str = theme.TEXT_NORMAL, parent=None):
+        super().__init__(parent)
+        self.setObjectName("cardRule")
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.label, self.right, self.colour = label, right, colour
+
+    def text(self) -> str:
+        cols = max(1, round(self.width() / cell_w(self))) if self.width() else len(self.label)
+        word = self.label.replace(" ", "-")
+        fill = "-" * max(0, cols - len(word))
+        return fill + word if self.right else word + fill
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        font = QFont(self.font())
+        font.setStyleStrategy(QFont.StyleStrategy.NoAntialias)
+        painter.setFont(font)
+        width, height = cell_w(self), self.height()
+        middle = height // 2
+        painter.setPen(QColor(theme.FRAME))
+        painter.drawLine(0, middle, self.width() - 1, middle)
+        start = (self.width() / width - len(self.label)) if self.right else 0
+        for index, glyph in enumerate(self.label):
+            if glyph == " ":
+                continue
+            rect = QRectF((start + index) * width, 0, width, height)
+            painter.fillRect(rect, QColor(theme.GROUND))
+            painter.setPen(QColor(self.colour))
+            painter.drawText(rect, int(Qt.AlignmentFlag.AlignCenter), glyph)
+        painter.end()
+
+
+class _Leader(QWidget):
+    """The rule between a card line's label and its value, as long as the value's text leaves room."""
+
+    def __init__(self, line):
+        super().__init__(line)
+        self.line = line
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    def paintEvent(self, event):
+        width = cell_w(self)
+        start = len(self.line.caption) * width
+        end = self.width() - len(self.line.value.text()) * width
+        if end - start >= width / 2:
+            painter = QPainter(self)
+            painter.setPen(QColor(theme.FRAME))
+            middle = self.height() // 2
+            painter.drawLine(round(start + width / 4), middle, round(end - width / 4), middle)
+            painter.end()
+
+
+class CardLine(Cells):
+    """[confirmed: m244-team-info-2030.png] A ruled card's line: the brown label at the left, its value at the right, a
+    rule between them (`defence-system──half pitch`). `value` is the value's label (its `caption` the label's)."""
+
+    def __init__(self, caption: str, cols: int):
+        super().__init__(cols, 1, "cardLine")
+        self.caption = caption
+        self.leader = _Leader(self)
+        self.put(self.leader, 0, 0, cols)
+        label = self.text(caption, "cardLabel", 0, 0, len(caption))
+        self.value = CellLabel("", "value")
+        self.value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.put(self.value, len(caption) + 1, 0, cols - len(caption) - 1)
+        self.value.caption = label
+
+
+def card_lines(rows, cols):
+    """The ruled card's `key_values`: a `Cells` of `CardLine`s and {key: value label}."""
+    area = Cells(cols, len(rows), "cardLines")
+    values = {}
+    for row, (key, caption) in enumerate(rows):
+        line = CardLine(caption, cols)
+        area.put(line, 0, row, cols)
+        values[key] = line.value
+    return area, values
+
+
 def decoded(widget, text):
     """A value of the card: `text`, or `unknown` (in the normal colour, as `undecoded`) for what the Python route has not decoded."""
     shown = "unknown" if text == NOT_DECODED else text
@@ -248,5 +337,5 @@ def decoded(widget, text):
     widget.setObjectName("undecoded" if shown in (NOT_DECODED, "unknown") else "value")
 
 
-__all__ = ["CellTeamHeader", "CellCharacteristics", "CellDescriptorRow", "CellDescriptors", "CellFactsLine", "CellLineBars", "CellStripGlyphs",
+__all__ = ["CardLine", "CardRule", "card_lines", "CellTeamHeader", "CellCharacteristics", "CellDescriptorRow", "CellDescriptors", "CellFactsLine", "CellLineBars", "CellStripGlyphs",
            "decoded", "framed"]
