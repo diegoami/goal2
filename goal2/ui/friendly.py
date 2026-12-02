@@ -63,6 +63,7 @@ class FriendlyScreen(Screen):
     GRID = True   # [designed: owner, #667; T214]
     title = "standalone friendly"
     pre_game = True
+    shows_title_bar = False   # [designed: #673, T290] the corner and the addition tag name the page
 
     def __init__(self, window):
         super().__init__(window)
@@ -92,16 +93,21 @@ class FriendlyScreen(Screen):
         from goal2.ui.cells import Cells,CellPara
         from goal2.ui.cell_parts import CellTableRow,key_values
         from goal2.ui.country_parts import framed
-        body=Cells(90,25,"friendlyBody")
+        from goal2.ui import theme
+        from goal2.ui.corner_block import CornerBlock
+        body=Cells(90,theme.ROWS-self.KEY_ROWS,"friendlyBody")
         self.body_layout.addWidget(body,1)
-        body.text(ADDITION,"tagNew",0,0,60)
+        # [designed: #673, T290] The corner at the top left, as on every screen; the addition's tag beside it and the
+        # left-hand column under it. The country list keeps its place at the right.
+        body.put(CornerBlock(),0,0,CornerBlock.COLS,CornerBlock.ROWS)
+        body.text(ADDITION,"tagNew",CornerBlock.COLS+1,0,60-CornerBlock.COLS-1)
         frame,inner=framed("the friendly",60,2)
         rows,self.sides=key_values((("yours","your country"),("opponent","opponent")),60,13)
         inner.put(rows,0,0,60,2)
-        body.put(frame,0,3,60,3)
-        self.step=body.text("","h1",0,8,60)
+        body.put(frame,0,CornerBlock.ROWS,60,3)
+        self.step=body.text("","h1",0,CornerBlock.ROWS+4,60)
         self.note=CellPara(NOTE,"sub")
-        body.put(self.note,0,12,60,10)
+        body.put(self.note,0,CornerBlock.ROWS+7,60,10)
         frame,inner=framed("countries · world rank",29,18)
         self.rows=[]
         for i in range(GROUP):
