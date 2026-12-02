@@ -150,7 +150,8 @@ where the original has none [designed: owner, 2026-11-28, #674].
 
 **The corner block.** [confirmed: title-load-prompt.png, t156-013-hub.png, country-select.png, fixtures-watch.png,
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
-same block at the top left: `(c) NE'93`, the four GOAL letters as line-art, `v.2`. The rebuild draws it with
+same block at the top left: `(c) NE'93`, the lowercase box letters `goal` as line-art, `v.2`, in a dark-grey frame closed on
+its right and at its foot [confirmed: title-load-prompt.png measured; designed: owner, 2026-12-02, #1035, T291]. The rebuild draws it with
 `goal2/ui/corner_block.py` and gives it the title bar's row (`Screen.shows_title_bar = False`), so the body gains
 that row. It is on **S01–S22** [designed: #673; T244, T245, T247–T249,
 T251, T253–T260, T263–T269]. S21's floating prompts inherit the corner when their source has one.
@@ -196,7 +197,7 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
 - **Shows**: *Continue* with the last save's country, manager, next match and time saved; the title's choices;
   the list of saved games with country, year and stage, next match and time.
 - [confirmed: title-load-prompt.png; designed: owner, 2026-11-28, #673/T244] The original's corner block (`(c) NE'93`,
-  the GOAL letters as line-art, `v.2`) is at the top left, the copyright block at the top right, and the ruled tagline
+  the lowercase `goal` letters as line-art, `v.2`) is at the top left, the copyright block at the top right, and the ruled tagline
   band between them; the new/save choice stays at the foot of the page. A refused load puts its reason and retry
   choices in that same lower region. The original's four credit bands are not shown: at 25 rows the Continue box and
   the five-row save list need the room.
