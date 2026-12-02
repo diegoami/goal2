@@ -221,6 +221,27 @@ class SeasonSession:
             step=route.play_round(value,self._tables,self._keys)
             return self._accept(step,new_call=True,input_hash=input_hash)
 
+    # [designed: T170ci/#705] The statuses a press can leave besides a played round: the retirement scan or the
+    # finals-squad news ended it before play_round (upstream T140), or it moved to the next manager.
+    PRESS_PAUSES=('retirements','finals_news','next_manager')
+
+    def press(self):
+        """One press of the manager menu's Play action, the original's own order (retirement scan, finals-squad
+        news, then play_round for the last manager): see route.play_action. A press that ends before the round
+        (status 'retirements', 'finals_news' or 'next_manager') leaves a boundary the next press() starts from;
+        advance() and the assistant refuse it, since they know only a completed round. A match is resumed as for
+        advance()."""
+        with self._mutating():
+            self._require_no_proposal()
+            if self._status=='deferred-rollover':
+                return self.observe()
+            if self._status not in ('ready','complete')+self.PRESS_PAUSES:
+                raise ValueError('complete the pending match and resume its original call first')
+            value=deepcopy(self._state)
+            input_hash=canonical_hash(value)
+            step=route.play_action(value,self._tables,self._keys)
+            return self._accept(step,new_call=True,input_hash=input_hash)
+
     def resume(self,match):
         with self._mutating():
             self._require_no_proposal()
