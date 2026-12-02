@@ -130,6 +130,18 @@ class BoardScreen(Screen):
         self.motm = body.text(f"MAN OF THE MATCH {motm_name}" if motm_name else "", "value",
                               score_at, 2, body.cols - score_at)
         colour(self.motm,theme.VALUE)
+        # [confirmed: t156-119-halftime-board.png] The watched board names itself with a small MATCH and STATISTICS line
+        # art, both in the card labels' brown; at full time the man of the match takes that place (t156-192), and the
+        # quick boards show QUICK RESULT (t156-270, t156-310). [designed: #674, T288] The rebuild has no free rows
+        # under its bars once the dense scorer lists and the summary question are in view, so the title goes beside
+        # the corner, in the rows the full-time man of the match uses: every counter, bar and scorer row stays put.
+        self.match_word = None
+        if not data["quick"] and not motm_name:
+            from goal2.ui.stencil import StencilTitle
+            self.match_word = body.text("MATCH", "sub", score_at, 3, 5)
+            colour(self.match_word, theme.CARD_LABEL)
+            body.put(StencilTitle("STATISTICS", rows=3, colour=theme.CARD_LABEL),
+                     score_at + 6, 2, body.cols - score_at - 7, CornerBlock.ROWS - 2)
         self.scorer_texts = []
         for team in (home,away):
             frozen = data.get("scorer_names")
