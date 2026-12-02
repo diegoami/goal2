@@ -116,6 +116,36 @@ class TacticsOnTheGrid(Base):
                         if text.isVisibleTo(screen):
                             self.assertLessEqual(len(text.lines()), self.rows_of(text), text.text())
 
+    def test_country_tactics_has_the_corner_and_tactics_over_the_roster(self):
+        """[derived: team-tactics.png, m244-team-tactics.png; S10] The read-only tactics page carries the corner at the
+        top left and `Tactics` line art over the roster column, as the team's own tactics page does. [designed: #673,
+        #674, T289] The country, its formation and `read only` sit beside the corner; all eight lines and twenty
+        players keep their rows."""
+        self.kind = CountryTacticsScreen
+        window, screen = self.canonical(self.make)
+        self.assertFalse(screen.shows_title_bar)
+        self.assertFalse(screen.name_label.isVisibleTo(screen))
+        corner = screen.findChild(CornerBlock)
+        self.assertEqual(corner.pos(), QPoint(0, 0))
+        team = next(frame for frame in screen.findChildren(Frame) if frame.label == "team")
+        self.assertGreaterEqual(team.x(), corner.geometry().right())
+        self.assertLessEqual(team.geometry().bottom(), corner.geometry().bottom())
+        [title] = screen.findChildren(StencilTitle)
+        self.assertEqual(title.text, "Tactics")
+        self.assertEqual(title.colour, theme.TEXT_BRIGHT)
+        self.assertGreaterEqual(title.height(), title.ink_box().height())
+        self.assertGreater(title.x(), team.geometry().right())
+        self.assertLess(title.geometry().bottom(), screen.strip.y())
+        self.assertGreaterEqual(title.x(), screen.strip.x())
+        self.assertLessEqual(title.geometry().right(), screen.strip.geometry().right())
+        self.assertEqual(len(screen.lines()), 8)
+        self.assertEqual(len(screen.strip.shown_texts()), 20)
+        for frame in screen.findChildren(Frame):
+            if frame.label in ("team tactics", "player defaults"):
+                self.assertGreaterEqual(frame.y(), corner.geometry().bottom())
+        self.key_bar_is_two_rows(window, screen)
+        self.on_the_grid(window, 20)
+
     def test_player_tactics_places_identity_and_facts_beside_the_corner(self):
         self.kind = PlayerTacticsScreen
         for live in (False, True):
