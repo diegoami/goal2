@@ -6,7 +6,6 @@ from goal2.data.goaldat import load as load_goaldat
 from goal2.desktop.model import CHAMPIONSHIPS, CONTINENTS, MANAGER, PHASES, STAGES, WORLD_CUP
 from goal2.ui.native_match_day import NativeMatchDay
 from goal2.ui.s06_desk import DeskScreen
-from goal2.ui.s12_tournament import banner_text
 
 
 _CONTINENT_CHAMPIONSHIPS = {name.casefold(): CHAMPIONSHIPS[number] for number, name in CONTINENTS.items()}
@@ -40,7 +39,8 @@ class NativeDeskScreen(DeskScreen):
             phase = view.stage_word.strip()
         else:
             name, phase = STAGES.get(view.stage, view.stage_word), ''
-        self.banner.setText(banner_text({'year': view.year, 'name': name, 'phase': phase}))
+        # [designed: T293] the shared line-art banner takes the same year, name and phase
+        self.banner.show_banner({'year': view.year, 'name': name, 'phase': phase}, name)
 
         manager = view.manager.name.strip() or MANAGER
         self.manager['name'].setText(manager)

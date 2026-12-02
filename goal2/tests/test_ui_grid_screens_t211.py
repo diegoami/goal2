@@ -171,18 +171,20 @@ class DeskOnTheGrid(Base):
             self.assertEqual((desk.key_bar.height(), desk.body.height()), before, desk.enter_hint_text())
         self.assertEqual(before[0], cells.span_px(desk, 2), "two rows, the page's own (77 pixels at scale 1)")
 
-    def test_the_desk_menu_hints_fit_beside_the_corner_and_hide_while_naming(self):
+    def test_the_desk_menu_hints_fit_under_the_squad_and_hide_while_naming(self):
+        """[confirmed: t156-013-hub.png] the magenta cues sit low, beside the options; [designed: owner, 2026-12-02,
+        #1035; T293] under the squad, as the banner takes the corner's band."""
         from PySide6.QtTest import QTest
 
         def check(window, desk):
             hint = getattr(desk, "menu_hint", None)
             self.assertIsNotNone(hint)
             self.assertTrue(hint.isVisibleTo(desk))
-            self.assertEqual(hint.lines(), ["Use ↑↓ to", "find option", "", "Hit Enter to", "select option"])
+            self.assertEqual(hint.lines(), ["Use ↑↓ to", "find option", "Hit Enter to", "select option"])
             self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
-            self.assertGreater(hint.x(), desk.corner.geometry().right())
-            self.assertLess(hint.geometry().right(), desk.options[0].x())
-            self.assertEqual(hint.height(), desk.corner.height())
+            self.assertGreater(hint.y(), desk.strip.geometry().bottom())
+            self.assertGreater(hint.x(), desk.options[0].geometry().right())
+            self.assertGreater(hint.y(), desk.options[3].y(), "low on the page, as the original's")
 
         window, desk = self.fitting(self.make, check)
         hint = getattr(desk, "menu_hint", None)

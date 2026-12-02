@@ -36,6 +36,7 @@ from goal2.ui import s03_new_game, s04_country, saves  # noqa: E402
 from goal2.ui.s01_import import ImportScreen  # noqa: E402
 from goal2.ui.s02_start import StartScreen  # noqa: E402
 from goal2.ui.s04_country import CountryScreen  # noqa: E402
+from goal2.ui import theme
 from goal2.ui.corner_block import CornerBlock  # noqa: E402
 from goal2.ui.s06_desk import DeskScreen, ReimportScreen  # noqa: E402
 from goal2.ui.s07_team_info import CountryTacticsScreen, TeamInfoScreen, TeamPlayersScreen  # noqa: E402
@@ -271,7 +272,14 @@ class Landing(App):
         self.assertFalse(desk.name_label.isVisibleTo(desk), "no title bar")
         self.assertEqual(desk.banner.y(), 0, "the banner at the page's top")
         self.assertGreater(desk.banner.x(), corner.x() + corner.width(), "the banner right of the corner")
-        self.assertGreaterEqual(desk.strip.y(), desk.banner.y() + desk.banner.height(), "the strip below the banner")
+        # [confirmed: t156-013-hub.png; designed: owner, 2026-12-02, #1035; T293] the banner in line art in the
+        # corner's rows, above the left column; the squad from the page's top, as the original's.
+        self.assertEqual(desk.banner.height(), corner.height())
+        self.assertLessEqual(desk.banner.geometry().right(), desk.options[0].x())
+        self.assertEqual([line.text for line in desk.banner.lines], ["European", "Championship"])
+        self.assertTrue(all(line.colour == theme.TITLE_BANNER for line in desk.banner.lines))
+        self.assertEqual(desk.banner.phase.text(), "2028 QUALIFYING")
+        self.assertEqual(desk.strip.y(), 0, "the squad from the top")
         # [T178, #563] the competition's name, as the original's hub: European Championship, QUALIFYING.
         self.assertIn("European Championship", desk.banner.text())
         self.assertIn("QUALIFYING", desk.banner.text())

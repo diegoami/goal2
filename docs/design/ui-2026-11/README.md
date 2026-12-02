@@ -146,7 +146,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S20 Watched board | a small `MATCH` and amber `STATISTICS` below the bars; beside the corner in the rebuild | T288 |
 | S19 Bench | `Players` in the top band with a cyan tactics subtitle | T259 |
 | S13 History | `History` above the bottom right corner | T249 |
-| S06 Desk | the competition's banner in outline letters | the banner's own text (T245) |
+| S06 Desk | the competition's banner in outline letters | `European` over `Championship` beside the corner (T293) |
 
 **The corner block.** [confirmed: title-load-prompt.png, t156-013-hub.png, country-select.png, fixtures-watch.png,
 m244-tournament-group-f.png, m244-history.png, team-tactics.png, m244-squad.png] Every original screen carries the
@@ -285,8 +285,12 @@ changing its 14-character limit or the game rules.
   role codes, the eleven above the bench. Every action is on this page: nothing that the original's hub offers
   is behind another screen. [designed: owner, 2026-11-28, #673/T245; confirmed: t156-013-hub.png] The original's
   corner block is at the page's top left and the competition's banner at the top right above the squad column;
-  the desk has no title bar. [designed: #679, T274] The magenta option and Enter hints sit between the corner
-  and menu, keeping the space below the managers available for status messages. The hints clear during name entry.
+  the desk has no title bar. [confirmed: t156-013-hub.png] The banner is light-red line art, `European` over
+  `Championship`, with the year and the yellow phase between the lines. The squad starts at the top, and the magenta
+  cues sit low beside the options. [designed: owner, 2026-12-02, #1035; T293] The banner takes the corner's five
+  rows above the left column, the only cells the options and additions leave at their accepted spacing. The cues
+  sit under the squad, and the space below the managers stays for status messages (T274). The cues clear during
+  name entry.
 - **Actions**: **↑↓** option, **Enter** open it; **Space** select squad; **T** team tactics; **F1** help,
   **F3** load a saved goal, **F4** load a saved summary, **F7** save, **F10** quit; *next player* with more
   than one manager.
