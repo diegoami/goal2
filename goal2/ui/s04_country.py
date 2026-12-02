@@ -336,6 +336,14 @@ class RuledCountryCard(CountryCard):
         self.outline = PanelOutline(self, outline)
         self.grid.addWidget(self.outline)
 
+    def set_card(self, c, average=None, first=None):
+        """`CountryCard.set_card`; [designed: T296] a rank the route has not decoded reads `?` in the ranking's
+        three-cell columns, where the original always prints a number (`unknown` elsewhere on the card)."""
+        super().set_card(c, average, first)
+        for value in self.ranks.values():
+            if value.text() == "unknown":
+                value.setText("?")
+
 
 class CountryScreen(Screen):
     GRID = True   # [designed: T211b] laid out on the 16 x 32 grid, no card
@@ -406,7 +414,8 @@ class CountryScreen(Screen):
         self.rank_hint.setStyleSheet(f"color: {theme.KEY_HINT};")
         self.rank_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
         body.put(self.rank_hint, LIST_AT, 2, LIST_COLS)
-        self.card_view = CountryCard(chooser=True, family=self.window_.family, rows=CountryCard.ROWS)
+        # [confirmed: country-select.png; designed: owner, 2026-12-02, #862; T296] the original's ruled card, as S07's
+        self.card_view = RuledCountryCard(chooser=True, family=self.window_.family)
         self.card_view.first = self.first
         for name in ("name", "team", "ranks", "shape", "skills", "performance", "tactics", "defaults", "averages",
                      "characteristics"):

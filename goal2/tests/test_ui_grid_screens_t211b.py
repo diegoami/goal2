@@ -231,11 +231,27 @@ class CountryOnTheGrid(Base):
         """It was listed (reflow_pending: 1688x1176 needed, grid_pending: 174 widgets off the cell and 11 cards) until T211b."""
         self.not_pending("CountryScreen", CountryScreen)
 
+    def test_an_undecoded_rank_reads_a_question_mark_in_the_ruled_card(self):
+        """[designed: T296] The ruled card's ranking columns are three cells: a top rank the route has not decoded reads
+        `?`, decoded ones their number."""
+        window, screen = self.canonical(self.make)
+        data = dict(screen.card)
+        data.pop("top_world", None)
+        data.pop("top_continental", None)
+        screen.card = data
+        screen._show_card()
+        self.assertEqual((screen.card_view.ranks["top_world"].text(), screen.card_view.ranks["top_continental"].text()),
+                         ("?", "?"))
+        self.assertTrue(screen.card_view.ranks["world"].text().isdigit())
+
     def test_its_panels_are_frames_a_rule_with_its_lowercase_label_and_none_is_a_card(self):
         window, screen = self.canonical(self.make)
         labels = [frame.label for frame in screen.findChildren(Frame)]
-        self.assertEqual(sorted(labels), sorted(["team", "skills", "performance", "team tactics", "ranking", "line-up",
-                                                  "characteristics", "player defaults", "continental rank", "manager's name"]))
+        # [confirmed: country-select.png; T296] the card is the original's ruled panel; the list and name are frames
+        self.assertEqual(sorted(labels), ["continental rank", "manager's name"])
+        self.assertEqual(sorted(screen.card_view.headings), sorted(["team", "manager", "ranking", "line-up", "skills",
+                                                                     "tactics", "team tactics", "player defaults",
+                                                                     "characteristics"]))
         for frame in screen.findChildren(Frame):
             self.assertEqual(frame.rule.text()[0], "-")
             self.assertEqual(len(frame.rule.text()), frame.rule.cols(), "dashes to the panel's edge")
