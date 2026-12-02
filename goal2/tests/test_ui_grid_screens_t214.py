@@ -86,6 +86,27 @@ class StartOnTheGrid(Base):
                     self.assertTrue(screen.new_item.property("on"))
                 self.on_the_grid(window, 20)
 
+    def test_friendly_carries_the_corner_beside_its_addition_tag(self):
+        """[designed: #673, T290] The standalone friendly, a GOAL2 addition reached from S02, carries the corner like every
+        screen of the new window; its tag sits beside it and both choices, the step and the sixteen countries keep their rows."""
+        self.kind = FriendlyScreen
+        window, screen = self.canonical(self.make)
+        self.assertFalse(screen.shows_title_bar)
+        self.assertFalse(screen.name_label.isVisibleTo(screen))
+        corner = screen.findChild(CornerBlock)
+        self.assertEqual((corner.x(), corner.y()), (0, 0))
+        body = screen.findChild(Cells, "friendlyBody")
+        tag = next(label for label in body.findChildren(CellLabel) if label.text().startswith("GOAL2 ADDITION"))
+        self.assertGreater(tag.x(), corner.geometry().right())
+        frames = {frame.label: frame for frame in body.findChildren(Frame)}
+        self.assertGreaterEqual(frames["the friendly"].y(), corner.geometry().bottom())
+        self.assertGreater(frames["countries · world rank"].x(), corner.geometry().right())
+        self.assertGreater(screen.step.y(), frames["the friendly"].geometry().bottom())
+        self.assertLessEqual(len(screen.note.lines()), self.rows_of(screen.note))
+        self.assertEqual(sum(not row.isHidden() for row in screen.rows), 16)
+        self.key_bar_is_two_rows(window, screen)
+        self.on_the_grid(window, 20)
+
     def test_import_names_both_entry_points_beside_the_corner_above_the_checks(self):
         for kind in (ImportScreen, ReimportScreen):
             with self.subTest(screen=kind.__name__):
