@@ -59,6 +59,7 @@ from goal2.game.identities import MANAGER_MAX
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellLineField, GridStrip, key_values
 from goal2.ui.cells import CellLabel, CellPara, Cells
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.frame import Frame
 from goal2.ui.s01_import import ImportScreen, checks
 from goal2.ui.screen import Screen
@@ -70,6 +71,52 @@ BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 2   # no title bar: #673 the cor
 LEFT_COLS, LABEL_COLS = 30, 7  # [designed: T215] Americas and Oceania need seven cells
 MIDDLE_AT, MIDDLE_COLS = LEFT_COLS + 1, 34
 STRIP_AT = MIDDLE_AT + MIDDLE_COLS + 1
+
+
+BANNER_AT = CornerBlock.COLS + 1
+BANNER_COLS = LEFT_COLS - BANNER_AT
+
+
+class CompetitionBanner(Cells):
+    """[confirmed: t156-013-hub.png, m244-finals-stage-hub.png] The hub's competition banner: the name in two lines of
+    light-red line art, `European` over `Championship`, with the year and the phase (`QUALIFYING`, `FINALS`) in yellow
+    between them. [designed: owner, 2026-12-02, #1035; T293] The lines share the corner's five rows, each two rows tall
+    or shorter where the name is wider than the banner's cells; the year sits with the phase rather than in a box.
+    `text()` is the banner as one line, as the earlier text banner read."""
+
+    def __init__(self, cols):
+        super().__init__(cols, CornerBlock.ROWS, "deskBanner")
+        from goal2.ui.stencil import StencilTitle
+        self.cols = cols
+        self.lines = []
+        for row in (0, 3):
+            title = StencilTitle("", 2, columns=cols, colour=theme.TITLE_BANNER, centered=True)
+            self.put(title, 0, row, cols, 2)
+            self.lines.append(title)
+        self.phase = self.text("", "sub", 0, 2, cols)
+        self.phase.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        colour(self.phase, theme.VALUE)
+        self._text = ""
+
+    def show_banner(self, competition, fallback):
+        """`competition`: the model's {'year', 'name', 'phase'}, or None outside a competition (`fallback` names it)."""
+        if competition is None:
+            words, middle, self._text = fallback.split(), "", fallback
+        else:
+            words = competition["name"].split()
+            middle = " ".join(str(part) for part in (competition["year"], competition["phase"]) if part)
+            self._text = f'{competition["year"]} {competition["name"]}' + (
+                f' · {competition["phase"]}' if competition["phase"] else "")
+        first, last = (" ".join(words[:-1]), words[-1]) if len(words) > 1 else ("", words[0] if words else "")
+        for title, text in zip(self.lines, (first, last)):
+            title.set_text(text)
+        self.phase.setText(middle)
+
+    def text(self, *args, **kwargs):
+        """With no arguments, the banner as one line; with arguments, `Cells.text` (a label in a cell)."""
+        if args or kwargs:
+            return super().text(*args, **kwargs)
+        return self._text
 
 
 def panel(label, cols, rows):
@@ -140,10 +187,8 @@ class DeskScreen(Screen):
 
     # Building.
     def _banner(self):
-        """The competition's banner; placed at the page's top right in `_build` (#673: the title bar is gone)."""
-        self.banner = CellLabel("", "who")
-        self.banner.setTextFormat(Qt.TextFormat.RichText)
-        self.banner.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
+        """The competition's banner in line art beside the corner (#674, T293)."""
+        self.banner = CompetitionBanner(BANNER_COLS)
 
     def _build(self):
         """[designed: owner, 2026-11-08, #667; T211; docs/design/ui-2026-11/proposal/README.md, s06-hub] The desk on the 90 x 25
@@ -158,13 +203,16 @@ class DeskScreen(Screen):
         # competition's banner at the top right, the panels started below and beside them.
         self.corner = CornerBlock()
         body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        body.put(self.banner, 50, 0, 39, 1)
-        # [designed: #679, T274] Put the menu cues beside the corner, keeping status messages below the managers.
-        hint_at = CornerBlock.COLS + 1
-        self.menu_hint = CellPara("Use ↑↓ to\nfind option\n\nHit Enter to\nselect option", "hint", fit_width=True)
+        # [confirmed: t156-013-hub.png] the banner beside the corner. [designed: owner, 2026-12-02, #1035; T293] It
+        # takes the cells above the left column, the only rows the middle column's options, fixture and additions leave.
+        body.put(self.banner, BANNER_AT, 0, BANNER_COLS, CornerBlock.ROWS)
+        # [confirmed: t156-013-hub.png] the magenta cues sit low, beside the options. [designed: owner, 2026-12-02,
+        # #1035; T293] Under the squad, which now starts at the top as the original's does; the note under the
+        # managers stays for the desk's messages (T274).
+        self.menu_hint = CellPara("Use ↑↓ to\nfind option\nHit Enter to\nselect option", "hint", fit_width=True)
         self.menu_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         colour(self.menu_hint, theme.KEY_HINT)
-        body.put(self.menu_hint, hint_at, 0, LEFT_COLS - hint_at, CornerBlock.ROWS)
+        body.put(self.menu_hint, STRIP_AT, GridStrip.PAGE + 2, GridStrip.COLS, BODY_ROWS - GridStrip.PAGE - 2)
         # The left column.
         manager, inner = panel("manager", LEFT_COLS, 2)
         rows, self.manager = key_values((("name", "name"), ("rating", "rating")), LEFT_COLS, LABEL_COLS)
@@ -222,16 +270,14 @@ class DeskScreen(Screen):
         self.strip = GridStrip()
         for row in self.strip.rows:
             row.setCursor(Qt.CursorShape.ArrowCursor)   # the desk's strip is read only, as the original's
-        body.put(self.strip, STRIP_AT, 2, GridStrip.COLS, GridStrip.PAGE + 2)
+        body.put(self.strip, STRIP_AT, 0, GridStrip.COLS, GridStrip.PAGE + 2)   # [confirmed: t156-013-hub.png] from the top
 
     # What is shown.
     def refresh(self):
         model, state = self.model, self.model.state
         names = model.goaldat.country_names
-        from goal2.ui.s12_tournament import banner_text
         competition = model.competition()
-        self.banner.setText(banner_text(competition) if competition is not None else
-                            f'<span style="color:{theme.TITLE_BANNER}">{_escape(model.summary()["campaign"])}</span>')
+        self.banner.show_banner(competition, model.summary()["campaign"])
         self.manager["name"].setText(model.manager)
         self.manager["rating"].setText("unknown")
         own = country_card(state, state.managed_country, model.goaldat)

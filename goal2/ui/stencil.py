@@ -155,6 +155,12 @@ class StencilTitle(QWidget):
         self.centered = centered
         self._units = width_in_units(text)
 
+    def set_text(self, text: str):
+        """Draw `text` instead, in the same rows and room (a banner that follows the competition, T293)."""
+        self.text, self._units = text, width_in_units(text)
+        self.updateGeometry()
+        self.update()
+
     def sizeHint(self) -> QSize:
         box = self.ink_box()
         return QSize(round(box.width()), round(box.height()))
