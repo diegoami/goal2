@@ -152,7 +152,7 @@ def core_season(blob):
         while True:
             with capturing_core() as cores:
                 try:
-                    got = so.core_rounds(current, GOAL_DAT, 1)
+                    got = so.core_rounds(current, GOAL_DAT, 1, nonround=True)
                 except so.NonRoundPlay as error:
                     error.add_note(f"Season round {number} after {len(rounds)} completed rounds.")
                     raise
@@ -235,7 +235,7 @@ def play():
     TIMES["core"] = time.monotonic() - began
     component = so.component_of(blob, GOAL_DAT)
     rebase = {number: so.component_of(menu, GOAL_DAT) for number, menu in menus.items()}
-    children = [pypy_engine.start("goal2.tests.season_oracle:sealed_season", component, BOUND, rebase) for _ in range(2)]
+    children = [pypy_engine.start("goal2.tests.season_oracle:sealed_season", component, BOUND, rebase, True) for _ in range(2)]
     first, second = (child.result() for child in children)
     TIMES["season"] = time.monotonic() - began
     say(f"season: {len(core)} rounds; Core {TIMES['core']:.0f}s, sealed twice {TIMES['season'] - TIMES['core']:.0f}s, "
@@ -303,7 +303,10 @@ class Season(unittest.TestCase):
         self.assertEqual(len(core), len(sealed))
         self.assertLess(len(core), BOUND, "the season did not reach its terminal boundary within the bound")
         self.assertEqual([r.kind for r in core], [r.kind for r in sealed])
-        self.assertEqual({r.kind for r in core[:-1]}, {"complete"})
+        # [designed: T170cj, main session, 2026-12-02: the unit is one press of the Play action] a press the pre-step
+        # ends (the finals-squad news, a retirement replacement) is a compared step of its own, as upstream T140 delivers
+        self.assertLessEqual({r.kind for r in core[:-1]}, {"complete", "finals_news", "retirements"})
+        self.assertIn("complete", {r.kind for r in core[:-1]})
         self.assertEqual(core[-1].kind, "deferred-rollover")
         # every round, not a sample, equal on all seven fields; the failure lists every round that differs
         found = mismatches(core, sealed)
@@ -313,13 +316,15 @@ class Season(unittest.TestCase):
             self.assertEqual((c.before, c.after), (s.before, s.after), label)
             # both sides started the round from the same seven fields (a repair is on both)
             self.assertEqual(c.start, s.start, label)
-            # the press did nothing before play_round, so the menu and the route's own entry are one state
-            self.assertEqual((c.facts["before_play_round"], c.facts["entry_changed"]), ([], []), label)
-            # the round did something: a comparison of two unchanged states would prove nothing
+            # the press did something: a comparison of two unchanged states would prove nothing
             changed = [n for n in so.FIELDS if c.start[n] != c.fields[n]]
-            self.assertLess(c.before["cursor"], c.after["cursor"], label)
-            self.assertIn("fixtures", changed, label)
+            self.assertTrue(changed, label)
             self.assertIn("game", changed, label)
+            if c.kind in ("complete", "deferred-rollover"):
+                self.assertLess(c.before["cursor"], c.after["cursor"], label)
+                self.assertIn("fixtures", changed, label)
+            else:               # the press ended before a round: the cursor stays where the menu had it
+                self.assertEqual(c.before["cursor"], c.after["cursor"], label)
             self.assertEqual(c.facts["waiting"] is None, s.facts["waiting"] is None, label)
         # the season is the whole of the calendar from cursor 1 to the end of stage 4's fixtures
         self.assertEqual(core[0].before, START)
