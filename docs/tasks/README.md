@@ -533,3 +533,4 @@ operational status.
 - [T170cg](T170cg.md): diagnose original Play actions that return before a round (#1020).
 - [T170ch](T170ch.md): vendor upstream T140's sealed `play_action()` and the pre-Play ports (route.py, port/preplay.py) at `cf89f932` (#566).
 - [T170ci](T170ci.md): `SeasonSession.press()`, one press of the Play action on the vendored `play_action` (#566).
+- [T170cj](T170cj.md): the season proofs press by press: the oracle records non-round presses, the finals-news press from the retained original menu, the continuous 1992 run (#566, #1020).

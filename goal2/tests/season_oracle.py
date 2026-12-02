@@ -121,7 +121,8 @@ def at_terminal(facts):
 @dataclass
 class Round:
     """One compared round: where it was observed and the seven fields there."""
-    kind: str                       # "complete" or "deferred-rollover" (the route's own two words)
+    kind: str                       # "complete" or "deferred-rollover"; with presses (T170cj) also "retirements" or
+                                    # "finals_news" (the route's own words)
     fields: dict                    # the seven fields at the observed site
     before: dict                    # game_facts before the round
     after: dict                     # game_facts at the observed site
@@ -287,12 +288,14 @@ def component_of(blob, goal_dat):
     return _core_driver(blob, goal_dat)[0].memory_component()
 
 
-def core_rounds(blob, goal_dat, rounds, *, entry=False):
+def core_rounds(blob, goal_dat, rounds, *, entry=False, nonround=False):
     """[Round, ...]: `rounds` presses of "Play next game" on the saved Core `blob` (a manager-menu wait), each
     observed at its site (SITE_RETURN, or SITE_TERMINAL where the terminal predicate holds: the Core is stopped
     there). The Core is driven by the Driver with the route's keys (CORE_KEYS) and the default match answers; an
     eleven the original refuses raises (no repair). Stops, with the rounds so far, after the terminal step.
-    An observed retirement-only or finals-news-only Play raises NonRoundPlay.
+    An observed retirement-only or finals-news-only Play raises NonRoundPlay, unless `nonround` is set (T170cj): it is
+    then a Round of kind "retirements" or "finals_news" (the route's own words, route.play_action's statuses), observed
+    where the Play returns to the manager menu, and the press count goes on from that menu.
 
     The press is the whole Play action of main_menu_loop 000E:7439, which can do something before it calls
     play_round 000E:70B9 (the route's entry): replace_retiree 000E:56F3 for a managed retiree an earlier ageing
@@ -377,7 +380,13 @@ def core_rounds(blob, goal_dat, rounds, *, entry=False):
                     and driver.wait.kind == "manager-menu"):
                 fields = observe(m.read, ds)
                 changed = [name for name in FIELDS if fields[name] != start[name]]
-                raise NonRoundPlay(number, seen["early_action"], before, game_facts(m.read, ds), changed)
+                if not nonround:
+                    raise NonRoundPlay(number, seen["early_action"], before, game_facts(m.read, ds), changed)
+                out.append(Round(seen["early_action"], fields, before, game_facts(m.read, ds), start, b"",
+                                 dict(side="core", keys=len(core.keys) - keys_before, waiting=None,
+                                      before_play_round=[], entry_changed=changed,
+                                      pages=[kind for kind, _ in driver.pages], paused=False)))
+                continue
             raise AssertionError(f"round {number}: the original returned from play_round at no observed site")
         changed = [n for n in FIELDS if start[n] != seen["entry_fields"][n]]
         out.append(Round(seen["kind"], seen["fields"], before, seen["after"], start, seen.get("entry", b""),
@@ -392,11 +401,13 @@ def core_rounds(blob, goal_dat, rounds, *, entry=False):
 
 # --- the sealed half (runs in the PyPy child) -----------------------------------------------------------------------------
 
-def sealed_rounds(component, rounds):
+def sealed_rounds(component, rounds, press=False):
     """[Round, ...] from the guest memory `component` (a Memory component of the original at a manager menu, as
     Core.memory_component() gives it): `rounds` calls of SeasonSession.advance(), each held Match driven to its end
     with the default answer (consume_match, no policy) and resumed. Runs under engine_python() (pypy_engine.call);
-    returns picklable Round records. Stops at a deferred-rollover, which repeats unchanged."""
+    returns picklable Round records. Stops at a deferred-rollover, which repeats unchanged. With `press` (T170cj) each
+    call is SeasonSession.press(): a press the pre-step ends (statuses "retirements", "finals_news", "next_manager") is
+    a Round of its own, as the Core's `core_rounds(..., nonround=True)` gives it."""
     from goal2.engine.original_match import route
     from goal2.engine.original_match.image import Image
     from goal2.game import engine_tables, watched_match
@@ -414,7 +425,7 @@ def sealed_rounds(component, rounds):
         return observe(read, ds), game_facts(read, ds)
     start, before = read_state()
     for number in range(1, rounds + 1):
-        step = session.advance()
+        step = session.press() if press else session.advance()
         matches = 0
         while step.status == "match":
             watched_match.consume_match(session.pending_match)
@@ -435,7 +446,7 @@ def sealed_rounds(component, rounds):
 
 # --- additive, T170e: a whole season on the sealed side, with what a repeat is compared on ------------------------------
 
-def sealed_season(component, rounds, rebase=None):
+def sealed_season(component, rounds, rebase=None, press=False):
     """[designed: T170e/#566] Additive: the same calls as `sealed_rounds` (same session, same keys, the default match
     answers), plus what a repeated season is compared on: the news pages and the fixtures each call published, and
     the terminal repeat (a further advance() at the boundary). `rebase` maps a round number to a Memory component:
@@ -444,7 +455,8 @@ def sealed_season(component, rounds, rebase=None):
     original's keys) reaches the sealed side: the same menu state, not a state the sealed side chose. Returns a dict
     {"rounds": [Round, ...] (as sealed_rounds), "news": [[page, ...] per round], "played": [[fixture, ...] per round],
     "repeat": (observation after the terminal step, observation after one more advance()) or None}. Runs under
-    engine_python(); `sealed_rounds` and `check` are not changed."""
+    engine_python(); `sealed_rounds` and `check` are not changed. With `press` (T170cj) each call is
+    SeasonSession.press(), as in `sealed_rounds`."""
     from goal2.engine.original_match import route
     from goal2.engine.original_match.image import Image
     from goal2.game import engine_tables, watched_match
@@ -466,7 +478,7 @@ def sealed_season(component, rounds, rebase=None):
         if number in rebase:
             session = SeasonSession(Image.from_bytes(rebase.pop(number)).state(tables), tables, keys)
             start, before = read_state()
-        step = session.advance()
+        step = session.press() if press else session.advance()
         pages, fixtures, matches = list(step.news_pages), list(step.played_fixtures), 0
         while step.status == "match":
             watched_match.consume_match(session.pending_match)
@@ -482,7 +494,7 @@ def sealed_season(component, rounds, rebase=None):
         news.append(pages)
         played.append(fixtures)
         if step.status == "deferred-rollover":
-            again = session.advance()
+            again = session.press() if press else session.advance()
             repeat = (step, again)
             break
         before, start = after, fields
