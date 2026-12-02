@@ -135,7 +135,7 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | --- | --- | --- |
 | S11 Fixtures | `Fixtures` at the top left, `and results` in cyan beneath it | T247 |
 | S10 Team tactics | `Tactics` over the right-hand column | T250 |
-| S12 Tournament | `RESULTS` at the top right | T248 |
+| S12 Tournament | `RESULTS` at the top right; the competition's banner in outline letters beside the corner | T248, T297 |
 | S14 Round results | `RESULTS` at the top right | T255 |
 | S15 Match menu | `bench` below the actions | T256 |
 | S16 Penalty order | `Penalty Shoot-out` in light red beside the corner | T283 |
