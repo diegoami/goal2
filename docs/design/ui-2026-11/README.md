@@ -252,6 +252,8 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
   The magenta browse-and-select cue sits above the card. [designed: #679, T275] A one-line magenta Ins cue above
   the list explains the ranking switch while keeping all sixteen countries and the full name panel visible.
   Both cues clear during name entry.
+- [confirmed: country-select.png; designed: owner, 2026-12-02, #862; T296] The card is S07's ruled panel (T295). A
+  top rank the route has not decoded reads `?` in the ranking's three-cell columns.
 - **Actions**: **↑↓** country, **←→** next group of 16, **Ins** world or continental ranking, **Space** the
   country's players (the S08 card, read only), **Enter** choose, then **Enter** accept the name,
   **Esc** abort the name / back.
