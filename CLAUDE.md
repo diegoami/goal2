@@ -46,6 +46,11 @@ the direction; nothing else of the 2026-10-27/11-03 decisions changes. Milestone
 as its tasks are merged and the package run is green; its milestone review and playtest follow publication (owner,
 2026-11-13), for v0.1 only.
 
+[designed: owner, 2026-12-02] **The main session builds the sealed Play action upstream** (goal2-archaeology #705: the nine
+pre-Play routines, the branch 000E:772A and `play_action()`, delivered as T140 in #734, merge `cf89f932`) in the delivery clone,
+and goal2 adopts it by a re-vendor (T170ch) rather than waiting for another session. Both required seasons (1992/stage 2, 1994/stage 5)
+are proved press by press against the original from the opening to the terminal boundary (T170cj, T170f; receipts on #566).
+
 ## Resuming authorised work
 
 [designed: owner handover, 2026-10-29] Continue in the owner's selected fresh Claude

@@ -89,5 +89,8 @@ No resume authorises these (CLAUDE.md, owner 2026-10-26 and 2026-10-27):
   players, not only the XI.
 - **The assistant (T183).** Preserve the accepted A / Ins controls and their isolated owner data. Native
   held-season integration needs its own explicit contract.
+- **`press()` is not `advance()`.** The window, the worker pipe and publication still drive `SeasonSession.advance()`, which
+  skips the Play action's pre-step; `press()` (T170ci) is used only by the season oracle. See
+  [docs/engine-process.md](docs/engine-process.md#presses-of-the-play-action-t170ci) before wiring it in.
 - **Native-track history.** The detailed status this file carried until 2026-11-18 is on
   [#471](https://github.com/diegoami/goal2/issues/471#issuecomment-7213437303).
