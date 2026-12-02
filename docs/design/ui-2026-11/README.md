@@ -324,6 +324,10 @@ changing its 14-character limit or the game rules.
 - [derived: team-tactics.png, m244-team-tactics.png; S10] The read-only Country Tactics page (T) has the corner at
   the top left and `Tactics` over the roster column. [designed: #673, #674, T289] It takes S10's identity, so players
   recognize a tactics page whether or not they can edit it. The eight lines and twenty players keep their rows.
+- [confirmed: m244-team-info-2030.png] The card is one ruled panel, with the left half's headings at the left and
+  the right half's at the right, leaders between a line's label and its value, and each bar joined to its label.
+  [designed: owner, 2026-12-02, #862; T295] It keeps its 60 by 21 cells (halves of 33 and 26 with a rule between)
+  and the eleven's role codes under the ranking.
 - **Actions**: **arrows** country, **Ins** ranking, **Space** that country's players (the S08 card, read
   only), **T** its tactics, **Enter** its fixtures, **Esc** desk.
 - **Replaces**: `m244-team-info-2030`, `m244-team-info-players-2030`. [confirmed: M244-G4C-05 steps 2–6]
