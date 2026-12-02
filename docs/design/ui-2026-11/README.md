@@ -225,8 +225,11 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
 - **Shows**: the six numbers, the highlighted one chosen; one optional field, the starting year; then a busy line
   while the game is prepared. Managers play in turn (hot seat).
 - **Actions**: **←→** number, **Enter** accept, Tab to the year field, Esc back to S02.
-- [designed: #673, T263] The corner sits beside the choice frame. The step number is on the frame's rule so
-  players can see their setup progress alongside the digits and optional year.
+- [confirmed: title-player-count.png] The original asks the number on the title page: *How many players* and the
+  six numbers in the tagline's band, with the credits kept. [designed: owner, 2026-12-02, #1035; T294] S03 draws
+  the same page as S02 (`goal2/ui/title_page.py`). The question and numbers take the first band. The step's frame
+  sits in the gap under the corner, with the step number on its rule, its explanation, the optional year and the
+  message.
 - [confirmed: title-player-count.png] The magenta browse and select cue sits at the foot.
   [designed: #679, T285] It uses the last body row above the key line. When the year field is
   active, the cue names typing and Tab so the player can see how to finish editing.

@@ -77,23 +77,7 @@ class StartScreen(Screen):
     # [designed: owner, 2026-11-28, #673; T244] The original has no title bar: the corner block replaces it.
     shows_title_bar = False
 
-    # [confirmed: title-load-prompt.png] the credit bands' words, magenta labels and joins, grey names
-    CREDITS = (("design and coding", ("Mantra", "L.B.")),
-               ("testing and feedback", ("Celtic Ray", "Mr Scott", "Big Mac", "Carl Wilky")),
-               ("distribution", ("Silverwitch", "Tom de Notre Dame")))
-    BANDS_AT, LIST_AT, PROMPT_ROW = 13, 5, 25
-
-    @staticmethod
-    def credit_line(label, names):
-        """'label : A, B and C' with the original's colours, as rich text."""
-        def span(text, colour):
-            return f'<span style="color:{colour}">{text}</span>'
-        joined = []
-        for i, name in enumerate(names):
-            if i:
-                joined.append(span(" and " if i == len(names) - 1 else ", ", theme.KEY_HINT))
-            joined.append(span(name, theme.TEXT_NORMAL))
-        return span(f"{label} : ", theme.KEY_HINT) + "".join(joined)
+    LIST_AT = 5
 
     def _build(self):
         """[confirmed: title-load-prompt.png; designed: owner, 2026-12-02, #1035; T292] The original's title page on the
@@ -101,28 +85,16 @@ class StartScreen(Screen):
         bands of the tagline, an empty band and the three credits, two rows of messages and the dotted prompt."""
         from goal2.ui.cells import Cells, CellLabel, CellPara
         from goal2.ui.cell_parts import CellKeyItem, CellTableRow
-        from goal2.ui.corner_block import CornerBlock
         from goal2.ui.country_parts import framed
-        from goal2.ui.frame import PanelOutline
-        from goal2.ui.squad_card import colour
+        from goal2.ui.title_page import TitlePage
         body = self.area = Cells(90, 26, "startBody")
         self.body_layout.addWidget(body, 1)
-        self.corner = CornerBlock()
-        body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        # [confirmed: title-load-prompt.png] the copyright: (c) and 1993 in cyan, the words in grey, a dark-grey frame
-        # on its left and at its foot, as the corner's mirror.
-        copyright_ = self.copyright = Cells(15, 5, "startCopyright")
-        for row, line in enumerate(("(c)", "new", "era", "software", "1993")):
-            label = copyright_.text(line, "sub", 1, row, 14)
-            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            colour(label, theme.HEADING if line in ("(c)", "1993") else theme.TEXT_NORMAL)
-
-        def copyright_frame():
-            bottom = copyright_.height() - 1
-            return ((0, 0, 0, bottom), (0, bottom, copyright_.width(), bottom))
-
-        copyright_.grid.addWidget(PanelOutline(copyright_, copyright_frame, colour=theme.FRAME_DARK))
-        body.put(copyright_, 75, 0, 15, 5)
+        page = self.page = TitlePage(body, covered=lambda: self.listing or self.failed is not None)
+        self.corner, self.copyright, self.bands = page.corner, page.copyright, page.bands
+        self.banner, self.credits, self.prompt, self.band_rules = page.banner, page.credits, page.prompt, page.band_rules
+        subtitle = CellLabel("THE international soccer management game", "titleBrand")
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.banner.put(subtitle, 0, 0, 90, 2)
         # The gap: Continue on the title.
         self.continue_box, inner = framed("continue", 78, 5)
         self.continue_item = CellKeyItem("", "Enter", self.press_enter, 78, rows=2, primary=True)
@@ -140,30 +112,6 @@ class StartScreen(Screen):
         self.friendly_item = CellKeyItem("Standalone friendly", "F", self.press_f, 24)
         body.put(self.friendly_item, 6, 11, 24)
         self.friendly_tag = body.text("GOAL2 ADDITION", "tagNew", 32, 11, 14)
-        # The bands: rules every two rows, full width; on the list the list covers the first two bands.
-        bands = self.bands = Cells(90, 10, "startBands")
-
-        def rules():
-            width, step = bands.width(), bands.height() / 5
-            first = 2 if self.listing or self.failed is not None else 0
-            return tuple((0, round(step * i) - (1 if i == 5 else 0), width, round(step * i) - (1 if i == 5 else 0))
-                         for i in range(first, 6))
-
-        self.band_rules = PanelOutline(bands, rules, colour=theme.FRAME_DARK)
-        bands.grid.addWidget(self.band_rules)
-        self.banner = Cells(90, 2, "startBanner")
-        subtitle = CellLabel("THE international soccer management game", "titleBrand")
-        self.banner.put(subtitle, 0, 0, 90, 2)
-        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        bands.put(self.banner, 0, 0, 90, 2)
-        self.credits = []
-        for i, (label, names) in enumerate(self.CREDITS):
-            line = CellLabel(self.credit_line(label, names), "sub")
-            line.setTextFormat(Qt.TextFormat.RichText)
-            line.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            bands.put(line, 0, 4 + 2 * i, 90, 2)
-            self.credits.append(line)
-        body.put(bands, 0, self.BANDS_AT, 90, 10)
         # The named list, after Y, over the gap and the first two bands.
         self.list_box, inner = framed("saved games", 90, 11)
         widths = tuple(width for _, width in COLUMNS)
@@ -183,10 +131,6 @@ class StartScreen(Screen):
         self.message = CellPara("", "sub")
         self.message.hide()
         body.put(self.message, 0, 23, 90, 2)
-        # [confirmed: title-load-prompt.png, t156-243-load-name.png] the cyan dotted prompt at the foot.
-        self.prompt = body.text("", "sub", 0, self.PROMPT_ROW, 90)
-        self.prompt.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        colour(self.prompt, theme.HEADING)
 
     def question(self) -> str:
         """The prompt's question: the title's Y/N, the list's choice, or the original's try again."""
@@ -199,9 +143,8 @@ class StartScreen(Screen):
         return "No saved game yet: N starts a new game"
 
     def set_prompt(self, text):
-        """The question centred in a row of the original's small squares, 90 cells wide."""
-        dots = (90 - len(text) - 2) // 2
-        self.prompt.setText("■" * dots + f" {text} " + "■" * (90 - dots - len(text) - 2))
+        """The question centred in a row of the original's small squares."""
+        self.page.dotted(text)
 
     def read(self):
         """Read every save again, newest first, and show them."""

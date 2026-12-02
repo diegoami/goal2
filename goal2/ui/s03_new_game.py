@@ -10,6 +10,11 @@
   The stage and its words are the model's own (`campaign.opening_calendar`, `model.STAGES`).
 - **←→** number, **Tab** to the year field, **Enter** accept, **Esc** back to S02. A busy line shows while the game is
   prepared (the original's HANG ON A TICK, T156-R1 step 2).
+
+[confirmed: title-player-count.png] The original asks the number on the title page itself: *How many players* and
+the six numbers in the tagline's band, the magenta *Use ↔ to choose number, ◄┘ to select* at the foot, the credits
+kept. [designed: owner, 2026-12-02, #1035; T294] goal2 asks it on the same page (goal2/ui/title_page.py); the step,
+its explanation, the optional year and the screen's message sit in the gap the original leaves empty.
 """
 from __future__ import annotations
 
@@ -70,19 +75,21 @@ class NewGameScreen(Screen):
         self._show()
 
     def _build(self):
-        """[designed: owner, #667; T214] Six manager choices and the complete year/availability notes on the cell grid."""
-        from goal2.ui.cells import Cells, CellLabel, CellPara, FittedCellLabel
+        """[confirmed: title-player-count.png; designed: owner, 2026-12-02, #1035; T294] The title page with the
+        question and the six numbers in the first band, the step's frame in the gap and the cue on the last row."""
+        from goal2.ui.cells import Cells, CellLabel, CellPara
         from goal2.ui.cell_parts import CellLineField
-        from goal2.ui.corner_block import CornerBlock
         from goal2.ui.country_parts import framed
         from goal2.ui.squad_card import colour
+        from goal2.ui.title_page import GAP_AT, TitlePage
         body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "newGameBody")
         self.body_layout.addWidget(body,1)
-        # [designed: T263] Step and year context stay with the manager choices beside the corner.
-        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        frame,inner=framed(self.title,64,22)
-        inner.text("How many managers?","h1",0,0,64)
-        inner.put(CellPara("Each manager takes a country of their own; they play in turn at the manager's desk.","sub"),0,1,64,2)
+        page = self.page = TitlePage(body, prompt_style="hint")
+        self.corner, self.copyright, self.banner, self.credits = page.corner, page.copyright, page.banner, page.credits
+        # [confirmed: title-player-count.png] the cyan question and the numbers, the chosen one highlighted
+        question = CellLabel("How many managers?", "titleBrand")
+        question.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.banner.put(question, 0, 0, 30, 2)
         self.digits=[]
         for n in range(1,MANAGERS+1):
             digit=Clickable("digit")
@@ -93,25 +100,28 @@ class NewGameScreen(Screen):
             text.setAlignment(Qt.AlignmentFlag.AlignCenter)
             layout.addWidget(text)
             digit.clicked.connect(lambda n=n:self.choose(n))
-            inner.put(digit,(n-1)*6,4,5,2)
+            self.banner.put(digit,31+(n-1)*4,0,3,2)
             self.digits.append(digit)
-        inner.text("2 to 6: coming later","muted",36,4,28)
-        inner.put(CellPara("One manager is the usual game. With more, the country and name steps repeat for each, and the desk gains next player.","sub"),0,7,64,3)
-        inner.put(CellPara("Starting year\n(optional)","muted"),0,11,14,2)
+        later = self.banner.text("2 to 6: coming later","muted",56,0,30)
+        later.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.banner.move(later, 56, 0, 30, 2)
+        # [designed: T263, T294] the step, its explanation, the optional year and the message in the gap
+        frame,inner=framed(self.title,78,6)
+        inner.put(CellPara("Each manager takes a country of their own; they play in turn at the desk, and the "
+                           "country and name steps repeat for each.","sub"),0,0,78,2)
+        inner.put(CellPara("Starting year\n(optional)","muted"),0,2,14,2)
         self.year_field=CellLineField(4,on_click=self.toggle_year)
-        inner.put(self.year_field,15,11,7)
+        inner.put(self.year_field,15,2,7)
         self.year_note=CellPara("","sub")
-        inner.put(self.year_note,23,11,41,4)
-        self.note_box,note=framed("note",64,5)
+        inner.put(self.year_note,23,2,55,2)
+        self.note_box=Cells(78,2,"newGameNote")
         self.note=CellPara("","value")
-        note.put(self.note,0,0,64,5)
-        inner.put(self.note_box,0,16,64,6)
-        body.put(frame, CornerBlock.COLS + 1, 1, 64, 23)
-        # [confirmed: title-player-count.png] The magenta key cue sits at the foot.
-        self.navigation_hint = FittedCellLabel("", "hint")
-        self.navigation_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.note_box.put(self.note,0,0,78,2)
+        inner.put(self.note_box,0,4,78,2)
+        body.put(frame, 6, GAP_AT, 78, 7)
+        # [confirmed: title-player-count.png] the magenta browse and select cue on the page's last row
+        self.navigation_hint = page.prompt
         colour(self.navigation_hint, theme.KEY_HINT)
-        body.put(self.navigation_hint, 0, body.rows - 1, body.cols)
 
     # What the screen shows.
     def year(self):

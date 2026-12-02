@@ -16,7 +16,7 @@ from goal2.ui.s04_country import PlayersScreen
 from goal2.ui.cells import CellLabel, CellPara, Cells
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.frame import Frame
-from goal2.ui import saves
+from goal2.ui import saves, theme
 
 @CAREER
 class StartOnTheGrid(Base):
@@ -83,6 +83,8 @@ class StartOnTheGrid(Base):
                 self.assertEqual([label.text() for label in screen.banner.findChildren(CellLabel)],
                                  ["THE international soccer management game"])
                 self.assertTrue(screen.banner.isVisibleTo(screen))
+                tagline = screen.banner.findChild(CellLabel)
+                self.assertTrue(tagline.alignment() & Qt.AlignmentFlag.AlignHCenter, "centred, as the original's")
                 self.assertEqual(len(screen.credits), 3)
                 self.assertTrue(all(credit.isVisibleTo(screen) for credit in screen.credits))
                 self.assertIn("Mantra", screen.credits[0].text())
@@ -192,17 +194,33 @@ class StartOnTheGrid(Base):
         self.fitting(make,complete)
         window,screen=self.canonical(make);complete(window,screen);self.on_the_grid(window,20)
 
-    def test_new_game_places_the_corner_beside_the_manager_and_year_choices(self):
+    def test_new_game_asks_on_the_original_title_page(self):
+        """[confirmed: title-player-count.png; designed: owner, 2026-12-02, #1035; T294] The number is asked on the
+        title page: the question and the six numbers in the first band, the credits kept, the magenta cue on the last
+        row; the step, the year and the message in the gap under the corner."""
         self.kind = NewGameScreen
         window, screen = self.canonical(self.make)
         self.assertFalse(screen.name_label.isVisibleTo(screen))
         corner = screen.findChild(CornerBlock)
         self.assertEqual((corner.x(), corner.y()), (0, 0))
+        self.assertEqual([label.text() for label in screen.copyright.findChildren(CellLabel)],
+                         ["(c)", "new", "era", "software", "1993"])
+        self.assertEqual(len(screen.credits), 3)
+        self.assertTrue(all(credit.isVisibleTo(screen) for credit in screen.credits))
+        texts = [label.text() for label in screen.banner.findChildren(CellLabel)]
+        self.assertIn("How many managers?", texts)
+        self.assertTrue(all(screen.banner.isAncestorOf(digit) for digit in screen.digits))
+        self.assertEqual(len(screen.digits), 6)
         frame = next(frame for frame in screen.findChildren(Frame) if frame.label == screen.title)
-        self.assertGreater(frame.x(), corner.geometry().right())
+        self.assertGreaterEqual(frame.y(), corner.height())
+        self.assertLess(frame.geometry().bottom(), screen.page.bands.y())
         self.assertTrue(frame.isAncestorOf(screen.year_field))
-        self.assertTrue(all(frame.isAncestorOf(digit) for digit in screen.digits))
+        hint = screen.navigation_hint
+        self.assertIs(hint, screen.page.prompt)
+        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+        self.assertLess(screen.page.prompt.parentWidget().height() - (hint.y() + hint.height()), hint.height())
         self.key_bar_is_two_rows(window, screen)
+        self.on_the_grid(window, 20)
 
     def test_all_year_and_manager_messages_fit_and_the_year_remains_editable(self):
         self.kind=NewGameScreen
