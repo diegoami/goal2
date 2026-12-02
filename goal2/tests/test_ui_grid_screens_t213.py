@@ -47,7 +47,9 @@ class MatchDayOnTheGrid(Base):
         elif self.kind is BoardScreen:
             data = dict(score=[2,1],half_time=[0,0],scorers=[[(model.state.managed_squad[1],12)],[]],
                         counters={key:[2,1] for key,_ in COUNTERS},bars=[[123,456],[123,456]],
-                        man_of_the_match=model.state.managed_squad[1],quick=self.quick)
+                        # [derived: s20_board.board] only the full-time board carries a man of the match
+                        man_of_the_match=model.state.managed_squad[1] if self.phase == "full" else None,
+                        quick=self.quick)
             screen = self.kind(window,model,["Trinidad/Tobago"]*2,"continental semi-finals and final",self.phase,
                                data,lambda *a:None,for_fixture(model,fixture),save_summary=self.phase=="full")
         elif self.kind is SavedGoalMenu:
@@ -341,6 +343,77 @@ class MatchDayOnTheGrid(Base):
                 self.assertGreaterEqual(titles[0].height(), 1.04 * titles[0].ink_box().height())
                 self.assertEqual(screen.stat_rows, [])
                 self.assertEqual(screen.scorer_texts, watched.scorer_texts)
+
+    def statistics_titles(self, screen):
+        return [title for title in screen.findChildren(StencilTitle) if title.text == "STATISTICS"]
+
+    def test_the_watched_board_names_itself_beside_the_corner_until_full_time(self):
+        """[confirmed: t156-119-halftime-board.png] MATCH and STATISTICS in card-label brown on the watched board;
+        [designed: T288] beside the corner, where full time shows the man of the match (t156-192-fulltime-board.png)."""
+        self.kind = BoardScreen
+        for phase in ("half", "extra", "stop", "pause"):
+            self.phase = phase
+            with self.subTest(phase=phase):
+                window, screen = self.canonical(self.make)
+                self.relayout(window)
+                corner = screen.findChild(CornerBlock)
+                [title] = self.statistics_titles(screen)
+                self.assertEqual(title.colour, theme.CARD_LABEL)
+                self.assertEqual(screen.match_word.text(), "MATCH")
+                self.assertEqual(screen.match_word.palette().color(screen.match_word.foregroundRole()).name(),
+                                 theme.CARD_LABEL)
+                # both sit right of the corner, within its rows, below the kind line and in reading order
+                for part in (screen.match_word, title):
+                    self.assertGreaterEqual(part.x(), corner.geometry().right())
+                    self.assertGreater(part.y(), screen.detail_label.geometry().bottom())
+                    self.assertLessEqual(part.geometry().bottom(), corner.geometry().bottom())
+                self.assertLess(screen.match_word.geometry().right(), title.x())
+                self.assertGreaterEqual(title.height(), title.ink_box().height())
+                self.assertEqual(screen.motm.text(), "")
+                self.assertEqual(len(screen.stat_rows), len(COUNTERS))
+                self.assertEqual(len(screen.bar_labels), 2)
+                self.on_the_grid(window, 20)
+        for phase, quick in (("full", False), ("half", True), ("full", True)):
+            self.phase, self.quick = phase, quick
+            with self.subTest(phase=phase, quick=quick):
+                _, screen = self.canonical(self.make)
+                self.assertEqual(self.statistics_titles(screen), [])
+                self.assertIsNone(screen.match_word)
+        self.quick = False
+
+    def test_the_dense_half_time_board_keeps_its_stencil_counters_and_bars(self):
+        from goal2.desktop import fixed_page
+        from goal2.ui.frame import Frame
+        self.kind = BoardScreen
+        self.phase = "half"
+        window, screen = self.canonical(self.make)
+        model = window.career
+        fixture = model.state.campaign.next_fixture
+        twelve = [(model.state.managed_squad[1], i) for i in range(12)]
+        data = dict(screen.data, scorers=[twelve, twelve], man_of_the_match=None)
+        window.pop()
+        made = window.push(BoardScreen(window, model, ["Trinidad/Tobago"]*2, "FRIENDLY", "half", data,
+                                       lambda *a: None, for_fixture(model, fixture), bench=lambda: None))
+        self.relayout(window)
+        self.assertEqual(fixed_page.problems(window), [])
+        self.assertEqual(len(self.statistics_titles(made)), 1)
+        self.assertEqual(len(made.stat_rows), len(COUNTERS))
+        self.assertEqual(len(made.bar_labels), 2)
+        self.assertEqual([len(lines) for lines in made.scorer_texts], [12, 12])
+        frames = {frame.label: frame for frame in made.findChildren(Frame)}
+        self.assertLess(frames["match statistics"].geometry().bottom(), made.note.y())
+        self.on_the_grid(window, 20)
+        self.key_bar_is_two_rows(window, made)
+        shown = self.window()
+        shown.open_career(model)
+        shown.push(BoardScreen(shown, model, ["Trinidad/Tobago"]*2, "FRIENDLY", "half", data,
+                               lambda *a: None, for_fixture(model, fixture), bench=lambda: None))
+        for width, height in SIZES:
+            shown.resize(width, height)
+            shown.show()
+            for _ in range(3):
+                self.app.processEvents()
+            self.assertEqual(fixed_page.problems(shown), [], f"{shown.width()}x{shown.height()}")
 
     def test_many_scorers_reflow_into_pairs_without_dropping_a_name_or_minute(self):
         from goal2.ui.frame import Frame
