@@ -60,7 +60,7 @@ class SeasonVendor(unittest.TestCase):
         package=ROOT/'goal2/engine/original_match'
         actual={p.relative_to(ROOT).as_posix() for p in package.rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix!='.pyc'}
         self.assertEqual(actual,set(EXPECTED['files']))
-        self.assertEqual(len(actual),50)
+        self.assertEqual(len(actual),51)
         for name,expected in {**EXPECTED['files'],**EXPECTED['tables']}.items():
             self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest(),expected,name)
         manifest=json.loads((ROOT/'tools/watched-kit-hashes.json').read_text())

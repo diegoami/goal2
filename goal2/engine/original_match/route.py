@@ -90,9 +90,8 @@ SP 0x3EEC, the slot play_round's own entry gives its return word, so 70B9 runs i
 it too, as ("action", name[, AL]) at 7788 ("retirements", AL), 77AC ("finals_news", AL), 77BF ("play_round") and 77C4
 ("next_manager"). DS:00B0, the menu item 7439 compares, is read nowhere else (datarefs.tsv) and is left alone. The
 key sites of the pre-step add none [derived: the closure of calls.tsv's direct calls from 57E5 (119 routines) and from
-5CF4 (97) reaches 214B:08DD and 0723 only through 000E:04F5, 0572 and 05F6, whose sites READS and POLLS name]. The sealed API
-(play_round(), resume_round()) has no play_action: the PortMachine refuses 57E5, 56F3, 54F0, 544D, 50D4, 1771:1B2E,
-1771:4CF7, 5CF4 and 5AC5, which have no port."""
+5CF4 (97) reaches 214B:08DD and 0723 only through 000E:04F5, 0572 and 05F6, whose sites READS and POLLS name]. The sealed API has play_action() (T140e): the branch and those nine routines are ports
+(port/preplay.py), proved against this entry (tests/test_play_action_sealed.py)."""
 from .image import Image, FIXTURES_PTR, FIXTURE_SIZE, GAME_PTR
 from .route_team import RouteMatch
 from .news import capture_news_page,news_pages as decode_news_pages
@@ -542,20 +541,23 @@ class _RoundKeys:
 
 class _RoundContinuation(Route):
     """Owns one plain dispatcher and its suspended ordinary Match, in process."""
-    def __init__(self,image,keys):
+    def __init__(self,image,keys,entry='play_round'):
         from .port.engine import PortMachine
         from . import port
         self.header=image.header;self.tail=bytes(image.memory[MEM_SIZE:]);self.tables=image.tables
         self.origin=bytes(image.memory[:MEM_SIZE]);self.m=PortMachine(image.memory,image.load)
         self.keys=keys if isinstance(keys,Keys) else Keys(DEFAULT_KEYS if keys is None else keys)
         self.record=[];self.inputs=[];self.matches=[];self.news_history=[]
-        self.capture_news=True;self.record_writes=False;self.entry='play_round';self.match_entry=True;self.timeout_s=600
+        self.capture_news=True;self.record_writes=False;self.entry=entry;self.match_entry=True;self.timeout_s=600
         self.pending=None;self.pending_context=None;self.completed=[];self.finished=False
         for name,off in SEEDS.items():self._watch_seed(self.m,name,off,'route')
         self.m.at('000E:05F6',self._on_news_page)
         self.m.at(ROUND_END,self._on_round_end)
         self.m.at('0791:F1F6',lambda replay:None if replay else self.m.stop('match'))
         self.m.at(READKEY,self._pushed_key)
+        if entry=='play_action':
+            # [designed: T140e] the ported branch (port/preplay.py play_action) fires the sites the Unicorn harness hooks
+            for site,name in ACTION_SITES.items():self.m.at(site,lambda replay,name=name:self._on_action(replay,name))
         loaded=[]
         for reg,variant in port.load(['all']):
             real=port.Registry(reg.name,reg.doc)
@@ -594,14 +596,24 @@ class _RoundContinuation(Route):
         # Entry terminal guard was checked before constructing this controller.
         m=self.m;raw=DELAY_COUNT_VALUE.to_bytes(4,'little')
         if m.read(m.DS*16+DELAY_COUNT,4)!=raw:self._write('delay calibration DS:A9FF (Match input)',m.DS*16+DELAY_COUNT,raw)
-        word=int(ROUND_RETURN.split(':')[1],16)
-        self._write(f'the call of {PLAY_ROUND} at {ROUND_CALLER}: its return word',m.seg(SS_PARAGRAPH)*16+ROUND_SP,word.to_bytes(2,'little'))
-        for name,value in [('ss',m.seg(SS_PARAGRAPH)),('sp',ROUND_SP),('bp',MENU_BP),('ds',m.DS),('es',m.DS),('cs',m.seg(0xE)),('eip',0x70B9)]:m.set_reg(name,value)
+        ss=m.seg(SS_PARAGRAPH)
+        if self.entry=='play_action':
+            # [derived: T130 as the Unicorn harness stands in 7439's frame; T140e] the branch's own local, and the
+            # return word of the ported branch at the entry SP (the original's branch pushes none)
+            self._write("main_menu_loop 7439's [bp-6]: the game record pointer, as 7440-7447 load it from DS:A923",ss*16+ACTION_LOCAL,m.read(m.DS*16+GAME_PTR,4))
+            target,ret,sp=int(ACTION_AT.split(':')[1],16),ACTION_END,ROUND_SP
+            self._write(f"the entry of the branch at {ACTION_AT}: its return word",ss*16+sp,int(ret.split(':')[1],16).to_bytes(2,'little'))
+        else:
+            target,ret,sp=0x70B9,ROUND_RETURN,ROUND_SP
+            word=int(ROUND_RETURN.split(':')[1],16)
+            self._write(f'the call of {PLAY_ROUND} at {ROUND_CALLER}: its return word',ss*16+ROUND_SP,word.to_bytes(2,'little'))
+        for name,value in [('ss',ss),('sp',sp),('bp',MENU_BP),('ds',m.DS),('es',m.DS),('cs',m.seg(0xE)),('eip',target)]:m.set_reg(name,value)
         return self.advance()
 
     def advance(self):
         from .machine import REGS
-        m=self.m;stopped=m.run(m.lin(ROUND_RETURN),self.timeout_s,fresh=True)
+        m=self.m;end=ACTION_END if self.entry=='play_action' else ROUND_RETURN
+        stopped=m.run(m.lin(end),self.timeout_s,fresh=True)
         if stopped=='match':
             context={name:m.reg(name) for name in REGS}
             game=m.far(GAME_PTR);index=m.word_at(game+0x26);fx=m.read(m.far(FIXTURES_PTR)+8*(index-1),8)
@@ -612,8 +624,13 @@ class _RoundContinuation(Route):
             self.record.append(('stop','0791:F1F6',dict(context)))
             return self._step('match')
         if stopped is not None:raise GuestError('sealed round stopped unexpectedly: '+str(stopped))
-        if m.reg('sp')!=ROUND_SP+2:raise GuestError('sealed play_round returned with wrong SP')
-        self.finished=True;self.record.append(('return',ROUND_RETURN))
+        if m.reg('sp')!=ROUND_SP+2 or (self.entry=='play_action' and m.reg('bp')!=MENU_BP):raise GuestError(f'sealed {self.entry} returned with wrong SP or BP')
+        self.finished=True;self.record.append(('return',end))
+        if self.entry=='play_action':
+            decisions=[e for e in self.record if e[0]=='action']
+            for name in ('retirements','finals_news'):                    # the press the pre-step ended: no round
+                if ('action',name,1) in decisions:return self._step(name)
+            if ('action','play_round') not in decisions:return self._step('next_manager')
         return self._step('deferred-rollover' if _deferred_image(self._image()) else 'complete')
 
     def resume(self,match):
@@ -648,6 +665,18 @@ def play_round(state,tables,keys=None):
     if _deferred_image(image):
         return RoundStep('deferred-rollover',deepcopy(state),(),())
     return _RoundContinuation(image,keys).start()
+
+
+def play_action(state,tables,keys=None):
+    """Start one press of the manager menu's Play action (T140e, #705), the original's own order: the retirement scan,
+    the finals-squad news, then play_round for the last manager (else the next manager). Returns the press's step:
+    'retirements' (a retiree was replaced, no round), 'finals_news' (the finals-squad page was shown, no round),
+    'match' (a managed match is pending: resume_round), 'complete' or 'deferred-rollover' (the round was played), or
+    'next_manager'. The deferred-rollover boundary is guarded as play_round's is: before anything is started."""
+    image=Image.from_state(state,tables)
+    if _deferred_image(image):
+        return RoundStep('deferred-rollover',deepcopy(state),(),())
+    return _RoundContinuation(image,keys,'play_action').start()
 
 
 def resume_round(continuation,match):

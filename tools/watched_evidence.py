@@ -7,10 +7,12 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "a492059d4fc65d2ad5e8dca6074f627127331fe2"
+SOURCE = "cf89f932449b908d5182283f7668b66913640c0f"
 # [designed: T234/#819] Accepted T138b full selected-bench facade.
 # Only three runtime files change; retain the link-complete README override.
 # All port bodies/tables and default consumers remain unchanged.
+# [designed: T170i/#705] The pin moves to the merged T140 (route.py's play_action, the new port/preplay.py); the kit's
+# other files are byte-identical at that commit, and match.py and the README keep their overrides.
 SOURCE_OVERRIDES = {'runtime/original_match/README.md': '0f9f87f405282ce2a0461679ac71395d35e76e3a',
                     'runtime/original_match/match.py': '47bd67c2600433fb38dac73e31ecc619b67f7787'}
 IMAGES = {
