@@ -247,6 +247,7 @@ def worker_presses(raw):
     declared changes as test_season_press_t170ci.actual_presses (a retiree, finals fixtures), each equal to a
     direct in-process SeasonSession.press(); advance refuses the pauses purely and leaves the worker session held."""
     import sys
+    from dataclasses import asdict
     from goal2.engine.original_match.image import Image, GAME_PTR, FIXTURES_PTR
     from goal2.game import engine_tables
     from goal2.game.season import SeasonSession, canonical_hash
@@ -271,10 +272,10 @@ def worker_presses(raw):
     worker = SeasonWorker()
     number = 0
 
-    def ask(action):
+    def ask(action, **kwargs):
         nonlocal number
         number += 1
-        return worker.dispatch(dict(op='season', request=number, action=action))
+        return worker.dispatch(dict(op='season', request=number, action=action, **kwargs))
 
     ask('open', state=value)
     shadow = SeasonSession(value, tables)
@@ -285,9 +286,11 @@ def worker_presses(raw):
         obs = reply['observation']
         assert obs['status'] == direct.status == expected, (obs['status'], direct.status, expected)
         assert obs['call_number'] == direct.call_number
-        assert obs['output_hash'] == canonical_hash(direct.state)
-        assert reply['state'] == direct.state
-        assert obs['news_pages'] == direct.news_pages and obs['played_fixtures'] == direct.played_fixtures
+        assert obs['output_hash'] == canonical_hash(shadow.state)
+        assert reply['state'] == shadow.state
+        # the wire observation is asdict-shaped: compare each page/fixture the same way
+        assert obs['news_pages'] == tuple(asdict(p) for p in direct.news_pages)
+        assert obs['played_fixtures'] == tuple(asdict(p) for p in direct.played_fixtures)
         if expected != 'match':
             before = worker.session.observe()
             try:
