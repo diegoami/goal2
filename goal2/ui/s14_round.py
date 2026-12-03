@@ -81,11 +81,28 @@ class RoundScreen(Screen):
         title_cols = 22
         title_at = body.cols - title_cols - 2
         body.put(StencilTitle("RESULTS", 3, columns=title_cols), title_at, 1, title_cols, 3)
-        context_at = CornerBlock.COLS + 2
+        # [confirmed: round-results.png; designed: owner, 2026-12-02, #1035; T298] the hub's line-art banner between the
+        # corner and `RESULTS`, as the original's round prints it; hidden where the route names no competition.
+        from goal2.ui.competition_banner import CompetitionBanner
+        banner_at, banner_cols = CornerBlock.COLS + 1, 36   # "Championship" at full height, the pace line beside it
+        self.banner = CompetitionBanner(banner_cols)
+        body.put(self.banner, banner_at, 0, banner_cols, CornerBlock.ROWS)
+        model = getattr(window, "career", None)
+        try:
+            competition = model.competition() if hasattr(model, "competition") else None
+        except TypeError:   # a native owner names its competition elsewhere (its own tournament view)
+            competition = None
+        self.banner.show_banner(competition, "")
+        self.banner.setVisible(competition is not None)
+        # [designed: T255, T298] The round's number under `RESULTS` and the playback pace above it, so the banner keeps
+        # its band and no result row is lost.
+        self.round_label = None
         if number is not None:
-            body.text(f"round {number}", "h1", context_at, 1)
-        # [designed: T255] The player can check playback pace above the results without losing a result row.
-        self.state_label = body.text("", "sub", context_at, 2, title_at - context_at - 1)
+            self.round_label = body.text(f"round {number}", "h1", title_at, 4, title_cols)
+            self.round_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        pace_at = banner_at + banner_cols + 1
+        self.state_label = body.text("", "sub", pace_at, 0, body.cols - pace_at - 1)
+        self.state_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         colour(self.state_label, theme.VALUE)
         panel = self.results_area = Cells(PANEL_COLS, PANEL_ROWS, "roundResults")
         body.put(panel, (body.cols - PANEL_COLS) // 2, CornerBlock.ROWS, PANEL_COLS, PANEL_ROWS)
