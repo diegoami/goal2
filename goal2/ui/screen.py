@@ -26,7 +26,7 @@ import html
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QSpacerItem, QVBoxLayout, QWidget
 
 from goal2.ui import cells, theme
 
@@ -409,8 +409,10 @@ class Screen(QWidget):
                 for caption in binding.captions:
                     row.addWidget(self._cap(caption))
                 if self.KEY_WORD_GAP:
-                    # a cell between a key and its word [T307], also for a word set later (S19's Enter wording)
-                    row.addSpacing(theme.CELL_W)
+                    # a cell between a key and its word [T307], also for a word set later (S19's Enter wording);
+                    # KeyFlow closes it when a screen's keys only fit joined
+                    item.word_gap = QSpacerItem(theme.CELL_W, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
+                    row.addSpacerItem(item.word_gap)
                 binding.label = cells.FittedCellLabel(binding.text, "keyLabel")
                 row.addWidget(binding.label)
                 item.binding = binding

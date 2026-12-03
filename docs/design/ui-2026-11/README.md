@@ -128,8 +128,8 @@ original asks. [confirmed: T156-R1 steps 36–45, 262–266; designed: owner dec
 **The key line** [designed: owner, 2026-12-03, #1060; T307]: a departure from the original's single flowing line.
 The screen's own actions come first and the keys every screen shares (F1, Esc, the desk's F-keys, the arrows) sit on
 the last row with the Enter plate. There is a cell between a key and its word and two between keys, keys grey and
-words magenta (T299). Where the keys do not fit that way the line drops the break, then narrows the gaps, so a screen
-keeps its rows; S08 joins its keys to their words.
+words magenta (T299). Where the keys do not fit that way the line drops the break, then narrows the gaps, then joins each key to its
+word, so a screen keeps its rows.
 
 **Stencil titles.** [confirmed: fixtures-watch.png, m244-tournament-group-f.png, m244-history.png, team-tactics.png]
 Several of the original's screens are named in large monoline outline letters, and they are a large part of its
