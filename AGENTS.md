@@ -51,12 +51,14 @@ A fresh checkout runs `tools/cloud_setup.sh` first ([docs/cloud.md](docs/cloud.m
 source .cache/cloud.env      # venv on PATH, offscreen Qt, SDL dummy drivers
 export GOAL2_ARCHAEOLOGY=/home/diego/projects/goal2-archaeology-engine   # the clone with the vendored pins
 python -m unittest goal2.tests.test_ui_pitch_t166                       # one test module
-python3 tools/jobs.py start gate -- python tools/check_premerge.py --expected-head "$(git rev-parse HEAD)" --jobs 4
+python3 tools/jobs.py start gate -- python tools/check_premerge.py --expected-head "$(git rev-parse HEAD)" --jobs 2
 python3 tools/jobs.py wait gate                                          # the pre-merge gate, as a tracked job
 python -m goal2.ui                                                       # the redesigned window
 ```
 
-- Run only one pre-merge gate at a time on a computer (process.md §10).
+- Run only one pre-merge gate at a time on a computer, with `--jobs 2` on the owner's machine (process.md §10).
+- After another track re-vendors the engine (a new pin in `PROVENANCE.md`), `git -C "$GOAL2_ARCHAEOLOGY" fetch`
+  first: a pin the clone lacks fails `test_engine_tables_t150` and the runtime source tests with `git show ... 128`.
 - Without `GOAL2_ARCHAEOLOGY`, the vendor and provenance tests fail. Without `cloud.env`, the
   real-window tests fail under WSLg. Neither failure is a defect in your change.
 - Wait on a job with `tools/jobs.py wait`, never with `pgrep -f` (CLAUDE.md rule 11a).
@@ -89,5 +91,8 @@ No resume authorises these (CLAUDE.md, owner 2026-10-26 and 2026-10-27):
   players, not only the XI.
 - **The assistant (T183).** Preserve the accepted A / Ins controls and their isolated owner data. Native
   held-season integration needs its own explicit contract.
+- **Hosted check failures that are not your change.** Read the failed job's log before rerunning. Three kinds
+  were seen on 2026-12-02, each passing on one rerun of the failed job: the original-files download returning
+  HTTP 502, and two wall-clock races on Windows' coarse timer (#1038, #1047). File a new kind as an issue.
 - **Native-track history.** The detailed status this file carried until 2026-11-18 is on
   [#471](https://github.com/diegoami/goal2/issues/471#issuecomment-7213437303).
