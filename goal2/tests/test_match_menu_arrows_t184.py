@@ -89,6 +89,25 @@ class MenuArrows(unittest.TestCase):
         self.key(window, Qt.Key.Key_Up)
         self.assertEqual(self.caption(screen), f'{screen.model.goaldat.country_names[screen.away_country]} team tactics')
 
+    def test_left_and_right_from_a_shared_row_reach_each_side(self):
+        """[owner playtest, 2026-12-03, #1056; designed: T300] From play, tournament or match stats, Left reaches the
+        home side's team tactics and Right the away side's, so the keyboard alone reaches both columns."""
+        names = {1: 'Italy', 2: 'Poland'}
+        for shared in ('tournament', 'match stats'):
+            for key, side in ((Qt.Key.Key_Left, 'home_country'), (Qt.Key.Key_Right, 'away_country')):
+                with self.subTest(shared=shared, key=key):
+                    window, screen = self.menu()
+                    self.choose(screen, shared)
+                    self.key(window, key)
+                    country = names[getattr(screen, side)]
+                    self.assertEqual(self.caption(screen), f'{country} team tactics')
+                    self.key(window, Qt.Key.Key_Down)
+                    self.assertEqual(self.caption(screen), f'{country} players')
+        window, screen = self.menu()
+        self.assertTrue(self.caption(screen).startswith('▶ play'))
+        self.key(window, Qt.Key.Key_Left)
+        self.assertEqual(self.caption(screen), f'{names[screen.home_country]} team tactics')
+
     def test_rows_do_not_visit_the_other_column_and_remember_it_after_shared_rows(self):
         for country in ('Italy', 'Poland'):
             with self.subTest(country=country):
