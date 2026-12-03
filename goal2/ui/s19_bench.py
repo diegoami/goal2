@@ -198,9 +198,9 @@ class BenchAnswer:
         return "paired"
 
     # R, C and S09.
-    def reposition(self, word):
-        """R: the next of the fourteen positions (as S08's `set_position`), sent with the answer."""
-        self.positions[word] = (self.position(word) + 1) % 14
+    def reposition(self, word, step=1):
+        """R: the next of the fourteen positions, Shift+R the previous (as S08's `set_position`), sent with the answer."""
+        self.positions[word] = (self.position(word) + step) % 14
 
     def club_position(self, word):
         """C: his club position +7 (as S08's `club_position`), sent with the answer."""
@@ -324,6 +324,7 @@ class BenchScreen(Screen):
             self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), captions=("",), shown=False)
             self.bind((), "player", None, captions=("↑", "↓"))
             self.bind((Qt.Key.Key_R,), "next position", self.reposition)
+            self.bind((), "previous position", None, captions=("Shift+R",))   # [T301] as S08's
             self.bind((Qt.Key.Key_C,), "club position", self.club_position)
             self.bind((Qt.Key.Key_T,), "his tactics", self.his_tactics)
         # [designed: owner, 2026-11-27, #862/T241] Enter's wording sits on the key line, as the original's
@@ -608,7 +609,8 @@ class BenchScreen(Screen):
         if self.pending: return
         word = self.current()
         if word is not None and self.mode != "view":
-            self.answer.reposition(word)
+            from goal2.ui.s08_squad import shift_held
+            self.answer.reposition(word, -1 if shift_held(self.window_) else 1)
             self.refresh()
 
     def club_position(self):

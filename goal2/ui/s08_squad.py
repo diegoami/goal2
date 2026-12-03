@@ -92,8 +92,13 @@ class SquadStrip(GridStrip):
         return ((x, 0, x, self.area.height() - 1),)
 
 
-def shift_held():
-    return bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier)
+def shift_held(window=None):
+    """Whether Shift is held with the key being handled: the window's last key event's own modifiers [T301], else the
+    application's state."""
+    modifiers = getattr(window, "key_modifiers", None)
+    if modifiers is None:
+        modifiers = QApplication.keyboardModifiers()
+    return bool(modifiers & Qt.KeyboardModifier.ShiftModifier)
 
 
 class SideButton(Clickable):
@@ -173,14 +178,15 @@ class SquadScreen(Screen):
         self.bind((Qt.Key.Key_A, Qt.Key.Key_Insert), "assistant", self.assistant, captions=("A",))
         if self.can_resize():
             self.bind((Qt.Key.Key_F6,), "squad size", self.choose_size, shown=False)
-        self.bind((Qt.Key.Key_R,), "next position", lambda: self.reposition(-1 if shift_held() else 1))
+        self.bind((Qt.Key.Key_R,), "next position", lambda: self.reposition(-1 if shift_held(self.window_) else 1))
+        self.bind((), "previous position", None, captions=("Shift+R",))   # [T301] the key line names Shift+R
         self.bind((Qt.Key.Key_C,), "club position", self.club_position)
         self.bind((Qt.Key.Key_T,), "his tactics", self.his_tactics)
         self.bind((Qt.Key.Key_F2,), "new name", self.new_name)
         # [designed: owner, §6 item 18; T177] The pool's search and position filter, keys the original's S08 lacks.
         self.search_binding = self.bind((Qt.Key.Key_Slash,), "search", self.open_search)
         self.position_binding = self.bind((Qt.Key.Key_P,), "position",
-                                          lambda: self.step_position(-1 if shift_held() else 1))
+                                          lambda: self.step_position(-1 if shift_held(self.window_) else 1))
         # [designed: T183c/#766] The assistant action is explicit; no selection runs on screen entry.
         # [designed: T211] The twelve keys and the Enter hint are two rows of cells, a cell apart (the grid's bar).
         last_on_the_bar(self, self.escape_text)
