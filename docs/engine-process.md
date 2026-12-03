@@ -108,6 +108,22 @@ or later-stage migration; T183's full native later-season/finals acceptance rema
 The engine operation itself accepts genuine outside-match state/2 and runs the original
 preparation and DC7E under PyPy without Unicorn or a GOAL.EXE read.
 
+## Presses of the Play action (T170ci)
+
+[designed: main session, 2026-12-02; upstream T140, goal2-archaeology #705 delivered in #734] `SeasonSession.press()` is one press
+of the manager menu's Play action on the vendored `route.play_action`, in the original's own order: the retirement scan, the
+finals-squad news, then `play_round` for the last manager, else the next manager. Besides `match` (resumed through `resume()`),
+`complete` and `deferred-rollover` it can leave `retirements`, `finals_news` or `next_manager`: a boundary with no played fixture
+that the next `press()` starts from. `advance()` (one `play_round`) is **unchanged** and, like `prepare_twenty` and
+`select_twenty`, refuses such a boundary without touching the session.
+
+**Nothing in the window, the worker pipe, `native_season`'s phases or `season_publication` uses `press()` yet**: they know only
+`advance()` and its statuses (`ready`, `match`, `complete`, `deferred-rollover`), and the original always runs the pre-step before
+a round, so a native season played by `advance()` skips it (#693). Adopting `press()` there means handling the three new statuses
+in those layers (the window shows the retirement and finals-squad pages; nothing is published for a pause): a change that touches
+the UI track's files, so announce it on #566 and #862 first. Only the season oracle drives it today (`season_oracle.sealed_rounds`
+and `sealed_season`, `press=True`).
+
 ## Retained season (T170o)
 
 [designed: T183e/#773; confirmed: T183a/F031 and native finals proof#771]

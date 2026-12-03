@@ -50,3 +50,32 @@ results remain useful; the policy prevents scheduling redundant future rounds.
 [designed: owner,2026-11-07,#611] Passing a scoped task or a packet mock is not evidence that the original player journey is complete. Before a build handoff, compare required actions with the original manual/captures/source and walk them in an isolated real game; record explicit approved differences and concrete gaps. Do not use a pending implementation as installed-build evidence.
 
 Stopped-match controls require the actual client validation, engine worker, returned decision and final result/publication path. A mock can isolate UI behavior, but cannot prove those contracts. Clearing a pending flag can mean submission failed: require a sent command and actual accepted values before claiming confirmation. Retain before/after failures and full memory/event/RNG/publication oracles. This adds no per-PR full-suite rerun; the scheduling policy above remains unchanged.
+
+## Re-vendoring the kit, and hosted checks that tell you nothing
+
+[derived: T170ch/T170ci/T170cj, 2026-12-02] **A re-vendor touches the pins as well as the files.** Copy only the changed kit files at
+the upstream commit (`git -C <delivery clone> show <sha>:runtime/original_match/<file>`), never the whole kit: `match.py` and the
+README are held at older commits by `source_overrides` in `tools/watched-kit-hashes.json` (T234's facade, the link-complete README),
+and dropping an override adopts bytes nobody reviewed. Then update, in one commit: `watched_evidence.SOURCE`, the manifest's
+`source` and digests (a new file adds a row), the `PROVENANCE.md` rows, `measurements/646-team-layout/expected-reviewed-runtime-698-v2.json`
+(`reviewed_source` and digests), the inventory counts (`verify_vendor()` is asserted in `test_season_vendor_t170a`,
+`test_watched_runtime`, `test_watched_competitive_runtime`) and the source pins (`test_watched_competitive_runtime`,
+`test_extended_bench_kit_t234`). The gate finds them one at a time; grep `a492059d`-style pins and `verify_vendor` first. Run
+`check_provenance.py` and `watched_evidence.verify_vendor()` with `GOAL2_ARCHAEOLOGY` at the **delivery clone**
+(`/home/diego/projects/goal2-archaeology-engine`): the analysis clone lacks the pinned commits.
+
+**Adding a port module upstream changes an accepted hash.** The match `result` records the registered ports' names and per-address
+call counts, and `test_route_entry_config.accepted_default_fields` hashes it against the accepted c6a profile: a new module has to be
+stripped there (its name, and its addresses once asserted zero-call), as DDCB and E2E6 were. It is a slow test that CI's fast groups
+do not always reach, so run it when a port module is added.
+
+**An upstream CI group can fail with no message.** The `general` group's step output is not in the downloadable job log, even for a
+green run, and `gh run view --log` shows only the setup. Reproduce it in the delivery clone and read the failing test there: `tools/heavy.sh
+<name> -- env GOAL2_PORT_PYTHON=<pypy3.11> python3 -B tools/ci_gate.py run-tests --modules=test_e036_compare --group=general`
+(about 80 minutes, 2400 tests, verbose). Wait on its PID, not on a match of its output (an early sub-test prints `OK`).
+
+**A hosted PR run can be skipped after `gh pr ready`.** The Linux and Windows `changes` jobs skip when the event's payload still says
+draft; closing and reopening did not start new runs. `gh workflow run ci.yml --ref <branch>` and `windows.yml` run the same jobs on
+the head (the workflows say a dispatch runs regardless); note the run ids on the PR. A run that fails on a timing assertion of a known
+flaky module (`test_core_delay_t223`, #1038) is re-run with `gh run rerun <id> --failed`, and the assertion is added to the issue.
+

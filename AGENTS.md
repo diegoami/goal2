@@ -91,6 +91,9 @@ No resume authorises these (CLAUDE.md, owner 2026-10-26 and 2026-10-27):
   players, not only the XI.
 - **The assistant (T183).** Preserve the accepted A / Ins controls and their isolated owner data. Native
   held-season integration needs its own explicit contract.
+- **`press()` is not `advance()`.** The window, the worker pipe and publication still drive `SeasonSession.advance()`, which
+  skips the Play action's pre-step; `press()` (T170ci) is used only by the season oracle. See
+  [docs/engine-process.md](docs/engine-process.md#presses-of-the-play-action-t170ci) before wiring it in.
 - **Hosted check failures that are not your change.** Read the failed job's log before rerunning. Three kinds
   were seen on 2026-12-02, each passing on one rerun of the failed job: the original-files download returning
   HTTP 502, and two wall-clock races on Windows' coarse timer (#1038, #1047). File a new kind as an issue.
