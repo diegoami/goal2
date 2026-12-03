@@ -614,6 +614,7 @@ class PitchScreen(Screen):
         self.controller = controller
         self.day = day            # the match day that shows the stops and full time (goal2/ui/match_day.py)
         self.lines = []           # the commentary's lines, oldest first
+        self.line_teams = []      # each line's side, 0 or 1, None for a stop [T305]
         self._seen = 0            # the shown events already made into lines
         self.ended = False
         self.held = None          # the stop the match day is showing
@@ -881,6 +882,7 @@ class PitchScreen(Screen):
         for event in shown[self._seen:]:
             if event["kind"] == "commentary" or event["kind"] == "decision":
                 self.lines.append(commentary_line(event))
+                self.line_teams.append(event["data"].get("team") if event["kind"] == "commentary" else None)
         self._seen = len(shown)
         minute, score = ((self.replay.frame['minute'], self.replay.frame['score'])
                          if self.replay is not None and self.replay.frame is not None else controller.frame_or_event())
@@ -892,15 +894,21 @@ class PitchScreen(Screen):
             self.clock.show_left(None)
         for text, goals in zip(self.goals, (score[HOME], score[1 - HOME])):
             _set(text, str(goals))
-        texts = [e["data"].get("text", "") for e in shown if e["kind"] == "commentary"][-EVENT_ROWS:]
+        recent = [e for e in shown if e["kind"] == "commentary"][-EVENT_ROWS:]
+        texts = [e["data"].get("text", "") for e in recent]
+        teams = [e["data"].get("team") for e in recent]
         # [confirmed: t156-045-kick-off.png] the events fill the frame from its first row, the newest last
-        for widget, text in zip(self.recent, texts + [""] * (EVENT_ROWS - len(texts))):
+        for widget, text, team in zip(self.recent, texts + [""] * (EVENT_ROWS - len(texts)),
+                                      teams + [None] * (EVENT_ROWS - len(teams))):
             widget.setText(text)  # Excerpt owns the full text as well as its visible preview.
+            colour(widget, self.side_tone(team))
         _set(self.note, controller.note)
         self._place_note()
         # [designed: T212] the newest whole entries that fit the commentary's cells (the paragraph wraps at the characters its width holds)
         _set(self.commentary,recent_cells(self.lines,self.commentary.columns(),
                                           max(1,self.commentary.height()//cells.row_px(self.commentary)),COMMENTARY_ROWS))
+        kept = self.commentary.text().count("\n") + 1 if self.commentary.text() else 0
+        self.commentary.set_entry_colours([self.side_tone(t) for t in self.line_teams[len(self.line_teams) - kept:]])
         speed = self._speed_text()
         if self.speed_binding.text != speed:
             self._binding_text(self.speed_binding, speed)
@@ -913,6 +921,12 @@ class PitchScreen(Screen):
             self.request_badge.raise_()
         if self.pitch.enlarged:
             self.pitch.commentary = self.lines
+
+    def side_tone(self, team):
+        """[confirmed: match-commentary.png; T305] A line's colour: its side's kit, the value colour with no side."""
+        if team in (0, 1) and self.kits is not None:
+            return self.kits.colour(team)
+        return theme.TEXT_BRIGHT
 
     # The keys.
     def step_marks(self, step):

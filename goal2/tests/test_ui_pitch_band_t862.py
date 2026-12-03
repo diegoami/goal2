@@ -96,6 +96,23 @@ class PitchBand(GridBase):
         frame = next(f for f in screen.findChildren(Frame) if f.label == screen.controller.display.kind.lower())
         self.assertEqual(round(frame.height() / cells.row_px(screen)), 4, "the rule and three events")
 
+    def test_commentary_lines_wear_the_acting_sides_kit_colour(self):
+        """[confirmed: match-commentary.png, Italy's lines blue (its kit) and Turkey's white; owner playtest,
+        2026-12-03, #1053; T305] Each commentary line and each event in the top box is in the kit colour of the side
+        it is about (the engine's commentary `team`, 0 or 1); a line with no side keeps the value colour."""
+        screen = self.screen()
+        shown = [dict(e, data=dict(e["data"], team=t)) for e, t in
+                 zip(events("Bratseth wins the toss", "tackle by Nilsen", "Nilsen wins the ball", "FOUL by Riise"),
+                     (0, 1, 1, 0))]
+        screen.controller.shown = lambda: shown
+        screen.refresh()
+        kit = [screen.kits.colour(0), screen.kits.colour(1)]
+        self.assertNotEqual(kit[0], kit[1], "the fixture's kits differ, so the colours tell the sides apart")
+        self.assertEqual([colour_of(w) for w in screen.recent], [kit[1], kit[1], kit[0]])
+        entries = screen.commentary.text().split("\n")
+        self.assertEqual(len(screen.commentary.entry_colours), len(entries))
+        self.assertEqual(screen.commentary.entry_colours[-4:], [kit[0], kit[1], kit[1], kit[0]])
+
     def frame(self, screen, minute, remaining):
         from goal2.tests.test_ui_replay_t181 import frames
         screen.controller.display.frame = dict(frames(1)[0], minute=minute, remaining=remaining)
