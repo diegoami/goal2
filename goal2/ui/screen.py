@@ -408,8 +408,9 @@ class Screen(QWidget):
                 row.setSpacing(0)
                 for caption in binding.captions:
                     row.addWidget(self._cap(caption))
-                if binding.text and self.KEY_WORD_GAP:
-                    row.addSpacing(theme.CELL_W)   # a cell between a key and its word [T307]
+                if self.KEY_WORD_GAP:
+                    # a cell between a key and its word [T307], also for a word set later (S19's Enter wording)
+                    row.addSpacing(theme.CELL_W)
                 binding.label = cells.FittedCellLabel(binding.text, "keyLabel")
                 row.addWidget(binding.label)
                 item.binding = binding
