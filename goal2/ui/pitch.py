@@ -81,6 +81,12 @@ class PitchWidget(QWidget):
         self.commentary = []              # the enlarged commentary's lines, oldest first
         self.painted = []                 # what the last paint drew: (slot, team, text, colour, QRect)
         self.painted_officials = []       # the officials the last paint drew: (glyph, QRect) [T302]
+        # [confirmed: match-commentary.png; #1058, T306] the commentary view: every line of the match, each in its side's
+        # colour, scrolled `commentary_offset` rows back from the newest; `commentary_drawn` is what the last paint showed
+        self.commentary_colours = []
+        self.commentary_offset = 0
+        self.commentary_page = 1
+        self.commentary_drawn = []
         # [designed: #862] The share of the widget's height the field's drawing takes (S17: 18 of its 21 rows): the field keeps the
         # proportions it had in 18 rows, centred, and the rows the widget gains are surround.
         self.field_share = 1.0
@@ -241,7 +247,9 @@ class PitchWidget(QWidget):
             self.painted_officials.append((SMILEY, slot))
 
     def _commentary(self, painter, scale):
-        """Space: recent commentary in a larger panel over the right part of the pitch, newest at the bottom."""
+        """Space: the match's commentary in a larger panel over the right part of the pitch, scrolled back
+        `commentary_offset` rows from the newest. [confirmed: match-commentary.png; designed: owner #597, #1058, T306]"""
+        import textwrap
         field = self.field()
         panel = QRect(round(field.left() + field.width() * 0.45), field.top() + round(6 * scale),
                       round(field.width() * 0.55) - round(6 * scale), field.height() - round(12 * scale))
@@ -252,11 +260,22 @@ class PitchWidget(QWidget):
         painter.drawRect(panel)
         painter.setFont(self.type_at(theme.TEXT))
         line = round(theme.TEXT * 1.5 * self.scale_y())
-        rows = max(1, (panel.height() - 2 * line) // line)
         painter.setPen(QColor(theme.HEADING))
         painter.drawText(panel.left() + line, panel.top() + line, "COMMENTARY")
-        painter.setPen(QColor(theme.TEXT_BRIGHT))
-        from goal2.ui.readable_text import recent_text
-        content=panel.adjusted(line,2*line,-line,-line//2)
-        text=recent_text(self.commentary,painter.fontMetrics(),content.width(),content.height(),maximum=100)
-        painter.drawText(content,int(Qt.TextFlag.TextWordWrap),text)
+        content = panel.adjusted(line, 2 * line, -line, -line // 2)
+        columns = max(1, content.width() // max(1, painter.fontMetrics().horizontalAdvance("M")))
+        rows = []
+        for number, text in enumerate(self.commentary):
+            tone = self.commentary_colours[number] if number < len(self.commentary_colours) else None
+            for part in textwrap.wrap(text, columns, drop_whitespace=True) or [""]:
+                rows.append((part, tone or theme.TEXT_BRIGHT))
+        page = max(1, content.height() // line)
+        self.commentary_page = page
+        self.commentary_offset = max(0, min(self.commentary_offset, max(0, len(rows) - page)))
+        end = len(rows) - self.commentary_offset
+        shown = rows[max(0, end - page):end]
+        self.commentary_drawn = shown
+        for index, (text, tone) in enumerate(shown):
+            painter.setPen(QColor(tone))
+            painter.drawText(QRect(content.left(), content.top() + index * line, content.width(), line),
+                             int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), text)

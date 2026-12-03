@@ -485,20 +485,20 @@ class PitchOnTheGrid(Base):
         self.assertLessEqual(len(screen.commentary.lines()), rows)
         self.assertIn(screen.lines[-1], screen.commentary.text(), "the newest entry is shown whole")
 
-    def test_the_reading_pause_banner_takes_the_score_rows_and_the_score_comes_back(self):
+    def test_reading_the_commentary_keeps_the_score_band_and_opens_no_banner(self):
+        """[confirmed: match-commentary.png; owner playtest, 2026-12-03, #1058; T306] While reading, the score band stays
+        and no PAUSED banner opens (the owner found it useless); the corner stays in view."""
         window, screen = self.canonical(self.make)
         self.assertFalse(screen.wait_box.isVisibleTo(screen))
         screen.toggle_commentary()
         self.relayout(window)
-        self.assertTrue(screen.wait_box.isVisibleTo(screen))
-        self.assertFalse(screen.score_head.isVisibleTo(screen))
+        self.assertFalse(screen.wait_box.isVisibleTo(screen))
+        self.assertTrue(screen.score_head.isVisibleTo(screen))
         self.assertTrue(screen.findChild(CornerBlock).isVisibleTo(screen))
-        self.assertLessEqual(len(screen.wait_detail.lines()), 1)
         screen.toggle_commentary()
         self.relayout(window)
         self.assertTrue(screen.score_head.isVisibleTo(screen))
         self.assertFalse(screen.wait_box.isVisibleTo(screen))
-
     def test_the_bar_keeps_its_two_rows_whatever_the_keys_say(self):
         window, screen = self.canonical(self.make)
         rows = cells.span_px(screen, 2)

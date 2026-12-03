@@ -115,8 +115,9 @@ class Readable(unittest.TestCase):
         for width,height in ((1440,900),(2110,1213)):
             self.window.resize(width,height)
             for _ in range(3):self.app.processEvents();self.pitch.refresh()
-            self.assertTrue(self.pitch.wait_head.isVisible())
-            self.assertIn('PAUSED',self.pitch.wait_head.text())
+            # [owner playtest, 2026-12-03, #1058; T306] no PAUSED banner; the score band stays while reading
+            self.assertFalse(self.pitch.wait_box.isVisible())
+            self.assertTrue(self.pitch.home.isVisible())
             assert_fits(self, self.window, (width,height))
         QTest.keyClick(self.window,Qt.Key.Key_Space)
         self.app.processEvents()
