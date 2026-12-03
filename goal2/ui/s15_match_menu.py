@@ -304,11 +304,17 @@ class MenuScreen(Screen):
         self.highlight(self.options.index(target))
 
     def select_country(self, country):
+        """←→: the same row in the other side's column; from a shared row (play, tournament, match stats) that side's
+        team tactics. [owner playtest, 2026-12-03, #1056; designed: T300] Only the mouse reached a column from there."""
         current = self.highlighted()
         pair = self.country_options[self.menu_country]
         if current in pair:
             target = self.country_options[country][pair.index(current)]
-            self.highlight(self.options.index(target))
+        elif country in self.country_options:
+            target = self.country_options[country][0]
+        else:
+            return
+        self.highlight(self.options.index(target))
 
     def restore_navigation(self, previous):
         """Keep row/country when a changed pre-match lineup rebuilds the menu (T184)."""
