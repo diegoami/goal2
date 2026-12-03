@@ -147,6 +147,9 @@ class SquadScreen(Screen):
     title = "select squad"
     escape_text = "desk"
     shows_title_bar = False   # [designed: #673, T264]
+    # [designed: T307, #1060] S08's twelve keys and the Enter plate fit the page's two key rows only with each key joined
+    # to its word (grey key, magenta word, T299); the owner's three-row variant for S08 is a follow-up on #1060.
+    KEY_WORD_GAP = False
     picked = None     # (side, player) once a player is picked for a move
     editing = False   # the name line is open (F2)
     searching = False   # the pool's search line is open (/) [designed: T177]
