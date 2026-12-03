@@ -537,7 +537,7 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 
 - **Purpose**: watch the match and intervene.
 - **Shows**: the original's top band: the score box (the home side over *versus* over the away side, each name run out
-  with dashes, the home name light red and the away name white, each side's goals boxed on its row), the frame of the kind
+  with dashes, each name in its side's kit colour, each side's goals boxed on its row), the frame of the kind
   of match with the last three events, and the big clock at the right, drawn as line-art: the minutes **left**, counting
   down, as the original's clock draws DS:831B (empty boxes before the first minute, 8 at a goal in minute 83, 15 at the
   extra-time half time) [confirmed: 0791:970C, decompiled/seg_0791_06.c; t156-045, t156-175; M244-G4C-07 step 50]; the pitch
@@ -545,7 +545,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   beside it, with what the bench or a key said and your side's colour at its foot. The speed's chevrons are in the key
   line, as the original prints them (`↔-speed»»»»»»`). [confirmed: t156-045-kick-off.png, t156-066-injury-and-booking.png;
   derived: t156-045, match-commentary.png and e031-shootout-start.png show the home name light red and the away name white
-  whatever the kits; designed: #862]
+  whatever the kits; designed: #862] [designed: owner, 2026-12-03, #1054; T304] A departure: the names wear their kit
+  colours, as the players and the commentary lines do (T303), so a side's name is recognised at a glance.
 - [designed: #673, T258] The score, events and clock fit beside the corner. A player can still read the complete
   events in the commentary, and the field uses the same screen area. The corner stays in view during reading pause.
 - [designed: #573, T261] The 2.32:1 field has penalty areas, goal areas and external goals, with a halfway line.

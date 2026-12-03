@@ -512,7 +512,9 @@ class MatchDay(unittest.TestCase):
         names = self.model.goaldat.country_names
         from goal2.ui.s17_pitch import SIDE_COLS
         self.assertEqual(out["home_label"][0], names[fixture.side_b].ljust(SIDE_COLS, "-"))   # [confirmed: t156-045, NORWAY------]
-        self.assertIn(theme.TITLE_BANNER.lower(), out["home_label"][1].lower())
+        from goal2.ui.pitch import HOME
+        # [designed: owner, 2026-12-03, #1054; T304] the home name in its kit colour (the original's is light red)
+        self.assertIn(kits.colour(HOME).lower(), out["home_label"][1].lower())
         self.assertIn(f"location: {names[fixture.side_b]}", out["menu_before"]["situation"])
 
 
