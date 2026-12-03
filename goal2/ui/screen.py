@@ -239,7 +239,7 @@ class Screen(QWidget):
         # [designed: T211] flush left, a cell between keys, the rows touching, the keys on the bottom rows
         self.key_layout.rows = self.KEY_ROWS
         self.key_layout.setContentsMargins(0, 0, 0, 0)
-        self.key_layout.setSpacing(2 * theme.CELL_W)   # [designed: owner, 2026-12-03, #1060; T307] two cells between keys
+        self.key_layout.setSpacing(theme.CELL_W)   # set per screen by `_key_line_plan` [T307]
         self.key_layout.line_spacing = 0
         self.key_layout.bottom = True
         outer.addWidget(self.key_bar)
@@ -393,8 +393,11 @@ class Screen(QWidget):
         shown = [b for b in sorted(self.bindings, key=lambda b: b is self._choose) if b.shown]
         actions = [b for b in shown if not shared_key(b)]
         shared = [b for b in shown if shared_key(b)]
+        gap, spaced, breaks = self._key_line_plan(actions, shared)
+        self.key_layout.setSpacing(gap * theme.CELL_W)
+        self.key_layout.use_breaks = breaks
         for group, bindings in enumerate((actions, shared)):
-            if group and actions and shared:
+            if group and actions and shared and breaks:
                 mark = QWidget()
                 mark.is_break = True
                 mark.setFixedSize(0, 0)
@@ -407,7 +410,7 @@ class Screen(QWidget):
                 row.setSpacing(0)
                 for caption in binding.captions:
                     row.addWidget(self._cap(caption))
-                if binding.text:
+                if binding.text and spaced:
                     row.addSpacing(theme.CELL_W)
                 binding.label = cells.FittedCellLabel(binding.text, "keyLabel")
                 row.addWidget(binding.label)
@@ -418,7 +421,38 @@ class Screen(QWidget):
         self.key_layout.addWidget(self.enter_hint)
         self._refresh_hint()
 
+    def _key_line_plan(self, actions, shared):
+        """(gap, spaced, breaks): the most spacious key line that keeps the screen's rows [designed: owner, 2026-12-03,
+        #1060; T307]. First the owner's layout: the actions, a break, the shared keys, two cells between keys and one
+        between a key and its word; then without the break; then one cell between keys; then the original's compact
+        line, so a screen with many keys never loses one or a body row."""
+        from goal2.ui.key_flow import rows_in_cells
+        longest = self._longest_enter()
+        self._planned_enter = longest
+        plate = longest + 8 if longest else 0
+        def widths(bindings, spaced):
+            return [sum(len(c) for c in b.captions) + (1 if spaced and b.text else 0) + len(b.text) for b in bindings]
+        for gap, spaced, breaks in ((2, True, True), (2, True, False), (1, True, False), (1, False, False)):
+            groups = [widths(actions, spaced), widths(shared, spaced) + ([plate] if plate else [])]
+            if rows_in_cells([g for g in groups if g], theme.COLS, gap, breaks and bool(actions) and bool(shared)) <= self.KEY_ROWS:
+                return gap, spaced, breaks
+        return 1, False, False
+
+    def _longest_enter(self):
+        """The longest text the Enter plate shows on this screen now: every option's, or the current action's."""
+        texts = [o.enter or "" for o in self.options] if self.options else []
+        texts.append(self.enter_hint_text() or "")
+        return max([len(t) for t in texts] + [getattr(self.enter_text, "reserve", 0) or 0])
+
     def _refresh_hint(self):
+        # [T307] an Enter text longer than the key line was planned for re-plans the line, so it keeps its rows
+        if self._longest_enter() > getattr(self, "_planned_enter", 0) and not getattr(self, "_replanning", False):
+            self._replanning = True
+            try:
+                self._refresh_bar()
+            finally:
+                self._replanning = False
+            return
         text = self.enter_hint_text()
         self.enter_text.setText(text)
         self.enter_hint.setVisible(bool(text))

@@ -150,14 +150,15 @@ class DeskOnTheGrid(Base):
         self.assertEqual(grid_check.cards(window), [])
 
     def test_a_key_is_its_caption_and_its_word_joined_in_cells_with_no_box(self):
-        """[designed: T211] `F1help`: no key cap box, so the bar is rows of cells on the grid."""
+        """[designed: T211] No key cap box, so the bar is rows of cells on the grid. [designed: owner, 2026-12-03,
+        #1060; T307] The screen's own actions come first (the desk's T), then the shared keys."""
         window, desk = self.canonical(self.make)
         self.assertEqual(desk.findChildren(QLabel, "kbd"), [], "no boxed key cap on a grid screen")
         items = desk.key_bar.findChildren(Clickable, "keyItem")
         caps = [item.findChildren(QLabel, "keyCap")[0].text() for item in items]
-        self.assertEqual(caps[:3], ["F1", "F3", "F4"])
+        self.assertEqual(caps[:4], ["T", "F1", "F3", "F4"])
         words = [item.findChildren(QLabel, "keyLabel")[0].text() for item in items]
-        self.assertEqual(words[:3], ["help", "load goal", "load summary"])
+        self.assertEqual(words[:4], ["team tactics", "help", "load goal", "load summary"])
         self.assertEqual([label.text() for label in desk.enter_hint.findChildren(QLabel, "keyCap")], ["Enter"])
 
     def test_the_bar_keeps_its_rows_when_the_enter_hint_changes(self):

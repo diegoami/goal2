@@ -36,22 +36,20 @@ class KeyFlow(QLayout):
         margins=self.contentsMargins()
         return size+QSize(margins.left()+margins.right(),margins.top()+margins.bottom())
     def sizeHint(self): return self.minimumSize()
-    def arrange(self,rect,measure,breaks=None):
-        """Place the items in rows. [designed: owner, 2026-12-03, #1060; T307] A break item (`is_break`) starts a new row:
-        the screen's actions above, the shared keys on the last row. When that takes more rows than the bar has (`rows`),
-        the breaks are dropped and every key flows, so no key is lost and the page does not move."""
+    use_breaks=False   # [designed: owner, 2026-12-03, #1060; T307] honour break items (Screen._refresh_bar decides)
+    def arrange(self,rect,measure):
+        """Place the items in rows. A break item (`is_break`) starts a new row when `use_breaks` is set: the screen's
+        actions above, the shared keys on the last row."""
         margins=self.contentsMargins()
         area=rect.adjusted(margins.left(),margins.top(),-margins.right(),-margins.bottom())
         gap=self.spacing() if self.line_spacing is None else self.line_spacing
-        if breaks is None:
-            breaks=self.rows==0 or self._row_count(rect,True)<=self.rows
         if self.bottom and not measure:
-            used=self.arrange(rect,True,breaks)-margins.top()-margins.bottom()
+            used=self.arrange(rect,True)-margins.top()-margins.bottom()
             area.moveTop(area.y()+max(0,area.height()-used))
         x,y,height=area.x(),area.y(),0
         for item in self.items:
             if getattr(item.widget(),'is_break',False):
-                if breaks and x>area.x():
+                if self.use_breaks and x>area.x():
                     x=area.x();y+=height+gap;height=0
                 continue
             if item.isEmpty(): continue
@@ -61,20 +59,20 @@ class KeyFlow(QLayout):
             if not measure: item.setGeometry(QRect(x,y,min(size.width(),area.width()),size.height()))
             x+=size.width()+self.spacing();height=max(height,size.height())
         return y+height-rect.y()+margins.bottom()
-    def _row_count(self,rect,breaks):
-        """The rows the items take with or without the breaks."""
-        margins=self.contentsMargins()
-        width=rect.width()-margins.left()-margins.right()
-        x,rows=0,1
-        for item in self.items:
-            if getattr(item.widget(),'is_break',False):
-                if breaks and x>0: x,rows=0,rows+1
-                continue
-            if item.isEmpty(): continue
-            w=item.sizeHint().width()
-            if x>0 and x+w>width: x,rows=0,rows+1
-            x+=w+self.spacing()
-        return rows
+
+
+def rows_in_cells(groups, columns, gap, breaks):
+    """The rows a key line takes, counted in cells: `groups` lists the items' widths group by group (a break between
+    groups when `breaks`), `gap` the cells between items."""
+    x, rows = 0, 1
+    for number, widths in enumerate(groups):
+        if number and breaks and x > 0:
+            x, rows = 0, rows + 1
+        for width in widths:
+            if x > 0 and x + width > columns:
+                x, rows = 0, rows + 1
+            x += width + gap
+    return rows
 
 
 class KeyBar(QFrame):
