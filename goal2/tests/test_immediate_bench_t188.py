@@ -152,7 +152,7 @@ class ImmediateBench(unittest.TestCase):
             data=dict(player=self.off,own_set=confirmed,marking=0)))
         self.deliver()
         self.assertEqual(self.bench.answer.record(self.off)[15],confirmed)
-        self.assertEqual(self.bench.answer.mark_text(self.off),'nobody')
+        self.assertEqual(self.bench.answer.mark_text(self.off),'Protect zone P')
         self.assertEqual(self.bench.answer.value(),[])
         self.day.play(SimpleNamespace(phase='half'))
         self.assertEqual(self.sent[-1],([],None))
@@ -164,7 +164,31 @@ class ImmediateBench(unittest.TestCase):
             data=dict(player=self.off,own_set=22,marking=0)))
         self.day.edited(self.pitch,self.decision,None)
         self.assertEqual(self.day.bench.record(self.off)[15],22)
-        self.assertEqual(self.day.bench.mark_text(self.off),'nobody')
+        self.assertEqual(self.day.bench.mark_text(self.off),'Protect zone P')
+
+    def test_the_matchs_own_mark_shows_by_name_and_role_until_the_manager_changes_it(self):
+        """[confirmed: 1771:3EF8, 49B8; owner playtest, 2026-12-03; T309] The stop's `marks` are the first state."""
+        from goal2.game import roles
+        from goal2.ui.s19_bench import BenchAnswer
+        from goal2.ui.squad_card import full_name
+        words=[w for w in self.decision.data['eleven']+self.decision.data['bench'] if w]
+        rival=next(w for w in range(1,len(self.model.goaldat.player_names)) if w not in words)
+        data=dict(copy.deepcopy(self.decision.data),marks=[[w,rival if w==self.off else 0,13 if w==self.off else None]
+                                                          for w in words])
+        answer=BenchAnswer(self.model,SimpleNamespace(data=data,minute=45,score=[0,0]),opponents=[1]+[rival]*10)
+        striker=roles.names(self.model.state)[13]
+        self.assertEqual((answer.mark_text(self.off),answer.mark_role(self.off)),(full_name(self.model,rival),striker))
+        self.assertEqual((answer.mark_text(self.on),answer.mark_role(self.on)),("—",""))
+        self.assertEqual(answer.value(),[],'showing the match\'s own mark sends nothing')
+        answer.step_mark(self.off)
+        self.assertEqual((answer.mark_text(self.off),answer.mark_role(self.off)),('Protect zone P',''))
+        answer.step_mark(self.off)
+        self.assertEqual((answer.mark_text(self.off),answer.mark_role(self.off)),(full_name(self.model,rival),striker),
+                         'a chosen opponent keeps the role the stop gave him')
+        other=next(w for w in range(rival+1,len(self.model.goaldat.player_names)) if w not in words)
+        answer.marking[self.off]=other
+        self.assertEqual(answer.mark_role(self.off),roles.names(self.model.state)[self.model.state.players[other][6]],
+                         'an opponent the stop did not mark takes his record\'s role')
 
     def test_match_menu_uses_the_confirmed_eleven_and_live_injury_label(self):
         from goal2.ui.s15_match_menu import MenuScreen

@@ -12,7 +12,8 @@ highlighted line is Enter [designed: T165].
 then T) the screen edits the bench's answer (`s19_bench.BenchAnswer`) instead of the model: the match plays the state
 it was given, so a change reaches the engine only in that answer, sent once when play goes on. A player of the eleven
 then has the fifth line, **mark**, with the opponent's outfield players [confirmed: `1771:49B8` cycles inherited,
-none, then the opposing slots 2..11]: "—" leaves the original's marking as it is, "nobody" is 0. The mark is the
+none, then the opposing slots 2..11]: the first state is the match's own mark (the automatic man-to-man pick, shown by
+name with his role on the line below, as mark-named-opponent.png [T309]; the card's word with none), "Protect zone P" is the protected 0. The mark is the
 answer the engine receives (`Match.answer(marking=…)`). After the match the bench's answer is gone, so S09 shows no
 mark line again: the original clears the marks after each match [confirmed: F010].
 """
@@ -31,7 +32,7 @@ LINES = ("position", "possession", "passing", "tackling")   # [confirmed: F008, 
 MARK = "mark"   # [confirmed: F010, `1771:49B8`; s09-player-tactics.png] the fifth line, with a match set up
 EXPLAIN = "P marks a personal tactic."
 EXPLAIN_MATCH = ("P marks a personal tactic. Edits go to the engine when play resumes. "
-                 "For marking, choose an opponent, nobody, or — to leave it as it is.")
+                 "For marking, choose an opponent, Protect zone, or the match's own mark.")
 
 
 class PlayerTacticsScreen(Screen):
@@ -91,18 +92,25 @@ class PlayerTacticsScreen(Screen):
         self.facts = CellPara("", "sub", fit_width=during)
         inner.put(self.facts, 0, 1, header_cols, CornerBlock.ROWS - 2)
         body.put(head, header_at, 0, header_cols, CornerBlock.ROWS)
-        own, inner = framed("his own tactics", 34, 5)
+        # [confirmed: mark-named-opponent.png] With a mark line the marked opponent's role sits on its own line below
+        # it (`sweeper`), so the frame is one row deeper and the cue and characteristics move down one [T309].
+        role_line = 1 if self.marks else 0
+        own, inner = framed("his own tactics", 34, 5 + role_line)
         self.rows = []
         for i in range(len(LINES) + (1 if self.marks else 0)):
             line = CellTableRow(i, (10, 23), gaps=(0, 1), plain=True, label_type=FittedCellLabel)
             line.chosen.connect(self.click)
             inner.put(line, 0, i, 34)
             self.rows.append(line)
-        body.put(own, 35, 5, 34, 6)
+        self.mark_role = None
+        if self.marks:
+            self.mark_role = FittedCellLabel("", "sub")
+            inner.put(self.mark_role, 11, len(self.rows), 23)
+        body.put(own, 35, 5, 34, 6 + role_line)
         # [designed: #679, T280] Put the cue beside the editor while keeping the card and roster intact.
         self.navigation_hint = FittedCellLabel("↑↓←→ select · Enter to alter", "hint")
         colour(self.navigation_hint, theme.KEY_HINT)
-        body.put(self.navigation_hint, 36, 11, 32)
+        body.put(self.navigation_hint, 36, 11 + role_line, 32)
         self.explain = CellPara(EXPLAIN if self.bench is None else EXPLAIN_MATCH, "sub")
         body.put(self.explain, 0, 19, 69, 6)
         skills, inner = framed("skills", 34, len(SKILLS))
@@ -113,7 +121,7 @@ class PlayerTacticsScreen(Screen):
         self.characteristics = CellBars(("hardness", "fitness", "energy", "morale", "leadership"),
                                         10, 8, 14, segmented=True, label_type=FittedCellLabel)
         inner.put(self.characteristics, 0, 0, 34, 5)
-        body.put(traits, 35, 12, 34, 6)
+        body.put(traits, 35, 12 + role_line, 34, 6)
         # [designed: #777, #862] Include occupied extra places in the visible tactics context.
         count = (len(self.bench.words()) if self.bench is not None else
                  20 + sum(word is not None for word in getattr(self.model.state, "extra_squad", ())))
@@ -139,6 +147,8 @@ class PlayerTacticsScreen(Screen):
             line.set((name, word + (" P" if personal else "")))
         if self.marks:
             self.rows[len(LINES)].set((MARK, self.bench.mark_text(self.word)))
+            role = getattr(self.bench, "mark_role", None)
+            self.mark_role.setText(role(self.word) if role else "")
         for i, line in enumerate(self.rows):
             line.set_on(i == self.line)
         for name, value in card["skills"]:

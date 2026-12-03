@@ -74,6 +74,8 @@ def _boxed_readout(label, cols):
     return panel
 
 
+PROTECT_ZONE = "Protect zone P"   # the protected zero of the mark cycle, as the original card says it [T309]
+
 class BenchAnswer:
     """The answer to one bench decision, as S19 and S09 build it: the pairs, positions, marks and own tactics.
     `value()` is what the match day sends, once: the pairs alone, or {'substitutions': pairs, 'positions',
@@ -118,6 +120,8 @@ class BenchAnswer:
         self.own = {}              # word: his own-tactics byte +0xF as S09 left it
         self.live_own = {}         # confirmed player_tactics events, not pending edits
         self.live_marking = {}
+        # [confirmed: 1771:3EF8/49B8; T309] the match's own marks at the stop: word -> (opponent word or 0, his position)
+        self.default_marks = {int(w): (int(mark), role) for w, mark, role in data.get("marks") or []}
         self.opponents = list(opponents)
         self.friendly = friendly
 
@@ -242,9 +246,39 @@ class BenchAnswer:
             from goal2.game.player_card import card
             return card(self.state(word), word, self.model.goaldat)["mark"]
         mark = self.marking.get(word, self.live_marking.get(word))
+        if mark is None and word in self.default_marks:
+            # [confirmed: 49B8's first state shows the match's own pick; owner playtest, 2026-12-03; T309] the opponent
+            # the engine marks with (man to man), by name, as mark-named-opponent.png (`J Yusuf`); mark_role has his role
+            mark = self.default_marks[word][0]
+            if mark:
+                return full_name(self.model, mark)
+            if word in self.live_records:   # no man: the card's own word for the team's marking (`zonal`)
+                from goal2.game.player_card import card
+                return card(self.state(word), word, self.model.goaldat, team_tactics=self.team_tactics)["mark"] or "—"
+            return "—"
         if mark is None:
             return "—"
-        return "nobody" if mark == 0 else full_name(self.model, mark)
+        # [confirmed: mark-protect-zone.png, player_card's `Protect zone P`; 49B8's protected zero; T309] not "nobody"
+        return PROTECT_ZONE if mark == 0 else full_name(self.model, mark)
+
+    def mark_role(self, word):
+        """[confirmed: mark-named-opponent.png, `sweeper` under the mark line; T309] The marked opponent's role: as the
+        stop gave it, else his record's; "" with no named mark."""
+        mark = self.marking.get(word, self.live_marking.get(word))
+        if mark is None:
+            mark = self.default_marks.get(word, (0, None))[0]
+        if not mark:
+            return ""
+        role = next((r for m, r in self.default_marks.values() if m == mark), None)
+        players = self.model.state.players
+        if role is None and mark < len(players):
+            # [derived: the same record byte +6 decision_marks reads, as the match began] a chosen opponent's role
+            role = players[mark][6]
+        if role is None:
+            return ""
+        from goal2.game import roles
+        names = roles.names(self.model.state)
+        return names[role] if 0 <= role < len(names) else ""
 
     # The answer.
     def own_tactics(self):
