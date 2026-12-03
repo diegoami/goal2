@@ -157,6 +157,19 @@ class GridOption(Option):
             painter.end()
 
 
+SHARED_KEYS = (Qt.Key.Key_F1, Qt.Key.Key_Escape, Qt.Key.Key_F3, Qt.Key.Key_F4, Qt.Key.Key_F7, Qt.Key.Key_F10)
+ARROWS = set("↑↓←→↔")
+
+
+def shared_key(binding) -> bool:
+    """[designed: owner, 2026-12-03, #1060; T307] A key every screen shares: help, Esc, the desk's F-keys, or the arrows
+    that move the cursor. Every other key is the screen's own action."""
+    if any(key in SHARED_KEYS for key in binding.keys):
+        return True
+    captions = "".join(binding.captions)
+    return bool(captions) and set(captions) <= ARROWS
+
+
 def key_name(key) -> str:
     """The caption of a key on the bottom bar."""
     names = {Qt.Key.Key_Escape: "Esc", Qt.Key.Key_Return: "Enter", Qt.Key.Key_Enter: "Enter", Qt.Key.Key_Up: "↑",
@@ -226,7 +239,7 @@ class Screen(QWidget):
         # [designed: T211] flush left, a cell between keys, the rows touching, the keys on the bottom rows
         self.key_layout.rows = self.KEY_ROWS
         self.key_layout.setContentsMargins(0, 0, 0, 0)
-        self.key_layout.setSpacing(theme.CELL_W)
+        self.key_layout.setSpacing(2 * theme.CELL_W)   # [designed: owner, 2026-12-03, #1060; T307] two cells between keys
         self.key_layout.line_spacing = 0
         self.key_layout.bottom = True
         outer.addWidget(self.key_bar)
@@ -375,22 +388,33 @@ class Screen(QWidget):
             if widget is not None and widget is not self.enter_hint:
                 widget.setParent(None)
                 widget.deleteLater()
-        # ↑↓ to choose an option come after the screen's own keys, as on the S06 mockup's bar.
-        for binding in sorted(self.bindings, key=lambda b: b is self._choose):
-            if not binding.shown:
-                continue
-            item = Clickable("keyItem")
-            row = QHBoxLayout(item)
-            row.setContentsMargins(0, 0, 0, 0)
-            row.setSpacing(0)
-            for caption in binding.captions:
-                row.addWidget(self._cap(caption))
-            binding.label = cells.FittedCellLabel(binding.text, "keyLabel")
-            row.addWidget(binding.label)
-            item.binding = binding
-            if binding.handler is not None:
-                item.clicked.connect(binding.run)
-            self.key_layout.addWidget(item)
+        # [designed: owner, 2026-12-03, #1060; T307] The screen's own actions first, then on the last row the keys every
+        # screen shares (help, the arrows, the F-keys of the desk, Esc), each key a cell from its word.
+        shown = [b for b in sorted(self.bindings, key=lambda b: b is self._choose) if b.shown]
+        actions = [b for b in shown if not shared_key(b)]
+        shared = [b for b in shown if shared_key(b)]
+        for group, bindings in enumerate((actions, shared)):
+            if group and actions and shared:
+                mark = QWidget()
+                mark.is_break = True
+                mark.setFixedSize(0, 0)
+                self.key_layout.addWidget(mark)
+                mark.hide()   # a marker for the layout, never drawn
+            for binding in bindings:
+                item = Clickable("keyItem")
+                row = QHBoxLayout(item)
+                row.setContentsMargins(0, 0, 0, 0)
+                row.setSpacing(0)
+                for caption in binding.captions:
+                    row.addWidget(self._cap(caption))
+                if binding.text:
+                    row.addSpacing(theme.CELL_W)
+                binding.label = cells.FittedCellLabel(binding.text, "keyLabel")
+                row.addWidget(binding.label)
+                item.binding = binding
+                if binding.handler is not None:
+                    item.clicked.connect(binding.run)
+                self.key_layout.addWidget(item)
         self.key_layout.addWidget(self.enter_hint)
         self._refresh_hint()
 
