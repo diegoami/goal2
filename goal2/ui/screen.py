@@ -26,7 +26,7 @@ import html
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QSpacerItem, QVBoxLayout, QWidget
 
 from goal2.ui import cells, theme
 
@@ -157,6 +157,19 @@ class GridOption(Option):
             painter.end()
 
 
+SHARED_KEYS = (Qt.Key.Key_F1, Qt.Key.Key_Escape, Qt.Key.Key_F3, Qt.Key.Key_F4, Qt.Key.Key_F7, Qt.Key.Key_F10)
+ARROWS = set("↑↓←→↔")
+
+
+def shared_key(binding) -> bool:
+    """[designed: owner, 2026-12-03, #1060; T307] A key every screen shares: help, Esc, the desk's F-keys, or the arrows
+    that move the cursor. Every other key is the screen's own action."""
+    if any(key in SHARED_KEYS for key in binding.keys):
+        return True
+    captions = "".join(binding.captions)
+    return bool(captions) and set(captions) <= ARROWS
+
+
 def key_name(key) -> str:
     """The caption of a key on the bottom bar."""
     names = {Qt.Key.Key_Escape: "Esc", Qt.Key.Key_Return: "Enter", Qt.Key.Key_Enter: "Enter", Qt.Key.Key_Up: "↑",
@@ -179,6 +192,7 @@ class Screen(QWidget):
     offers_help = True    # F1 opens the help (S22) from this screen
     GRID = True           # [designed: T215] every screen uses the cell layout
     KEY_WORDS = "magenta"   # the key line's words: magenta, as most original screens; "cyan" on the hub (S06)
+    KEY_WORD_GAP = True     # [T307] a cell between a key and its word; a screen whose keys only fit joined says False
     KEY_ROWS = 2          # on the grid: the rows the bottom bar always has, so the page does not move with the Enter hint
     # [designed: owner, 2026-11-28, #673] The original has no title bar: the corner block and the screen's own
     # title take its place, and the body gains the row. The design's section 2, "the corner block", lists the
@@ -226,7 +240,7 @@ class Screen(QWidget):
         # [designed: T211] flush left, a cell between keys, the rows touching, the keys on the bottom rows
         self.key_layout.rows = self.KEY_ROWS
         self.key_layout.setContentsMargins(0, 0, 0, 0)
-        self.key_layout.setSpacing(theme.CELL_W)
+        self.key_layout.setSpacing(theme.CELL_W)   # the rows' gap; between keys KeyFlow.plan chooses [T307]
         self.key_layout.line_spacing = 0
         self.key_layout.bottom = True
         outer.addWidget(self.key_bar)
@@ -375,22 +389,36 @@ class Screen(QWidget):
             if widget is not None and widget is not self.enter_hint:
                 widget.setParent(None)
                 widget.deleteLater()
-        # ↑↓ to choose an option come after the screen's own keys, as on the S06 mockup's bar.
-        for binding in sorted(self.bindings, key=lambda b: b is self._choose):
-            if not binding.shown:
-                continue
-            item = Clickable("keyItem")
-            row = QHBoxLayout(item)
-            row.setContentsMargins(0, 0, 0, 0)
-            row.setSpacing(0)
-            for caption in binding.captions:
-                row.addWidget(self._cap(caption))
-            binding.label = cells.FittedCellLabel(binding.text, "keyLabel")
-            row.addWidget(binding.label)
-            item.binding = binding
-            if binding.handler is not None:
-                item.clicked.connect(binding.run)
-            self.key_layout.addWidget(item)
+        # [designed: owner, 2026-12-03, #1060; T307] The screen's own actions first, then on the last row the keys every
+        # screen shares (help, the arrows, the F-keys of the desk, Esc), each key a cell from its word.
+        shown = [b for b in sorted(self.bindings, key=lambda b: b is self._choose) if b.shown]
+        actions = [b for b in shown if not shared_key(b)]
+        shared = [b for b in shown if shared_key(b)]
+        for group, bindings in enumerate((actions, shared)):
+            if group and actions and shared:
+                mark = QWidget()
+                mark.is_break = True
+                mark.setFixedSize(0, 0)
+                self.key_layout.addWidget(mark)
+                mark.hide()   # a marker for the layout, never drawn
+            for binding in bindings:
+                item = Clickable("keyItem")
+                row = QHBoxLayout(item)
+                row.setContentsMargins(0, 0, 0, 0)
+                row.setSpacing(0)
+                for caption in binding.captions:
+                    row.addWidget(self._cap(caption))
+                if self.KEY_WORD_GAP:
+                    # a cell between a key and its word [T307], also for a word set later (S19's Enter wording);
+                    # KeyFlow closes it when a screen's keys only fit joined
+                    item.word_gap = QSpacerItem(theme.CELL_W, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
+                    row.addSpacerItem(item.word_gap)
+                binding.label = cells.FittedCellLabel(binding.text, "keyLabel")
+                row.addWidget(binding.label)
+                item.binding = binding
+                if binding.handler is not None:
+                    item.clicked.connect(binding.run)
+                self.key_layout.addWidget(item)
         self.key_layout.addWidget(self.enter_hint)
         self._refresh_hint()
 

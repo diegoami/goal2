@@ -125,6 +125,12 @@ original asks. [confirmed: T156-R1 steps 36–45, 262–266; designed: owner dec
 | 27 | Round two: results, menu, captain C, R quick result (steps 262–313) | quick result | S14, S15, S16, S17, S20 | Same; R on the pitch, as in the original. |
 | 28 | Group table, bulletin, hub (steps 316–318) | — | S12, S05, S06 | Same. |
 
+**The key line** [designed: owner, 2026-12-03, #1060; T307]: a departure from the original's single flowing line.
+The screen's own actions come first and the keys every screen shares (F1, Esc, the desk's F-keys, the arrows) sit on
+the last row with the Enter plate. There is a cell between a key and its word and two between keys, keys grey and
+words magenta (T299). Where the keys do not fit that way the line drops the break, then narrows the gaps, then joins each key to its
+word, so a screen keeps its rows.
+
 **Stencil titles.** [confirmed: fixtures-watch.png, m244-tournament-group-f.png, m244-history.png, team-tactics.png]
 Several of the original's screens are named in large monoline outline letters, and they are a large part of its
 personality at no cost in information: the titles sit where the screens already leave room. goal2 draws them as

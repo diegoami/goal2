@@ -150,15 +150,34 @@ class DeskOnTheGrid(Base):
         self.assertEqual(grid_check.cards(window), [])
 
     def test_a_key_is_its_caption_and_its_word_joined_in_cells_with_no_box(self):
-        """[designed: T211] `F1help`: no key cap box, so the bar is rows of cells on the grid."""
+        """[designed: T211] No key cap box, so the bar is rows of cells on the grid. [designed: owner, 2026-12-03,
+        #1060; T307] The screen's own actions come first (the desk's T), then the shared keys."""
         window, desk = self.canonical(self.make)
         self.assertEqual(desk.findChildren(QLabel, "kbd"), [], "no boxed key cap on a grid screen")
         items = desk.key_bar.findChildren(Clickable, "keyItem")
         caps = [item.findChildren(QLabel, "keyCap")[0].text() for item in items]
-        self.assertEqual(caps[:3], ["F1", "F3", "F4"])
+        self.assertEqual(caps[:4], ["T", "F1", "F3", "F4"])
         words = [item.findChildren(QLabel, "keyLabel")[0].text() for item in items]
-        self.assertEqual(words[:3], ["help", "load goal", "load summary"])
+        self.assertEqual(words[:4], ["team tactics", "help", "load goal", "load summary"])
         self.assertEqual([label.text() for label in desk.enter_hint.findChildren(QLabel, "keyCap")], ["Enter"])
+
+    def test_the_screens_actions_sit_above_the_shared_keys_each_key_a_cell_from_its_word(self):
+        """[designed: owner, 2026-12-03, #1060; T307] The desk's own action (T) on the row above; help, the desk's F-keys,
+        the arrows and the Enter plate on the last row; a cell between a key and its word, two between keys."""
+        window, desk = self.canonical(self.make)
+        items = desk.key_bar.findChildren(Clickable, "keyItem")
+        by_caption = {item.findChildren(QLabel, "keyCap")[0].text(): item for item in items}
+        action, shared = by_caption["T"], [by_caption[k] for k in ("F1", "F3", "F4", "F7", "F10")]
+        self.assertTrue(all(action.y() < item.y() for item in shared), "the action above the shared keys")
+        self.assertEqual(len({item.y() for item in shared}), 1, "the shared keys on one row")
+        self.assertEqual(desk.enter_hint.y(), shared[0].y(), "the Enter plate on the shared row")
+        cell = cells.cell_w(desk)
+        for item in items:
+            cap = item.findChildren(QLabel, "keyCap")[-1]
+            word = item.findChildren(QLabel, "keyLabel")[0]
+            if word.text():
+                self.assertEqual(round((word.x() - cap.geometry().right() - 1) / cell), 1, word.text())
+        self.assertEqual(desk.key_bar.height(), cells.span_px(desk, 2), "still the page's two key rows")
 
     def test_the_bar_keeps_its_rows_when_the_enter_hint_changes(self):
         """The page does not move: the bar is two rows whatever the highlighted option says Enter does ("New manager's name" is
