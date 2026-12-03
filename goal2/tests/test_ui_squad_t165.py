@@ -260,6 +260,18 @@ class Screens(unittest.TestCase):
             self.key(Qt.Key.Key_Up)
         self.assertEqual(screen.page(), 2, "↑ goes back a page")
 
+    def test_shift_r_reads_the_key_events_own_modifiers(self):
+        """[owner playtest, 2026-12-03, #1055; T301] A Shift+R key event goes back a position even when the
+        application's global modifier state does not say Shift, and the key line names Shift+R."""
+        from PySide6.QtCore import QEvent
+        from PySide6.QtGui import QKeyEvent
+        screen = self.squad()
+        word = self.to_row(screen, 4)
+        start = self.model.state.players[word][6]
+        self.win.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_R, Qt.KeyboardModifier.ShiftModifier, "R"))
+        self.assertEqual(self.model.state.players[word][6], (start - 1) % 14)
+        self.assertIn((("Shift+R",), "previous position"), screen.key_texts())
+
     def test_r_shift_r_c_and_f2_are_the_models_changes(self):
         screen = self.squad()
         word = self.to_row(screen, 4)

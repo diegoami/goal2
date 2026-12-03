@@ -162,6 +162,9 @@ class Window(QMainWindow):
         if event.isAutoRepeat() and event.key() in (Qt.Key.Key_Escape, Qt.Key.Key_Return, Qt.Key.Key_Enter):
             event.accept()
             return
+        # [owner playtest, 2026-12-03, #1055; T301] The key's own modifiers, for a binding that reads Shift (R, P): the
+        # application's global modifier state does not follow every key event (a synthesised or remote one).
+        self.key_modifiers = event.modifiers()
         screen = self.current()
         typed = getattr(screen, "type_text", None)
         if typed is not None and typed(event.key(), event.text()):

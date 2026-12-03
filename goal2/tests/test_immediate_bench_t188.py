@@ -99,6 +99,22 @@ class ImmediateBench(unittest.TestCase):
         self.bench.answer.reposition(self.off)
         self.assertIn('positions',self.bench.answer.value())
 
+    def test_shift_r_on_the_bench_goes_back_a_position_from_the_key_events_own_modifiers(self):
+        """[owner playtest, 2026-12-03, #1055; T301] R the next position, Shift+R the previous one, read from the key
+        event itself (a window's key event, not the application's global modifier state)."""
+        from PySide6.QtCore import QEvent, Qt
+        from PySide6.QtGui import QKeyEvent
+        self.bench.row=self.bench.answer.words().index(self.off)
+        start=self.bench.answer.position(self.off)
+        def press(modifiers, text):
+            self.window.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_R, modifiers, text))
+        press(Qt.KeyboardModifier.ShiftModifier, 'R')
+        self.assertEqual(self.bench.answer.position(self.off), (start - 1) % 14, 'Shift+R: one back')
+        press(Qt.KeyboardModifier.NoModifier, 'r')
+        press(Qt.KeyboardModifier.NoModifier, 'r')
+        self.assertEqual(self.bench.answer.position(self.off), (start + 1) % 14, 'R: one forward')
+        self.assertIn((('Shift+R',), 'previous position'), self.bench.key_texts())
+
     def test_injured_withdrawn_player_keeps_the_actual_match_injury_marker(self):
         self.pair();self.deliver()
         self.assertIn(self.off,self.bench.answer.injured)
