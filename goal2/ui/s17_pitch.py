@@ -661,17 +661,18 @@ class PitchScreen(Screen):
         head = Cells(BODY_COLS - SCORE_AT, HEAD_ROWS, "scoreHead")
         # The score box: the home side, `versus`, the away side, each name run out with dashes and its goals boxed on its row.
         # [derived: t156-045-kick-off.png (Norway at home), match-commentary.png (Italy at home, its kit blue),
-        # e031-shootout-start.png (Belgium at home): the home name is light red and the away name white whatever the kits;
-        # the marks on the pitch keep the kits (#583)]
+        # e031-shootout-start.png (Belgium at home): the original names home light red and away white whatever the kits.]
+        # [designed: owner, 2026-12-03, #1054; T304] A departure: each name in its side's kit colour, as its players and
+        # its commentary lines (T303), so the player recognises a side's name at a glance.
         score = Frame("", "red")
         box = Cells(SCORE_COLS, EVENT_ROWS, "scoreRows")
         score.add(box, 1)
         self.home = CellLabel(_leader(names[HOME]), "h1", reserve=SIDE_COLS)
-        colour(self.home, theme.TITLE_BANNER)
+        colour(self.home, self.kits.colour(HOME))
         self.versus = CellLabel("versus", "h1")
         colour(self.versus, theme.TEXT_NORMAL)
         self.away = CellLabel(_leader(names[1 - HOME]), "h1", reserve=SIDE_COLS)
-        colour(self.away, theme.TEXT_BRIGHT)
+        colour(self.away, self.kits.colour(1 - HOME))
         box.put(self.home, 0, 0, SIDE_COLS)
         box.put(self.versus, 0, 1, SIDE_COLS)
         box.put(self.away, 0, 2, SIDE_COLS)

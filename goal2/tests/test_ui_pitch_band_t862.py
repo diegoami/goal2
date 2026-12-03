@@ -62,19 +62,19 @@ class PitchBand(GridBase):
         return screen
 
     # The top band.
-    def test_the_score_box_names_home_in_light_red_and_away_in_white_with_dash_leaders_and_versus(self):
-        """[derived: t156-045 (Norway at home), match-commentary.png (Italy, whose kit is blue, at home),
-        e031-shootout-start.png (Belgium at home): the home name is light red and the away name white whatever the kits]"""
+    def test_the_score_box_names_each_side_in_its_kit_colour_with_dash_leaders_and_versus(self):
+        """[designed: owner, 2026-12-03, #1054; T304] A departure from the original, whose home name is light red and away
+        name white whatever the kits (t156-045, match-commentary.png, e031-shootout-start.png): each name in its kit."""
         from goal2.ui.pitch import HOME, side_colour
         from goal2.ui.s17_pitch import SIDE_COLS
         screen = self.screen()
         names = screen.controller.display.countries
         self.assertEqual(screen.home.text(), names[HOME] + "-" * (SIDE_COLS - len(names[HOME])))
         self.assertEqual(screen.away.text(), names[1 - HOME] + "-" * (SIDE_COLS - len(names[1 - HOME])))
-        self.assertEqual(colour_of(screen.home), theme.TITLE_BANNER)
-        self.assertEqual(colour_of(screen.away), theme.TEXT_BRIGHT)
+        self.assertEqual(colour_of(screen.home), screen.kits.colour(HOME))
+        self.assertEqual(colour_of(screen.away), screen.kits.colour(1 - HOME))
         self.assertNotEqual(side_colour(1 - HOME, screen.kits), theme.TEXT_BRIGHT,
-                            "the fixture's away kit is not white, so the name's white is not its kit")
+                            "the fixture's away kit is not white, so its name's colour is its kit, not the old white")
         self.assertEqual(screen.versus.text(), "versus")
         home, versus, away = (rect_in(screen, w) for w in (screen.home, screen.versus, screen.away))
         row = cells.row_px(screen)
