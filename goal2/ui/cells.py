@@ -121,7 +121,16 @@ class CellPara(QLabel):
         self.setWordWrap(True)
         self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        # [designed: T303] a colour for each entry (each "\n" part of the text), followed across its wrapped lines;
+        # None paints every line in the label's own colour
+        self.entry_colours = None
         self.setText(text)
+
+    def set_entry_colours(self, colours) -> None:
+        colours = list(colours) if colours is not None else None
+        if colours != self.entry_colours:
+            self.entry_colours = colours
+            self.update()
 
     def columns(self, width: int | None = None) -> int:
         width = self.width() if width is None else width
@@ -153,7 +162,18 @@ class CellPara(QLabel):
         across = self.alignment() & Qt.AlignmentFlag.AlignHorizontal_Mask
         alignment = across | Qt.AlignmentFlag.AlignVCenter
         height = row_px(self)
+        own = QColor(self.palette().color(self.foregroundRole()))
+        pens = None
+        if self.entry_colours is not None:
+            text = self.text() if self.textFormat() == Qt.TextFormat.PlainText else plain(self.text())
+            pens = []
+            for number, part in enumerate(text.split("\n") if text else []):
+                wrapped = textwrap.wrap(part, self.columns(), drop_whitespace=True) or [""]
+                tone = self.entry_colours[number] if number < len(self.entry_colours) else None
+                pens.extend([QColor(tone) if tone else own] * len(wrapped))
         for index, line in enumerate(self.lines()):
+            if pens is not None and index < len(pens):
+                painter.setPen(pens[index])
             top = round(index * cell_h(self))
             if self.fit_width and self.width():
                 _draw_fitted_text(painter, self, line, top, height, alignment)
