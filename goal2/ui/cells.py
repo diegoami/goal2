@@ -121,7 +121,7 @@ class CellPara(QLabel):
         self.setWordWrap(True)
         self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        # [designed: T303] a colour for each entry (each "\n" part of the text), followed across its wrapped lines;
+        # [designed: T305] a colour for each entry (each "\n" part of the text), followed across its wrapped lines;
         # None paints every line in the label's own colour
         self.entry_colours = None
         self.setText(text)

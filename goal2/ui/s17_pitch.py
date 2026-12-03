@@ -614,7 +614,7 @@ class PitchScreen(Screen):
         self.controller = controller
         self.day = day            # the match day that shows the stops and full time (goal2/ui/match_day.py)
         self.lines = []           # the commentary's lines, oldest first
-        self.line_teams = []      # each line's side, 0 or 1, None for a stop [T303]
+        self.line_teams = []      # each line's side, 0 or 1, None for a stop [T305]
         self._seen = 0            # the shown events already made into lines
         self.ended = False
         self.held = None          # the stop the match day is showing
@@ -922,7 +922,7 @@ class PitchScreen(Screen):
             self.pitch.commentary = self.lines
 
     def side_tone(self, team):
-        """[confirmed: match-commentary.png; T303] A line's colour: its side's kit, the value colour with no side."""
+        """[confirmed: match-commentary.png; T305] A line's colour: its side's kit, the value colour with no side."""
         if team in (0, 1) and self.kits is not None:
             return self.kits.colour(team)
         return theme.TEXT_BRIGHT
