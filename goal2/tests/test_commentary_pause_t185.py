@@ -44,9 +44,13 @@ class CommentaryPause(unittest.TestCase):
     def test_mouse_resume_rebases_clock_and_restores_controls(self):
         self.space()
         self.controller.display.next_frame = 0
-        self.mouse_space()
+        # [#1047; T308] the clock frozen at the resume: the next frame is rebased to it plus one frame, exactly (comparing
+        # with a later monotonic() raced Windows' coarse clock)
+        from unittest.mock import patch
+        with patch.object(time, 'monotonic', return_value=5000.0):
+            self.mouse_space()
         self.assertFalse(getattr(self.controller, 'commentary_paused', False))
-        self.assertGreater(self.controller.display.next_frame, time.monotonic())
+        self.assertAlmostEqual(self.controller.display.next_frame, 5000.0 + 1 / self.controller.display.pitch_rate)
         self.assertEqual(self.pitch.enter_text.text(), 'Bench')
         self.assertTrue(self.pitch.wait_box.isHidden())
 
