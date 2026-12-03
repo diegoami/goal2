@@ -178,6 +178,7 @@ class Screen(QWidget):
     escape_text = "back"  # what Esc does, on the bottom bar; None: Esc does nothing here
     offers_help = True    # F1 opens the help (S22) from this screen
     GRID = True           # [designed: T215] every screen uses the cell layout
+    KEY_WORDS = "magenta"   # the key line's words: magenta, as most original screens; "cyan" on the hub (S06)
     KEY_ROWS = 2          # on the grid: the rows the bottom bar always has, so the page does not move with the Enter hint
     # [designed: owner, 2026-11-28, #673] The original has no title bar: the corner block and the screen's own
     # title take its place, and the body gains the row. The design's section 2, "the corner block", lists the
@@ -216,6 +217,9 @@ class Screen(QWidget):
         from goal2.ui.key_flow import KeyBar
         self.key_bar = KeyBar()
         self.key_bar.setObjectName("keyRow")
+        # [confirmed: t156-013-hub.png, match-live.png, m244-squad.png, country-select.png, team-tactics.png; T299] the
+        # original's key line: the key in grey, its word in magenta, cyan on the hub (`KEY_WORDS`).
+        self.key_bar.setProperty("words", self.KEY_WORDS)
         self.key_bar.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         from goal2.ui.key_flow import KeyFlow
         self.key_layout = KeyFlow(self.key_bar)

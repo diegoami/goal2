@@ -188,18 +188,28 @@ class Stack(App):
         self.assertEqual(window.stack, [home])
         self.assertEqual(log, [])
 
-    def test_the_key_line_joins_keys_and_words_in_the_originals_cyan(self):
-        """[confirmed: t156-013-hub.png; #679, T246] joined KEYword, no box, on the last row, in the palette's cyan;
-        the Enter plate keeps the highlight's own text colour."""
+    def test_the_key_line_paints_keys_grey_and_words_magenta(self):
+        """[confirmed: measured on t156-013-hub.png, match-live.png, m244-squad.png, country-select.png,
+        team-tactics.png; T299] joined KEYword, no box, on the last row: the key in grey, its word in magenta (cyan on
+        the hub, tested in test_ui_desk_t164); the Enter plate keeps the highlight's own text colour. T246 had painted
+        key and word both cyan, which merged them."""
         window = self.window()
         window.replace_home(HomeScreen(window))
         probe = window.push(Probe(window, []))
         labels = [label for label in probe.key_bar.findChildren(type(probe.enter_text)) if label.isVisibleTo(probe)]
         self.assertGreaterEqual(len(labels), 5)
+        seen = set()
         for label in labels:
-            inside = probe.enter_hint.isAncestorOf(label)
-            self.assertEqual(label.palette().color(QPalette.ColorRole.WindowText).name(),
-                             theme.ON_HIGHLIGHT if inside else theme.HEADING, label.text())
+            colour = label.palette().color(QPalette.ColorRole.WindowText).name()
+            if probe.enter_hint.isAncestorOf(label):
+                self.assertEqual(colour, theme.ON_HIGHLIGHT, label.text())
+            elif label.objectName() == "keyCap":
+                self.assertEqual(colour, theme.TEXT_NORMAL, label.text())
+                seen.add("key")
+            elif label.objectName() == "keyLabel":
+                self.assertEqual(colour, theme.KEY_HINT, label.text())
+                seen.add("word")
+        self.assertEqual(seen, {"key", "word"})
 
     def test_the_enter_hint_is_the_highlighted_options_action(self):
         window = self.window()
