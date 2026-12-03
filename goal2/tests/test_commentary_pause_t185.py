@@ -37,7 +37,9 @@ class CommentaryPause(unittest.TestCase):
             self.controller.tick(time.monotonic() + 100)
             self.pitch.tick()
         self.assertEqual((self.bridge.polls, self.bridge.acks, self.controller.released), before)
-        self.assertIn('PAUSED', self.pitch.wait_head.text())
+        # [owner playtest, 2026-12-03, #1058; T306] reading holds the match without a notice box over the pitch
+        self.assertTrue(self.pitch.pitch.enlarged)
+        self.assertFalse(self.pitch.wait_box.isVisible())
 
     def test_mouse_resume_rebases_clock_and_restores_controls(self):
         self.space()
@@ -47,6 +49,46 @@ class CommentaryPause(unittest.TestCase):
         self.assertGreater(self.controller.display.next_frame, time.monotonic())
         self.assertEqual(self.pitch.enter_text.text(), 'Bench')
         self.assertTrue(self.pitch.wait_box.isHidden())
+
+    def test_space_opens_a_commentary_that_scrolls_back_through_the_whole_match(self):
+        """[confirmed: match-commentary.png, `↑↓,Pgup,Pgdn,Home,End-view commentary` and `Esc-play`; owner playtest,
+        2026-12-03, #1058; T306] Reading keeps every line of the match: ↑↓ a line, PgUp/PgDn a page, Home the first,
+        End the newest; Esc plays on; no notice box covers the pitch while reading."""
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        self.pitch.lines = [f"{i // 10}′ line {i}" for i in range(200)]
+        self.pitch.line_teams = [i % 2 for i in range(200)]
+        self.space()
+        board = self.pitch.pitch
+        self.pitch.grab()
+        newest = [text for text, _ in board.commentary_drawn]
+        self.assertEqual(newest[-1], "19′ line 199", "opens at the newest line")
+        self.assertFalse(self.pitch.wait_box.isVisible(), "no PAUSED box over the pitch")
+        texts = self.pitch.key_texts()
+        self.assertIn((("↑↓,PgUp,PgDn,Home,End",), "view commentary"), texts)
+        self.assertIn((("Esc",), "play"), texts)
+        self.assertNotIn("display", [text for _, text in texts], "↑↓ scroll while reading")
+        page = len(newest)
+        def key(k):
+            QTest.keyClick(self.window, k)
+            self.app.processEvents()
+            self.pitch.grab()
+            return [text for text, _ in board.commentary_drawn]
+        self.assertEqual(key(Qt.Key.Key_Up)[-1], "19′ line 198")
+        # a page keeps one line of the last for context
+        self.assertEqual(key(Qt.Key.Key_PageUp)[-1], f"{(199 - page) // 10}′ line {199 - page}")
+        self.assertEqual(key(Qt.Key.Key_Home)[0], "0′ line 0", "Home: the match's first line")
+        self.assertEqual(key(Qt.Key.Key_End)[-1], "19′ line 199")
+        self.assertEqual(key(Qt.Key.Key_Down)[-1], "19′ line 199", "never past the newest")
+        colours = dict(board.commentary_drawn)
+        self.assertEqual(colours["19′ line 199"], self.pitch.side_tone(1))
+        self.assertEqual(self.bridge.pauses, 0)
+        QTest.keyClick(self.window, Qt.Key.Key_Escape)
+        self.app.processEvents()
+        self.assertFalse(getattr(self.controller, 'commentary_paused', False), "Esc plays on")
+        texts = self.pitch.key_texts()
+        self.assertIn((("Esc",), "bench"), texts, "after reading, Esc is the bench again")
+        self.assertIn("display", [text for _, text in texts])
 
     def test_enter_resumes_and_live_game_actions_do_not_bypass_reading_pause(self):
         from PySide6.QtCore import Qt

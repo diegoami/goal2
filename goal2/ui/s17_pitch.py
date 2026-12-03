@@ -627,13 +627,15 @@ class PitchScreen(Screen):
         self._build(names)
         self.bind((Qt.Key.Key_Up,), "", lambda: self.step_marks(-1), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.step_marks(1), shown=False)
-        self.bind((), "display", lambda: self.step_marks(1), captions=("↑", "↓"))
+        self.display_binding = self.bind((), "display", lambda: self.step_marks(1), captions=("↑", "↓"))
         self.bind((Qt.Key.Key_Left,), "", lambda: self.step_speed(-1), captions=("←",), shown=False)
         self.bind((Qt.Key.Key_Right,), "", lambda: self.step_speed(1), captions=("→",), shown=False)
         # [confirmed: t156-045-kick-off.png, `↔-speed»»»»»»`] the speed's chevrons are its caption
         self.speed_binding = self.bind((), self._speed_text(), lambda: self.step_speed(1), captions=("↔",))
         self.result_binding = self.bind((Qt.Key.Key_R,), "result", self.quick_result)
         self.commentary_binding = self.bind((Qt.Key.Key_Space,), "commentary", self.toggle_commentary)
+        # [confirmed: match-commentary.png, `↑↓,Pgup,Pgdn,Home,End-view commentary`; #1058, T306] reading's keys
+        self.scroll_binding = self.bind((), "view commentary", None, captions=("↑↓,PgUp,PgDn,Home,End",), shown=False)
         self.bind((Qt.Key.Key_F9,), "♫", self.sound)   # [confirmed: t156-045-kick-off.png, `F9-♫`]
         self.set_enter("Bench", self.request_bench)
         from goal2.ui.s18_stop import StopBox
@@ -852,7 +854,29 @@ class PitchScreen(Screen):
             return True
         if self.replay is not None and key in (Qt.Key.Key_R, Qt.Key.Key_Escape, Qt.Key.Key_Return, Qt.Key.Key_Enter):
             return True
+        if getattr(self.controller, 'commentary_paused', False) and self.scroll_commentary(key):
+            return True
         return super().handle_key(key)
+
+    def scroll_commentary(self, key) -> bool:
+        """While reading [T306]: ↑↓ a line, PgUp/PgDn a page, Home the match's first line, End the newest; Esc plays
+        on, as the original's `Esc-play`. Other keys keep their meaning."""
+        board = self.pitch
+        page = max(1, board.commentary_page - 1)
+        steps = {Qt.Key.Key_Up: 1, Qt.Key.Key_Down: -1, Qt.Key.Key_PageUp: page, Qt.Key.Key_PageDown: -page}
+        if key in steps:
+            board.commentary_offset = max(0, board.commentary_offset + steps[key])
+        elif key == Qt.Key.Key_Home:
+            board.commentary_offset = 10 ** 9   # clamped to the first line when painted
+        elif key == Qt.Key.Key_End:
+            board.commentary_offset = 0
+        elif key == Qt.Key.Key_Escape:
+            self.toggle_commentary()
+            return True
+        else:
+            return False
+        board.update()
+        return True
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -921,6 +945,7 @@ class PitchScreen(Screen):
             self.request_badge.raise_()
         if self.pitch.enlarged:
             self.pitch.commentary = self.lines
+            self.pitch.commentary_colours = [self.side_tone(t) for t in self.line_teams]
 
     def side_tone(self, team):
         """[confirmed: match-commentary.png; T305] A line's colour: its side's kit, the value colour with no side."""
@@ -953,15 +978,28 @@ class PitchScreen(Screen):
         self.controller.commentary_paused = paused
         self.pitch.enlarged = paused
         self.pitch.commentary = self.lines
+        self.pitch.commentary_colours = [self.side_tone(t) for t in self.line_teams]
+        self.pitch.commentary_offset = 0
+        self.scroll_binding.shown = paused
+        # while reading, ↑↓ scroll and Esc plays on (the original's `Esc-play`): the bar says so
+        self.display_binding.shown = not paused
+        esc = next(b for b in self.bindings if Qt.Key.Key_Escape in b.keys)
+        if paused:
+            self._esc_text_before = esc.text
+            esc.text = "play"
+        elif getattr(self, "_esc_text_before", None) is not None:
+            esc.text = self._esc_text_before
         if paused:
             self.score_head.hide()
             self._commentary_enter_before = self.enter_action
             self.set_enter('Resume match', self.toggle_commentary)
-            self.wait_for('PAUSED', 'Reading commentary. Space or Enter resumes the same match.')
+            # [owner playtest, 2026-12-03, #1058; T306] no notice box over the pitch: the key line says what reading does
+            self._refresh_bar()
         else:
             self.score_head.show()
             self.set_enter(*self._commentary_enter_before)
             self.wait_for(None)
+            self._refresh_bar()
             # No catch-up burst after time spent reading; the next sample gets a normal interval.
             now = time.monotonic()
             self.controller.display.next_frame = now + 1 / self.controller.display.pitch_rate

@@ -555,6 +555,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Actions**: **↑↓** display (marks), **←→** speed, **R** result (quick result; it still stops at half time,
   injuries, extra time and the shoot-out), **Space** pauses and enlarges commentary; Space/Enter resumes [designed: owner #597], **F9** sound, **Esc** / **Enter**
   bench. A replay shows *REPLAY* where *R result* is.
+- [confirmed: match-commentary.png, `↑↓,Pgup,Pgdn,Home,End-view commentary` and `Esc-play`; designed: owner playtest,
+  2026-12-03, #1058; T306] While reading, the commentary holds every line of the match, each in its side's colour
+  (T305): **↑↓** a line, **PgUp**/**PgDn** a page, **Home** the first, **End** the newest, **Esc** plays on. No
+  notice box covers the pitch; the key line names the reading keys.
 - **Replaces**: `match-live`, `match-commentary`, `injury-event`, `t156-045-kick-off`,
   `t156-058-taker-timed-out`, `t156-066-injury-and-booking`, `t156-178-replay-playing`, `t156-247-goal-replay`,
   `t156-254-goal-replay-goal`, `t156-267-quick-hang-on`, `m244-shootout-first-goal`.
