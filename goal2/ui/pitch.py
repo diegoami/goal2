@@ -40,6 +40,9 @@ def _badge_ink(fill):
     return QColor(theme.GROUND if luminance >= 0.179 else theme.TEXT_BRIGHT)
 
 
+SMILEY = "\u263a"   # [confirmed: match-live.png] the officials' glyph, CP437 1
+
+
 def _marker_box(point, area, size, placed):
     """Use the sampled centre when clear. Resolve a collision on a nearby badge-sized grid."""
     x = min(max(point.x() - size // 2, area.left()), area.right() - size + 1)
@@ -77,6 +80,7 @@ class PitchWidget(QWidget):
         self.enlarged = False
         self.commentary = []              # the enlarged commentary's lines, oldest first
         self.painted = []                 # what the last paint drew: (slot, team, text, colour, QRect)
+        self.painted_officials = []       # the officials the last paint drew: (glyph, QRect) [T302]
         # [designed: #862] The share of the widget's height the field's drawing takes (S17: 18 of its 21 rows): the field keeps the
         # proportions it had in 18 rows, centred, and the rows the widget gains are surround.
         self.field_share = 1.0
@@ -140,6 +144,7 @@ class PitchWidget(QWidget):
         self._lines(painter, scale)
         display = self.display_source()
         self.painted = []
+        self.painted_officials = []
         frame = getattr(display, "frame", None)
         if frame is not None:
             self._players(painter, display, frame)
@@ -219,17 +224,21 @@ class PitchWidget(QWidget):
         coordinates = list(officials["linesmen"])
         if not hidden:
             coordinates.append((referee_x, referee_y))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(theme.KEY_HINT).lighter(150))
+        # [confirmed: match-live.png, match-commentary.png; owner playtest, 2026-12-03, #1052; T302] the original's
+        # officials are magenta smileys, a player's size: a small mark was taken for the ball.
+        painter.setPen(QColor(theme.KEY_HINT))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        crisp = QFont(painter.font())
+        crisp.setStyleStrategy(QFont.StyleStrategy.NoAntialias)   # the glyph's own pixels, as the original's
+        crisp.setPixelSize(max(1, round(size * 1.1)))              # a player's mark across, not a letter's
+        painter.setFont(crisp)
         for x, y in coordinates:
             slot = _marker_box(self.at(x, y), area, size, placed)
             if slot is None:
                 continue
             placed.append(slot)
-            box = slot.adjusted(size // 4, size // 4, -size // 4, -size // 4)
-            centre = box.center()
-            painter.drawPolygon(QPolygon([QPoint(centre.x(), box.top()), QPoint(box.right(), centre.y()),
-                                          QPoint(centre.x(), box.bottom()), QPoint(box.left(), centre.y())]))
+            painter.drawText(slot, Qt.AlignmentFlag.AlignCenter, SMILEY)
+            self.painted_officials.append((SMILEY, slot))
 
     def _commentary(self, painter, scale):
         """Space: recent commentary in a larger panel over the right part of the pitch, newest at the bottom."""

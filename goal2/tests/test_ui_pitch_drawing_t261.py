@@ -65,9 +65,31 @@ class PitchDrawing(unittest.TestCase):
         visible = self.pitch.grab().toImage()
         frame["officials"]["referee"][-1] = True
         hidden = self.pitch.grab().toImage()
-        referee = self.pitch.at(3, -16)
-        self.assertNotEqual(visible.pixelColor(referee), base.pixelColor(referee))
-        self.assertEqual(hidden.pixelColor(referee), base.pixelColor(referee))
-        for coordinates in frame["officials"]["linesmen"]:
-            point = self.pitch.at(*coordinates)
-            self.assertNotEqual(hidden.pixelColor(point), base.pixelColor(point))
+        def inked(image, box):
+            return any(image.pixelColor(x, y) != base.pixelColor(x, y)
+                       for x in range(box.left(), box.right() + 1) for y in range(box.top(), box.bottom() + 1))
+        self.display.frame = frame
+        frame["officials"]["referee"][-1] = False
+        self.pitch.grab()
+        boxes = [box for _, box in self.pitch.painted_officials]
+        self.assertEqual(len(boxes), 3)
+        referee_box = boxes[-1]
+        self.assertTrue(inked(visible, referee_box))
+        self.assertFalse(inked(hidden, referee_box))
+        for box in boxes[:2]:
+            self.assertTrue(inked(hidden, box))
+
+    def test_officials_are_the_originals_magenta_smileys_not_ball_sized_marks(self):
+        """[confirmed: match-live.png, match-commentary.png; owner playtest, 2026-12-03, #1052; T302] The referee and
+        linesmen are magenta smileys the size of a player's mark, never a small shape like the ball."""
+        frame = self.display.frame = self.frame()
+        frame["officials"] = dict(referee=[3, -16, False], linesmen=[[-9, -29], [9, 29]], holder=0)
+        image = self.pitch.grab().toImage()
+        self.assertEqual(len(self.pitch.painted_officials), 3)
+        players = [box for *_, box in self.pitch.painted]
+        for glyph, box in self.pitch.painted_officials:
+            self.assertEqual(glyph, "\u263a")
+            self.assertEqual(box.size(), players[0].size(), "an official's mark is a player's size")
+            colours = {image.pixelColor(x, y).name() for x in range(box.left(), box.right() + 1)
+                       for y in range(box.top(), box.bottom() + 1)}
+            self.assertIn(QColor(theme.KEY_HINT).name(), colours)
