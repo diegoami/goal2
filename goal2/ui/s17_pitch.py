@@ -990,13 +990,12 @@ class PitchScreen(Screen):
         elif getattr(self, "_esc_text_before", None) is not None:
             esc.text = self._esc_text_before
         if paused:
-            self.score_head.hide()
+            # [confirmed: match-commentary.png; T306] the score band stays over the reading view, as the original's
             self._commentary_enter_before = self.enter_action
             self.set_enter('Resume match', self.toggle_commentary)
             # [owner playtest, 2026-12-03, #1058; T306] no notice box over the pitch: the key line says what reading does
             self._refresh_bar()
         else:
-            self.score_head.show()
             self.set_enter(*self._commentary_enter_before)
             self.wait_for(None)
             self._refresh_bar()
