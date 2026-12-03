@@ -280,6 +280,15 @@ class Landing(App):
         self.assertTrue(all(line.colour == theme.TITLE_BANNER for line in desk.banner.lines))
         self.assertEqual(desk.banner.phase.text(), "2028 QUALIFYING")
         self.assertEqual(desk.strip.y(), 0, "the squad from the top")
+        # [confirmed: t156-013-hub.png; T299] the hub's key line: grey keys, cyan words
+        from PySide6.QtGui import QPalette
+        from PySide6.QtWidgets import QLabel
+        for name, expected in (("keyCap", theme.TEXT_NORMAL), ("keyLabel", theme.HEADING)):
+            shown = [l for l in desk.key_bar.findChildren(QLabel, name)
+                     if l.isVisibleTo(desk) and not desk.enter_hint.isAncestorOf(l)]
+            self.assertTrue(shown, name)
+            for label in shown:
+                self.assertEqual(label.palette().color(QPalette.ColorRole.WindowText).name(), expected, label.text())
         # [T178, #563] the competition's name, as the original's hub: European Championship, QUALIFYING.
         self.assertIn("European Championship", desk.banner.text())
         self.assertIn("QUALIFYING", desk.banner.text())

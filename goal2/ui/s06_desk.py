@@ -131,6 +131,7 @@ class DeskScreen(Screen):
     escape_text = None   # the home: nothing under it [designed: §3 "Navigation"]
     naming = False       # the manager's name line is open [designed: T177]
     shows_title_bar = False   # [designed: owner, 2026-11-28, #673; T245] the corner block and the banner carry it
+    KEY_WORDS = "cyan"   # [confirmed: t156-013-hub.png; T299] the hub's key words are cyan, its keys grey
 
     def __init__(self, window, model):
         super().__init__(window)
