@@ -186,6 +186,11 @@ another session, model or computer.
 - **One local gate at a time per computer.** [designed: main session, 2026-11-03] WSL crashed twice on the owner's
   main computer (21 GB) while two implementers each ran `check_premerge.py`. Each gate plays PyPy matches in
   parallel. With several implementers running, the main session runs their gates one after another.
+  [measured: main session, 2026-12-03; owner chose `--jobs 2`] Two `--jobs 4` gates died at the same module
+  while the owner's other sessions were running, and the machine restarted. The UI grid modules are heavy
+  (`test_ui_grid_screens_t213` alone peaks at 3.56 GB of resident memory). A `--jobs 2` rerun passed, but
+  available memory still touched 0 GB at its low point, so check `free -g` before starting a gate on that
+  machine.
 - **Long jobs** (a gate, a slow study, a native probe) start with
   `python3 tools/jobs.py start <name> -- <command>`. They outlive the session; `list` says whether
   each is running, finished with its exit code, or vanished, and `wait <name>` waits by PID

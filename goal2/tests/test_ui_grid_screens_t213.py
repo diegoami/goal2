@@ -150,10 +150,26 @@ class MatchDayOnTheGrid(Base):
         window, screen = self.canonical(self.make)
         self.assertFalse(screen.name_label.isVisibleTo(screen))
         corner = screen.findChild(CornerBlock)
-        title = screen.findChild(StencilTitle)
+        title = next(t for t in screen.findChildren(StencilTitle) if t.text == "RESULTS")
         self.assertEqual((corner.x(), corner.y()), (0, 0))
-        self.assertEqual(title.text, "RESULTS")
-        self.assertLess(screen.state_label.x() + screen.state_label.width(), title.x())
+        # [confirmed: round-results.png; designed: T298] the line-art banner between the corner and `RESULTS`; the pace
+        # above `RESULTS` and the round's number under it
+        banner = screen.banner
+        self.assertEqual([line.text for line in banner.lines], ["European", "Championship"])
+        self.assertTrue(banner.isVisibleTo(screen))
+        self.assertGreater(banner.x(), corner.geometry().right())
+        self.assertLess(banner.geometry().right(), title.x())
+        self.assertLessEqual(screen.state_label.geometry().bottom(), title.y())
+        self.assertEqual(screen.round_label.text(), "round 2")
+        self.assertGreaterEqual(screen.round_label.y(), title.geometry().bottom())
+        # the longest pace line, while results arrive, keeps every letter in its cells
+        from goal2.ui.s14_round import PACES
+        screen.arriving = [dict(screen.shown_rows[0])]
+        screen.pace = len(PACES) - 1
+        screen._show_status()
+        self.relayout(window)
+        self.assertIn("results arriving", screen.state_label.text())
+        self.text_fits_its_cells(screen, "the pace line")
         panel = screen.results_area
         self.assertEqual(panel.y(), corner.height())
         self.assertLessEqual(title.y() + title.height(), panel.y())
