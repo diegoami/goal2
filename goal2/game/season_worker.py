@@ -10,7 +10,7 @@ from secrets import token_hex
 from goal2.game.season import SeasonSession, canonical_hash
 from goal2.game.prematch_seam import PrematchSeam
 
-FIELDS = {'open': {'state', 'keys'}, 'advance': set(), 'observe': set(),
+FIELDS = {'open': {'state', 'keys'}, 'advance': set(), 'press': set(), 'observe': set(),
           'configure': {'captain', 'substitutions','frames','post_match_review'}, 'next': {'count'},
           'answer': {'decision', 'answer', 'half_time_edit', 'choice_answer', 'pause_edit', 'substitution_edit',
                      'extra_time_edit'},
@@ -142,10 +142,14 @@ class SeasonWorker:
             raise SeasonRequestError('no season is open; explicitly open a state/2')
         session = self.session
         observation = None
-        if action == 'advance':
+        if action in ('advance', 'press'):
             if session.pending_match is not None:
-                raise SeasonRequestError('complete and resume the held match before advancing')
-            observation = session.advance()
+                raise SeasonRequestError(f'complete and resume the held match before {action}ing')
+            # [designed: T303] advance keeps refusing a press pause as a pure refusal; only
+            # press carries the three statuses the Play pre-step can leave (T170ci).
+            if action == 'advance' and session.observe().status in SeasonSession.PRESS_PAUSES:
+                raise SeasonRequestError('this boundary ended before its round; the Play action needs press')
+            observation = session.press() if action == 'press' else session.advance()
             self._reset_match()
         elif action in ('configure', 'next', 'answer', 'preview', 'stopped_preview', 'completed_preview', 'pause', 'resume'):
             match = session.pending_match
@@ -295,6 +299,6 @@ class SeasonWorker:
                     raise SeasonRequestError('the held match is incomplete or has unread events')
                 observation = session.resume(match)
                 self._reset_match()
-        if action in ('open', 'advance', 'observe', 'resume'):
+        if action in ('open', 'advance', 'press', 'observe', 'resume'):
             result.update(observation=asdict(observation or session.observe()), state=session.state)
         return deepcopy(result)

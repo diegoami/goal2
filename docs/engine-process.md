@@ -117,12 +117,12 @@ finals-squad news, then `play_round` for the last manager, else the next manager
 that the next `press()` starts from. `advance()` (one `play_round`) is **unchanged** and, like `prepare_twenty` and
 `select_twenty`, refuses such a boundary without touching the session.
 
-**Nothing in the window, the worker pipe, `native_season`'s phases or `season_publication` uses `press()` yet**: they know only
-`advance()` and its statuses (`ready`, `match`, `complete`, `deferred-rollover`), and the original always runs the pre-step before
-a round, so a native season played by `advance()` skips it (#693). Adopting `press()` there means handling the three new statuses
-in those layers (the window shows the retirement and finals-squad pages; nothing is published for a pause): a change that touches
-the UI track's files, so announce it on #566 and #862 first. Only the season oracle drives it today (`season_oracle.sealed_rounds`
-and `sealed_season`, `press=True`).
+**[designed: T303, 2026-12-03] The layers drive `press()` now**: the worker pipe's `press` action, `NativeSeasonOwner.press()`
+(beside the unchanged `advance()`), and the window's `NativeMatchDay`, which presses instead of advancing — a pause shows its
+pages through the S05 bulletin projection, never publishes or finishes the day, and the next press starts from it. `advance()`
+stays for the oracle's non-press mode and still refuses a pause boundary, purely in the worker. `season_publication` is
+untouched: `PUBLISHABLE` already refuses anything but `complete`/`deferred-rollover`, and a pause observation never reaches it.
+A pause carries no fixture, so no S14 results page is shown for it.
 
 ## Retained season (T170o)
 
@@ -208,6 +208,7 @@ be outstanding at a time; its numbered reply ends that request.
 | Action | Fields | Result |
 | --- | --- | --- |
 | `advance` | | One original route call; refuses while a Match is held. |
+| `press` | | T303: one Play action (`SeasonSession.press`, T170ci) — the retirement scan, the finals-squad news, then the round. Its reply can leave `retirements`, `finals_news` or `next_manager` as an ordinary boundary (no fixture, no publication); the next `press` starts from it. Refuses while a Match is held. `advance` still refuses such a pause, purely. |
 | `observe` | | Detached current boundary, with empty deltas. |
 | `preview` | positive integer `decision` | T170s: detached current pre-match state; only while that configured decision waits. No observation or deltas. |
 | `stopped_preview` | positive integer `decision` | T170ae: detached current state and exact waiting data at an in-match decision, on the same configured Match. No answer, observation or deltas. |

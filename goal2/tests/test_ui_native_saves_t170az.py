@@ -143,7 +143,7 @@ class Journey(unittest.TestCase):
 
         image = Image.from_bytes(component_of(checkpoint(CASES[2]), GOAL_DAT))
         state = image.state(engine_tables.load())
-        _, output, observed = pypy_engine.call('goal2.tests.test_native_round_view_t170aw:advance', state)
+        _, output, observed = pypy_engine.call('goal2.tests.test_native_round_view_t170aw:press', state)
         self.assertEqual(observed['status'], 'complete')
         record = PublishedCall(*(observed[key] for key in ('call_number', 'status', 'input_hash', 'output_hash')))
         owner = NativeSaveOwner(SeasonCampaign.from_committed(output, (record,)))

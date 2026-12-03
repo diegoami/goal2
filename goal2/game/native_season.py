@@ -14,7 +14,7 @@ from goal2.engine.original_match.image import Image, GAME_PTR, FIXTURES_PTR, FIX
 from goal2.engine.original_match import route
 from goal2.game import engine_tables
 from goal2.game.prematch_controller import PrematchController
-from goal2.game.season import SeasonObservation, canonical_hash
+from goal2.game.season import SeasonObservation, SeasonSession, canonical_hash
 from goal2.game.watched_jobs import MatchEngine
 
 
@@ -85,6 +85,7 @@ class NativeSeasonOwner:
         self._initial=native;self._input_hash=canonical_hash(native)
         self._boundary=None;self._observations=[];self._entry_events=[]
         self._completed_packet=None;self._delivered_completion=None
+        self._season_status=None
         self.replies=queue.Queue();self.controller=None;self.fixture=None
         self._phase='opening';self._expected='open';self._last_request=0
         self._call_number=0
@@ -136,6 +137,13 @@ class NativeSeasonOwner:
     def boundary_state(self):return deepcopy(self._boundary)
 
     @property
+    def boundary_status(self):
+        """[designed: T303] The accepted boundary's own season status, so a caller can tell a played
+        round ('complete', 'deferred-rollover') from a press pause ('retirements', 'finals_news',
+        'next_manager') without consuming its observation packet."""
+        return self._season_status
+
+    @property
     def pid(self):return self.shared.engine.pid
 
     def _owner(self):
@@ -164,6 +172,16 @@ class NativeSeasonOwner:
             raise ValueError('advance requires a completed native boundary')
         self.message='';self._phase='advancing';self._request('advance')
 
+    def press(self):
+        """[designed: T303] One press of the manager menu's Play action through the pipe (SeasonSession.press,
+        T170ci): the retirement scan, the finals-squad news, then the round. A press that ends before the round
+        leaves one of SeasonSession.PRESS_PAUSES as an ordinary boundary; nothing is published for it and the
+        next press() starts from it."""
+        self._owner()
+        if self.status!='boundary' or self._expected is not None:
+            raise ValueError('press requires a completed native boundary')
+        self.message='';self._phase='advancing';self._request('press')
+
     def take_observations(self):
         self._owner()
         result=deepcopy(self._observations)
@@ -190,7 +208,7 @@ class NativeSeasonOwner:
         fields={'call_number','status','input_hash','output_hash','played_fixtures','news_pages','rng_words'}
         if (country!=self.managed_country or not isinstance(obs,dict) or set(obs)!=fields
                 or type(obs['call_number']) is not int or obs['call_number']<0
-                or obs['status'] not in ('ready','complete','match','deferred-rollover')
+                or obs['status'] not in ('ready','complete','match','deferred-rollover')+SeasonSession.PRESS_PAUSES
                 or obs['output_hash']!=canonical_hash(state)
                 or not isinstance(obs['input_hash'],str) or len(obs['input_hash'])!=64
                 or any(c not in '0123456789abcdef' for c in obs['input_hash'])
@@ -202,7 +220,7 @@ class NativeSeasonOwner:
                 or obs['input_hash']!=self.input_hash or obs['output_hash']!=self.input_hash
                 or obs['played_fixtures'] or obs['news_pages']):
             raise ValueError('native open differs from the explicit input')
-        if value['action']=='advance' and (obs['call_number']!=self._call_number+1
+        if value['action'] in ('advance','press') and (obs['call_number']!=self._call_number+1
                 or obs['input_hash']!=canonical_hash(self._boundary)):
             raise ValueError('native round identity differs from its previous boundary')
         if value['action']=='resume' and (obs['call_number']!=self._call_number
@@ -211,6 +229,7 @@ class NativeSeasonOwner:
         fixture=NativeFixture.from_boundary(state,self.managed_country) if obs['status']=='match' else None
         self._call_number=obs['call_number']
         self._call_input_hash=obs['input_hash'];self.fixture=fixture
+        self._season_status=obs['status']
         packet=deepcopy(value)
         self._completed_packet=packet if obs['status'] in ('complete','deferred-rollover') else None
         self._delivered_completion=None
@@ -236,15 +255,15 @@ class NativeSeasonOwner:
                         or self._expected is None):raise ValueError('unexpected native reply')
                 self._last_request=value['request']
                 if kind=='season_error':
-                    # Only advance's proven pure refusal can return to a boundary.
-                    if (self._expected=='advance' and value.get('lost') is False
+                    # Only advance's or press's proven pure refusal can return to a boundary.
+                    if (self._expected in ('advance','press') and value.get('lost') is False
                             and isinstance(value.get('error'),str)):
                         self.message=value['error'];self._phase='boundary';self._expected=None;continue
                     self._lose(str(value.get('error','native operation failed')));break
                 action=self._expected
                 if value.get('action')!=action:raise ValueError('native reply action mismatch')
                 self._expected=None
-                if action in ('open','advance'):
+                if action in ('open','advance','press'):
                     status=self._accept_boundary(value)
                     if status=='match':
                         self._configure_match()

@@ -3,7 +3,7 @@
 from PySide6.QtCore import QObject, QTimer
 
 from goal2.game.native_season import NativeSeasonOwner
-from goal2.game.season import canonical_hash
+from goal2.game.season import SeasonSession, canonical_hash
 from goal2.game.season_publication import SeasonCampaign, SeasonPublication
 from goal2.ui.cells import Cells
 from goal2.ui.held_prematch import HeldPrematchFlow
@@ -98,7 +98,9 @@ class NativeMatchDay(QObject):
                 elif self.phase == 'opening' and status == 'boundary':
                     self.native.take_observations()
                     self.phase = 'advancing'
-                    self.native.advance()
+                    # [designed: T303] The day presses the Play action, so its pre-step (the
+                    # retirement scan, the finals-squad news, #693) runs before every round.
+                    self.native.press()
                 elif status == 'prematch':
                     if self.show_round_results and self.window.current() is not self.opening:
                         return
@@ -108,7 +110,11 @@ class NativeMatchDay(QObject):
                     else:
                         self.open_prematch()
                 elif status in ('boundary', 'terminal'):
-                    self.deliver_boundary()
+                    if (self.phase == 'advancing' and status == 'boundary'
+                            and self.native.boundary_status in SeasonSession.PRESS_PAUSES):
+                        self.pause_boundary()
+                    else:
+                        self.deliver_boundary()
             elif self.phase == 'prematch' and self.native.status == 'lost':
                 self.fail(self.prematch.message)
             elif self.phase == 'resuming':
@@ -219,6 +225,40 @@ class NativeMatchDay(QObject):
         if self.show_round_results and self.open_boundary_results(observation):
             return
         self.show_boundary(observation)
+
+    def pause_boundary(self):
+        """[designed: T303] A press pause (a boundary with no played fixture): its pages show through
+        the existing S05 bulletin projection, nothing is published, and the day presses again."""
+        observation = self.take_observation()
+        pages = self.pause_pages(observation)
+        if pages:
+            from goal2.ui.s05_bulletin import BulletinScreen
+            self.phase = 'pause_bulletin'
+            self.bulletin = self.window.push(BulletinScreen(
+                self.window, pages, lambda: self.finish_pause(observation)))
+            return
+        self.press_again()
+
+    def pause_pages(self, observation):
+        if not self.show_bulletins:
+            return []
+        from goal2.game.bulletin_view import native_bulletins
+        return native_bulletins(observation['observation'])
+
+    def finish_pause(self, observation):
+        if self.phase == 'pause_bulletin' and self.window.current() is self.bulletin:
+            self.window.pop()
+            self.bulletin = None
+            self.press_again()
+
+    def press_again(self):
+        if self.phase in ('closed', 'failed', 'finished'):
+            return
+        try:
+            self.phase = 'advancing'
+            self.native.press()
+        except (KeyError, RuntimeError, TypeError, ValueError) as exc:
+            self.fail(str(exc))
 
     def open_boundary_results(self, observation):
         from goal2.game.native_round_view import completed_round_results

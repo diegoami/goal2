@@ -789,7 +789,7 @@ class EngineProcess:
                 else:
                     if value.get('action') != pending[1]:
                         raise ProtocolError('season reply is for another operation')
-                    if pending[1] in ('open', 'advance', 'observe', 'resume', 'preview', 'stopped_preview','completed_preview'):
+                    if pending[1] in ('open', 'advance', 'press', 'observe', 'resume', 'preview', 'stopped_preview','completed_preview'):
                         try:
                             value['state'] = json.loads(payload.decode('utf8'))
                         except (ValueError, UnicodeDecodeError) as exc:

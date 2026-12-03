@@ -1,4 +1,4 @@
-"""[designed: T170aw] Results and acknowledgement at advance-only boundaries."""
+"""[designed: T170aw] Results and acknowledgement at round boundaries; the day presses since T303."""
 
 from dataclasses import asdict
 from functools import cache
@@ -15,17 +15,25 @@ from goal2.tests.test_native_round_view_t170av import result
 from goal2.tests.test_season_oracle_t170d import ARTIFACTS, CASES, GOAL_DAT, checkpoint
 
 
-def advance(state, count=1):
+def press(state, count=1):
+    """[designed: T303] The day presses, so the expected boundary comes from SeasonSession.press(): the entry
+    state and the one-press boundary. A pause here would change the day's flow (S05 pages, another press), so it
+    fails loudly instead of being compared against a completed round."""
     from goal2.game.season import SeasonSession
 
     session = SeasonSession(state)
     for _ in range(count - 1):
-        assert session.advance().status == 'complete'
+        while True:
+            step = session.press()
+            if step.status == 'complete':
+                break
+            assert step.status in SeasonSession.PRESS_PAUSES, step.status
         assert session.pending_match is None
     entry = session.state
     session = SeasonSession(entry)
-    observed = session.advance()
+    observed = session.press()
     assert session.pending_match is None
+    assert observed.status not in SeasonSession.PRESS_PAUSES + ('match',), observed.status
     return entry, session.state, asdict(observed)
 
 
@@ -121,7 +129,8 @@ class Window(unittest.TestCase):
 
     def assert_boundary(self, state, observed):
         self.assertEqual(len(self.boundaries), 1)
-        self.assertEqual(self.boundaries[0]['action'], 'advance')
+        # [designed: T303] the day presses the Play action, so the reply is a press boundary
+        self.assertEqual(self.boundaries[0]['action'], 'press')
         self.assertEqual(self.boundaries[0]['state'], state)
         self.assertEqual(self.boundaries[0]['observation'], observed)
         self.assertIsNone(self.day.prematch)
@@ -142,7 +151,7 @@ class Window(unittest.TestCase):
 
         raw = component_of(checkpoint(CASES[index]), GOAL_DAT)
         state = Image.from_bytes(raw).state(engine_tables.load())
-        return pypy_engine.call(__name__ + ':advance', state, count)
+        return pypy_engine.call(__name__ + ':press', state, count)
 
     def test_actual_unmanaged_round_shows_only_verified_rows_then_bulletin(self):
         from PySide6.QtCore import Qt
@@ -230,7 +239,7 @@ class Window(unittest.TestCase):
         from PySide6.QtCore import Qt
 
         _, terminal, _ = self.case(2, 2)
-        entry, state, observation = pypy_engine.call(__name__ + ':advance', terminal)
+        entry, state, observation = pypy_engine.call(__name__ + ':press', terminal)
         self.assertEqual(observation['status'], 'deferred-rollover')
         self.assertFalse(observation['played_fixtures'])
         self.assertFalse(observation['news_pages'])
