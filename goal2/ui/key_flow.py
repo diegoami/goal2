@@ -102,7 +102,7 @@ class KeyFlow(QLayout):
                     widget.layout().invalidate()
             entry=(item,w,item.sizeHint().height())
             if x>0 and x+w>width:
-                rows.append([entry])
+                rows.append([entry]);x=0   # a new row, from its left edge
             else:
                 rows[-1].append(entry)
             x+=w+spacing

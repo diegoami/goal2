@@ -25,14 +25,15 @@ from goal2.tests.test_ui_grid_screens_t211 import CAREER, SIZES, Base, holland, 
 
 requires.require(modules=("PySide6",))
 
-from PySide6.QtCore import Qt  # noqa: E402
-from PySide6.QtWidgets import QLabel  # noqa: E402
+from PySide6.QtCore import QRect, Qt  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QWidget  # noqa: E402
 
 import goal2.ui  # noqa: E402
 from goal2.desktop import fixed_page  # noqa: E402
 from goal2.game import eligibility, player_card, roles  # noqa: E402
 from goal2.ui import cells, grid_check, theme  # noqa: E402
 from goal2.ui.cell_parts import GridCard  # noqa: E402
+from goal2.ui.key_flow import KeyBar, KeyFlow  # noqa: E402
 from goal2.ui.s08_squad import open_squad  # noqa: E402
 from goal2.ui.screen import Screen  # noqa: E402
 
@@ -57,6 +58,57 @@ def screen_classes():
             if issubclass(cls, Screen) and cls is not Screen and cls.__module__ == module.__name__:
                 found[f"{cls.__module__}.{cls.__qualname__}"] = cls
     return found
+
+
+class KeyFlowRows(unittest.TestCase):
+    """`KeyFlow` places the rows its plan counts. [T311] The bench's eight keys fit two rows only without their break, so its
+    rows are made by wrapping: a wrap that did not restart from the row's left edge put each key after the first one on a row of
+    its own, and the bar claimed five (S19 squeezed, 38 failures in t212). S08's own rows end at breaks and could not show it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+        theme.install(cls.app)
+
+    def bar(self, widths, mark_after=()):
+        """A two-row bar of keys `mark_after` cells wide, a break mark after each of the given keys."""
+        bar = KeyBar()
+        layout = KeyFlow(bar)
+        layout.rows, layout.bottom, layout.line_spacing = 2, True, 0
+        layout.setContentsMargins(0, 0, 0, 0)   # as `Screen` sets its bar
+        layout.setSpacing(theme.CELL_W)
+        for number, width in enumerate(widths):
+            widget = QWidget()
+            widget.setFixedSize(width, cells.row_px(bar))
+            layout.addWidget(widget)
+            if number in mark_after:
+                mark = QWidget()
+                mark.is_break = True
+                mark.setFixedSize(0, 0)
+                layout.addWidget(mark)
+                mark.hide()
+        return bar, layout
+
+    def test_the_rows_placed_are_the_rows_the_plan_counts(self):
+        """For every plan, at widths that wrap the keys or not, with and without break marks."""
+        widths = (132, 222, 132, 114, 230, 61, 78, 123)   # the bench's keys
+        for marks in ((), (4,)):   # none; one between the fifth key and the rest, as the bench has
+            bar, layout = self.bar(widths, marks)
+            cell = layout._cell()
+            for gap, breaks, joined in ((round(2 * cell), True, False), (round(2 * cell), False, False),
+                                        (round(cell), False, False), (round(cell), False, True)):
+                for width in (380, 800, 1440):
+                    counted = layout._rows(width, gap, breaks, layout._widths(joined))
+                    wrapped = layout._wrap(width, gap, breaks, joined, True)
+                    self.assertEqual(len(wrapped), counted, (marks, gap, breaks, joined, width))
+        bar, layout = self.bar(widths, (4,))
+        spacing, breaks, joined = layout.plan(800)
+        self.assertEqual(layout.heightForWidth(800), cells.span_px(bar, 2), "the bar is two rows tall")
+        layout.setGeometry(QRect(0, 0, 800, cells.span_px(bar, 2)))   # a bar never shown lays out only when asked
+        keys = [widget for widget in bar.findChildren(QWidget, options=Qt.FindDirectChildrenOnly) if not widget.isHidden()]
+        self.assertEqual(len({widget.y() for widget in keys}), 2, "the keys on two rows")
+        per_row = sorted(sum(widget.y() == y for widget in keys) for y in {widget.y() for widget in keys})
+        self.assertEqual(per_row, [len(row) for row in layout._wrap(800, spacing, breaks, joined, True)])
 
 
 @CAREER
