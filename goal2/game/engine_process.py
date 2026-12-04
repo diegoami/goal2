@@ -612,7 +612,17 @@ class EngineProcess:
             stream.flush()
 
     def _send_open(self):
-        self._send({"op": "open"}, self._game)
+        # [designed: T310/#1069] A child that exits between spawn and the open write refuses the
+        # write (EPIPE on Linux, EINVAL on Windows); its reader delivers the death or protocol
+        # error, so a refused write to an exited child is not a start failure. A live child's
+        # failed write is real trouble and still raises.
+        try:
+            self._send({"op": "open"}, self._game)
+        except OSError:
+            life = self._life
+            if life is not None and life.process.poll() is None:
+                raise
+            return
         self.opens += 1
 
     def _start(self):
