@@ -98,5 +98,13 @@ No resume authorises these (CLAUDE.md, owner 2026-10-26 and 2026-10-27):
 - **Hosted check failures that are not your change.** Read the failed job's log before rerunning. Three kinds
   were seen on 2026-12-02, each passing on one rerun of the failed job: the original-files download returning
   HTTP 502, and two wall-clock races on Windows' coarse timer (#1038, #1047). File a new kind as an issue.
+- **The density check runs in no gate.** [measured: main session, 2026-12-04; T311] `python3
+  docs/design/ui-2026-11/check_density.py <capture>` (T208) fails a screen with a tile of its 4 × 4 tiling under
+  1.5 %. Only one screenshot tool calls it, so run it yourself on a fresh capture of any screen whose rows change.
+  T311's three-row S08 left the idle screen's emptiest tile at 1.38 %, found by hand after the layout was built; it is
+  on #1060 for the owner.
+- **A pre-match measurement needs `PrematchSeam`.** [measured: main session, 2026-12-04; T312] Constructed before any
+  event runs, it is what makes a held match publish its `pre_match` decision (`pre_match_edits=True`). Without it the
+  match runs straight to half time, and a measurement meant for the pre-match stop measures T309's case again.
 - **Native-track history.** The detailed status this file carried until 2026-11-18 is on
   [#471](https://github.com/diegoami/goal2/issues/471#issuecomment-7213437303).

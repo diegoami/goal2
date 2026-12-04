@@ -5,6 +5,11 @@
 The walkthrough starts with an empty data folder, creates Holland's career, plays a watched opening
 friendly, makes a half-time change, then saves and reopens the career at the next fixture.
 
+[derived: #862, 2026-12-04] The pin is from 2026-11-29. The slices #862 merged since then changed screens, among
+them the key line on every screen (T299, T307, T311, T314), S08's card (T311) and S09's mark line (T309, T312), so a
+screen this manual pictures may be later than its picture. Each slice's own captures are indexed in the review
+gallery below, which shows the later state. A recapture of this manual is the owner's to schedule.
+
 | Chapter | What it covers |
 | --- | --- |
 | [First start and management](flow.md) | Import, set up a manager, browse the team and save the career |
