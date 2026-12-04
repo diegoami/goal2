@@ -420,10 +420,11 @@ class SquadOnTheGrid(Base):
         self.assertGreaterEqual(screen.wait_box.y(), screen.card.y() + screen.card.height())
         self.assertFalse(screen.note.geometry().intersects(screen.wait_box.geometry()))
 
-    def test_the_bar_is_two_rows_for_the_twelve_keys_and_every_enter_hint(self):
-        """Twelve keys and the Enter hint make two rows, whatever the hint says ("Give this name", "Keep search", "Put here")."""
+    def test_the_bar_is_three_rows_for_the_twelve_keys_and_every_enter_hint(self):
+        """Twelve keys and the Enter hint make three rows [designed: owner, 2026-12-03, #1060; T311], whatever the hint says ("Give
+        this name", "Keep search", "Put here")."""
         window, screen = self.canonical(self.make)
-        rows = cells.span_px(screen, 2)
+        rows = cells.span_px(screen, 3)
         self.assertEqual(screen.key_bar.height(), rows)
         for put in (lambda: screen.new_name(), lambda: screen.close_name(), lambda: screen.open_search(),
                     lambda: screen.close_search(), lambda: screen.press_move()):

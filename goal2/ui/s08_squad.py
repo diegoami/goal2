@@ -24,6 +24,11 @@ the model's own (`DesktopModel`, route (b), #527 D2): the screen holds no rule o
 - **R** the next position, **Shift+R** the previous one, **C** the club position (`set_position`,
   `club_position`); **T** his tactics (S09); **F2** a new name, typed in the card's name line (`rename_player`);
   **Esc** back to the desk.
+- **The key line is three rows** [designed: owner, 2026-12-03, #1060; T311]: the highlighted player's keys (R next position,
+  Shift+R previous position, C club position, T his tactics), then a row for the rarer actions (A assistant, / search,
+  P position, F2 new name), then the keys every screen shares with the Enter plate. The card gives the third row one of its own:
+  its position frame has one value row, as the original's card [confirmed: m244-squad.png], so the card is 69 × 17 and the
+  pick's instructions keep their three rows under it.
 - The mouse does what the keys do [designed: owner, 2026-11-03, #526]: a click on a row moves the cursor to it, a
   click on the highlighted row is Enter; a click on a key of the bar, on the Enter hint or on *Squad* / *Pool* is
   that key.
@@ -50,14 +55,29 @@ from goal2.ui.frame import PanelOutline
 from goal2.ui.screen import Clickable, Screen
 from goal2.ui.squad_card import colour, full_name, last_on_the_bar, squad_rows
 
-# [designed: T211, T264] The controls and status sit beside the corner above the 69 × 18 card.
+# [designed: T211, T264] The controls and status sit beside the corner above the 69 × 17 card.
 # The roster stays at the right, and pick instructions have their own three rows at the foot.
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - Screen.KEY_ROWS
+# [designed: owner, 2026-12-03, #1060; T311] The key line has three rows and the body gives one up. The row comes from the card:
+# its position frame has one value row, as the original's card [confirmed: m244-squad.png: heading and value, *skills* directly
+# under], so the card is 69 × 17. [derived: B27F, docs/campaign-eligibility.md] Between matches a player keeps at most one card
+# flag and his readiness is one line, so that row holds every value S08 shows; the pick's instructions keep their three rows.
+
+
+class SquadCard(GridCard):
+    """S08's card: `GridCard` with the position frame of one value row, 69 × 17 cells. A value longer than its row is fitted into its
+    column, never cut (T270 fits the key captions the same way)."""
+
+    POSITION_ROWS = 2
+    FITTED_VALUES = True
+    ROWS = GridCard.ROWS - 1
+
+
 STRIP_COLS = 20
 CARD_AT = CornerBlock.ROWS
+CARD_ROWS = SquadCard.ROWS
 LEFT_COLS = GridCard.COLS
-STRIP_AT = BODY_COLS - STRIP_COLS
-WAIT_AT, WAIT_ROWS = CARD_AT + GridCard.ROWS, 3
+STRIP_AT = theme.COLS - STRIP_COLS
+WAIT_AT, WAIT_ROWS = CARD_AT + CARD_ROWS, 3
 
 SEARCH_MAX = 12   # [designed: T177] a surname's length on this route (`rename_player`'s 12 characters)
 # [designed: owner, §6 item 18; T177] the extra's words on the screen
@@ -147,6 +167,10 @@ class SquadScreen(Screen):
     title = "select squad"
     escape_text = "desk"
     shows_title_bar = False   # [designed: #673, T264]
+    # [designed: owner, 2026-12-03, #1060; T311] Three rows: the highlighted player's keys, the rarer actions, the shared keys with
+    # the Enter plate. The body gives the third row one of its own (the card's, `SquadCard`).
+    KEY_ROWS = 3
+    BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - KEY_ROWS   # the class's own `KEY_ROWS`, never the base's
     picked = None     # (side, player) once a player is picked for a move
     editing = False   # the name line is open (F2)
     searching = False   # the pool's search line is open (/) [designed: T177]
@@ -174,21 +198,24 @@ class SquadScreen(Screen):
         self.bind((Qt.Key.Key_Left,), "", lambda: self.show_side("squad"), captions=("",), shown=False)
         self.bind((Qt.Key.Key_Right,), "", lambda: self.show_side("pool"), captions=("",), shown=False)
         self.bind((), "squad / pool", None, captions=("←", "→"))
-        # [designed: owner playtest, #766] A is accessible without an Insert key.
-        self.bind((Qt.Key.Key_A, Qt.Key.Key_Insert), "assistant", self.assistant, captions=("A",))
-        if self.can_resize():
-            self.bind((Qt.Key.Key_F6,), "squad size", self.choose_size, shown=False)
+        # [designed: owner, 2026-12-03, #1060; T311] The bar reads in the owner's mock-up's order: the highlighted player's four
+        # keys on the first row, then a new row for the rarer actions, the shared keys and the Enter plate on the last.
         self.bind((Qt.Key.Key_R,), "next position", lambda: self.reposition(-1 if shift_held(self.window_) else 1))
         self.bind((), "previous position", None, captions=("Shift+R",))   # [T301] the key line names Shift+R
         self.bind((Qt.Key.Key_C,), "club position", self.club_position)
         self.bind((Qt.Key.Key_T,), "his tactics", self.his_tactics)
-        self.bind((Qt.Key.Key_F2,), "new name", self.new_name)
+        # [designed: owner playtest, #766] A is accessible without an Insert key.
+        assistant = self.bind((Qt.Key.Key_A, Qt.Key.Key_Insert), "assistant", self.assistant, captions=("A",))
+        assistant.new_row = True
+        if self.can_resize():
+            self.bind((Qt.Key.Key_F6,), "squad size", self.choose_size, shown=False)
         # [designed: owner, §6 item 18; T177] The pool's search and position filter, keys the original's S08 lacks.
         self.search_binding = self.bind((Qt.Key.Key_Slash,), "search", self.open_search)
         self.position_binding = self.bind((Qt.Key.Key_P,), "position",
                                           lambda: self.step_position(-1 if shift_held(self.window_) else 1))
+        self.bind((Qt.Key.Key_F2,), "new name", self.new_name)
         # [designed: T183c/#766] The assistant action is explicit; no selection runs on screen entry.
-        # [designed: T211] The twelve keys and the Enter hint are two rows of cells, a cell apart (the grid's bar).
+        # [designed: T211] The keys and the Enter hint are rows of cells, a cell apart (the grid's bar); three rows since T311.
         last_on_the_bar(self, self.escape_text)
         self.set_enter("Move player", self.press_move)
         self.refresh()
@@ -196,7 +223,7 @@ class SquadScreen(Screen):
     # Building.
     def _build(self):
         """[designed: T264] Keep the status with the controls and leave the footer clear for the next action."""
-        body = Cells(BODY_COLS, BODY_ROWS, "squadBody")
+        body = Cells(self.BODY_COLS, self.BODY_ROWS, "squadBody")
         self.body_layout.addWidget(body, 1)
         self.area = body
         body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
@@ -231,14 +258,14 @@ class SquadScreen(Screen):
         self.hint = FittedCellLabel("A assistant (Ins)", "hint")
         colour(self.hint, theme.KEY_HINT)
         body.put(self.hint, assistant_at, 2, LEFT_COLS - assistant_at)
-        self.card = GridCard(segmented_bars=True)
-        body.put(self.card, 0, CARD_AT, GridCard.COLS, GridCard.ROWS)
+        self.card = SquadCard(segmented_bars=True)
+        body.put(self.card, 0, CARD_AT, GridCard.COLS, CARD_ROWS)
         self.note = CellPara("", "sub")
         body.put(self.note, controls_at, 3, LEFT_COLS - controls_at, 2)
         self.strip = None
         self.use_strip(expanded=False)
         self.main_layout.removeWidget(self.wait_box)
-        body.put(self.wait_box, 0, WAIT_AT, BODY_COLS, WAIT_ROWS)
+        body.put(self.wait_box, 0, WAIT_AT, self.BODY_COLS, WAIT_ROWS)
         # [designed: #679, T279] The idle cue shares the move instructions' space below the card.
         switch_lists = "←→ switch lists · " if self.model.pool_view() is not None else ""
         self.browse_hint = FittedCellLabel(f"{switch_lists}↑↓ find a player · Enter to select", "hint")
@@ -255,7 +282,8 @@ class SquadScreen(Screen):
             self.strip.deleteLater()
         self.strip = SquadStrip(expanded=expanded)
         self.strip.chosen.connect(self.click_row)
-        self.area.put(self.strip, STRIP_AT, 0, STRIP_COLS, BODY_ROWS if expanded else GridStrip.PAGE + 2)
+        self.area.put(self.strip, STRIP_AT, 0, STRIP_COLS,
+                      self.BODY_ROWS if expanded else GridStrip.PAGE + 2)
 
     # What is shown.
     def capacity(self):
@@ -322,7 +350,7 @@ class SquadScreen(Screen):
         word = self.current()
         expanded = self.side == "squad" and self.capacity() != 20
         self.use_strip(expanded=expanded)
-        wait_cols = LEFT_COLS if self.capacity() != 20 else BODY_COLS
+        wait_cols = LEFT_COLS if self.capacity() != 20 else self.BODY_COLS
         self.area.move(self.wait_box, 0, WAIT_AT, wait_cols, WAIT_ROWS)
         if self.side == "squad":
             shown, eleven = rows, len(self.model.state.starting_eleven)
@@ -363,8 +391,9 @@ class SquadScreen(Screen):
         if self.picked is not None and self.picked[0] == "vacancy" and self._assistant_token is None:
             self.wait_for("Fill empty place", "Enter on a pool player to select him.")
         elif self.picked is not None and self._assistant_token is None:
+            # [T311] The squad pick's words are two lines beside a 22-place squad too, where it has the card's 69 columns.
             detail = ("Enter on another squad player swaps them; → to the pool, then Enter on the player "
-                      "who replaces him. Enter on him again keeps the squad as it is." if self.picked[0] == "squad"
+                      "who replaces him. Enter on him again keeps the squad." if self.picked[0] == "squad"
                       else "← to the squad, then Enter on the player he replaces. Enter on him again keeps the squad "
                       "as it is.")
             self.wait_for(f"Put {full_name(self.model, self.picked[1])} here", detail)

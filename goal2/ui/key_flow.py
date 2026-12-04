@@ -84,20 +84,37 @@ class KeyFlow(QLayout):
         return rows
     def arrange(self,rect,measure):
         """Place the items in rows by `plan`: a break item (`is_break`) starts a new row when the plan keeps breaks, and
-        each item's key-word gap is open or closed as the plan says."""
+        each item's key-word gap is open or closed as the plan says.
+        [designed: T311] A bar as tall as the rows it uses puts each row on the cells, counted from its foot: the exact cell is
+        38.4 pixels at scale 1 and a laid-out row 38, so stacked rows drift and the bar's rounded pixel, put above them, left the
+        top row of three 1.2 pixels off the cell (`grid_check` allows one). From the foot the rows of a bar are 965, 1003 and 1042
+        at scale 1, against the cells' 964.8, 1003.2 and 1041.6. A bar with fewer rows than it was given keeps its empty rows above."""
         margins=self.contentsMargins()
         area=rect.adjusted(margins.left(),margins.top(),-margins.right(),-margins.bottom())
         gap=self.spacing() if self.line_spacing is None else self.line_spacing
         spacing,breaks,joined=self.plan(rect.width())
         widths=self._widths(joined)
+        on_cells=None
         if self.bottom and not measure:
-            used=self.arrange(rect,True)-margins.top()-margins.bottom()
-            area.moveTop(area.y()+max(0,area.height()-used))
-        x,y,height=area.x(),area.y(),0
+            count=self._rows(rect.width(),spacing,breaks,widths)
+            if gap==0 and self.parentWidget() is not None:
+                from goal2.ui import cells
+                cell=cells.cell_h(self.parentWidget())
+                if round(count*cell)==area.height():
+                    on_cells=lambda row: area.bottom()+1-round((count-row)*cell)
+            if on_cells is None:
+                used=self.arrange(rect,True)-margins.top()-margins.bottom()
+                area.moveTop(area.y()+max(0,area.height()-used))
+        x,y,height,row=area.x(),area.y(),0,0
+        def next_row():
+            nonlocal y,height,row
+            row+=1
+            y=on_cells(row) if on_cells else y+height+gap
+            height=0
         for item,w in zip(self.items,widths):
             if w is None:
                 if breaks and x>area.x():
-                    x=area.x();y+=height+gap;height=0
+                    x=area.x();next_row()
                 continue
             if item.isEmpty(): continue
             widget=item.widget()
@@ -109,7 +126,7 @@ class KeyFlow(QLayout):
                     widget.layout().invalidate()
             height_=item.sizeHint().height()
             if x>area.x() and x+w>area.right()+1:
-                x=area.x();y+=height+gap;height=0
+                x=area.x();next_row()
             if not measure: item.setGeometry(QRect(x,y,min(w,area.width()),height_))
             x+=w+spacing;height=max(height,height_)
         return y+height-rect.y()+margins.bottom()
