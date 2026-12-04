@@ -2,6 +2,12 @@
 
 The caller owns bootstrap, the exclusive process lease, reply queue and disposal.
 This adapter owns presentation only; no legacy Match construction/publication.
+
+[designed: owner playtest, 2026-12-03; T309, T312] S09's mark line over a held pre-match session starts at the match's
+own pick, by name with his role on the line below, as it does in a match. [measured: T312, the sealed engine under PyPy]
+At the `pre_match` stop `S.MARKING` already holds 1771:3EF8's automatic picks, and they are the game's own: the team
+editor's element-8 row clears them and rebuilds the same words. The S08 card keeps the team's label, as the original's
+pre-match card does [confirmed: m244-position-next.png].
 """
 from __future__ import annotations
 import queue
@@ -74,6 +80,13 @@ class HeldModel:
             rows.append(dict(id=w,name=name,position=raw[6],role=role,line=line))
         return {'reserves':rows}  # no guessed legacy pool permission
 
+    def own_pick(self,w):
+        """[measured: T312, the sealed engine under PyPy; confirmed: goal2-archaeology docs/engine-study/marking.md,
+        1771:3EF8] The match's own mark at the pre-match stop: the opponent the engine picks for an unprotected player
+        of role 2 or more. None without one: the bench, a keeper or sweeper, a protected choice, a zonal team."""
+        raw=self.snapshot.record(w);target=self.snapshot.marking_word(w)
+        return target if target and raw[6]>=2 and not raw[16]&64 else None
+
     def card(self,w):
         from goal2.game.player_card import card
         value=card(self.state,w,self.goaldat)
@@ -84,7 +97,26 @@ class HeldModel:
                 value['mark']=full_name(self,target)+' P'
         return value
 
-    def mark_text(self,w):return self.card(w)['mark']
+    def mark_text(self,w):
+        """S09's mark line. [designed: owner playtest, 2026-12-03; T309, T312] It starts at the match's own pick, by
+        name, as mark-named-opponent.png shows it in a match. Otherwise the card's word: `<name> P` for a chosen
+        opponent, *Protect zone P* for the protected zero, the team's label where the engine picks nobody."""
+        pick=self.own_pick(w)
+        if pick:
+            from goal2.ui.squad_card import full_name
+            return full_name(self,pick)
+        return self.card(w)['mark']
+
+    def mark_role(self,w):
+        """[confirmed: mark-named-opponent.png, `sweeper` under the mark line; T309] The role of the opponent the mark
+        line names, for the line below it, whether he is the engine's pick or the player's choice; '' with none."""
+        target=self.own_pick(w)
+        if not target and self.snapshot.record(w)[16]&64:
+            target=self.snapshot.marking_word(w)
+        if not target:return ''
+        from goal2.game import roles
+        role=self.snapshot.record(target)[6];names=roles.names(self.state)
+        return names[role] if 0<=role<len(names) else ''
 
     def _ready(self):
         if self.held_block_reason:raise ValueError(self.held_block_reason)

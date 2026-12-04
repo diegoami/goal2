@@ -16,6 +16,13 @@ none, then the opposing slots 2..11]: the first state is the match's own mark (t
 name with his role on the line below, as mark-named-opponent.png [T309]; the card's word with none), "Protect zone P" is the protected 0. The mark is the
 answer the engine receives (`Match.answer(marking=…)`). After the match the bench's answer is gone, so S09 shows no
 mark line again: the original clears the marks after each match [confirmed: F010].
+
+[designed: owner playtest, 2026-12-03; T312] **Over a held pre-match session** (`held_prematch.HeldModel` is the bench)
+the mark line starts the same way: at the pre-match stop the engine already holds its own picks (`S.MARKING`; [measured:
+T312] they are what its own rebuild gives), and S09 shows the pick by name with his role below. Enter keeps the engine's
+cycle: the pick, *Protect zone P*, then each opponent (`<name> P`, a protected choice), then the pick again at inherit.
+The S08 card keeps the team's label on its mark line, as the original's pre-match card does
+[confirmed: m244-position-next.png].
 """
 from __future__ import annotations
 
