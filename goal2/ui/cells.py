@@ -64,18 +64,22 @@ def plain(text: str) -> str:
 class CellLabel(QLabel):
     """A line of text one row high. Its size is its characters' cells, never the font's line box."""
 
-    def __init__(self, text: str = "", name: str = "", parent=None, reserve: int = 0):
+    def __init__(self, text: str = "", name: str = "", parent=None, reserve: int = 0, limit: int = 0):
         super().__init__(text, parent)
         if name:
             self.setObjectName(name)
         self.reserve = reserve   # cells the label keeps whatever its text (a column that other rows share)
+        # [designed: owner, 2026-12-03, #1060; T311] The most cells the label says its text takes, however long the text is: a value
+        # that shares its row with others keeps its column, and a `FittedCellLabel` fits its text into it.
+        self.limit = limit
         self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 
     def cols(self) -> int:
-        """The cells the text takes: one per character (the widest line when it has several)."""
+        """The cells the text takes: one per character (the widest line when it has several), at most `limit` when it has one."""
         text = self.text() if self.textFormat() == Qt.TextFormat.PlainText else plain(self.text())
         lines = text.split("\n")
-        return max(self.reserve, *(len(line) for line in lines))
+        cols = max(self.reserve, *(len(line) for line in lines))
+        return min(cols, self.limit) if self.limit else cols
 
     def sizeHint(self) -> QSize:
         return QSize(int(self.cols() * cell_w(self)), row_px(self))   # a pixel under the exact cells: a rounded edge never squeezes it

@@ -130,6 +130,14 @@ The screen's own actions come first and the keys every screen shares (F1, Esc, t
 the last row with the Enter plate. There is a cell between a key and its word and two between keys, keys grey and
 words magenta (T299). Where the keys do not fit that way the line drops the break, then narrows the gaps, then joins each key to its
 word, so a screen keeps its rows.
+[designed: owner, 2026-12-03, #1060; T311] A screen with more keys than two rows hold takes a third, and its body gives a row up.
+S08 does: the highlighted player's keys (R, Shift+R, C, T), the rarer actions (A, /, P, F2) and the shared keys each have a row, and
+the card gives the row: its position frame has one value row, as the original's card has, so the card is 69 × 17
+[confirmed: m244-squad.png]. No other screen has a third row. Each of S08's rows spreads its keys evenly across the page and the
+Enter plate ends the last row at its right edge, as the original's own line runs to `Esc-exit` and §6 keeps the Enter hint at the
+right. [measured: T208's density check, 2026-12-04] The idle screen's emptiest quarter is then 1.38 % (3.9 % before): under this
+screen's 1.5 % floor (§2.2 of the [fidelity review](fidelity-review.md#22-half-the-ink-and-dead-regions), T211) and above the 1 %
+that floor was set to catch. Recorded on #1060 for the owner.
 
 **Stencil titles.** [confirmed: fixtures-watch.png, m244-tournament-group-f.png, m244-history.png, team-tactics.png]
 Several of the original's screens are named in large monoline outline letters, and they are a large part of its
@@ -357,6 +365,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   [designed: #673, T264] The corner sits beside the tabs, filters and status. The status stays near the controls,
   and the move instructions at the foot leave the full player card and roster visible. [designed: #679, T279]
   The magenta browse cue uses the same lower space when idle, and the A/Ins cue sits beside the filters on Squad.
+  [designed: #1060, T311] The card is the original's seventeen rows, its position frame one value row: between matches a player
+  keeps at most one card flag and his readiness is one line. The key line is three rows, each spread across the page.
 - **Actions**: **↑↓** player, **←→** squad / pool, **Enter** move player (Enter on a pool player,
   ← back, Enter on the player he replaces), **A** (or **Ins**) the assistant's recommended 20 [designed: owner playtest #766], **R** next position
   (Shift+R back), **C** club position, **T** his tactics, **F2** new name, **Esc** desk.

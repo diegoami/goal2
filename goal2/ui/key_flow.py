@@ -8,6 +8,7 @@ class KeyFlow(QLayout):
     line_spacing=None
     bottom=False
     rows=0   # the rows the bar always has, on the grid
+    spread=False   # [T311] every row of the bar with more than one key shares its spare room, in cells, between them (S08)
     def __init__(self, parent=None):
         super().__init__(parent)
         self.items=[]
@@ -82,22 +83,14 @@ class KeyFlow(QLayout):
             if x>0 and x+w>width: x,rows=0,rows+1
             x+=w+gap
         return rows
-    def arrange(self,rect,measure):
-        """Place the items in rows by `plan`: a break item (`is_break`) starts a new row when the plan keeps breaks, and
-        each item's key-word gap is open or closed as the plan says."""
-        margins=self.contentsMargins()
-        area=rect.adjusted(margins.left(),margins.top(),-margins.right(),-margins.bottom())
-        gap=self.spacing() if self.line_spacing is None else self.line_spacing
-        spacing,breaks,joined=self.plan(rect.width())
-        widths=self._widths(joined)
-        if self.bottom and not measure:
-            used=self.arrange(rect,True)-margins.top()-margins.bottom()
-            area.moveTop(area.y()+max(0,area.height()-used))
-        x,y,height=area.x(),area.y(),0
-        for item,w in zip(self.items,widths):
+    def _wrap(self,width,spacing,breaks,joined,measure):
+        """The drawn items in the rows the plan wraps them into, each row a list of (item, width, height). Outside `measure`
+        each key-word gap is opened or closed as the plan says, as its item is reached."""
+        rows,x=[[]],0
+        for item,w in zip(self.items,self._widths(joined)):
             if w is None:
-                if breaks and x>area.x():
-                    x=area.x();y+=height+gap;height=0
+                if breaks and x>0:
+                    rows.append([]);x=0
                 continue
             if item.isEmpty(): continue
             widget=item.widget()
@@ -107,12 +100,60 @@ class KeyFlow(QLayout):
                 if spacer.sizeHint().width()!=want:
                     spacer.changeSize(want,0,spacer.sizePolicy().horizontalPolicy(),spacer.sizePolicy().verticalPolicy())
                     widget.layout().invalidate()
-            height_=item.sizeHint().height()
-            if x>area.x() and x+w>area.right()+1:
-                x=area.x();y+=height+gap;height=0
-            if not measure: item.setGeometry(QRect(x,y,min(w,area.width()),height_))
-            x+=w+spacing;height=max(height,height_)
-        return y+height-rect.y()+margins.bottom()
+            entry=(item,w,item.sizeHint().height())
+            if x>0 and x+w>width:
+                rows.append([entry]);x=0   # a new row, from its left edge
+            else:
+                rows[-1].append(entry)
+            x+=w+spacing
+        if len(rows)>1 and not rows[-1]:
+            rows.pop()
+        return rows
+    def arrange(self,rect,measure):
+        """Place the items in rows by `plan`: a break item (`is_break`) starts a new row when the plan keeps breaks, and
+        each item's key-word gap is open or closed as the plan says.
+        [designed: T311] A bar as tall as the rows it uses puts each row on the cells, counted from its foot: the exact cell is
+        38.4 pixels at scale 1 and a laid-out row 38, so stacked rows drift and the bar's rounded pixel, put above them, left the
+        top row of three 1.2 pixels off the cell (`grid_check` allows one). From the foot the rows of a bar are 965, 1003 and 1042
+        at scale 1, against the cells' 964.8, 1003.2 and 1041.6. A bar with fewer rows than it was given keeps its empty rows above.
+        [T311] With `spread`, every row with more than one key shares the room it has left, in whole cells, evenly between its
+        keys (never less than the plan's gap between them), so the row spans the bar. An item with `at_right` goes to its row's
+        right edge when the items before it leave room."""
+        margins=self.contentsMargins()
+        area=rect.adjusted(margins.left(),margins.top(),-margins.right(),-margins.bottom())
+        gap=self.spacing() if self.line_spacing is None else self.line_spacing
+        spacing,breaks,joined=self.plan(rect.width())
+        rows=self._wrap(area.width(),spacing,breaks,joined,measure)
+        count=len(rows)
+
+        def tall(row):
+            return max((height for _,_,height in row),default=0)
+
+        on_cells=None
+        if self.bottom and not measure:
+            if gap==0 and self.parentWidget() is not None:
+                from goal2.ui import cells
+                cell_h=cells.cell_h(self.parentWidget())
+                if round(count*cell_h)==area.height():
+                    on_cells=lambda row: area.bottom()+1-round((count-row)*cell_h)
+            if on_cells is None:
+                area.moveTop(area.y()+max(0,area.height()-(sum(map(tall,rows))+gap*(count-1))))
+        top,y,across=area.y(),area.y(),self._cell()
+        for number_row,row in enumerate(rows):
+            y=on_cells(number_row) if on_cells else top
+            share=0
+            if self.spread and len(row)>1:
+                free=int((area.width()-sum(w for _,w,_ in row)-spacing*(len(row)-1))//across)   # whole cells
+                share=free//(len(row)-1)
+            x=area.x()
+            for number,(item,w,height) in enumerate(row):
+                left=x+round(number*share*across)
+                if getattr(item.widget(),'at_right',False) and number:
+                    left=max(left,area.right()+1-w)
+                if not measure: item.setGeometry(QRect(left,y,min(w,area.width()),height))
+                x+=w+spacing
+            top+=tall(row)+gap
+        return y+tall(rows[-1])-rect.y()+margins.bottom()
 
 
 class KeyBar(QFrame):

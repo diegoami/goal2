@@ -91,6 +91,7 @@ class Binding:
     def __init__(self, keys, captions, text, handler, shown=True):
         self.keys, self.captions, self.text, self.handler, self.shown = tuple(keys), tuple(captions), text, handler, shown
         self.label = None   # the bar's label for this key, once drawn
+        self.new_row = False   # [designed: owner, 2026-12-03, #1060; T311] the bar starts a row at this key among the screen's own actions
 
     def run(self):
         return self.handler()
@@ -193,7 +194,13 @@ class Screen(QWidget):
     GRID = True           # [designed: T215] every screen uses the cell layout
     KEY_WORDS = "magenta"   # the key line's words: magenta, as most original screens; "cyan" on the hub (S06)
     KEY_WORD_GAP = True     # [T307] a cell between a key and its word; a screen whose keys only fit joined says False
-    KEY_ROWS = 2          # on the grid: the rows the bottom bar always has, so the page does not move with the Enter hint
+    KEY_ROWS = 2          # on the grid: the rows the bottom bar always has, so the page does not move with the Enter hint.
+    # [designed: owner, 2026-12-03, #1060; T311] A screen with more keys than two rows hold says 3, and its body gives a row up
+    # (S08). Resolved per screen: no other screen does.
+    ENTER_AT_RIGHT = False   # [T311] the Enter plate at the right edge of the last row, as the owner's mock-up draws it (S08)
+    # [T311] Every row of the bar with more than one key shares its spare room, in whole cells, between its keys, so each row
+    # spans the page: S08's three rows are shorter than the page, and ink spread evenly is the design's rule (fidelity-review §2.2).
+    SPREAD_KEYS = False
     # [designed: owner, 2026-11-28, #673] The original has no title bar: the corner block and the screen's own
     # title take its place, and the body gains the row. The design's section 2, "the corner block", lists the
     # screens that say False and those that still wait, with the reason each waits.
@@ -391,17 +398,24 @@ class Screen(QWidget):
                 widget.deleteLater()
         # [designed: owner, 2026-12-03, #1060; T307] The screen's own actions first, then on the last row the keys every
         # screen shares (help, the arrows, the F-keys of the desk, Esc), each key a cell from its word.
+        # [T311] A binding with `new_row` starts a row among the actions: a screen whose actions take more than one row says where.
         shown = [b for b in sorted(self.bindings, key=lambda b: b is self._choose) if b.shown]
         actions = [b for b in shown if not shared_key(b)]
         shared = [b for b in shown if shared_key(b)]
+
+        def brk():
+            """A mark for the layout, never drawn: the next key starts a row."""
+            mark = QWidget()
+            mark.is_break = True
+            mark.setFixedSize(0, 0)
+            self.key_layout.addWidget(mark)
+            mark.hide()
+
+        previous = None   # the last key drawn
         for group, bindings in enumerate((actions, shared)):
-            if group and actions and shared:
-                mark = QWidget()
-                mark.is_break = True
-                mark.setFixedSize(0, 0)
-                self.key_layout.addWidget(mark)
-                mark.hide()   # a marker for the layout, never drawn
             for binding in bindings:
+                if previous is not None and (binding.new_row or (group and binding is bindings[0])):
+                    brk()
                 item = Clickable("keyItem")
                 row = QHBoxLayout(item)
                 row.setContentsMargins(0, 0, 0, 0)
@@ -419,7 +433,10 @@ class Screen(QWidget):
                 if binding.handler is not None:
                     item.clicked.connect(binding.run)
                 self.key_layout.addWidget(item)
+                previous = binding
         self.key_layout.addWidget(self.enter_hint)
+        self.enter_hint.at_right = self.ENTER_AT_RIGHT
+        self.key_layout.spread = self.SPREAD_KEYS
         self._refresh_hint()
 
     def _refresh_hint(self):

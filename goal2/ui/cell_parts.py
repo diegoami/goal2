@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QWidget
 
 from goal2.ui import theme
-from goal2.ui.cells import CellEdit, CellLabel, CellPara, Cells, cell_w, row_px
+from goal2.ui.cells import CellEdit, CellLabel, CellPara, Cells, FittedCellLabel, cell_w, row_px
 from goal2.ui.frame import Frame, FrameRule, PanelOutline
 from goal2.ui.screen import Clickable
 from goal2.ui.squad_card import CHARACTERISTIC_CELLS, LINE_COLOUR, NAME_MAX, SKILL_CELLS, Row, colour
@@ -433,17 +433,19 @@ class CellValues(Cells):
 class CellFacts(Cells):
     """Aligned rules of a label and values under them, as `squad_card.FactsTable`: each fact a rule with its lowercase label (red,
     as the facts' labels are: owner611) and its value under it, side by side, `widths` cells each; the value is a cell short of the
-    rule's edge, the separation from the next. `rows` is the value's rows (a value that can be long wraps in them). The same `labels`,
+    rule's edge, the separation from the next. `rows` is the value's rows (a value that can be long wraps in them). `fitted`: a value
+    of one row that is longer than its column is squeezed into it (`FittedCellLabel`), never cut [designed: T311]. The same `labels`,
     `values`, `set`, `text` and `setWordWrap`; `labels` are the rules."""
 
-    def __init__(self, widths, rows=1):
+    def __init__(self, widths, rows=1, fitted=False):
         super().__init__(sum(widths.values()), 1 + rows, "facts")
         self.edges=[]
         self.labels, self.values = {}, {}
         column = 0
         for name, width in widths.items():
             rule = FrameRule(name, "red")
-            value = CellPara("", "factValue") if rows > 1 else CellLabel("", "factValue")
+            value = (CellPara("", "factValue") if rows > 1 else
+                     FittedCellLabel("", "factValue", limit=width - 1) if fitted else CellLabel("", "factValue"))
             self.put(rule, column, 0, width)
             self.put(value, column, 1, width - 1, rows)
             self.labels[name], self.values[name] = rule, value
@@ -508,6 +510,11 @@ class GridCard(Cells):
     tactics over the characteristics at the right. The same attributes and methods as `squad_card.PlayerCard` (`code`, `name`, `facts`,
     `positions`, `readiness`, `name_line`, `skills`, `tactics`, `characteristics`, `set_card`, `edit_name`): a card is 69 x 18 cells."""
     COLS, ROWS = 69, 18
+    # [designed: T212] The position frame is its heading and two value rows: a readiness of two lines (the bench's *INJURED — live
+    # match*) and several card flags. [designed: owner, 2026-12-03, #1060; T311] A subclass with one value row gives the other to the
+    # key line (S08's `SquadCard`: between matches a player keeps at most one card flag and his readiness is one line).
+    POSITION_ROWS = 3
+    FITTED_VALUES = False   # a value of one row longer than its column is fitted into it, never cut (where `POSITION_ROWS` is 2)
     FACTS = {"age": 5, "caps": 6, "goals": 7, "height": 8, "foot": 12, "performance": 15}
     POSITIONS = {"position": 19, "club position": 19, "cards": 17}
     NAME_COLS = 16
@@ -526,32 +533,35 @@ class GridCard(Cells):
         self.put(head, 0, 0, self.NAME_COLS, 2)
         self.facts = CellFacts(self.FACTS, rows=1)
         self.put(self.facts, self.NAME_COLS, 0, self.COLS - self.NAME_COLS, 2)
-        self.positions = CellFacts(self.POSITIONS, rows=2)
-        self.put(self.positions, 0, 2, sum(self.POSITIONS.values()), 3)
+        value_rows = self.POSITION_ROWS - 1
+        self.positions = CellFacts(self.POSITIONS, rows=value_rows, fitted=self.FITTED_VALUES)
+        self.put(self.positions, 0, 2, sum(self.POSITIONS.values()), self.POSITION_ROWS)
         status = Frame("readiness")
-        status_body = Cells(14, 2, "readinessRows")
+        status_body = Cells(14, value_rows, "readinessRows")
         status.add(status_body, 1)
-        # [designed: T212] a paragraph of its two rows: "ready to play" is one, the bench's "INJURED — live match" (20 characters) two
+        # [designed: T212] a paragraph of the positions' value rows: "ready to play" is one, the bench's "INJURED — live match" (20
+        # characters) two
         self.readiness = CellPara("", "readiness", fit_width=True)
-        status_body.put(self.readiness, 0, 0, 13, 2)
-        self.put(status, sum(self.POSITIONS.values()), 2, self.COLS - sum(self.POSITIONS.values()), 3)
+        status_body.put(self.readiness, 0, 0, 13, value_rows)
+        self.put(status, sum(self.POSITIONS.values()), 2, self.COLS - sum(self.POSITIONS.values()), self.POSITION_ROWS)
         self.name_line = CellNameLine()
         self.name_line.hide()
         self.put(self.name_line, 0, 1, 34)
         right_cols = self.COLS - self.HALF - 1
+        under = 2 + self.POSITION_ROWS   # the skills' first row: under the name frame and the positions frame
         skills = Frame("skills", "red")
         self.skills = CellBars(SKILLS, 10, 20, 1, segmented=segmented_bars)
         skills.add(self.skills, 1)
-        self.put(skills, 0, 5, self.HALF, 1 + len(SKILLS))
+        self.put(skills, 0, under, self.HALF, 1 + len(SKILLS))
         tactics = Frame("tactics", "red")
         self.tactics = CellValues(TACTICS + ("mark",), right_cols, 10)
         tactics.add(self.tactics, 1)
-        self.put(tactics, self.HALF + 1, 5, right_cols, 1 + len(TACTICS) + 1)
+        self.put(tactics, self.HALF + 1, under, right_cols, 1 + len(TACTICS) + 1)
         characteristics = Frame("characteristics", "red")
         self.characteristics = CellBars(("hardness", "fitness", "energy", "morale", "leadership"),
                                         10, 9, 14, segmented=segmented_bars)
         characteristics.add(self.characteristics, 1)
-        self.put(characteristics, self.HALF + 1, 5 + 1 + len(TACTICS) + 1, right_cols, 6)
+        self.put(characteristics, self.HALF + 1, under + 1 + len(TACTICS) + 1, right_cols, 6)
         self.card = None
 
     def set_card(self, card):
