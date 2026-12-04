@@ -61,10 +61,16 @@ class KeyFlow(QLayout):
     def plan(self,width):
         """(gap between keys, breaks, joined): the most spacious key line that keeps the bar's `rows`, from the items'
         widths now. [designed: owner, 2026-12-03, #1060; T307] First the screen's actions, a break, the shared keys, two
-        cells between keys and one between a key and its word; then without the break; then one cell between keys; then
-        each key joined to its word, the original's line, so every screen keeps its keys and its body rows."""
+        cells between keys and one between a key and its word; then one cell between keys; then each key joined to its
+        word, the original's line; and only then the same three without the break, so every screen keeps its keys and
+        its body rows.
+        [designed: T314] The break outlives the spacing. The break is the layout the owner chose (the actions above,
+        the shared keys on the last row); the gaps are its dress. So the ladder narrows and joins with the break kept
+        first, and drops it last: the desk while a name is typed keeps T above the shared keys at one cell between
+        them, where it used to lose the break and put them on one row."""
         cell=self._cell()
-        options=((round(2*cell),True,False),(round(2*cell),False,False),(round(cell),False,False),(round(cell),False,True))
+        spacings=((round(2*cell),False),(round(cell),False),(round(cell),True))   # (gap, each key joined to its word)
+        options=tuple((gap,breaks,join) for breaks in (True,False) for gap,join in spacings)
         if not self.rows:
             return options[0]
         for gap,breaks,joined in options:

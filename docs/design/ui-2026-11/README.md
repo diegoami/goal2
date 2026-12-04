@@ -128,8 +128,12 @@ original asks. [confirmed: T156-R1 steps 36–45, 262–266; designed: owner dec
 **The key line** [designed: owner, 2026-12-03, #1060; T307]: a departure from the original's single flowing line.
 The screen's own actions come first and the keys every screen shares (F1, Esc, the desk's F-keys, the arrows) sit on
 the last row with the Enter plate. There is a cell between a key and its word and two between keys, keys grey and
-words magenta (T299). Where the keys do not fit that way the line drops the break, then narrows the gaps, then joins each key to its
-word, so a screen keeps its rows.
+words magenta (T299). Where the keys do not fit that way the line narrows the gaps, then joins each key to its word, and only
+then drops the break [designed: T314], so a screen keeps its rows and, where it can, the layout: the break is the layout the
+owner chose, the gaps only its dress. [designed: owner, 2026-12-03, #1060; T314] A screen's rarer action may open the last row
+and share it with the shared keys. S19 does: its player's four keys sit above, and the Enter action with its wording
+([confirmed: t156-124-halftime-bench.png] the original prints `◄┘-take off this player` before `Esc-exit`) comes first on
+the last row, with F1, the arrows and Esc after it, whatever the wording.
 [designed: owner, 2026-12-03, #1060; T311] A screen with more keys than two rows hold takes a third, and its body gives a row up.
 S08 does: the highlighted player's keys (R, Shift+R, C, T), the rarer actions (A, /, P, F2) and the shared keys each have a row, and
 the card gives the row: its position frame has one value row, as the original's card has, so the card is 69 × 17

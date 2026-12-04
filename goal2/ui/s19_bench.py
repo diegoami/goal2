@@ -364,6 +364,11 @@ class BenchScreen(Screen):
         # [designed: owner, 2026-11-27, #862/T241] Enter's wording sits on the key line, as the original's
         # `◄┘-take off this player` does, not in a hint box under it.
         self.enter_bar = self.bind((), "", None, captions=("Enter",))
+        # [designed: owner, 2026-12-03, #1060; T314] The five action keys are wider than a row, and this is the owner's
+        # second way: "its rarer actions move to a second row shared with the global keys". [confirmed:
+        # t156-124-halftime-bench.png] The original prints Enter's action before Esc on one line. So the Enter action
+        # starts the shared row by design, whatever its wording, and the player's four keys keep the row above.
+        self.enter_bar.new_row = True
         self.set_enter("Back to the match" if self.mode == "refused" else "", self.escape if self.mode == "refused" else self.press)
         last_on_the_bar(self, self.escape_text)
         if self.mode == "refused":

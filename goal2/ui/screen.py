@@ -414,7 +414,12 @@ class Screen(QWidget):
         previous = None   # the last key drawn
         for group, bindings in enumerate((actions, shared)):
             for binding in bindings:
-                if previous is not None and (binding.new_row or (group and binding is bindings[0])):
+                # [T314] The shared keys start the last row, unless the action before them has just opened a row of its own:
+                # then they share that row (S19's Enter action: "its rarer actions move to a second row shared with the
+                # global keys", #1060).
+                after_new_row = previous is not None and previous.new_row
+                opens_row = binding.new_row or (group and binding is bindings[0] and not after_new_row)
+                if previous is not None and opens_row:
                     brk()
                 item = Clickable("keyItem")
                 row = QHBoxLayout(item)
