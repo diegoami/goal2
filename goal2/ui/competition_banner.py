@@ -3,15 +3,24 @@
 [confirmed: t156-013-hub.png, m244-tournament-group-f.png, round-results.png] The original prints the competition in
 two lines of light-red line art (`European` over `Championship`) with the year and the phase in yellow, beside the
 corner on the hub, the tournament and the round's results. [designed: owner, 2026-12-02, #1035; T293, T297]
+
+[confirmed: m244-world-qualifying-a.png, m244-world-finals-bracket.png] The World Cup's banner is one line: `World cup`
+in light-red line art, with the host and the year in yellow above and the phase below, `QUALIFYING` in yellow on the
+qualifying display and `FINALS` in light red on the bracket. [designed: T313, #674] The model's banner carries the year
+and not the host, so the year is printed at the title's right end, as the original's is, without the host's leader.
 """
 from __future__ import annotations
+
+import math
 
 from PySide6.QtCore import Qt
 
 from goal2.ui import theme
-from goal2.ui.cells import Cells
+from goal2.ui.cells import Cells, cell_w
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.squad_card import colour
+
+WORLD_CUP_LINE = "World cup"   # [confirmed: m244-world-qualifying-a.png, m244-world-finals-bracket.png] a small c in the line art
 
 
 class CompetitionBanner(Cells):
@@ -19,7 +28,9 @@ class CompetitionBanner(Cells):
     light-red line art, `European` over `Championship`, with the year and the phase (`QUALIFYING`, `FINALS`) in yellow
     between them. [designed: owner, 2026-12-02, #1035; T293] The lines share the corner's five rows, each two rows tall
     or shorter where the name is wider than the banner's cells; the year sits with the phase rather than in a box.
-    `text()` is the banner as one line, as the earlier text banner read."""
+    `text()` is the banner as one line, as the earlier text banner read.
+    [T313] A World Cup takes the corner's rows another way: its name on one line three rows tall, the year above at
+    the title's right end and the phase below (`one_line`, `year`, and the same `phase` label moved to the last row)."""
 
     def __init__(self, cols):
         super().__init__(cols, CornerBlock.ROWS, "deskBanner")
@@ -30,24 +41,59 @@ class CompetitionBanner(Cells):
             title = StencilTitle("", 2, columns=cols, colour=theme.TITLE_BANNER, centered=True)
             self.put(title, 0, row, cols, 2)
             self.lines.append(title)
+        self.one_line = StencilTitle("", 3, columns=cols, colour=theme.TITLE_BANNER, centered=True)
+        self.put(self.one_line, 0, 1, cols, 3)
+        self.year = self.text("", "sub", 0, 0, cols)
+        self.year.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        colour(self.year, theme.VALUE)
         self.phase = self.text("", "sub", 0, 2, cols)
         self.phase.setAlignment(Qt.AlignmentFlag.AlignCenter)
         colour(self.phase, theme.VALUE)
         self._text = ""
 
-    def show_banner(self, competition, fallback):
-        """`competition`: the model's {'year', 'name', 'phase'}, or None outside a competition (`fallback` names it)."""
+    def show_banner(self, competition, fallback, *, phase_colour=None):
+        """`competition`: the model's {'year', 'name', 'phase'}, or None outside a competition (`fallback` names it).
+        `phase_colour`: the phase's colour, where a display prints it in another (the World Cup bracket's light red);
+        yellow by default."""
+        from goal2.desktop.model import WORLD_CUP
         if competition is None:
-            words, middle, self._text = fallback.split(), "", fallback
+            words, year, phase = fallback.split(), "", ""
+            self._text = fallback
         else:
-            words = competition["name"].split()
-            middle = " ".join(str(part) for part in (competition["year"], competition["phase"]) if part)
-            self._text = f'{competition["year"]} {competition["name"]}' + (
-                f' · {competition["phase"]}' if competition["phase"] else "")
-        first, last = (" ".join(words[:-1]), words[-1]) if len(words) > 1 else ("", words[0] if words else "")
-        for title, text in zip(self.lines, (first, last)):
-            title.set_text(text)
-        self.phase.setText(middle)
+            name = competition["name"]
+            year, phase = str(competition["year"]), competition["phase"]
+            self._text = f"{year} {name}" + (f" · {phase}" if phase else "")
+            words = [] if name == WORLD_CUP else name.split()
+        colour(self.phase, phase_colour or theme.VALUE)
+        if competition is not None and competition["name"] == WORLD_CUP:
+            self.one_line.set_text(WORLD_CUP_LINE)
+            for title in self.lines:
+                title.hide()
+            self.one_line.show()
+            self.year.show()
+            self.year.setText(year)
+            self.move(self.phase, 0, CornerBlock.ROWS - 1, self.cols)
+            self._year_above_the_titles_end()
+            self.phase.setText(phase)
+            return
+        else:
+            first, last = (" ".join(words[:-1]), words[-1]) if len(words) > 1 else ("", words[0] if words else "")
+            for title, text in zip(self.lines, (first, last)):
+                title.set_text(text)
+                title.show()
+            self.one_line.hide()
+            self.year.hide()
+            self.move(self.phase, 0, 2, self.cols)
+        self.phase.setText(" ".join(part for part in (year, phase) if part))
+
+    def _year_above_the_titles_end(self):
+        """[confirmed: m244-world-qualifying-a.png, m244-world-finals-bracket.png] `2030` ends a cell or two inside the
+        title's right end: the year's label ends as many cells inside the centred title's span, its text right-aligned."""
+        across = cell_w(self)
+        span = math.ceil(self.one_line.ink_box().width() / across)
+        right = math.ceil((self.cols + span) / 2) - 1
+        width = len(self.year.text()) + 1
+        self.move(self.year, max(0, right - width), 0, width)
 
     def text(self, *args, **kwargs):
         """With no arguments, the banner as one line; with arguments, `Cells.text` (a label in a cell)."""

@@ -278,7 +278,12 @@ stage the route has not reached says so instead of showing rows.
 - **The banner** [confirmed: t156-013-hub, t156-227, t156-228, m244-finals-stage-hub, m244-world-qualifying-a]:
   *European Championship* and *American Championship* as the captures print them, *African* and *Asian
   Championship* from the adjectives at `DS:690A` [derived], *World Cup* from stage 5; QUALIFYING or FINALS by
-  stage. Stage 6 (the play-offs) is in no capture and keeps the route's words.
+  stage. Stage 6 (the play-offs) is in no capture and keeps the route's words. In line art
+  (`goal2/ui/competition_banner.py`) a continental name stacks two lines with the year and the phase in yellow between
+  them (T293, T297). [confirmed: m244-world-qualifying-a, m244-world-finals-bracket; T313] The World Cup's is one line,
+  `World cup`, with the year above at the title's right end and the phase below: yellow, and in the banner's light red
+  on the native bracket, which prints `FINALS` so. The model carries the year and not the host, so the original's
+  `Italy …… 2030` leader prints its year only.
 - **S11** (on the 16 × 32 grid, T211b: the list in a frame across the 90 columns, its heading on the rule, the column names in brown over sixteen rows, the original's own number) lists the round, each fixture's kind (*friendly*, *qualifying*), ✓ on your own match and what happens at
   kick-off (*your match*, *auto result*); **↑↓** scroll, **Esc** back. Enter on your own match names the desk's
   *play next game* (the route starts your match there) and says it is always watched (owner decision 1). The

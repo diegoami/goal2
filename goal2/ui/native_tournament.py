@@ -26,6 +26,7 @@ class NativeTournamentScreen(TournamentScreen):
     def __init__(self, window, model):
         self.current_competition = model
         self.finals_view = model.finals()
+        self._bracket = None   # the Championship display's bracket, as the last _show found it
         super().__init__(window, model)
 
     def _build(self):
@@ -79,9 +80,15 @@ class NativeTournamentScreen(TournamentScreen):
         if not self._world_finals():
             super().choose_continent(i)
 
+    def _phase_colour(self):
+        """[confirmed: m244-world-finals-bracket.png; T313] The bracket of a World Cup prints its FINALS in the banner's
+        light red; the other displays keep it yellow, as m244-world-qualifying-a.png and t156-229 print it."""
+        return theme.TITLE_BANNER if self._bracket is not None and self.model.world else None
+
     def _show(self):
+        self._bracket = self.model.bracket(self.continent()) if self.display == 2 else None
         super()._show()
-        bracket = self.model.bracket(self.continent()) if self.display == 2 else None
+        bracket = self._bracket
         self.bracket_area.setVisible(bracket is not None)
         self.table_panel.setVisible(bracket is None)
         self.matches_panel.setVisible(bracket is None)

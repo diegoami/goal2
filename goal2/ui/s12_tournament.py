@@ -232,13 +232,17 @@ class TournamentScreen(Screen):
     def _group_note(self, group):
         return f"Group {group['group']} of {self._group_count()}"
 
+    def _phase_colour(self):
+        """The banner's phase in another colour than yellow, where a display prints it so (T313); None for yellow."""
+        return None
+
     def _show(self):
         for i, tab in enumerate(self.display_tabs):
             tab.set_on(i == self.display)
         for i, tab in enumerate(self.continent_tabs):
             tab.set_on(i == self.tab)
         banner = self.model.competition(self.continent(), None if self.display == 0 else "FINALS")
-        self.banner.show_banner(banner, "")
+        self.banner.show_banner(banner, "", phase_colour=self._phase_colour())
         group = self.shown_group()
         self.group_hint.setVisible(group is not None and self._group_count() > 1)
         own = self._managed_country()
