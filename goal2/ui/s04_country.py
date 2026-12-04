@@ -69,10 +69,12 @@ def paths(target):
 
 def new_career(target, country, start_year, name):
     """The career S04 starts: the model's own new campaign for the country and start year, under the manager's
-    name. [designed: owner, 2026-11-03, #527, D2; T163]"""
+    name. [designed: owner, 2026-11-03, #527, D2; T163] [designed: owner, 2026-12-04; T316] It starts with 22 places, the same
+    twenty and two empty ones (docs/extended-squads.md); S08's *Size* control gives the ordinary twenty back."""
     template, data, save = paths(target)
     model = DesktopModel.open(template, data, save, country=country)
     model.new_campaign(country, start_year)
+    model.resize_squad(22)
     model.rename_manager(name)
     return model
 
