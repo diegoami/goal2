@@ -126,8 +126,8 @@ A screen subclasses `Screen` and fills `self.body_layout`. The base class gives 
   a key and its word and two between keys; a binding with `new_row` starts a row among the actions. Where the keys do
   not fit, the plan narrows the gaps and joins the keys to their words before it drops the break, and the shared keys
   share a row an action with `new_row` has just opened (S19's Enter action, T314). S08, with twelve
-  keys, has three rows, each spread across the bar with its Enter plate at the right edge, and its card gives the row up
-  [T311]. The Enter hint is drawn as the original's highlight bar,
+  keys, has three rows, each spread across the bar with its Enter plate at the right edge, and a pick's instructions
+  give the row up: a headline and one line [T311, T315]. The Enter hint is drawn as the original's highlight bar,
   saying what Enter does now: the highlighted option's `enter` text, or the screen's `set_enter(text, handler)`.
   [designed: T270, #679] When the native font needs more width at a fractional page size, the key captions and Enter
   label fit their cells at the same text height;

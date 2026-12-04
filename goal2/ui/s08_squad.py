@@ -57,27 +57,17 @@ from goal2.ui.squad_card import colour, full_name, last_on_the_bar, squad_rows
 
 # [designed: T211, T264] The controls and status sit beside the corner above the 69 × 17 card.
 # The roster stays at the right, and pick instructions have their own three rows at the foot.
-# [designed: owner, 2026-12-03, #1060; T311] The key line has three rows and the body gives one up. The row comes from the card:
-# its position frame has one value row, as the original's card [confirmed: m244-squad.png: heading and value, *skills* directly
-# under], so the card is 69 × 17. [derived: B27F, docs/campaign-eligibility.md] Between matches a player keeps at most one card
-# flag and his readiness is one line, so that row holds every value S08 shows; the pick's instructions keep their three rows.
-
-
-class SquadCard(GridCard):
-    """S08's card: `GridCard` with the position frame of one value row, 69 × 17 cells. A value longer than its row is fitted into its
-    column, never cut (T270 fits the key captions the same way)."""
-
-    POSITION_ROWS = 2
-    FITTED_VALUES = True
-    ROWS = GridCard.ROWS - 1
+# [designed: owner, 2026-12-03, #1060; T311, T315] The key line has three rows and the body gives one up. T311 took the row from the
+# card; T315 takes it from the pick's instructions instead, so the card keeps its 69 × 18 and the idle screen's emptiest quarter
+# stays over the squad screen's 1.5 % floor (T211). A pick says what it waits for in a headline and one line.
 
 
 STRIP_COLS = 20
 CARD_AT = CornerBlock.ROWS
-CARD_ROWS = SquadCard.ROWS
+CARD_ROWS = GridCard.ROWS
 LEFT_COLS = GridCard.COLS
 STRIP_AT = theme.COLS - STRIP_COLS
-WAIT_AT, WAIT_ROWS = CARD_AT + CARD_ROWS, 3
+WAIT_AT, WAIT_ROWS = CARD_AT + CARD_ROWS, 2
 
 SEARCH_MAX = 12   # [designed: T177] a surname's length on this route (`rename_player`'s 12 characters)
 # [designed: owner, §6 item 18; T177] the extra's words on the screen
@@ -168,7 +158,7 @@ class SquadScreen(Screen):
     escape_text = "desk"
     shows_title_bar = False   # [designed: #673, T264]
     # [designed: owner, 2026-12-03, #1060; T311] Three rows: the highlighted player's keys, the rarer actions, the shared keys with
-    # the Enter plate. The body gives the third row one of its own (the card's, `SquadCard`).
+    # the Enter plate. The body gives the third row one of its own (the pick's instructions', T315).
     KEY_ROWS = 3
     # The owner's mock-up draws the Enter plate at the right edge, after Esc, and the design keeps the Enter hint at the right of
     # the bar (fidelity-review §6). The three rows are shorter than the page: each spreads its keys across it, as the original's own
@@ -265,7 +255,7 @@ class SquadScreen(Screen):
         self.hint = FittedCellLabel("A assistant (Ins)", "hint")
         colour(self.hint, theme.KEY_HINT)
         body.put(self.hint, assistant_at, 2, LEFT_COLS - assistant_at)
-        self.card = SquadCard(segmented_bars=True)
+        self.card = GridCard(segmented_bars=True)
         body.put(self.card, 0, CARD_AT, GridCard.COLS, CARD_ROWS)
         self.note = CellPara("", "sub")
         body.put(self.note, controls_at, 3, LEFT_COLS - controls_at, 2)
@@ -398,11 +388,10 @@ class SquadScreen(Screen):
         if self.picked is not None and self.picked[0] == "vacancy" and self._assistant_token is None:
             self.wait_for("Fill empty place", "Enter on a pool player to select him.")
         elif self.picked is not None and self._assistant_token is None:
-            # [T311] The squad pick's words are two lines beside a 22-place squad too, where it has the card's 69 columns.
-            detail = ("Enter on another squad player swaps them; → to the pool, then Enter on the player "
-                      "who replaces him. Enter on him again keeps the squad." if self.picked[0] == "squad"
-                      else "← to the squad, then Enter on the player he replaces. Enter on him again keeps the squad "
-                      "as it is.")
+            # [designed: T315] One line, 69 columns at most: beside a 22-place squad it has the card's width. The pick keeps its
+            # three answers: swap with a squad player or move to the pool and name the replacement, and the same player again keeps.
+            detail = ("Enter: swap · → pool, Enter on his replacement · Enter on him: keep" if self.picked[0] == "squad"
+                      else "← squad, Enter on the one he replaces · Enter on him: keep")
             self.wait_for(f"Put {full_name(self.model, self.picked[1])} here", detail)
         else:
             self.wait_for(None)

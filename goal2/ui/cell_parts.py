@@ -511,8 +511,8 @@ class GridCard(Cells):
     `positions`, `readiness`, `name_line`, `skills`, `tactics`, `characteristics`, `set_card`, `edit_name`): a card is 69 x 18 cells."""
     COLS, ROWS = 69, 18
     # [designed: T212] The position frame is its heading and two value rows: a readiness of two lines (the bench's *INJURED — live
-    # match*) and several card flags. [designed: owner, 2026-12-03, #1060; T311] A subclass with one value row gives the other to the
-    # key line (S08's `SquadCard`: between matches a player keeps at most one card flag and his readiness is one line).
+    # match*) and several card flags. [designed: owner, 2026-12-03, #1060; T311, T315] A subclass may have one value row; S08's card
+    # had one under T311 and gave the other to the key line, and T315 gave it back (the pick's instructions give the row instead).
     POSITION_ROWS = 3
     FITTED_VALUES = False   # a value of one row longer than its column is fitted into it, never cut (where `POSITION_ROWS` is 2)
     FACTS = {"age": 5, "caps": 6, "goals": 7, "height": 8, "foot": 12, "performance": 15}

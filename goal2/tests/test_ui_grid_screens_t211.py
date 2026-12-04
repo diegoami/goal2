@@ -434,18 +434,19 @@ class SquadOnTheGrid(Base):
             self.assertEqual(screen.body.height(), window.page.height() - rows)
 
     def test_a_pick_says_what_it_waits_for_in_the_rows_across_the_foot(self):
-        """The headline and its detail take the three rows under the card and the twenty, whichever side the pick is on."""
+        """The headline and its detail take the two rows under the card and the twenty, whichever side the pick is on. [designed: T315]
+        The detail is one line (T311 had three rows and two lines, and took the key line's third row from the card)."""
         window, screen = self.canonical(self.make)
         self.assertFalse(screen.wait_box.isVisibleTo(screen))
         screen.press_move()
         self.relayout(window)
         self.assertTrue(screen.wait_box.isVisibleTo(screen))
-        self.assertEqual(screen.wait_box.height(), cells.row_px(screen, 3))
-        self.assertLessEqual(len(screen.wait_detail.lines()), 2)
+        self.assertEqual(screen.wait_box.height(), cells.row_px(screen, 2))
+        self.assertEqual(len(screen.wait_detail.lines()), 1)
         screen.show_side("pool")
         screen.press_move()
         self.relayout(window)
-        self.assertLessEqual(len(screen.wait_detail.lines()), 2)
+        self.assertEqual(len(screen.wait_detail.lines()), 1)
 
     def test_the_longest_message_takes_the_rows_it_has(self):
         window, screen = self.canonical(self.make)

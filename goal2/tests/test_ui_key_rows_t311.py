@@ -1,4 +1,5 @@
-"""[designed: owner, 2026-12-03, #1060; T311] S08's key line in three rows, and the row its card gives up.
+"""[designed: owner, 2026-12-03, #1060; T311] S08's key line in three rows, and the row its card gives up. [designed: T315] The row now
+comes from the pick's instructions, not the card: where this text says the card is seventeen rows, it is eighteen again.
 
 [designed: owner, #1060] The owner chose, from mock-ups, a screen's own actions first and the keys every screen shares on the
 last row, and asked that a screen with more keys than two rows hold gets a third, its body giving a row up, "without losing any
@@ -290,62 +291,28 @@ class SquadKeyRows(Base):
                                      f"{name} at {shown_window.width()}x{shown_window.height()}")
 
     # The body.
-    def test_the_card_is_the_originals_seventeen_rows_and_the_pick_keeps_its_three(self):
+    def test_the_card_keeps_its_eighteen_rows_and_the_pick_gives_the_key_line_its_row(self):
+        """[designed: T315, superseding T311's seventeen-row card] The row comes from the pick's instructions: a headline and one line."""
         window, screen = self.canonical(self.make)
         cell, row = cells.cell_w(screen), cells.row_px(screen)
-        self.assertEqual((round(screen.card.width() / cell), round(screen.card.height() / row)), (69, 17))
-        self.assertEqual(round(screen.card.positions.height() / row), 2, "the position frame: its heading and one value row")
-        self.assertEqual(round(screen.card.readiness.height() / row), 1, "S08's readiness is one line")
-        self.assertEqual((GridCard.ROWS, GridCard.POSITION_ROWS), (18, 3), "the bench's and the captain's card is unchanged")
+        self.assertEqual((round(screen.card.width() / cell), round(screen.card.height() / row)), (69, 18))
+        self.assertEqual(round(screen.card.positions.height() / row), 3, "the position frame: its heading and two value rows")
+        self.assertEqual((GridCard.ROWS, GridCard.POSITION_ROWS), (18, 3), "the card is the bench's and the captain's")
         self.assertEqual(screen.area.rows, 25, "the body gave one of its rows to the key line")
         self.assertEqual(round(screen.key_bar.height() / row) + screen.area.rows, theme.ROWS)
-        screen.press_move()
-        self.relayout(window)
-        self.assertTrue(screen.wait_box.isVisibleTo(screen))
-        self.assertEqual(screen.wait_box.y(), screen.card.y() + screen.card.height(), "the pick's rows start under the card")
-        self.assertEqual(screen.wait_box.height(), row * 3)
-        self.assertEqual(len(screen.wait_detail.lines()), 2)
-        self.assertLessEqual(screen.wait_box.geometry().bottom(), screen.area.geometry().bottom(), "inside the body")
-        self.assertLess(screen.wait_box.geometry().bottom(), screen.key_bar.y())
-
-    def test_every_value_a_player_can_carry_between_matches_fits_its_row_and_a_longer_one_is_fitted(self):
-        """[derived: B27F, `eligibility.after_fixture`] After a played fixture a player keeps at most one card flag, so S08's cards
-        value is `none` or `carried booking`; the fourteen position names are at most the value's row. A longer value keeps its words,
-        squeezed into its own column, and the page's no-scroll check does not call it squeezed."""
-        window, screen = self.canonical(self.make)
-        model, state = screen.model, screen.model.state
-        word = screen.rows("squad")[0]["id"]
-        between = set()
-        for status in range(256):
-            record = bytearray(state.players[word])
-            record[0x10] = status
-            state.players = list(state.players)
-            state.players[word] = eligibility.after_fixture(bytes(record), 1)
-            between.add(tuple(player_card.card(state, word, model.goaldat)["cards"]))
-        self.assertEqual(between, {(), ("carried booking",)})
-        columns = {name: width - 1 for name, width in GridCard.POSITIONS.items()}
-        for cards in between:
-            self.assertEqual(len(textwrap.wrap(", ".join(cards) or "none", columns["cards"])), 1, cards)
-        names = roles.names(state)
-        self.assertEqual(len(names), 14)
-        for name in names:
-            self.assertEqual(len(textwrap.wrap(name, columns["position"])), 1, name)
-        cell, row = cells.cell_w(screen), cells.row_px(screen)
-        for name in ("position", "club position", "cards"):
-            self.assertIsInstance(screen.card.positions.values[name], cells.FittedCellLabel, name)
-        screen.card.positions.set({"position": "defensive midfielder", "club position": "defensive midfielder",
-                                   "cards": "carried booking, booked, sent off"}, theme.TEXT_BRIGHT)
-        self.relayout(window)
-        value = screen.card.positions.values["cards"]
-        self.assertEqual(value.text(), "carried booking, booked, sent off", "a longer value keeps its words")
-        self.assertEqual((round(value.width() / cell), round(value.height() / row)), (columns["cards"], 1),
-                         "in its own column: nothing is pushed aside")
-        self.assertEqual(grid_check.violations(window), [])
-        window.resize(*theme.PICTURE)
-        window.show()
-        for _ in range(3):
-            self.app.processEvents()
-        self.assertEqual(fixed_page.problems(window), [])
+        for pick in ("squad", "pool"):
+            with self.subTest(pick=pick):
+                window, screen = self.canonical(self.make)
+                screen.show_side(pick)
+                screen.press_move()
+                self.relayout(window)
+                self.assertTrue(screen.wait_box.isVisibleTo(screen))
+                self.assertEqual(screen.wait_box.y(), screen.card.y() + screen.card.height(), "the pick's rows start under the card")
+                self.assertEqual(screen.wait_box.height(), row * 2)
+                self.assertEqual(len(screen.wait_detail.lines()), 1, "one line, whole")
+                self.assertEqual(" ".join(screen.wait_detail.lines()), screen.wait_detail.text(), "no word is cut")
+                self.assertLessEqual(screen.wait_box.geometry().bottom(), screen.area.geometry().bottom(), "inside the body")
+                self.assertLess(screen.wait_box.geometry().bottom(), screen.key_bar.y())
 
     def test_a_22_place_squad_shows_a_picks_instruction_whole(self):
         """Found while measuring: at 22 places the instruction has 69 columns, and a squad pick's lost its last line."""
@@ -384,10 +351,8 @@ class SquadKeyRows(Base):
 
     def test_no_quarter_of_the_idle_squad_goes_empty(self):
         """T208's density check on the screen as it is shown, at one percent. [measured: 2026-12-04] The squad screen's floor is
-        1.5 % (fidelity-review §2.2, T211). The same twelve keys over three rows leave the idle screen's emptiest quarter, the
-        middle-right of the bottom band, at 1.38 % with the rows spread and the plate at the right; compact at the left they left
-        a quarter at 0.4–1.3 %. The 0.12 under the floor is recorded on #1060 for the owner; this guards against a quarter going
-        empty, which every compact placement did."""
+        1.5 % (fidelity-review §2.2, T211). [designed: T315] Under T311 the card gave the row and the idle screen's emptiest
+        quarter was 1.38 %; with the row taken from the pick's instructions the squad screen's floor holds."""
         import contextlib
         import importlib.util
         import io
@@ -409,7 +374,7 @@ class SquadKeyRows(Base):
                 window.grab().save(str(path))
                 out = io.StringIO()
                 with contextlib.redirect_stdout(out):
-                    code = check_density.main([str(path), "--floor", "1"])
+                    code = check_density.main([str(path), "--floor", "1.5"])
                 self.assertEqual(code, 0, out.getvalue())
 
     def test_only_the_squad_has_a_third_row(self):

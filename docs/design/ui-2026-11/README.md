@@ -369,8 +369,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   [designed: #673, T264] The corner sits beside the tabs, filters and status. The status stays near the controls,
   and the move instructions at the foot leave the full player card and roster visible. [designed: #679, T279]
   The magenta browse cue uses the same lower space when idle, and the A/Ins cue sits beside the filters on Squad.
-  [designed: #1060, T311] The card is the original's seventeen rows, its position frame one value row: between matches a player
-  keeps at most one card flag and his readiness is one line. The key line is three rows, each spread across the page.
+  [designed: #1060, T311, T315] The key line is three rows, each spread across the page; the row comes from the pick's
+  instructions (a headline and one line), so the card keeps its 69 × 18.
 - **Actions**: **↑↓** player, **←→** squad / pool, **Enter** move player (Enter on a pool player,
   ← back, Enter on the player he replaces), **A** (or **Ins**) the assistant's recommended 20 [designed: owner playtest #766], **R** next position
   (Shift+R back), **C** club position, **T** his tactics, **F2** new name, **Esc** desk.
