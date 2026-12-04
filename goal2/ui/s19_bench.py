@@ -347,6 +347,7 @@ class BenchScreen(Screen):
         self.request = request
         self._request_desired = None
         self.pending = False
+        self.editing = False      # the name line is open (F2)
         self.feedback_report = None
         self.cue_timer = QTimer(self)
         self.cue_timer.setInterval(CUE_PHASE_MS)
@@ -357,6 +358,10 @@ class BenchScreen(Screen):
             self.bind((Qt.Key.Key_Up,), "", lambda: self.move(-1), captions=("",), shown=False)
             self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), captions=("",), shown=False)
             self.bind((), "player", None, captions=("↑", "↓"))
+            # [confirmed: t156-124-halftime-bench.png, T156-R1 step 124] the original's bottom line lists F2-new name first,
+            # then R,C-reposition and T-tactics; [designed: owner, 2026-12-05, #1078; T317] the name line is S08's.
+            if hasattr(model, "rename_player"):
+                self.bind((Qt.Key.Key_F2,), "new name", self.new_name)
             self.bind((Qt.Key.Key_R,), "next position", self.reposition)
             self.bind((), "previous position", None, captions=("Shift+R",))   # [T301] as S08's
             self.bind((Qt.Key.Key_C,), "club position", self.club_position)
@@ -367,7 +372,7 @@ class BenchScreen(Screen):
         # [designed: owner, 2026-12-03, #1060; T314] The five action keys are wider than a row, and this is the owner's
         # second way: "its rarer actions move to a second row shared with the global keys". [confirmed:
         # t156-124-halftime-bench.png] The original prints Enter's action before Esc on one line. So the Enter action
-        # starts the shared row by design, whatever its wording, and the player's four keys keep the row above.
+        # starts the shared row by design, whatever its wording, and the player's keys (F2, R, C, T) keep the row above.
         self.enter_bar.new_row = True
         self.set_enter("Back to the match" if self.mode == "refused" else "", self.escape if self.mode == "refused" else self.press)
         last_on_the_bar(self, self.escape_text)
@@ -552,6 +557,8 @@ class BenchScreen(Screen):
             return "Confirming request"
         if self.pending:
             return "Confirming request..." if self._request_desired is not None else "Applying substitution..."
+        if self.editing:
+            return "Give this name"
         if self.mode == "refused":
             return "Back to the match"
         if self.mode == "view":
@@ -599,24 +606,34 @@ class BenchScreen(Screen):
         if self.mode == "refused" and key != Qt.Key.Key_F1:
             self.escape()
             return True
+        if self.editing:
+            if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                self.give_name()
+                return True
+            if key == Qt.Key.Key_Escape:
+                self.close_name()
+                return True
+            return super().handle_key(key) if key == Qt.Key.Key_F1 else True
         return super().handle_key(key)
 
     def move(self, step):
-        if self.pending: return
+        if self.pending or self.editing: return
         self.row = max(0, min(len(self.answer.words()) - 1, self.row + step))
         self.message = ""
         self.refresh()
 
     def click_row(self, index):
-        if self.pending: return
+        if self.pending or self.editing: return
         if index == self.row:
             return self.press()
         self.row = index
         self.refresh()
 
     def press(self):
-        """Enter: take off or put on (a pair once both are chosen), or drop a chosen pair."""
+        """Enter: take off or put on (a pair once both are chosen), or drop a chosen pair; with the name line open, give the name."""
         if self.pending: return
+        if self.editing:
+            return self.give_name()
         word = self.current()
         if word is None or self.mode == "view":
             return
@@ -644,8 +661,37 @@ class BenchScreen(Screen):
         self.refresh()
         self.request(self, self._request_desired)
 
+    def new_name(self):
+        """F2: the card's name line, as S08's. [designed: T317] A rename is the rebuild's own name for the player, not a record of
+        the stopped match, so it is allowed at every stop and in every mode the keys are bound in."""
+        if self.pending or self.editing:
+            return
+        word = self.current()
+        if word is None:
+            return
+        self.editing = True
+        self.card.edit_name(True, self.model.goaldat.player_names[word])
+        self.refresh()
+
+    def give_name(self):
+        word = self.current()
+        try:
+            self.model.rename_player(word, self.card.name_line.edit.text())
+        except ValueError as exc:
+            self.message = str(exc)
+            self.note.setText(self.line())
+            return
+        self.close_name()
+
+    def close_name(self):
+        self.editing = False
+        self.card.edit_name(False)
+        self.window_.setFocus()
+        self.message = ""
+        self.refresh()
+
     def reposition(self):
-        if self.pending: return
+        if self.pending or self.editing: return
         word = self.current()
         if word is not None and self.mode != "view":
             from goal2.ui.s08_squad import shift_held
@@ -653,14 +699,14 @@ class BenchScreen(Screen):
             self.refresh()
 
     def club_position(self):
-        if self.pending: return
+        if self.pending or self.editing: return
         word = self.current()
         if word is not None and self.mode != "view":
             self.answer.club_position(word)
             self.refresh()
 
     def his_tactics(self):
-        if self.pending: return
+        if self.pending or self.editing: return
         from goal2.ui.s09_player_tactics import PlayerTacticsScreen
         word = self.current()
         if word is not None:
@@ -668,8 +714,10 @@ class BenchScreen(Screen):
 
     def escape(self):
         """Esc: back to S15 at a break; back to the pitch during play (the answer goes with it); after a refusal,
-        back to the match."""
+        back to the match; with the name line open, close it."""
         if self.pending: return
+        if self.editing:
+            return self.close_name()
         if self.back is not None:
             return self.back()
         return self.window_.pop()

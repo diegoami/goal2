@@ -3,7 +3,7 @@
 [designed: owner, #1060] The owner chose a screen's own actions above and the keys every screen shares on the last row,
 and left each screen's fit to the task: "or its rarer actions move to a second row shared with the global keys".
 [measured: 2026-12-04] Two screens lost that layout because a row was a few cells too wide: S19's five action keys
-(99 cells with the break's gaps), where the Enter action wrapped beside the shared keys by its width alone, and the
+(99 cells with the break's gaps; T317 adds F2 to the row above), where the Enter action wrapped beside the shared keys by its width alone, and the
 desk while a name is typed (92 cells), where T shared a row with the shared keys.
 
 `Ladder` reads `KeyFlow.plan` on declared widths. `Bench` and `Desk` read the real screens on the grid harnesses of
@@ -27,7 +27,7 @@ from goal2.ui.key_flow import KeyFlow  # noqa: E402
 
 PAGE = 1440   # the page's own width at scale 1: 90 cells
 CELL = 16
-PLAYER_KEYS = (("R", "next position"), ("Shift+R", "previous position"), ("C", "club position"), ("T", "his tactics"))
+PLAYER_KEYS = (("F2", "new name"), ("R", "next position"), ("Shift+R", "previous position"), ("C", "club position"), ("T", "his tactics"))
 
 
 def drawn(screen):
@@ -114,16 +114,16 @@ class Bench(t.Base):
     make = z.BenchOnTheGrid.make
 
     def check(self, screen, wording):
-        """The first plan, the player's four keys above (where they are bound), the Enter action with the shared keys."""
+        """The first plan, the player's keys above (where they are bound), the Enter action with the shared keys."""
         self.assertEqual(screen.key_layout.plan(screen.key_bar.width()), first_plan(screen))
         rows = read(screen)
         self.assertEqual(len(rows), 1 if self.mode == "refused" else 2, rows)
         if self.mode == "refused":
             # No player key is bound there: the Enter action is the only action, and it shares the one row with the others.
             self.assertEqual(rows[-1][0], ("Enter", wording), rows)
-            self.assertFalse({key for row in rows for key, _ in row} & {"R", "Shift+R", "C", "T"})
+            self.assertFalse({key for row in rows for key, _ in row} & {"F2", "R", "Shift+R", "C", "T"})
         else:
-            self.assertEqual(rows[0], PLAYER_KEYS, "the player's four keys on the row above")
+            self.assertEqual(rows[0], PLAYER_KEYS, "the player's five keys on the row above (F2 from T317)")
             self.assertEqual(rows[1][0], ("Enter", wording), "the Enter action first on the last row")
         keys = [key for key, _ in rows[-1]]
         self.assertEqual(keys[keys.index("Enter") + 1:], [key for key in keys if key in ("F1", "↑↓", "Esc")],
