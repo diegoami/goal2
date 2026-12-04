@@ -170,6 +170,13 @@ class SquadScreen(Screen):
     # [designed: owner, 2026-12-03, #1060; T311] Three rows: the highlighted player's keys, the rarer actions, the shared keys with
     # the Enter plate. The body gives the third row one of its own (the card's, `SquadCard`).
     KEY_ROWS = 3
+    # The owner's mock-up draws the Enter plate at the right edge, after Esc, and the design keeps the Enter hint at the right of
+    # the bar (fidelity-review §6). The three rows are shorter than the page: each spreads its keys across it, as the original's own
+    # line runs to `Esc-exit` at its right edge [confirmed: m244-squad.png]. [measured: T208's density check, 2026-12-04] Compact
+    # at the left, the rows left a quarter of the idle page at 0.4–1.3 %; spread, the emptiest is 1.38 %, still under the squad
+    # screen's 1.5 % floor (fidelity-review §2.2, T211): the same twelve keys over one more row. Recorded on #1060 for the owner.
+    ENTER_AT_RIGHT = True
+    SPREAD_KEYS = True
     BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - KEY_ROWS   # the class's own `KEY_ROWS`, never the base's
     picked = None     # (side, player) once a player is picked for a move
     editing = False   # the name line is open (F2)

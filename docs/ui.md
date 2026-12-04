@@ -120,11 +120,15 @@ A screen subclasses `Screen` and fills `self.body_layout`. The base class gives 
   (`goal2/ui/stencil.py`: the original's outline letters, drawn as line-art) or the competition's banner takes its
   place. The design's [corner-block list](design/ui-2026-11/README.md#2-every-screen) says which screens say
   so and which wait, with the reason;
-- **the bottom bar**: every key the screen binds, with `bind(keys, text, handler)`, joined as the original's
-  `KEYword` and painted in the headings' cyan [confirmed: t156-013-hub.png; designed: T211; T246/#679]; at its
-  right end the Enter hint, drawn as the original's highlight bar, saying what Enter does now: the highlighted
-  option's `enter` text, or the screen's `set_enter(text, handler)`. [designed: T270, #679] When the native font
-  needs more width at a fractional page size, the key captions and Enter label fit their cells at the same text height;
+- **the bottom bar**: every key the screen binds, with `bind(keys, text, handler)`: a grey key and its magenta word
+  (cyan on the hub) [designed: T211; T299, #679]; the screen's own actions first and the keys every screen shares on
+  the last row, with the Enter hint [designed: owner, 2026-12-03, #1060; T307]. Two rows (`KEY_ROWS`), a cell between
+  a key and its word and two between keys; a binding with `new_row` starts a row among the actions. S08, with twelve
+  keys, has three rows, each spread across the bar with its Enter plate at the right edge, and its card gives the row up
+  [T311]. The Enter hint is drawn as the original's highlight bar,
+  saying what Enter does now: the highlighted option's `enter` text, or the screen's `set_enter(text, handler)`.
+  [designed: T270, #679] When the native font needs more width at a fractional page size, the key captions and Enter
+  label fit their cells at the same text height;
 - **options**: `add_option(text, handler, key=None, enter=None)` returns a clickable option; ↑↓ move the highlight,
   Enter does the highlighted option, the option's key does it directly;
 - **the "waiting for" line**: `wait_for(headline, detail)` says above the body what the screen waits for and which
@@ -181,7 +185,7 @@ the name (`rename_player`). A later task puts them on the desk: `goal2.ui.s08_sq
 | `goal2/ui/cells.py`, `goal2/ui/cell_parts.py` | [designed: T211] The grid's parts: text and panels placed by cell (`CellLabel`, `CellPara`, `Cells`), and the strip, card, bars and typed line S06 and S08 are made of (shared by S09 and S10 after T212b). [designed: T211b] `CellTableRow`: a row of a list or a table, its cells at columns, the highlight bar behind them (S04 and S07's lists, S11's rows). |
 | `goal2/ui/country_parts.py` | [designed: T211b] The country card's parts on the grid (S04, S07): the four lines' bars, the strips, the characteristics' rows, the caps and age on a line, a panel as a frame over cells (`framed`). T212b shares the cell-based header with S10. |
 | `goal2/ui/squad_card.py` | The parts the three share: the player card (every field of `goal2.game.player_card.card`), the strip on the right (the eleven, a gap, the bench; or a page of the pool), bars, label-value lines, table rows, the name line. |
-| `goal2/ui/s08_squad.py` | S08 Squad and pool. [designed: T211] On the 16 × 32 grid: the card (`cell_parts.GridCard`: the name and the facts as rules with their values under them, the skills, the tactics over the characteristics) and the twenty (`GridStrip`) side by side, a cell apart; the pool's filters and the goal2 addition's tag above the card; the message under it and what a pick waits for across the foot. |
+| `goal2/ui/s08_squad.py` | S08 Squad and pool. [designed: T211] On the 16 × 32 grid: the card (`cell_parts.GridCard`: the name and the facts as rules with their values under them, the skills, the tactics over the characteristics) and the twenty (`GridStrip`) side by side, a cell apart; the pool's filters and the goal2 addition's tag above the card; the message under it and what a pick waits for across the foot. [designed: #1060, T311] Its card (`SquadCard`) has a position frame of one value row, 69 × 17 cells, and gives the key line its third row; a value longer than its row is fitted into it. |
 | `goal2/ui/s09_player_tactics.py` | S09 Player tactics. |
 | `goal2/ui/s10_team_tactics.py` | S10 Team tactics. |
 | `goal2/ui/native_desk_tactics.py` | [designed: T170bq] Native Desk T opens S10 on the committed country. A verified PyPy toggle publishes once while the editor is visible. |

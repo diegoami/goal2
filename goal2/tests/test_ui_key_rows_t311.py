@@ -6,6 +6,11 @@ key". For S08 the mock-up shows the highlighted player's keys (R, Shift+R, C, T)
 the second, the shared keys and the Enter plate on the last. [confirmed: m244-squad.png] The original's card is seventeen rows,
 its position frame two; S08's card gives the row up and the pick's instructions keep their three.
 
+[designed: T311] The three rows are shorter than the page, so each spreads its keys evenly across it and the Enter plate ends the
+last row at its right edge (the owner's preview; fidelity-review §6), as the original's own line runs to `Esc-exit`. [measured:
+T208's density check] Compact at the left, the rows left a quarter of the idle page at 0.4–1.3 %; spread, the emptiest is 1.38 %,
+which is under the squad screen's 1.5 % floor (fidelity-review §2.2, T211) and above the 1 % the floor was set to catch.
+
 The careers read GOAL.DAT and the E010 half-time template from the git-ignored `.cache/` and skip without them
 (goal2/tests/requires.py).
 """
@@ -36,7 +41,7 @@ MOCK_UP = (
     (("R", "next position"), ("Shift+R", "previous position"), ("C", "club position"), ("T", "his tactics")),
     (("A", "assistant"), ("/", "search"), ("P", "position"), ("F2", "new name")),
     (("F1", "help"), ("↑↓", "player"), ("←→", "squad / pool"), ("Esc", "desk"), ("Enter", "Move player")),
-)
+)   # each row read left to right; how the row is spread across the page is the gaps test's, not this order's
 KEYS = {key for row in MOCK_UP for key, _ in row} - {"Enter"}
 SQUADS = ("goal2.ui.native_squad.NativeSquadScreen", "goal2.ui.s08_squad.SquadScreen")
 
@@ -137,23 +142,53 @@ class SquadKeyRows(Base):
         on_bar = sorted(key for row in self.rows(screen) for key, _ in row)
         self.assertEqual(on_bar, sorted(KEYS | {"Enter"}))
 
-    def test_each_key_is_a_cell_from_its_word_and_two_from_the_next(self):
-        window, screen = self.canonical(self.make)
-        cell = cells.cell_w(screen)
-        keys = []
+    def key_rows(self, screen):
+        """The bar's keys by row, the top row first and each left to right: (key, x, right edge, word label, last cap label). The
+        Enter plate is the key "Enter", without labels."""
+        found = []
         for item in screen.key_layout.items:
             widget = item.widget()
-            if widget is None or widget.isHidden() or getattr(widget, "is_break", False) or widget is screen.enter_hint:
+            if widget is None or widget.isHidden() or getattr(widget, "is_break", False):
                 continue
-            cap = widget.findChildren(QLabel, "keyCap")[-1]
-            word = widget.findChild(QLabel, "keyLabel")
-            if word.text():
-                self.assertEqual(round((word.x() - cap.geometry().right() - 1) / cell), 1, cap.text())
-            keys.append((widget.y(), widget.x(), widget.geometry().right(), cap.text()))
-        keys.sort()
-        for (y, _, right, key), (next_y, next_x, _, next_key) in zip(keys, keys[1:]):
-            if y == next_y:
-                self.assertEqual(round((next_x - right - 1) / cell), 2, f"{key} to {next_key}")
+            if widget is screen.enter_hint:
+                found.append((widget.y(), ("Enter", widget.x(), widget.geometry().right(), None, None)))
+            else:
+                caps = widget.findChildren(QLabel, "keyCap")
+                found.append((widget.y(), ("".join(cap.text() for cap in caps), widget.x(), widget.geometry().right(),
+                                           widget.findChild(QLabel, "keyLabel"), caps[-1])))
+        rows = []
+        for y, entry in sorted(found, key=lambda entry: (entry[0], entry[1][1])):
+            if not rows or y != rows[-1][0]:
+                rows.append((y, []))
+            rows[-1][1].append(entry)
+        return [entries for _, entries in rows]
+
+    def test_each_key_is_a_cell_from_its_word_and_each_row_spans_the_page(self):
+        """A cell between a key and its word on every row, and never less than two between keys. Each row shares its spare room, in
+        cells, evenly between its keys and so spans the page: ink spread over the whole frame, as the original's line runs to
+        `Esc-exit` at its right edge. The Enter plate ends the last row at the right edge."""
+        window, screen = self.canonical(self.make)
+        cell = cells.cell_w(screen)
+        rows = self.key_rows(screen)
+        self.assertEqual(len(rows), 3)
+        for number, row in enumerate(rows):
+            for key, _, _, word, cap in row:
+                if word is not None and word.text():
+                    self.assertEqual(round((word.x() - cap.geometry().right() - 1) / cell), 1, key)
+            keys = row[:-1] if row[-1][0] == "Enter" else row
+            gaps = [entry[1] - right - 1 for (_, _, right, _, _), entry in zip(keys, keys[1:])]
+            self.assertGreaterEqual(min(gaps), 2 * cell - 1, [key for key, *_ in row])
+            self.assertLessEqual(max(gaps) - min(gaps), 1, f"row {number + 1} shares its room evenly: {gaps}")
+            if number < len(rows) - 1:
+                spare = screen.key_bar.width() - keys[-1][2] - 1   # what is left after the row's last key
+                self.assertGreaterEqual(spare, 0)
+                self.assertLess(spare, len(gaps) * cell, f"row {number + 1}: one more cell per gap would not fit")
+            else:
+                self.assertEqual(row[-1][0], "Enter")
+                before = row[-1][1] - keys[-1][2] - 1
+                self.assertGreaterEqual(before, gaps[0])
+                self.assertLess(before, gaps[0] + (len(gaps) + 1) * cell, "the plate follows at an even gap")
+                self.assertEqual(row[-1][2], screen.key_bar.width() - 1, "the plate at the right edge")
 
     def test_the_bar_keeps_three_rows_in_every_state_and_for_every_enter_text(self):
         """The page does not move: three rows whatever the Enter plate says ("Give this name" is the longest), the plate on the
@@ -276,6 +311,54 @@ class SquadKeyRows(Base):
                 self.assertEqual(" ".join(lines), screen.wait_detail.text(), "no word is cut")
                 self.assertLessEqual(len(lines), screen.wait_box.height() // cells.row_px(screen) - 1)
                 self.assertLessEqual(screen.wait_box.geometry().bottom(), screen.area.geometry().bottom())
+
+    def test_the_enter_plate_sits_at_the_right_edge_as_the_mock_up_draws_it(self):
+        """The owner's preview for S08 draws the plate at the right edge, after Esc. With three short rows, a plate following the
+        keys left the last quarter of the page nearly empty; the other screens keep T307's plate after the shared keys."""
+        for name, put in self.states():
+            with self.subTest(state=name):
+                window, screen = self.canonical(self.make)
+                put(screen)
+                self.relayout(window)
+                bar, plate, cell = screen.key_bar, screen.enter_hint, cells.cell_w(screen)
+                self.assertEqual(plate.geometry().right(), bar.width() - 1, "at the right edge")
+                row = self.key_rows(screen)[-1]
+                self.assertEqual(row[-1][0], "Enter")
+                before = [right for _, _, right, _, _ in row[:-1]]
+                self.assertTrue(before, "keys on the plate's row")
+                self.assertGreaterEqual(round((plate.x() - max(before) - 1) / cell), 2, "two cells after the last key")
+        from goal2.ui.s06_desk import DeskScreen
+        self.assertFalse(DeskScreen.ENTER_AT_RIGHT)
+
+    def test_no_quarter_of_the_idle_squad_goes_empty(self):
+        """T208's density check on the screen as it is shown, at one percent. [measured: 2026-12-04] The squad screen's floor is
+        1.5 % (fidelity-review §2.2, T211). The same twelve keys over three rows leave the idle screen's emptiest quarter, the
+        middle-right of the bottom band, at 1.38 % with the rows spread and the plate at the right; compact at the left they left
+        a quarter at 0.4–1.3 %. The 0.12 under the floor is recorded on #1060 for the owner; this guards against a quarter going
+        empty, which every compact placement did."""
+        import contextlib
+        import importlib.util
+        import io
+        from pathlib import Path
+        checker = Path(__file__).resolve().parents[2] / "docs" / "design" / "ui-2026-11" / "check_density.py"
+        spec = importlib.util.spec_from_file_location("check_density", checker)
+        check_density = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(check_density)
+        for side in ("squad", "pool"):
+            with self.subTest(side=side):
+                window, screen = self.canonical(self.make)
+                screen.show_side(side)
+                self.relayout(window)
+                window.resize(*theme.PICTURE)
+                window.show()
+                for _ in range(3):
+                    self.app.processEvents()
+                path = Path(self.tmp) / f"s08-{side}.png"
+                window.grab().save(str(path))
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    code = check_density.main([str(path), "--floor", "1"])
+                self.assertEqual(code, 0, out.getvalue())
 
     def test_only_the_squad_has_a_third_row(self):
         """[designed: owner, #1060] Resolved per screen: the Squad (and the native Squad, its subclass) and no other."""

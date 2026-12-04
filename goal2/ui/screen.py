@@ -197,6 +197,10 @@ class Screen(QWidget):
     KEY_ROWS = 2          # on the grid: the rows the bottom bar always has, so the page does not move with the Enter hint.
     # [designed: owner, 2026-12-03, #1060; T311] A screen with more keys than two rows hold says 3, and its body gives a row up
     # (S08). Resolved per screen: no other screen does.
+    ENTER_AT_RIGHT = False   # [T311] the Enter plate at the right edge of the last row, as the owner's mock-up draws it (S08)
+    # [T311] Every row of the bar with more than one key shares its spare room, in whole cells, between its keys, so each row
+    # spans the page: S08's three rows are shorter than the page, and ink spread evenly is the design's rule (fidelity-review §2.2).
+    SPREAD_KEYS = False
     # [designed: owner, 2026-11-28, #673] The original has no title bar: the corner block and the screen's own
     # title take its place, and the body gains the row. The design's section 2, "the corner block", lists the
     # screens that say False and those that still wait, with the reason each waits.
@@ -431,6 +435,8 @@ class Screen(QWidget):
                 self.key_layout.addWidget(item)
                 previous = binding
         self.key_layout.addWidget(self.enter_hint)
+        self.enter_hint.at_right = self.ENTER_AT_RIGHT
+        self.key_layout.spread = self.SPREAD_KEYS
         self._refresh_hint()
 
     def _refresh_hint(self):
