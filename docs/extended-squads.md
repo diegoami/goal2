@@ -2,7 +2,9 @@
 
 [designed: owner2026-11-18, #777; T231; owner, 2026-11-27, #862/T240]
 An ordinary squad remains twenty. The optional 22 capacity begins with the same
-twenty and two empty additional places. All selected players are intended to be
+twenty and two empty additional places.
+[designed: owner, 2026-12-04; T316] A new career in `goal2/ui` starts at 22 (S04's `new_career`): the country's
+twenty and two empty places; S08's *Size* control gives the twenty back. A loaded career keeps its saved capacity. All selected players are intended to be
 match-day eligible: eleven starters plus eleven substitutes.
 
 [designed: owner, 2026-11-27, #862/T240] Twenty-four places are withdrawn: 22 is

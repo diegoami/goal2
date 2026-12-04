@@ -98,6 +98,7 @@ class App(unittest.TestCase):
         model = DesktopModel.open(self.target.data / data_setup.TEMPLATE_NAME, self.target.goal_dat,
                                   self.tmp / "reference.g2game", country=country)
         model.new_campaign(country, year)
+        model.resize_squad(22)   # [designed: owner, 2026-12-04; T316] a new career starts with 22 places
         model.rename_manager(name)
         return model
 
