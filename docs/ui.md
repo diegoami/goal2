@@ -123,7 +123,9 @@ A screen subclasses `Screen` and fills `self.body_layout`. The base class gives 
 - **the bottom bar**: every key the screen binds, with `bind(keys, text, handler)`: a grey key and its magenta word
   (cyan on the hub) [designed: T211; T299, #679]; the screen's own actions first and the keys every screen shares on
   the last row, with the Enter hint [designed: owner, 2026-12-03, #1060; T307]. Two rows (`KEY_ROWS`), a cell between
-  a key and its word and two between keys; a binding with `new_row` starts a row among the actions. S08, with twelve
+  a key and its word and two between keys; a binding with `new_row` starts a row among the actions. Where the keys do
+  not fit, the plan narrows the gaps and joins the keys to their words before it drops the break, and the shared keys
+  share a row an action with `new_row` has just opened (S19's Enter action, T314). S08, with twelve
   keys, has three rows, each spread across the bar with its Enter plate at the right edge, and its card gives the row up
   [T311]. The Enter hint is drawn as the original's highlight bar,
   saying what Enter does now: the highlighted option's `enter` text, or the screen's `set_enter(text, handler)`.
