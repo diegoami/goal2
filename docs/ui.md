@@ -186,7 +186,7 @@ the name (`rename_player`). A later task puts them on the desk: `goal2.ui.s08_sq
 | `goal2/ui/country_parts.py` | [designed: T211b] The country card's parts on the grid (S04, S07): the four lines' bars, the strips, the characteristics' rows, the caps and age on a line, a panel as a frame over cells (`framed`). T212b shares the cell-based header with S10. |
 | `goal2/ui/squad_card.py` | The parts the three share: the player card (every field of `goal2.game.player_card.card`), the strip on the right (the eleven, a gap, the bench; or a page of the pool), bars, label-value lines, table rows, the name line. |
 | `goal2/ui/s08_squad.py` | S08 Squad and pool. [designed: T211] On the 16 × 32 grid: the card (`cell_parts.GridCard`: the name and the facts as rules with their values under them, the skills, the tactics over the characteristics) and the twenty (`GridStrip`) side by side, a cell apart; the pool's filters and the goal2 addition's tag above the card; the message under it and what a pick waits for across the foot. [designed: #1060, T311] Its card (`SquadCard`) has a position frame of one value row, 69 × 17 cells, and gives the key line its third row; a value longer than its row is fitted into it. |
-| `goal2/ui/s09_player_tactics.py` | S09 Player tactics. |
+| `goal2/ui/s09_player_tactics.py` | S09 Player tactics, with the mark line in a match (T180, T309) and over a held pre-match session (T312). |
 | `goal2/ui/s10_team_tactics.py` | S10 Team tactics. |
 | `goal2/ui/native_desk_tactics.py` | [designed: T170bq] Native Desk T opens S10 on the committed country. A verified PyPy toggle publishes once while the editor is visible. |
 
@@ -425,9 +425,13 @@ player makes on S19 is the pair the engine receives, and every refusal the playe
 - Accepted personal settings/marks and known live injury labels survive a squad refresh. An already applied
   pair is cleared and cannot be resubmitted by reopening the screen or pressing Play. The engine kit's older
   queue behavior is retained for reference clients; the player's new-window route does not request it.
-- **S09's mark line**: from S19's T, S09 edits the bench's answer, with a fifth line, *mark* (—, nobody, or one of the
-  opponent's outfield players, read from the latest pitch sample); the mark is the engine's `marking`. After the
-  match the answer is gone and S09 has four lines again, as the original clears the marks.
+- **S09's mark line**: from S19's T, S09 edits the bench's answer, with a fifth line, *mark*: it starts at the match's
+  own mark, the opponent the engine picked, by name with his role on the line below [T309], then *Protect zone P*, then
+  the opponent's outfield players; the mark is the engine's `marking`. After the match the answer is gone and S09 has
+  four lines again, as the original clears the marks. [T312] Over a held pre-match session (`goal2/ui/held_prematch.py`)
+  the line starts the same way: `S.MARKING` already holds the engine's picks at the pre-match stop, and Enter keeps the
+  engine's cycle (the pick, *Protect zone P*, each opponent as `<name> P`, then the pick again). The S08 card keeps the
+  team's label there, as the original's pre-match card.
 - **BM-7** [designed: owner, #73]: a watched friendly plays with 255 substitutions a side
   (`watched_match.FRIENDLY_SUBSTITUTIONS`, the Core's `owner-substitutions-v1`), a qualifier with five.
 
