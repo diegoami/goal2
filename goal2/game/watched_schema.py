@@ -438,6 +438,22 @@ def validate_history(row,kind=None):
     else:raise ValueError('invalid watched campaign result schema')
 
 
+def validate_marks(data):
+    """[designed: T309] The optional `marks` of a live decision: each nonzero squad word, in order, with its marking word
+    (0..3060, 0 for none) and the marked player's position code (0..13), None exactly when there is no mark."""
+    if 'marks' not in data:
+        return
+    rows = data['marks']
+    words = [w for w in (*data.get('eleven', ()), *data.get('bench', ())) if w][:20]
+    if (not isinstance(rows, list) or len(rows) != len(words)
+            or any(not isinstance(row, (list, tuple)) or len(row) != 3 for row in rows)):
+        raise ValueError('invalid live marks')
+    for expected, (word, mark, role) in zip(words, rows):
+        if (word != expected or not integer(mark, 0, 3060)
+                or (role is None) != (mark == 0) or (role is not None and not integer(role, 0, 13))):
+            raise ValueError('invalid live marks')
+
+
 def validate_player_records(data, *, required=False):
     """[designed: T196; accepted upstream682] Bounded immutable record source at a decision.
     Legacy data omits this field; requested live data must contain every current nonzero squad word.
@@ -454,6 +470,7 @@ def validate_player_records(data, *, required=False):
                 or not all(integer(side,1,128) for side in context['sides'])
                 or context['sides'][0]==context['sides'][1]):
             raise ValueError('invalid live TEAM context')
+    validate_marks(data)
     if 'player_records' not in data:
         if required:raise ValueError('missing live player records snapshot')
         return

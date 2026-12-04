@@ -20,6 +20,7 @@ class TacticsOnTheGrid(Base):
     kind = TeamTacticsScreen
     live = False
     complete = False
+    marks = None   # [T309] a decision's `marks` rows, as watched_match.decision_marks attaches them
 
     def make(self, window):
         model = holland()
@@ -34,6 +35,8 @@ class TacticsOnTheGrid(Base):
             if self.complete:
                 data["player_records"] = [[word, model.state.players[word].hex()] for word in words]
                 data["positions"] = [[word, model.state.players[word][6]] for word in words]
+            if self.marks is not None:
+                data["marks"] = self.marks(model, words)
             answer = BenchAnswer(model, SimpleNamespace(data=data, minute=45, score=[0, 0]))
         if self.kind is CountryTacticsScreen:
             screen = self.kind(window, model, 21)
@@ -108,13 +111,51 @@ class TacticsOnTheGrid(Base):
                         self.assertEqual(len(screen.rows), 5)
                         screen.choose(4)
                         screen.alter()
-                        self.assertEqual(screen.rows[4].texts()[1], "nobody")
+                        self.assertEqual(screen.rows[4].texts()[1], "Protect zone P")
                     self.relayout(window)
                     self.text_fits_its_cells(screen)
                     self.on_the_grid(window, 20)
                     for text in screen.findChildren(CellPara):
                         if text.isVisibleTo(screen):
                             self.assertLessEqual(len(text.lines()), self.rows_of(text), text.text())
+
+    def test_the_matchs_own_man_to_man_mark_shows_its_name_and_role_and_fits(self):
+        """[confirmed: 1771:3EF8, 49B8; owner playtest, 2026-12-03; T309] The first state of the mark line is the
+        opponent the match marks with, by name and role, at every size; the cycle then goes to Protect zone P."""
+        from goal2.game import roles
+        from goal2.ui.squad_card import full_name
+        model = holland()
+        own = set(model.state.managed_squad)
+        others = [w for w in range(1, len(model.goaldat.player_names)) if w not in own and model.goaldat.player_names[w]]
+        target = max(others, key=lambda w: len(full_name(model, w)))
+        names = roles.names(model.state)
+        role = max(range(14), key=lambda r: len(names[r]))
+        self.marks = lambda model, words: [[w, target, role] for w in words if w]
+        self.live, self.complete, self.kind = True, True, PlayerTacticsScreen
+        self.every_state_fits()
+        window, screen = self.canonical(self.make)
+        self.assertEqual(len(screen.rows), 5)
+        self.assertEqual(screen.rows[4].texts()[1], full_name(model, target))
+        self.assertEqual(screen.mark_role.text(), names[role])
+        mark_row, role_line = (w.mapTo(screen, w.rect().topLeft()) for w in (screen.rows[4], screen.mark_role))
+        self.assertEqual(role_line.y() - mark_row.y(), screen.rows[4].height(), "the role sits on the line below")
+        self.text_fits_its_cells(screen)
+        screen.choose(4)
+        screen.alter()
+        self.assertEqual(screen.rows[4].texts()[1], "Protect zone P")
+        self.assertEqual(screen.mark_role.text(), "")
+
+    def test_a_zero_own_mark_shows_the_cards_team_word_not_a_name(self):
+        """[confirmed: F008 tactics panel, player_card; T309] With no automatic pick the line keeps the card's word."""
+        from goal2.game.player_card import card
+        self.marks = lambda model, words: [[w, 0, None] for w in words if w]
+        self.live, self.complete, self.kind = True, True, PlayerTacticsScreen
+        window, screen = self.canonical(self.make)
+        bench = screen.bench
+        expected = card(bench.state(screen.word), screen.word, screen.model.goaldat,
+                        team_tactics=bench.team_tactics)["mark"] or "—"
+        self.assertEqual(screen.rows[4].texts()[1], expected)
+        self.assertEqual(screen.mark_role.text(), "")
 
     def test_country_tactics_has_the_corner_and_tactics_over_the_roster(self):
         """[derived: team-tactics.png, m244-team-tactics.png; S10] The read-only tactics page carries the corner at the

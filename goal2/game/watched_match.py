@@ -172,6 +172,26 @@ def _complete_memory(memory: bytes, prepared: Image) -> bytes:
     return bytes(out)
 
 
+def decision_marks(match, data):
+    """[confirmed: goal2-archaeology docs/engine-study/tactics.md, 1771:3EF8 (the automatic role-based picks when the team
+    marks man to man) and 49B8 (the editor's first state shows them); screens.MARKING, as stopped_view reads it]
+    At a stop, each managed squad word with its marking word (an opponent's player word, 0 for none) and that
+    opponent's played position code (None with no mark), in the decision's eleven-then-bench order. [designed: owner
+    playtest, 2026-12-03; T309] S09 shows the engine's pick as the original does, not a blank."""
+    from goal2.engine.original_match import screens as S
+    from goal2.engine.original_match.match import PLAYERS_PTR, PLAYER_SIZE, PLAYER_POSITION
+    words = [*data.get('eleven', ()), *data.get('bench', ())][:20]
+    base = match.m.far(PLAYERS_PTR)
+    out = []
+    for slot, word in enumerate(words, 1):
+        if not word:
+            continue
+        mark = match.m.rd(S.MARKING - 2 + 40 * match.side + 2 * slot, 2)
+        role = match.m.read(base + PLAYER_SIZE * mark + PLAYER_POSITION, 1)[0] if mark else None
+        out.append([word, mark, role])
+    return out
+
+
 @dataclass(frozen=True)
 class WatchedOutcome:
     """[designed] Completed original output; caller decides when/how to publish it."""
@@ -308,6 +328,9 @@ def consume_match(match,*,quick_at_half_time=False,_observe=None,_observe_pitch=
             if policy is not None and policy.pause_now(frame_sequence - 1) and not _pause(match):
                 policy.pause_dropped(frame_sequence - 1)
             continue
+        if ev.kind == 'decision' and 'team_context' in ev.data:
+            # [confirmed: 1771:3EF8, 49B8; T309] the marks the match holds, the automatic man-to-man picks included
+            ev.data['marks'] = decision_marks(match, ev.data)
         events.append(copy.deepcopy(ev))
         if _observe is not None:
             _observe(copy.deepcopy(ev))

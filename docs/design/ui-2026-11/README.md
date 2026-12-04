@@ -381,6 +381,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   keeping those details legible with five tactic lines and all twenty-two roster places in view.
   [designed: #679, T280] The magenta arrow and Enter cue sits below the editor so the roster keeps its rows.
   The cue hides while a native edit awaits confirmation.
+  [confirmed: mark-named-opponent.png; 1771:3EF8, 49B8; T309] During a match the mark line starts at the match's own
+  mark: with man-to-man marking the opponent the engine picked, by name, with his role on the line below; then
+  **Protect zone P**, then the opposing outfield players.
 - **Actions**: **arrows** line, **Enter** alter, **Esc** back to the card. Reached by **T** from
   S08 and from the bench S19.
 - **Replaces**: `m244-individual-tactics`, `m244-position-tactic-toggle`, `mark-protect-zone`,

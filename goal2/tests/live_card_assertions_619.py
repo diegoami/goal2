@@ -33,7 +33,7 @@ def _expected(test, model, data, word, answer=None):
         raw = view.players[word]
         if target is not None and raw[6] >= 2 and (word in answer.marking or not raw[16] & 0x40):
             from goal2.ui.squad_card import full_name
-            expected['mark'] = full_name(model, target) if target else 'nobody'
+            expected['mark'] = full_name(model, target) if target else 'Protect zone P'
     return expected
 
 
