@@ -403,6 +403,19 @@ class StandIn(unittest.TestCase):
                 self.assertIn(text, death["error"])
                 self.assertIsNone(engine.pid)
 
+    def test_an_open_write_refused_by_an_exited_child_leaves_the_death_to_the_reader(self):
+        # [designed: T310/#1069] Windows refuses a write to an exited child with EINVAL where Linux
+        # gives EPIPE; either way the refused write is the reader's death, never a start failure.
+        engine, replies = self.engine("deaf")
+        process = engine._life.process
+        self.assertIsNone(process.poll())
+        with patch.object(engine, "_send", side_effect=OSError(22, "Invalid argument")):
+            with self.assertRaises(OSError):
+                engine._send_open()                  # a live child's failed write is real trouble
+            process.poll = lambda: 3                 # the child exits between spawn and the write
+            engine._send_open()                      # the reader delivers the death; no leak
+            self.assertEqual(engine.opens, 1)        # a refused write is not counted as an open
+
     def test_a_cancel_left_unanswered_kills_the_process_and_the_next_match_starts_another(self):
         engine, replies = self.engine("deaf", cancel_deadline=0.5)
         engine.match("watched", FIXTURE)
