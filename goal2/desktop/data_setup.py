@@ -50,6 +50,13 @@ OPTIONAL = (
     ("GOAL.HLP", "2f3be8648a52045b6f7af1f41cba020d6a662229e5db499e203c5d0957308f60"),
 )
 HELP_NAME = OPTIONAL[0][0]
+# IF_MATCHING: files taken only when the offered folder holds the registered one; another build, an unreadable file or
+# none copies nothing of it and refuses nothing, so `problems` and `complete` never name them. [designed: owner,
+# 2026-12-05, #1057 comment 7444040509; T319] GOAL.EXE, for the title tune the new window reads from it
+# (goal2/data/title_tune.py): a player whose GOAL.EXE is another build still imports, and the title stays silent.
+IF_MATCHING = (
+    (BOOT_NAME, MANIFEST[1][1]),
+)
 SAVE_NAME = "desktop.g2core"   # [designed: T153] the core route's default save in the saves folder
 PART = ".part"                 # a copy being written, beside its final name in the data folder
 
@@ -189,8 +196,24 @@ def describe(found, source) -> str:
     return "\n".join(lines)
 
 
+def matching(source, manifest=()) -> tuple:
+    """The files of IF_MATCHING that `source` holds with their registered digest, and `manifest` does not already ask for."""
+    out = []
+    for name, digest in IF_MATCHING:
+        path = find(source, name)
+        if (name, digest) in tuple(manifest) or path is None:
+            continue
+        try:
+            if sha256(path) == digest:
+                out.append((name, digest))
+        except OSError:
+            pass
+    return tuple(out)
+
+
 def import_folder(source, target=None, manifest=None) -> list:
-    """Check every file of MANIFEST in `source` (and of OPTIONAL that `source` has), then copy them into the data folder (`target`, a Paths; default
+    """Check every file of MANIFEST in `source` (and of OPTIONAL that `source` has; IF_MATCHING's only when they are the
+    registered ones, `matching`), then copy them into the data folder (`target`, a Paths; default
     the user's). Nothing is copied unless every file is right (ImportRefused names each that is not). A file is
     written beside its final name, checked again, then moved over it; one already right is left alone. Returns the
     names copied. Only the data folder is written: never `source`, the saves folder or the working directory.
@@ -206,7 +229,8 @@ def import_folder(source, target=None, manifest=None) -> list:
     copied = []
     try:
         target.data.mkdir(parents=True, exist_ok=True)
-        for name, digest in manifest + tuple(o for o in OPTIONAL if find(source, o[0]) is not None):
+        for name, digest in (manifest + tuple(o for o in OPTIONAL if find(source, o[0]) is not None)
+                             + matching(source, manifest)):
             final = target.data / name
             if final.is_file() and sha256(final) == digest:
                 continue

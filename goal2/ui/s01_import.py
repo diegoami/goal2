@@ -29,8 +29,10 @@ NEEDED_FOR = {
     data_setup.DATA_NAME: "countries, players, fixtures",
     data_setup.HELP_NAME: "original help (F1), optional",
     data_setup.TEMPLATE_NAME: "a new career's start",   # [designed: T163] in the place of the boot state's row
+    data_setup.BOOT_NAME: "title music, optional",   # [designed: owner, 2026-12-05, #1057; T319] data_setup.IF_MATCHING
 }
-ROWS = (data_setup.DATA_NAME, data_setup.HELP_NAME, data_setup.TEMPLATE_NAME)   # the mockup's order
+ROWS = (data_setup.DATA_NAME, data_setup.HELP_NAME, data_setup.TEMPLATE_NAME,   # the mockup's order
+        data_setup.BOOT_NAME)                                                  # [T319] after them
 
 # The check column's words, by result. [designed: s01-import.html for the first two; T162 for the others]
 CHECK = {
@@ -39,6 +41,8 @@ CHECK = {
     "wrong": ("✗ not the right file", "bad"),
     "absent": ("not in this folder (optional)", "none"),
     "unchecked": ("not checked yet", "none"),
+    # [designed: owner, 2026-12-05, #1057; T319] another build of GOAL.EXE refuses nothing: the title is silent.
+    "other": ("another build: no title music", "none"),
 }
 INTRO = ("goal2 plays the original's game from your own data files. Choose the folder that holds them; goal2 checks "
          "each file and copies it into its data folder. Your saved careers are never touched.")
@@ -46,12 +50,16 @@ INTRO = ("goal2 plays the original's game from your own data files. Choose the f
 
 def checks(folder) -> dict:
     """Each file's check in `folder`, by `data_setup`'s own rules: 'verified', 'missing', 'wrong' or, for an
-    optional file the folder does not have, 'absent'."""
+    optional file the folder does not have, 'absent'; for GOAL.EXE (IF_MATCHING) 'other' when it is another build."""
     found = dict(data_setup.problems(folder, data_setup.WINDOW_MANIFEST))
     optional = {name for name, _ in data_setup.OPTIONAL}
+    taken = {name for name, _ in data_setup.matching(folder)}
     out = {}
     for name in ROWS:
-        if name in found:
+        if name in {n for n, _ in data_setup.IF_MATCHING}:   # [T319] never a refusal
+            out[name] = ("verified" if name in taken else
+                         "absent" if data_setup.find(folder, name) is None else "other")
+        elif name in found:
             out[name] = found[name]
         elif name in optional and data_setup.find(folder, name) is None:
             out[name] = "absent"

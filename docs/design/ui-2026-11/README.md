@@ -142,6 +142,9 @@ Enter plate ends the last row at its right edge, as the original's own line runs
 right. [measured: T208's density check, 2026-12-04] The idle screen's emptiest quarter is then 1.38 % (3.9 % before): under this
 screen's 1.5 % floor (§2.2 of the [fidelity review](fidelity-review.md#22-half-the-ink-and-dead-regions), T211) and above the 1 %
 that floor was set to catch. Recorded on #1060 for the owner.
+[designed: owner, 2026-12-05, #1074] The floor applies to S08's unfiltered screens: with the pool search or the position
+filter on (a GOAL2 addition, T177), a short list may leave the roster column under it (0.75–0.84 % measured), an honest
+list in a passing state.
 
 **Stencil titles.** [confirmed: fixtures-watch.png, m244-tournament-group-f.png, m244-history.png, team-tactics.png]
 Several of the original's screens are named in large monoline outline letters, and they are a large part of its
@@ -200,6 +203,8 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
 - **Shows**: the files needed, what each is for, and for each the result of its check (found and verified,
   missing, wrong). What is wrong is said in plain words. The files include the original's GOAL.HLP, the help
   text that F1 shows (S22). [designed: owner, 2026-11-03, #526; the import itself changes in T153's code]
+  [designed: owner, 2026-12-05, #1057; T319] GOAL.EXE, for the title music, is copied only when it is the registered
+  build; another build, or none, refuses nothing, and its row says *another build: no title music*.
 - **Layout**: the corner sits beside the first-start or re-import heading and instructions. The file
   checks, complete refusal and chosen path keep their own rows below, so the player can correct a
   refused folder on the same screen. [designed: #673, T268]
@@ -229,6 +234,12 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
 - **Actions**: *Continue* (Enter; owner decision 4); **Y** the named list, where ↑↓ choose, **Y** or Enter load
   and Esc returns to the title; **N** new game; **F** standalone friendly; Esc quit. A save that cannot be opened
   says why on this screen, with **Y** try again and **N** back to the list.
+- **Music**: [confirmed: goal2-archaeology #735 comment 7418240358] the original's title question plays its tune on
+  the PC speaker until a key. [designed: owner, 2026-12-03 and 2026-12-05, #1057; T319] goal2 plays it from the
+  player's own GOAL.EXE, as a square wave, the first time S02 shows in a window; any key but F9 stops it, and so does
+  leaving S02. **F9** mutes or unmutes it (the original's match key `F9-♫` [confirmed: t156-045-kick-off.png]); muted,
+  it keeps time silently, as the original's mute does, and the choice is kept across launches. Without a tune (no
+  GOAL.EXE, another build, no audio output) the bar has no F9.
 - **Replaces**: `title-load-prompt`, the load name (`m244-load-name`, `t156-243-load-name`) and
   `file-not-found-prompt`. [confirmed: T156-R1 steps 0, 242–244; E031 C11–C12; E015-r0008 state 10]
 - **Departs** [designed: owner decisions 4 and 8, #526]: the title asks Y/N and then for a file name, pre-filled
