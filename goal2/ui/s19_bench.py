@@ -359,7 +359,7 @@ class BenchScreen(Screen):
             self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), captions=("",), shown=False)
             self.bind((), "player", None, captions=("↑", "↓"))
             # [confirmed: t156-124-halftime-bench.png, T156-R1 step 124] the original's bottom line lists F2-new name first,
-            # then R,C-reposition and T-tactics; [designed: owner, 2026-12-05, #1078; T317] the name line is S08's.
+            # then R,C-reposition and T-tactics; [designed: owner, 2026-12-05, #1078; T318] the name line is S08's.
             if hasattr(model, "rename_player"):
                 self.bind((Qt.Key.Key_F2,), "new name", self.new_name)
             self.bind((Qt.Key.Key_R,), "next position", self.reposition)
@@ -662,7 +662,7 @@ class BenchScreen(Screen):
         self.request(self, self._request_desired)
 
     def new_name(self):
-        """F2: the card's name line, as S08's. [designed: T317] A rename is the rebuild's own name for the player, not a record of
+        """F2: the card's name line, as S08's. [designed: T318] A rename is the rebuild's own name for the player, not a record of
         the stopped match, so it is allowed at every stop and in every mode the keys are bound in."""
         if self.pending or self.editing:
             return

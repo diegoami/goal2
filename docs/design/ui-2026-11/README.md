@@ -640,7 +640,7 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Actions**: **↑↓** player; **Enter** marks the first and completes the pair with the second selection. At a legal
   stop that sends one edit, waits for the engine, and shows the confirmed exchange immediately. Esc returns to
   the match menu; Play only continues. **R**, **C**, **T** retain supported tactical edits.
-  [confirmed: t156-124-halftime-bench.png, T156-R1 step 124; designed: owner, 2026-12-05, #1078; T317] **F2** gives the
+  [confirmed: t156-124-halftime-bench.png, T156-R1 step 124; designed: owner, 2026-12-05, #1078; T318] **F2** gives the
   player a new name in the card's name line, as S08's does (`rename_player`): the rebuild's own name for him, so it
   changes nothing the engine is sent; Enter gives it, Esc leaves it. Not bound on the refusal.
 - [designed: owner playtest2026-11-05, #599] Ordinary in-play pauses cannot queue substitution pairs. This

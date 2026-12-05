@@ -3,7 +3,7 @@
 [designed: owner, #1060] The owner chose a screen's own actions above and the keys every screen shares on the last row,
 and left each screen's fit to the task: "or its rarer actions move to a second row shared with the global keys".
 [measured: 2026-12-04] Two screens lost that layout because a row was a few cells too wide: S19's five action keys
-(99 cells with the break's gaps; T317 adds F2 to the row above), where the Enter action wrapped beside the shared keys by its width alone, and the
+(99 cells with the break's gaps; T318 adds F2 to the row above), where the Enter action wrapped beside the shared keys by its width alone, and the
 desk while a name is typed (92 cells), where T shared a row with the shared keys.
 
 `Ladder` reads `KeyFlow.plan` on declared widths. `Bench` and `Desk` read the real screens on the grid harnesses of
@@ -123,7 +123,7 @@ class Bench(t.Base):
             self.assertEqual(rows[-1][0], ("Enter", wording), rows)
             self.assertFalse({key for row in rows for key, _ in row} & {"F2", "R", "Shift+R", "C", "T"})
         else:
-            self.assertEqual(rows[0], PLAYER_KEYS, "the player's five keys on the row above (F2 from T317)")
+            self.assertEqual(rows[0], PLAYER_KEYS, "the player's five keys on the row above (F2 from T318)")
             self.assertEqual(rows[1][0], ("Enter", wording), "the Enter action first on the last row")
         keys = [key for key, _ in rows[-1]]
         self.assertEqual(keys[keys.index("Enter") + 1:], [key for key in keys if key in ("F1", "↑↓", "Esc")],

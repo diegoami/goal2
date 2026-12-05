@@ -1,4 +1,4 @@
-"""[designed: owner, 2026-12-05, #1078; T317] F2 gives a player a new name on the bench, as it does on S08.
+"""[designed: owner, 2026-12-05, #1078; T318] F2 gives a player a new name on the bench, as it does on S08.
 
 [confirmed: t156-124-halftime-bench.png, T156-R1 step 124] The original's half-time bench prints `F2-new name` on its bottom line.
 The rename is the rebuild's own name for the player (`player_renames`), not a record of the stopped match: the engine's answer
