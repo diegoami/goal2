@@ -69,7 +69,16 @@ class Window(QMainWindow):
     def current(self):
         return self.stack[-1] if self.stack else None
 
+    @staticmethod
+    def _left(screen):
+        """[designed: T319] Tell a screen it stops being the current one (S02 stops its tune)."""
+        left = getattr(screen, "left", None)
+        if left is not None:
+            left()
+
     def push(self, screen):
+        if self.stack:
+            self._left(self.stack[-1])
         self.stack.append(screen)
         self.page.addWidget(screen)
         fixed_page.record(self.page)
@@ -100,6 +109,7 @@ class Window(QMainWindow):
                 close_native_round()
         while self.stack:
             old = self.stack.pop()
+            self._left(old)
             self._cancel_squad_edit(old)
             stop = getattr(old, 'stop_assistant', None)
             if stop is not None:

@@ -23,13 +23,19 @@ returns to the title.
 (goal2/ui/friendly.py). The original's title takes only Y and N [confirmed: T156-R1 steps 0, 242–244; E031 C11–C12],
 so F changes no key's meaning. It remains a secondary action; the friendly returns here with
 its result on this screen, and nothing is saved.
+
+[confirmed: goal2-archaeology #735 comment 7418240358] The original's title question plays the title tune, and a key
+stops it. [designed: owner, 2026-12-03 and 2026-12-05, #1057; T319] goal2 plays it from the player's own GOAL.EXE
+(goal2/ui/title_music.py) the first time S02 shows in a window; any key but F9 stops it, and so does leaving S02.
+**F9** mutes or unmutes it, as the original's `F9-♫` [confirmed: t156-045-kick-off.png], kept across launches; it is
+on the bar only when there is a tune to play.
 """
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
 
 from goal2.desktop.model import STAGES, campaign_year
-from goal2.ui import saves, theme
+from goal2.ui import saves, theme, title_music
 from goal2.ui.screen import Screen, set_para
 from goal2.ui.start_look import refresh
 
@@ -66,6 +72,11 @@ class StartScreen(Screen):
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move(-1), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), shown=False)
         self.choose_binding = self.bind((), "choose save", None, captions=("↑", "↓"))
+        # [designed: owner, 2026-12-05, #1057; T319] the title tune, and F9 only when there is one to play.
+        self.music, self.silence = title_music.for_window(window)
+        self.f9 = None
+        if self.music is not None:
+            self.f9 = self.bind((Qt.Key.Key_F9,), self.music_text(), self.toggle_music)
         # Esc last on the bar, as the mockup lists it.
         self.esc = next(b for b in self.bindings if Qt.Key.Key_Escape in b.keys)
         self.bindings.remove(self.esc)
@@ -304,3 +315,28 @@ class StartScreen(Screen):
 
     def shown(self):
         refresh(self)
+        # [designed: T319] The tune plays once a window: coming back from S03 or the help does not start it again.
+        if self.music is not None and not getattr(self.window_, "title_music_played", False):
+            self.window_.title_music_played = True
+            self.music.start()
+
+    # The title tune. [designed: owner, 2026-12-05, #1057; T319]
+    def music_text(self) -> str:
+        return "music on" if self.music.muted else "music off"
+
+    def toggle_music(self):
+        """F9: mute or unmute the title tune; it keeps time while muted, as the original's DS:A9FC does."""
+        self.music.toggle_mute()
+        self.f9.text = self.music_text()
+        self._refresh_bar()
+
+    def handle_key(self, key) -> bool:
+        """[confirmed: #735, 1771:06F3 polls the keyboard at each note] Any key but F9 stops the tune, then does its work."""
+        if self.music is not None and key != Qt.Key.Key_F9:
+            self.music.stop()
+        return super().handle_key(key)
+
+    def left(self):
+        """The window covers or replaces S02: the tune stops with it."""
+        if self.music is not None:
+            self.music.stop()

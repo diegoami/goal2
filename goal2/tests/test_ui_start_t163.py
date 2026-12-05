@@ -570,9 +570,10 @@ class ImportManifest(App):
             screen = window.current()
             self.assertIsInstance(screen, ImportScreen)
             self.assertIn(data_setup.TEMPLATE_NAME, screen.cells)
-            self.assertNotIn(data_setup.BOOT_NAME, screen.cells)
+            # [designed: owner, 2026-12-05, #1057; T319] GOAL.EXE is listed for the title music, as optional, and is
+            # never required (it is not in WINDOW_MANIFEST, above): the offer below has none and still imports.
             texts = [w.text() for w in screen.findChildren(type(screen.name_label)) if w.isVisible()]
-            self.assertNotIn(data_setup.BOOT_NAME, texts)
+            self.assertIn("title music, optional", texts)
             without = self.tmp / "without-template"
             without.mkdir()
             for name in ("GOAL.DAT", "e039-r0005-date-call.sav"):
