@@ -184,7 +184,7 @@ class StartOnTheGrid(Base):
         message=data_setup.describe(problems,folder)+"\nChoose the folder that holds all the files."
         def make(window):
             screen=self.make(window);screen.folder=folder
-            screen.result={name:dict(problems)[name] for name in ROWS};screen._show(message)
+            screen.result={name:dict(problems).get(name,'absent') for name in ROWS};screen._show(message)   # [T319] GOAL.EXE: absent, never a refusal
             return screen
         def complete(window,screen):
             self.assertEqual(screen.error.text(),message)
