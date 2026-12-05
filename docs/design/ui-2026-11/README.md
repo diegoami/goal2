@@ -131,7 +131,7 @@ the last row with the Enter plate. There is a cell between a key and its word an
 words magenta (T299). Where the keys do not fit that way the line narrows the gaps, then joins each key to its word, and only
 then drops the break [designed: T314], so a screen keeps its rows and, where it can, the layout: the break is the layout the
 owner chose, the gaps only its dress. [designed: owner, 2026-12-03, #1060; T314] A screen's rarer action may open the last row
-and share it with the shared keys. S19 does: its player's four keys sit above, and the Enter action with its wording
+and share it with the shared keys. S19 does: its player's keys (F2, R, Shift+R, C, T) sit above, and the Enter action with its wording
 ([confirmed: t156-124-halftime-bench.png] the original prints `◄┘-take off this player` before `Esc-exit`) comes first on
 the last row, with F1, the arrows and Esc after it, whatever the wording.
 [designed: owner, 2026-12-03, #1060; T311] A screen with more keys than two rows hold takes a third, and its body gives a row up.
@@ -640,6 +640,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Actions**: **↑↓** player; **Enter** marks the first and completes the pair with the second selection. At a legal
   stop that sends one edit, waits for the engine, and shows the confirmed exchange immediately. Esc returns to
   the match menu; Play only continues. **R**, **C**, **T** retain supported tactical edits.
+  [confirmed: t156-124-halftime-bench.png, T156-R1 step 124; designed: owner, 2026-12-05, #1078; T318] **F2** gives the
+  player a new name in the card's name line, as S08's does (`rename_player`): the rebuild's own name for him, so it
+  changes nothing the engine is sent; Enter gives it, Esc leaves it. Not bound on the refusal.
 - [designed: owner playtest2026-11-05, #599] Ordinary in-play pauses cannot queue substitution pairs. This
   supersedes the earlier new-window request/cancel flow. Refusals stay usable at the stopped squad; reopening
   or continuing does not repeat a completed operation. Earlier engine queue behavior remains a reference API.
