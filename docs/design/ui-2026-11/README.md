@@ -544,8 +544,13 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   **play** (before and during) or **exit** (after the final whistle); automatic action replay ON/OFF.
 - [derived: T156-R1 step 42; designed: #862] Each team's formation, lineup and actions share a frame. The opponent's
   actions are marked view-only. Shared actions stay between the teams, with the replay state below them.
-- [derived: T156-R1 steps 42 and 133] The two scores have aligned cells in one box. Each formation has its own boxed
-  readout above the lineup and refreshes with a confirmed change.
+- [derived: T156-R1 steps 42 and 133] Each formation has its own boxed readout above the lineup and refreshes with a
+  confirmed change.
+- [confirmed: match-menu.png, match-menu-halftime.png; designed: owner, 2026-12-06, #862; T324] The top band is the
+  original's, drawn as S17's: the score frame beside the corner (each name run out with dashes in its kit colour,
+  `versus` between them, each side's goals boxed on its row) and the frame of the kind of match touching it, the kind on
+  its rule. That frame holds the location and the time, which the original prints under the band. The original's
+  last three events and clock are S17's alone.
 - [designed: #673, #674, T256] The corner and score share the top band. The outlined `bench` sits below the
   actions in the match and saved-goal menus. While the watch question is open it uses the stencil's two rows,
   giving the player room to read both answers while both elevens remain visible.
