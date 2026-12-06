@@ -176,14 +176,14 @@ class Bracket(Base):
             self.assertEqual(page.display, 2)
             self.assertTrue(page.bracket_area.isVisible())
             # [designed: owner, 2026-12-05, #1077; T320] the bracket's band is the original's six rows (`tall_banner`); the
-            # other displays keep the corner's five (`banner`).
+            # other displays kept the corner's five (`banner`) until T322 [designed: owner, 2026-12-06]: every World Cup display
+            # has the six-row band with its host.
             banner = page.tall_banner
             self.assertEqual((banner.one_line.text, banner.year.text(), banner.phase.text()), ("World cup", "2030", "FINALS"))
             self.assertTrue(banner.one_line.isVisibleTo(page))
             self.assertTrue(all(not line.isVisibleTo(page) for line in banner.lines))
             self.assertEqual(ink(banner.phase), theme.TITLE_BANNER, "the bracket's FINALS, in the banner's light red")
             self.assertGreater(banner.height(), page.corner.height(), "the bracket's band is a row taller than the corner")
-            banner = page.banner
             self.key(Qt.Key.Key_Left)
             self.assertEqual(page.display, 1)
             self.assertEqual((banner.phase.text(), ink(banner.phase)), ("FINALS", theme.VALUE))
