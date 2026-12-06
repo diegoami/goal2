@@ -464,9 +464,12 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   (P W D L F A T) beside the group's matches; on Finals the top scorers; on Championship the bracket.
   [designed: owner, 2026-11-28, #673/#674/T248; confirmed: m244-tournament-group-f.png] The original's top band:
   the corner block at the top left, the competition's banner beside it, **RESULTS** in stencil line-art at the top
-  right, the tabs under them and the two frames below. The four teams and the group's twelve matches are one row
+  right and the two frames below. The four teams and the group's twelve matches are one row
   each under their headings, as the original's are, not spread across the frame. [designed: #679, T278] The
-  magenta group cue sits below the standings, with display and continent cues above their tabs. The continent cue
+  magenta group cue sits below the standings, with display and continent cues above their tabs.
+  [confirmed: m244-world-qualifying-a.png, t156-230-tournament-championship.png; designed: owner, 2026-12-05, #1077;
+  T321] On every display the tabs sit at the foot, as the original's buttons do: the display tabs on the right, the
+  continent tabs on the left, each with its cue on the row above. The continent cue
   clears when native World Cup Finals disables those tabs.
   [confirmed: m244-world-qualifying-a.png, m244-world-finals-bracket.png; designed: T313, #674] A World Cup's banner
   is one line of line art, `World cup`, with the year above and the phase below, where a continental championship
@@ -478,9 +481,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
     leader to the year on the first row, `World cup` four rows tall, `FINALS` in light red on the sixth;
   - a framed **TOP SCORERS** box with the bracket's three scorers stands where the other displays print `RESULTS`;
   - the bracket starts under the band (the World round labels on its first row, the sixteen teams under them);
-  - the display tabs sit at the foot on the right, and a continental bracket's continent tabs at the foot on the left;
-    a World bracket has none;
-  - the key line is the original's one hint line: the hint rows under the band are hidden.
+  - the tabs at the foot (T321, as on every display); a World bracket has no continent tabs;
+  - the key line is the original's one hint line: the cues above the tabs are hidden.
 
   Qualifying and Finals keep the layout above. [measured: T208's density check, 2026-12-06] The bracket has empty
   quarters as the original's has (7 of 16 tiles under 1.5 % on m244-world-finals-bracket.png and on the rebuild's).

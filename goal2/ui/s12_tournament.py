@@ -45,9 +45,14 @@ TABLE = (17, 4, 4, 4, 4, 4, 4, 4)   # team, P W D L F A T [designed: s12-tournam
 MATCH = (17, 10, 17)   # first side, score or v, second side
 MATCH_ROWS = 12   # [confirmed: F023 §3, a double round robin of four: twelve matches; t156-227 lists twelve]
 BODY_ROWS = theme.ROWS - 2   # [designed: owner, 2026-11-28, #673; T248] no title bar: the corner block takes its row
-TABS_AT = 6                  # the tabs' row, under the top band: the corner block is five rows and a cell
-LIST_AT = TABS_AT + 1        # the two frames' first row
-LIST_ROWS = theme.ROWS - 2 - LIST_AT - 1   # the frames' inner rows: 18, a rule row each above them
+# [confirmed: m244-world-qualifying-a.png, t156-230-tournament-championship.png; designed: owner, 2026-12-05, #1077; T321]
+# The display tabs at the foot on the right and the continent tabs at the foot on the left, as the original's buttons
+# are; their cues on the row above them (T278: a cue stays with its control); the frames between the band and the cues.
+TABS_AT = BODY_ROWS - 2      # the tabs' row, 24: a row under them before the key line
+HINTS_AT = TABS_AT - 1       # the cues' row, 23
+LIST_AT = 6                  # the two frames' first row, under the top band: the corner block is five rows and a cell
+LIST_ROWS = HINTS_AT - LIST_AT - 1   # the frames' inner rows: 16, a rule row each above them
+DISPLAY_TABS_AT, CONTINENT_TABS_AT = 45, 0   # the display tabs on the right, the continent tabs on the left
 NOT_REACHED = "not reached yet"
 LATER = ("The {display} display is not reached yet: this route plays only the opening stage until T170, and keeps "
          "no finals.")
@@ -113,7 +118,8 @@ class TournamentScreen(Screen):
 
     def _build(self):
         """[designed: owner, #667; T213; T248] The original's top band (the corner block, the competition's banner and
-        `RESULTS` in outline), the tabs under it, then the table and the twelve matches in two framed cell columns."""
+        `RESULTS` in outline), the table and the twelve matches in two framed cell columns under it, then the tabs at the
+        foot with their cues above them [T321]."""
         from goal2.ui.cells import Cells, CellPara, CellLabel, FittedCellLabel
         from goal2.ui.cell_parts import CellTableRow
         from goal2.ui.corner_block import CornerBlock
@@ -132,14 +138,14 @@ class TournamentScreen(Screen):
         # [designed: #679, T278] Keep the navigation cues together with their controls.
         self.display_hint = FittedCellLabel("Use ←→ to select display", "hint")
         self.continent_hint = FittedCellLabel("Space selects continent", "hint")
-        for hint, column in ((self.display_hint, 0), (self.continent_hint, 45)):
+        for hint, column in ((self.display_hint, DISPLAY_TABS_AT), (self.continent_hint, CONTINENT_TABS_AT)):
             colour(hint, theme.KEY_HINT)
-            body.put(hint, column, TABS_AT - 1, 30)
+            body.put(hint, column, HINTS_AT, 30)
         self.display_tabs = []
         self.continent_tabs = []
         for labels, store, start, step, width, choose in (
-                (DISPLAYS,self.display_tabs,0,15,15,self.choose_display),
-                ([name for _,name in TABS],self.continent_tabs,45,11,11,self.choose_continent)):
+                (DISPLAYS,self.display_tabs,DISPLAY_TABS_AT,15,15,self.choose_display),
+                ([name for _,name in TABS],self.continent_tabs,CONTINENT_TABS_AT,11,11,self.choose_continent)):
             for i, text in enumerate(labels):
                 tab = Tab(text, lambda i=i, choose=choose: choose(i))
                 tab.setObjectName("gridLine")
@@ -172,10 +178,10 @@ class TournamentScreen(Screen):
         colour(self.group_hint, theme.KEY_HINT)
         inner.put(self.group_hint, 1, 6, 43)
         self.note = CellPara("", "sub")
-        inner.put(self.note,0,14,45,3)
+        inner.put(self.note,0,13,45,3)
         self.message_label = CellPara("","sub")
         colour(self.message_label,theme.VALUE)
-        inner.put(self.message_label,0,11,45,3)
+        inner.put(self.message_label,0,10,45,3)
         body.put(table,0,LIST_AT,45,LIST_ROWS+1)
         matches, inner = framed("",44,LIST_ROWS)
         self.matches_panel = matches
@@ -257,8 +263,8 @@ class TournamentScreen(Screen):
                 row.hide()
             set_para(self.note, note)
         else:
-            self.table_area.move(self.note,0,14,45,3)
-            self.table_area.move(self.message_label,0,11,45,3)
+            self.table_area.move(self.note,0,13,45,3)
+            self.table_area.move(self.message_label,0,10,45,3)
             letter = LETTERS[group["group"] - 1]
             what = self._group_phase(group)
             self.table_heading.setText(f"GROUP {letter} · {what}".upper())
