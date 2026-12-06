@@ -471,10 +471,19 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   [confirmed: m244-world-qualifying-a.png, m244-world-finals-bracket.png; designed: T313, #674] A World Cup's banner
   is one line of line art, `World cup`, with the year above and the phase below, where a continental championship
   stacks two lines (T297): yellow on the qualifying display, in the banner's light red on the Championship bracket,
-  which only the native route reaches. [designed] The title is three rows tall, all the corner's five rows leave;
-  the model has the year and not the host. The bracket view's other differences from m244-world-finals-bracket.png
-  (the display buttons at the foot, a `TOP SCORERS` box at the top right, one hint line) are T170bx/T170by's layout,
-  open for the owner on #862.
+  which only the native route reaches. [designed] The title is three rows tall, all the corner's five rows leave.
+  [confirmed: m244-world-finals-bracket.png, t156-230-tournament-championship.png; goal2-archaeology named/seg_1771_04.c,
+  1771:5AC4; designed: owner, 2026-12-05, #1077; T320] The **Championship** display is the original's bracket screen:
+  - a World Cup's band is six rows: the host (game `+0x36`, printed when the original has drawn one) and a dark-grey
+    leader to the year on the first row, `World cup` four rows tall, `FINALS` in light red on the sixth;
+  - a framed **TOP SCORERS** box with the bracket's three scorers stands where the other displays print `RESULTS`;
+  - the bracket starts under the band (the World round labels on its first row, the sixteen teams under them);
+  - the display tabs sit at the foot on the right, and a continental bracket's continent tabs at the foot on the left;
+    a World bracket has none;
+  - the key line is the original's one hint line: the hint rows under the band are hidden.
+
+  Qualifying and Finals keep the layout above. [measured: T208's density check, 2026-12-06] The bracket has empty
+  quarters as the original's has (7 of 16 tiles under 1.5 % on m244-world-finals-bracket.png and on the rebuild's).
 - **Actions**: **↑↓** group, **Space** continent, **←→** display, **Esc** desk. Read only. [designed: T242]
   [confirmed: T170by, T111/T113 original keys, 1771:969C–96BD] In the native view **Ins** switches the saved
   competition after the first cycle. It keeps the selected display and names the competition it will open.

@@ -24,13 +24,20 @@ class TournamentView:
     finals_count: int
     _brackets: dict
     alternate: TournamentView | None = None
+    # [confirmed: goal2-archaeology named/seg_1771_04.c, draw_competition_stage_header 1771:5AC4; F023 §9] the host the
+    # original prints above the title: game +0x36 for the World Cup, +0x2C + 2*continent for a continental one; '' when
+    # the word is 0 (no host drawn yet). By continent; the World Cup's under 1. [T320, #1077]
+    _hosts: tuple = ()
 
     def continent(self):
         return self.managed_continent
 
     def competition(self, continent, phase=None):
         return {'year': self.year, 'name': WORLD_CUP if self.world else CHAMPIONSHIPS[continent],
-                'phase': phase if phase is not None else 'QUALIFYING'}
+                'phase': phase if phase is not None else 'QUALIFYING', 'host': self.host(continent)}
+
+    def host(self, continent):
+        return dict(self._hosts).get(1 if self.world else continent, '')
 
     def tournament(self):
         return {'stage': self.stage, 'groups': deepcopy(self._groups)}
@@ -94,5 +101,9 @@ def _competition(image, memory, desk, managed, world, *, historical):
             if bracket['matches']:
                 brackets[continent] = bracket
     finals_count = memory.ds_byte(0x1136 + world) if finals else 0
+    hosts = []
+    for continent in ((1,) if world else range(1, 5)):
+        number = memory.game(0x36 if world else 0x2C + 2 * continent, 2)
+        hosts.append((continent, memory.country_name(number) if number else ''))
     return TournamentView(managed, memory.country(managed, 0x2C), desk['year'] - 2 * historical, desk['stage'],
-                          world, tuple(groups), tuple(finals), scorers, finals_count, brackets)
+                          world, tuple(groups), tuple(finals), scorers, finals_count, brackets, _hosts=tuple(hosts))

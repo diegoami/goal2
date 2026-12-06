@@ -19,8 +19,9 @@ class BracketBoard(TextBoard):
         self.set_lines(bracket_lines(view, managed))
 
 
-def bracket_lines(view, managed=(), *, width=80, height=20, world_offset=2):
-    """[designed: T113/T170by] Format stored knockout matches for the shared bracket canvas."""
+def bracket_lines(view, managed=(), *, width=80, height=20, world_offset=2, scorers=True):
+    """[designed: T113/T170by] Format stored knockout matches for the shared bracket canvas. `scorers=False` leaves the
+    TOP SCORERS lines to the screen's own box (goal2/ui S12's bracket display, T320, #1077)."""
     world = view.get('world', False)
     cells = [[(' ', WHITE) for _ in range(width)] for _ in range(height)]
 
@@ -64,7 +65,7 @@ def bracket_lines(view, managed=(), *, width=80, height=20, world_offset=2):
             if match and match['winner']==match[country_key]:put(s['x']+15,s['y']+index,view['winner_mark'],GOLD)
         if match and match['score'] is not None:
             put(s['score_x'],s['score_y'],f"{match['score'][0]}v{match['score'][1]}",GOLD)
-    if not (world and view['places']):
+    if scorers and not (world and view['places']):
         put(59,1,'TOP SCORERS',GOLD)
         for i,row in enumerate(view['top_scorers']):
             put(59,i+2,f"{i+1}) {row['name']:<13} {row['goals']:>3}",WHITE)

@@ -1,4 +1,11 @@
-"""[designed: T170bw/T170bx/T170by] S12 from the committed native Desk."""
+"""[designed: T170bw/T170bx/T170by] S12 from the committed native Desk.
+
+[confirmed: m244-world-finals-bracket.png, t156-230-tournament-championship.png; designed: owner, 2026-12-05, #1077; T320]
+The Championship display is the original's bracket screen: the World Cup's six-row band with the host, a framed TOP
+SCORERS box where the other displays print `RESULTS`, the bracket under the band, the display tabs at the foot on the
+right and a continental bracket's continent tabs at the foot on the left. The key line is its one hint line (the hint
+rows under the band are hidden). Qualifying and Finals keep their layout. The bracket's data and keys are T170bx/T170by's.
+"""
 
 from html import escape
 
@@ -11,11 +18,15 @@ from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
 from goal2.ui.cells import Cells
 from goal2.ui.country_parts import framed
-from goal2.ui.s12_tournament import BODY_ROWS, DISPLAYS, LIST_AT, TournamentScreen
+from goal2.ui.s12_tournament import BANNER_COLS, BODY_ROWS, DISPLAYS, TABS_AT, TournamentScreen
 
 
 BRACKET_COLS = 88
-BRACKET_ROWS = BODY_ROWS - LIST_AT
+BRACKET_AT = 6         # [T320] the canvas starts under the six-row band
+BRACKET_ROWS = 17      # rows 6-22: the World round labels on row 6, the sixteen teams on rows 7-22
+WORLD_OFFSET = 5       # [T320] the World slots' rows lifted onto the canvas: the first team on row 7 (the original's 6)
+FOOT = BODY_ROWS - 2   # [confirmed: m244-world-finals-bracket.png] the display buttons under the bracket's last rows
+SCORERS_AT, SCORERS_COLS = 66, 24   # where the other displays print `RESULTS`
 BRACKET_PALETTE = {CYAN: theme.HEADING, GOLD: theme.VALUE, GREY: theme.FRAME_DARK,
                    WHITE: theme.TEXT_BRIGHT, YELLOW: theme.VALUE}
 
@@ -44,7 +55,16 @@ class NativeTournamentScreen(TournamentScreen):
         self.matches_area.put(self.scorers, 0, 8, 44, 4)
         self.bracket_area = Cells(BRACKET_COLS, BRACKET_ROWS, 'nativeChampionshipBracket')
         self.bracket_rows = [self.bracket_area.text('', '', 0, row, BRACKET_COLS) for row in range(BRACKET_ROWS)]
-        self.body_area.put(self.bracket_area, 1, LIST_AT, BRACKET_COLS, BRACKET_ROWS)
+        self.body_area.put(self.bracket_area, 1, BRACKET_AT, BRACKET_COLS, BRACKET_ROWS)
+        # [confirmed: m244-world-finals-bracket.png, t156-230; T320] the bracket's TOP SCORERS box, top right
+        self.bracket_scorers, inner = framed('top scorers', SCORERS_COLS, 4)
+        self.bracket_scorer_rows = [inner.text('', 'value', 1, 1 + index, SCORERS_COLS - 2) for index in range(3)]
+        self.body_area.put(self.bracket_scorers, SCORERS_AT, 0, SCORERS_COLS, 5)
+        # [confirmed: m244-world-finals-bracket.png; T320] the World Cup's six-row band, host and year on its first row
+        from goal2.ui.competition_banner import CompetitionBanner
+        from goal2.ui.corner_block import CornerBlock
+        self.tall_banner = CompetitionBanner(BANNER_COLS, rows=6)
+        self.body_area.put(self.tall_banner, CornerBlock.COLS + 1, 0, BANNER_COLS, 6)
 
     def _initial_display(self):
         if self.model.bracket(self.model.continent()) is not None:
@@ -93,8 +113,8 @@ class NativeTournamentScreen(TournamentScreen):
         self.table_panel.setVisible(bracket is None)
         self.matches_panel.setVisible(bracket is None)
         if bracket is not None:
-            lines = bracket_lines(bracket, (self.model.managed_country,),
-                                  width=BRACKET_COLS, height=BRACKET_ROWS, world_offset=3)
+            lines = bracket_lines(bracket, (self.model.managed_country,), width=BRACKET_COLS, height=BRACKET_ROWS,
+                                  world_offset=WORLD_OFFSET, scorers=False)
             for row, parts in zip(self.bracket_rows, lines):
                 # The canvas is fixed-width; right padding must not set the label's minimum width.
                 tail, tone = parts[-1]
@@ -109,6 +129,7 @@ class NativeTournamentScreen(TournamentScreen):
             self._refresh_bar()
         for tab in self.continent_tabs:
             tab.setEnabled(regional)
+        self._bracket_layout(bracket)
         finals = self.display == 1 and self.shown_group() is not None
         self.scorers.setVisible(finals)
         if not finals:
@@ -120,6 +141,40 @@ class NativeTournamentScreen(TournamentScreen):
             if index < len(scorers):
                 scorer = scorers[index]
                 row.set((scorer['name'], str(scorer['goals'])), (theme.TEXT_BRIGHT, theme.VALUE))
+
+    def _bracket_layout(self, bracket):
+        """[designed: owner, 2026-12-05, #1077; T320] The bracket screen's own places, or the other displays' back."""
+        on = bracket is not None
+        world_band = on and self.model.world
+        for i, tab in enumerate(self.display_tabs):
+            self.body_area.move(tab, 45 + 15 * i if on else 15 * i, FOOT if on else TABS_AT, 15)
+        for i, tab in enumerate(self.continent_tabs):
+            self.body_area.move(tab, 11 * i if on else 45 + 11 * i, FOOT if on else TABS_AT, 11)
+            tab.setVisible(not world_band)
+        if on:
+            self.display_hint.hide()
+            self.continent_hint.hide()
+        else:
+            self.display_hint.show()
+        self.stencil.setVisible(not on)
+        self.bracket_scorers.setVisible(on)
+        self.banner.setVisible(not world_band)
+        self.tall_banner.setVisible(world_band)
+        if world_band:
+            self.tall_banner.show_banner(self.model.competition(self.continent(), "FINALS"), "",
+                                         phase_colour=theme.TITLE_BANNER)
+        if on:
+            scorers = list(bracket.get('top_scorers', ()))[:3]
+            for index, row in enumerate(self.bracket_scorer_rows):
+                if index < len(scorers):
+                    scorer = scorers[index]
+                    row.setText(f"{index + 1}) {scorer['name']:<14}{scorer['goals']:>3}".replace(' ', '\xa0'))
+                else:
+                    row.setText(f"{index + 1})")
+
+    def bracket_scorer_lines(self):
+        """The TOP SCORERS box as it reads, one string a line."""
+        return [row.text().replace('\xa0', ' ') for row in self.bracket_scorer_rows]
 
     def _managed_country(self):
         return self.model.managed_country
