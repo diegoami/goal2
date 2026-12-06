@@ -175,12 +175,15 @@ class Bracket(Base):
             self.assertIsInstance(page, TournamentScreen)
             self.assertEqual(page.display, 2)
             self.assertTrue(page.bracket_area.isVisible())
-            banner = page.banner
+            # [designed: owner, 2026-12-05, #1077; T320] the bracket's band is the original's six rows (`tall_banner`); the
+            # other displays keep the corner's five (`banner`).
+            banner = page.tall_banner
             self.assertEqual((banner.one_line.text, banner.year.text(), banner.phase.text()), ("World cup", "2030", "FINALS"))
             self.assertTrue(banner.one_line.isVisibleTo(page))
             self.assertTrue(all(not line.isVisibleTo(page) for line in banner.lines))
             self.assertEqual(ink(banner.phase), theme.TITLE_BANNER, "the bracket's FINALS, in the banner's light red")
-            self.assertEqual(banner.height(), page.corner.height(), "the band keeps the corner's rows")
+            self.assertGreater(banner.height(), page.corner.height(), "the bracket's band is a row taller than the corner")
+            banner = page.banner
             self.key(Qt.Key.Key_Left)
             self.assertEqual(page.display, 1)
             self.assertEqual((banner.phase.text(), ink(banner.phase)), ("FINALS", theme.VALUE))
@@ -190,6 +193,7 @@ class Bracket(Base):
             self.key(Qt.Key.Key_Right)
             self.key(Qt.Key.Key_Right)
             self.assertEqual(page.display, 2)
+            banner = page.tall_banner
             self.assertEqual((banner.phase.text(), ink(banner.phase)), ("FINALS", theme.TITLE_BANNER))
             for width, height in SIZES:
                 self.window.resize(width, height)

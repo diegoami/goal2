@@ -719,7 +719,9 @@ class Journey(unittest.TestCase):
                 self.assertIn(match['second_name'], canvas)
                 self.assertIsNone(match['score'])
             self.assertIn('............', canvas)
-            self.assertIn('TOP SCORERS', canvas)
+            # [designed: owner, 2026-12-05, #1077; T320] the scorers moved from the canvas to the bracket's TOP SCORERS box
+            self.assertNotIn('TOP SCORERS', canvas)
+            self.assertTrue(page.bracket_scorers.isVisible())
             self.assertEqual(page.ins_key.text, 'Championship results')
             def fits():
                 for width, height in ((900, 640), (1440, 900), (1920, 1080), (2110, 1213)):
