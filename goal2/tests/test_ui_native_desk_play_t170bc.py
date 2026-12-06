@@ -210,7 +210,9 @@ class Play(unittest.TestCase):
                   or (isinstance(screen, (NativeHalfTimeScreen, NativeReviewScreen)) and screen.phase == 'ready')):
                 self.key(Qt.Key.Key_Return)
 
-        self.until(lambda: day.phase == 'complete', step=drive_stops)
+        # [measured: #1089, 2026-12-06] The quick native round took 133 s in a loaded cloud container (PyPy 3.11 worker):
+        # a budget that does not race the host's speed.
+        self.until(lambda: day.phase == 'complete', step=drive_stops, limit=600)
         self.assertEqual(desk.model.campaign.revision, 0)
         self.key(Qt.Key.Key_Return)
         self.until(lambda: day.phase == 'after_results', step=drive_stops)

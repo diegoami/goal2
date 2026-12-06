@@ -551,7 +551,9 @@ class Bench(unittest.TestCase):
         self.assertEqual(len(opponents), 11)
         self.assertEqual([line[0] for line in mark["lines_before"]],
                          ["position", "possession", "passing", "tackling", "mark"])
-        self.assertEqual(mark["lines_before"][4], ("mark", "—"))
+        # [designed: owner playtest, 2026-12-03; T309, #1089] With no man to mark, the card's own word for the team's
+        # marking (`zonal`); `—` was this line before T309, which skipped this slow test.
+        self.assertEqual(mark["lines_before"][4], ("mark", "zonal"))
         self.assertEqual(mark["choices"], [None, 0] + opponents[1:])
         self.assertEqual(mark["mark"], opponents[1])
         from goal2.ui.squad_card import full_name
