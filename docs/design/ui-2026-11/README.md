@@ -484,7 +484,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   - the tabs at the foot (T321, as on every display); a World bracket has no continent tabs;
   - the key line is the original's one hint line: the cues above the tabs are hidden.
 
-  Qualifying and Finals keep the layout above. [measured: T208's density check, 2026-12-06] The bracket has empty
+  Qualifying and Finals keep the layout above, except the band. [confirmed: goal2-archaeology named/seg_1771_04.c, 1771:5AC4,
+  drawn for every display; designed: owner, 2026-12-06, T322] In the native route every World Cup display has the six-row
+  band with its host: `QUALIFYING` and Finals' `FINALS` in yellow on its sixth row. A continental competition keeps its
+  two-line banner. [measured: T208's density check, 2026-12-06] The bracket has empty
   quarters as the original's has (7 of 16 tiles under 1.5 % on m244-world-finals-bracket.png and on the rebuild's).
 - **Actions**: **↑↓** group, **Space** continent, **←→** display, **Esc** desk. Read only. [designed: T242]
   [confirmed: T170by, T111/T113 original keys, 1771:969C–96BD] In the native view **Ins** switches the saved

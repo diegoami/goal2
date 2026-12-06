@@ -4,7 +4,8 @@
 The Championship display is the original's bracket screen: the World Cup's six-row band with the host, a framed TOP
 SCORERS box where the other displays print `RESULTS`, the bracket under the band, the display tabs at the foot on the
 right and a continental bracket's continent tabs at the foot on the left. The key line is its one hint line (the hint
-rows under the band are hidden). Qualifying and Finals keep their layout. The bracket's data and keys are T170bx/T170by's.
+rows under the band are hidden). Qualifying and Finals keep their layout, but for the band: [designed: owner, 2026-12-06;
+T322] every World Cup display has the six-row band with the host. The bracket's data and keys are T170bx/T170by's.
 """
 
 from html import escape
@@ -145,9 +146,12 @@ class NativeTournamentScreen(TournamentScreen):
     def _bracket_layout(self, bracket):
         """[designed: owner, 2026-12-05, #1077; T320] The bracket screen's own places, or the other displays' back."""
         on = bracket is not None
-        world_band = on and self.model.world
+        world_bracket = on and self.model.world
+        # [designed: owner, 2026-12-06; T322] the six-row band with the host on every World Cup display: the original's
+        # header 1771:5AC4 prints the host on each of them [confirmed: goal2-archaeology named/seg_1771_04.c]
+        world_band = self.model.world
         for tab in self.continent_tabs:   # [T321] every display has its tabs at the foot; a World bracket has no continent's
-            tab.setVisible(not world_band)
+            tab.setVisible(not world_bracket)
         if on:
             self.display_hint.hide()
             self.continent_hint.hide()
@@ -158,8 +162,9 @@ class NativeTournamentScreen(TournamentScreen):
         self.banner.setVisible(not world_band)
         self.tall_banner.setVisible(world_band)
         if world_band:
-            self.tall_banner.show_banner(self.model.competition(self.continent(), "FINALS"), "",
-                                         phase_colour=theme.TITLE_BANNER)
+            phase = None if self.display == 0 else "FINALS"
+            self.tall_banner.show_banner(self.model.competition(self.continent(), phase), "",
+                                         phase_colour=self._phase_colour())
         if on:
             scorers = list(bracket.get('top_scorers', ()))[:3]
             for index, row in enumerate(self.bracket_scorer_rows):
