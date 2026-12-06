@@ -482,7 +482,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   - a framed **TOP SCORERS** box with the bracket's three scorers stands where the other displays print `RESULTS`;
   - the bracket starts under the band (the World round labels on its first row, the sixteen teams under them);
   - the tabs at the foot (T321, as on every display); a World bracket has no continent tabs;
-  - the key line is the original's one hint line: the cues above the tabs are hidden.
+  - the key line is the original's one hint line: the cues above the tabs are hidden;
+  - [designed: owner, 2026-12-06; T323] the World bracket has no Space (no continent to choose, as on World Finals), and
+    the continental bracket sits at the original's rows, one lower as the World one does (t156-230's first team on row 7,
+    the rebuild's on row 8).
 
   Qualifying and Finals keep the layout above, except the band. [confirmed: goal2-archaeology named/seg_1771_04.c, 1771:5AC4,
   drawn for every display; designed: owner, 2026-12-06, T322] In the native route every World Cup display has the six-row

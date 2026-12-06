@@ -26,6 +26,7 @@ BRACKET_COLS = 88
 BRACKET_AT = 6         # [T320] the canvas starts under the six-row band
 BRACKET_ROWS = 17      # rows 6-22: the World round labels on row 6, the sixteen teams on rows 7-22
 WORLD_OFFSET = 5       # [T320] the World slots' rows lifted onto the canvas: the first team on row 7 (the original's 6)
+CONTINENTAL_OFFSET = WORLD_OFFSET   # [T323] the same lift: t156-230's first team on row 7 is the canvas's row 8
 FOOT = TABS_AT        # [confirmed: m244-world-finals-bracket.png] the display buttons under the bracket's last rows
 SCORERS_AT, SCORERS_COLS = 66, 24   # where the other displays print `RESULTS`
 BRACKET_PALETTE = {CYAN: theme.HEADING, GOLD: theme.VALUE, GREY: theme.FRAME_DARK,
@@ -78,6 +79,11 @@ class NativeTournamentScreen(TournamentScreen):
     def _world_finals(self):
         return self.display == 1 and self.model.world and bool(self.model.finals_count)
 
+    def _no_continents(self):
+        """[designed: owner, 2026-12-06, #1077; T323] World Finals and the World bracket have no continent to choose:
+        Space leaves the key line and does nothing there."""
+        return self._world_finals() or (self.display == 2 and self.model.world and self._bracket is not None)
+
     def _group_region(self):
         return 1 if self._world_finals() else super()._group_region()
 
@@ -98,7 +104,7 @@ class NativeTournamentScreen(TournamentScreen):
         self._show()
 
     def choose_continent(self, i):
-        if not self._world_finals():
+        if not self._no_continents():
             super().choose_continent(i)
 
     def _phase_colour(self):
@@ -115,14 +121,14 @@ class NativeTournamentScreen(TournamentScreen):
         self.matches_panel.setVisible(bracket is None)
         if bracket is not None:
             lines = bracket_lines(bracket, (self.model.managed_country,), width=BRACKET_COLS, height=BRACKET_ROWS,
-                                  world_offset=WORLD_OFFSET, scorers=False)
+                                  world_offset=WORLD_OFFSET, scorers=False, continental_offset=CONTINENTAL_OFFSET)
             for row, parts in zip(self.bracket_rows, lines):
                 # The canvas is fixed-width; right padding must not set the label's minimum width.
                 tail, tone = parts[-1]
                 parts[-1] = (tail.rstrip(), tone)
                 row.setText(''.join(f'<span style="color:{BRACKET_PALETTE[colour]}">'
                                     f'{escape(value).replace(" ", "&nbsp;")}</span>' for value, colour in parts))
-        regional = not self._world_finals()
+        regional = not self._no_continents()
         self.continent_hint.setVisible(regional)
         caption = 'Championship results' if self.model.world else 'World Cup results'
         if self.continent_key.shown != regional or self.ins_key.text != caption:

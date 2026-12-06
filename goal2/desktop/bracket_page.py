@@ -19,10 +19,12 @@ class BracketBoard(TextBoard):
         self.set_lines(bracket_lines(view, managed))
 
 
-def bracket_lines(view, managed=(), *, width=80, height=20, world_offset=2, scorers=True):
+def bracket_lines(view, managed=(), *, width=80, height=20, world_offset=2, scorers=True, continental_offset=0):
     """[designed: T113/T170by] Format stored knockout matches for the shared bracket canvas. `scorers=False` leaves the
-    TOP SCORERS lines to the screen's own box (goal2/ui S12's bracket display, T320, #1077)."""
+    TOP SCORERS lines to the screen's own box (goal2/ui S12's bracket display, T320, #1077). `continental_offset` lifts a
+    continental bracket's rows as `world_offset` lifts the World Cup's (T323, #1077)."""
     world = view.get('world', False)
+    lift = world_offset if world else continental_offset
     cells = [[(' ', WHITE) for _ in range(width)] for _ in range(height)]
 
     def put(x, y, text, colour=WHITE):
@@ -37,7 +39,7 @@ def bracket_lines(view, managed=(), *, width=80, height=20, world_offset=2, scor
 
     # [designed: T113] Remove the masthead rows from World fixture coordinates to fit the same board.
     # The countries/score coordinates remain original in the structured view and its text oracle.
-    slots = {s['slot']: dict(s, y=s['y']-world_offset*world, score_y=s['score_y']-world_offset*world) for s in view['slots']}
+    slots = {s['slot']: dict(s, y=s['y']-lift, score_y=s['score_y']-lift) for s in view['slots']}
     # [derived: F023/91CE/937C] Stored fixtures occupy this tree; the third-place fixture is separate.
     edges = ([(k,9+(k-1)//2,(k-1)%2) for k in range(1,9)] +
              [(k,13+(k-9)//2,(k-9)%2) for k in range(9,13)] + [(13,16,0),(14,16,1)]
@@ -71,7 +73,7 @@ def bracket_lines(view, managed=(), *, width=80, height=20, world_offset=2, scor
             put(59,i+2,f"{i+1}) {row['name']:<13} {row['goals']:>3}",WHITE)
     if not world or view['places']:
         for i,label in enumerate(('winner','second','third')):
-            y=(1 if world else 10)+2*i
+            y=(1 if world else 10-lift)+2*i
             put(54,y,f'{label:<7}',GOLD)
             if i<len(view['places']):put(62,y,view['places'][i]['name'],WHITE)
     lines=[]
