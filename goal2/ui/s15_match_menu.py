@@ -102,16 +102,40 @@ class MenuScreen(Screen):
         self.body_layout.addWidget(body,1)
         head = Cells(theme.COLS, CornerBlock.ROWS, "matchHead")
         head.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        # [derived: T156-R1 step 42] Both goals have their own aligned score cells.
-        scoreboard = _outlined_cells(28, 2, "matchScore", score_column=22)
-        for row, side in enumerate((HOME, 1 - HOME)):
-            name = scoreboard.text(names[sides[side]], "matchScoreTeam", 1, row, 20)
+        # [confirmed: match-menu.png, match-menu-halftime.png; designed: owner, 2026-12-06, #862; T324] The original's band, as
+        # S17 draws it: the red score frame (the home side over `versus` over the away side, each name run out with dashes and
+        # its goals boxed on its row), and the frame of the kind of match touching it, its label on the rule. Inside that
+        # frame the location and the time, which the original prints under the band (`location:Greece`).
+        from goal2.ui.cells import CellLabel
+        from goal2.ui.frame import Frame
+        from goal2.ui.s17_pitch import (DIGIT_COLS, EVENT_ROWS, HEAD_ROWS, SCORE_AT, SCORE_COLS, SIDE_COLS, ScoreDigit,
+                                        _leader)
+        band = Cells(theme.COLS - SCORE_AT, HEAD_ROWS, "matchScoreBand")
+        self.score_frame = Frame("", "red")
+        box = Cells(SCORE_COLS, EVENT_ROWS, "matchScore")
+        self.score_frame.add(box, 1)
+        self.score_names, self.score_goals = [], []
+        for row, side in ((0, HOME), (2, 1 - HOME)):
+            name = CellLabel(_leader(names[sides[side]]), "h1", reserve=SIDE_COLS)
             colour(name, kits.colour(side))
-            goals = scoreboard.text(str(score[side]), "matchScoreValue", 23, row, 4)
-            goals.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        head.put(scoreboard, 14, 1, 28, 2)
-        self.situation = CellPara(f"{day.kind_name.upper()} · location: {names[model.home(fixture)]} · {TIMES[phase]}", "sub", fit_width=True)
-        head.put(self.situation, 44, 1, 46, 2)
+            box.put(name, 0, row, SIDE_COLS)
+            self.score_names.append(name)
+            digit = ScoreDigit()
+            digit.text.setText(str(score[side]))
+            box.put(digit, SIDE_COLS + 1, row, DIGIT_COLS)
+            self.score_goals.append(digit.text)
+        self.versus = CellLabel("versus", "h1")
+        colour(self.versus, theme.TEXT_NORMAL)
+        box.put(self.versus, 0, 1, SIDE_COLS)
+        band.put(self.score_frame, 0, 0, SCORE_COLS, HEAD_ROWS)
+        self.kind_frame = Frame(day.kind_name.lower(), "red")
+        kind_cols = band.cols - SCORE_COLS
+        inside = Cells(kind_cols, EVENT_ROWS, "matchSituation")
+        self.kind_frame.add(inside, 1)
+        self.situation = CellPara(self._situation_text(TIMES[phase]), "sub", fit_width=True)
+        inside.put(self.situation, 0, 0, kind_cols, EVENT_ROWS)
+        band.put(self.kind_frame, SCORE_COLS, 0, kind_cols, HEAD_ROWS)
+        head.put(band, SCORE_AT, 0, band.cols, HEAD_ROWS)
         body.put(head, 0, 0, body.cols, head.rows)
         middle = Cells(theme.COLS, self.SIDE_ROWS + 2, "matchMenuBody")
         self.lineups = {}
@@ -285,9 +309,13 @@ class MenuScreen(Screen):
             self.lineups[country] = (formation,rows)
             self.formation_labels[country].setText(f"formation {formation}")
             self._accepted_projection = signature
-        names = self.model.goaldat.country_names
         time = TIMES[self.phase] if self.phase != "stop" or bench.opportunity_visible else "MATCH STOPPED"
-        self.situation.setText(f"{self.day.kind_name.upper()} · location: {names[self.model.home(self.day.fixture)]} · {time}")
+        self.situation.setText(self._situation_text(time))
+
+    def _situation_text(self, time):
+        """The location and the time, inside the frame of the kind of match (T324)."""
+        names = self.model.goaldat.country_names
+        return f"location: {names[self.model.home(self.day.fixture)]}\n{time}"
 
     def highlight(self, index):
         super().highlight(index)

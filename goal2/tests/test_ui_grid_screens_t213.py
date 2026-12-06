@@ -291,17 +291,19 @@ class MatchDayOnTheGrid(Base):
             self.assertEqual(label.text(), f"formation {screen.lineups[country][0]}")
             self.assertIs(label.parentWidget().parentWidget(), screen.lineup_rows[country][0].parentWidget())
             self.assertLess(label.parentWidget().geometry().bottom(), screen.lineup_rows[country][0].y())
-        board = screen.findChild(Cells, "matchScore")
-        rows = list(zip(board.findChildren(CellLabel, "matchScoreTeam"),
-                        board.findChildren(CellLabel, "matchScoreValue")))
-        self.assertEqual([(name.text(), score.text()) for name, score in rows],
-                         [(screen.model.goaldat.country_names[screen.home_country], str(self.score[HOME])),
-                          (screen.model.goaldat.country_names[screen.away_country], str(self.score[1 - HOME]))])
-        self.assertEqual(rows[0][1].x(), rows[1][1].x())
-        self.assertLess(rows[0][1].y(), rows[1][1].y())
-        image = board.grab().toImage()
-        self.assertEqual(image.pixelColor(0, image.height() // 2).name(), theme.FRAME)
-        self.assertEqual(image.pixelColor(image.width() - 1, image.height() // 2).name(), theme.FRAME)
+        # [designed: owner, 2026-12-06, #862; T324] The original's band (match-menu.png): each name run out with dashes, its
+        # goals boxed on its row, `versus` between them.
+        rows = list(zip(screen.score_names, screen.score_goals))
+        names = screen.model.goaldat.country_names
+        self.assertEqual([(name.text().rstrip("-"), score.text()) for name, score in rows],
+                         [(names[screen.home_country], str(self.score[HOME])),
+                          (names[screen.away_country], str(self.score[1 - HOME]))])
+        self.assertTrue(all(name.text().endswith("-") for name, _ in rows), "names run out with dashes")
+        self.assertEqual(screen.versus.text(), "versus")
+        self.assertEqual(rows[0][1].mapTo(screen, rows[0][1].rect().topLeft()).x(),
+                         rows[1][1].mapTo(screen, rows[1][1].rect().topLeft()).x())
+        self.assertLess(rows[0][1].mapTo(screen, rows[0][1].rect().topLeft()).y(),
+                        rows[1][1].mapTo(screen, rows[1][1].rect().topLeft()).y())
 
     def test_the_tournament_names_its_competition_in_the_line_art_banner(self):
         """[confirmed: m244-tournament-group-f.png; designed: owner, 2026-12-02, #1035; T297] The hub's banner beside the
