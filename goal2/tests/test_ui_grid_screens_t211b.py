@@ -734,7 +734,8 @@ class TournamentOnTheGrid(Base):
         self.assertLessEqual(screen.stencil.x() + screen.stencil.width(), window.page.width(), "inside the page")
         tab_y = screen.display_tabs[0].mapTo(screen, QPoint(0, 0)).y()
         self.assertGreaterEqual(tab_y, corner.mapTo(screen, QPoint(0, 0)).y() + corner.height(), "the tabs under the corner")
-        self.assertGreaterEqual(screen.table_rows[0].mapTo(screen, QPoint(0, 0)).y(), tab_y, "the frames under the tabs")
+        # [designed: owner, 2026-12-05, #1077; T321] the tabs at the foot, as the original's buttons: the frames above them
+        self.assertLess(screen.table_rows[0].mapTo(screen, QPoint(0, 0)).y(), tab_y, "the frames above the tabs")
 
     def test_the_tournament_hints_follow_the_group_and_tabs(self):
         from PySide6.QtTest import QTest

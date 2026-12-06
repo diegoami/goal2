@@ -7,7 +7,8 @@ The claims it protects, on the T113 World Cup knockout fixture and its historica
   box with the bracket's scorers, which the canvas no longer draws [confirmed: m244-world-finals-bracket.png];
 - the display tabs sit at the foot under the bracket's last row, a continental bracket's continent tabs at the foot on
   their left, and the hint rows under the band are hidden [confirmed: t156-230-tournament-championship.png];
-- Finals, reached by ←, gets its own layout back. No career is changed and no worker starts.
+- Finals, reached by ←, gets its own layout back (its tabs at the foot too since T321). No career is changed and no
+  worker starts.
 """
 import shutil
 import tempfile
@@ -164,8 +165,8 @@ class Screen(unittest.TestCase):
         self.assertTrue(page.stencil.isVisible())
         self.assertFalse(page.bracket_scorers.isVisible())
         self.assertTrue(page.display_hint.isVisible())
-        for tab in page.display_tabs + page.continent_tabs:
-            self.assertEqual(self.row(page, tab), 6)
+        for tab in page.display_tabs + page.continent_tabs:   # [T321] the foot on every display
+            self.assertEqual(self.row(page, tab), native_tournament.FOOT)
         self.key(Qt.Key.Key_Escape)
         self.assertIs(self.window.current(), desk)
         self.assertEqual(owner.campaign.committed_snapshot(), before)

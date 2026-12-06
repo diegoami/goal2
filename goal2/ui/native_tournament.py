@@ -18,14 +18,14 @@ from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
 from goal2.ui.cells import Cells
 from goal2.ui.country_parts import framed
-from goal2.ui.s12_tournament import BANNER_COLS, BODY_ROWS, DISPLAYS, TABS_AT, TournamentScreen
+from goal2.ui.s12_tournament import BANNER_COLS, DISPLAYS, TABS_AT, TournamentScreen
 
 
 BRACKET_COLS = 88
 BRACKET_AT = 6         # [T320] the canvas starts under the six-row band
 BRACKET_ROWS = 17      # rows 6-22: the World round labels on row 6, the sixteen teams on rows 7-22
 WORLD_OFFSET = 5       # [T320] the World slots' rows lifted onto the canvas: the first team on row 7 (the original's 6)
-FOOT = BODY_ROWS - 2   # [confirmed: m244-world-finals-bracket.png] the display buttons under the bracket's last rows
+FOOT = TABS_AT        # [confirmed: m244-world-finals-bracket.png] the display buttons under the bracket's last rows
 SCORERS_AT, SCORERS_COLS = 66, 24   # where the other displays print `RESULTS`
 BRACKET_PALETTE = {CYAN: theme.HEADING, GOLD: theme.VALUE, GREY: theme.FRAME_DARK,
                    WHITE: theme.TEXT_BRIGHT, YELLOW: theme.VALUE}
@@ -146,10 +146,7 @@ class NativeTournamentScreen(TournamentScreen):
         """[designed: owner, 2026-12-05, #1077; T320] The bracket screen's own places, or the other displays' back."""
         on = bracket is not None
         world_band = on and self.model.world
-        for i, tab in enumerate(self.display_tabs):
-            self.body_area.move(tab, 45 + 15 * i if on else 15 * i, FOOT if on else TABS_AT, 15)
-        for i, tab in enumerate(self.continent_tabs):
-            self.body_area.move(tab, 11 * i if on else 45 + 11 * i, FOOT if on else TABS_AT, 11)
+        for tab in self.continent_tabs:   # [T321] every display has its tabs at the foot; a World bracket has no continent's
             tab.setVisible(not world_band)
         if on:
             self.display_hint.hide()
