@@ -16,12 +16,13 @@ tracked files with those extensions.
 
 ## The Google Drive folder
 
-[The folder](https://drive.google.com/drive/folders/12fgdrQUQB4pHdq0ibY-NP-aU8jgNaRzc) is private
+[The folder](https://drive.google.com/drive/folders/1Hinad39nvcEG7ehxO38Rv8-BSUSzrTLd) (`goal2`; [designed: owner, 2026-12-06]
+the owner moved the files there from folder `12fgdrQUQB4pHdq0ibY-NP-aU8jgNaRzc` and renewed `GOAL2_RCLONE_TOKEN`) is private
 to the owner. Its location is in `artifacts.json`:
 
 ```json
 { "localDir": ".cache",
-  "drive": { "folderUrl": "https://drive.google.com/drive/folders/12fgdrQUQB4pHdq0ibY-NP-aU8jgNaRzc",
+  "drive": { "folderUrl": "https://drive.google.com/drive/folders/1Hinad39nvcEG7ehxO38Rv8-BSUSzrTLd",
              "rcloneRemote": "goal2drive:" } }
 ```
 
@@ -30,7 +31,7 @@ to the owner. Its location is in `artifacts.json`:
   2026-10-29] The login reaches the owner's whole Drive: `root_folder_id` only sets where rclone
   starts, it is no security boundary. Keep that token on the owner's machine; for CI, a Google
   service account that this folder alone is shared with is the safer secret.
-  `rclone config create goal2drive drive scope=drive root_folder_id=12fgdrQUQB4pHdq0ibY-NP-aU8jgNaRzc`.
+  `rclone config create goal2drive drive scope=drive root_folder_id=1Hinad39nvcEG7ehxO38Rv8-BSUSzrTLd`.
   Then `python3 tools/artifacts.py pull` copies the folder into `.cache/`, `pull GOAL.DAT` one
   file, `push .cache/<file>` uploads one, and `where` prints the location.
 - In a cloud session: run `rclone config create` there with `config_token=<token>` taken from a
