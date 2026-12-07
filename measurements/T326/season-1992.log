@@ -1,0 +1,65 @@
+test_every_round_of_the_season_equals_the_original (goal2.tests.test_season_1992_t170e.Season.test_every_round_of_the_season_equals_the_original) ... [T170e] round 1 (complete) stage 2->2 cursor 1->2/769 at 63s
+[T170e] round 2 (complete) stage 2->2 cursor 2->6/769 at 133s
+[T170e] round 3 (complete) stage 2->2 cursor 6->105/769 at 222s
+[T170e] round 4 (complete) stage 2->2 cursor 105->194/769 at 305s
+[T170e] round 5 (complete) stage 2->2 cursor 194->198/769 at 388s
+[T170e] round 6: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (125, 135) at the menu
+[T170e] round 6 (complete) stage 2->2 cursor 198->307/769 at 470s
+[T170e] round 7: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (124, 125) at the menu
+[T170e] round 7 (complete) stage 2->2 cursor 307->386/769 at 566s
+[T170e] round 8: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (127, 137) at the menu
+[T170e] round 8 (complete) stage 2->2 cursor 386->390/769 at 656s
+[T170e] round 9 (complete) stage 2->2 cursor 390->501/769 at 732s
+[T170e] round 10 (complete) stage 2->2 cursor 501->578/769 at 822s
+[T170e] round 11: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (125, 124) at the menu
+[T170e] round 11 (complete) stage 2->2 cursor 578->642/769 at 907s
+[T170e] round 12: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (130, 136) at the menu
+[T170e] round 12 (complete) stage 2->2 cursor 642->706/769 at 983s
+[T170e] round 13 (complete) stage 2->3 cursor 706->769/1345 at 984s
+[T170e] round 14 (complete) stage 3->3 cursor 769->773/1345 at 1068s
+[T170e] round 15 (complete) stage 3->3 cursor 773->841/1345 at 1155s
+[T170e] round 16 (complete) stage 3->3 cursor 841->901/1345 at 1225s
+[T170e] round 17 (complete) stage 3->3 cursor 901->977/1345 at 1313s
+[T170e] round 18: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (122, 125) at the menu
+[T170e] round 18 (complete) stage 3->3 cursor 977->1029/1345 at 1402s
+[T170e] round 19: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (136, 130) at the menu
+[T170e] round 19: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (137, 127) at the menu
+[T170e] round 19 (complete) stage 3->3 cursor 1029->1105/1345 at 1478s
+[T170e] round 20 (finals_news) stage 3->3 cursor 1105->1105/1345 at 1478s
+[T170e] round 21 (complete) stage 3->3 cursor 1105->1186/1345 at 1564s
+[T170e] round 22 (complete) stage 3->3 cursor 1186->1250/1345 at 1658s
+[T170e] round 23 (complete) stage 3->3 cursor 1250->1282/1345 at 1722s
+[T170e] round 24 (complete) stage 3->4 cursor 1282->1345/1353 at 1723s
+[T170e] round 25 (complete) stage 4->4 cursor 1345->1353/1361 at 1723s
+[T170e] round 26 (deferred-rollover) stage 4->4 cursor 1353->1361/1361 at 1723s
+[T170e] season: 26 rounds; Core 1723s, sealed twice 1953s, whole 3677s, start 0.63s; repairs 8
+[T170e] every one of 26 rounds equal on 7 fields; managed matches 21; stages [2, 3, 4]
+ok
+test_the_round_crossing_2_to_3_is_identified_equal_and_ages_players (goal2.tests.test_season_1992_t170e.Season.test_the_round_crossing_2_to_3_is_identified_equal_and_ages_players) ... [T170e] the 2 to 3 round is round 13 of 26
+ok
+test_the_rounds_are_one_chain_and_a_repair_is_the_only_thing_between_two (goal2.tests.test_season_1992_t170e.Season.test_the_rounds_are_one_chain_and_a_repair_is_the_only_thing_between_two) ... [T170e] round 6: the repair changed ['countries']
+[T170e] round 7: the repair changed ['countries']
+[T170e] round 8: the repair changed ['countries']
+[T170e] round 11: the repair changed ['countries']
+[T170e] round 12: the repair changed ['countries']
+[T170e] round 18: the repair changed ['countries']
+[T170e] round 19: the repair changed ['countries']
+[T170e] 8 repairs of the eleven, in rounds [6, 7, 8, 11, 12, 18, 19]
+ok
+test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news (goal2.tests.test_season_1992_t170e.Season.test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news) ... ok
+test_the_terminal_step_equals_the_original_paused_at_the_same_site (goal2.tests.test_season_1992_t170e.Season.test_the_terminal_step_equals_the_original_paused_at_the_same_site) ... ok
+test_an_altered_round_is_reported_with_its_number_field_and_record (goal2.tests.test_season_1992_t170e.TheAccountingCanFail.test_an_altered_round_is_reported_with_its_number_field_and_record) ... ok
+test_the_stage_crossing_finder_sees_a_changed_stage (goal2.tests.test_season_1992_t170e.TheAccountingCanFail.test_the_stage_crossing_finder_sees_a_changed_stage) ... ok
+test_no_workflow_or_gate_tool_sets_the_milestone_variable (goal2.tests.test_season_1992_t170e.TheGate.test_no_workflow_or_gate_tool_sets_the_milestone_variable) ... ok
+test_the_season_needs_the_milestone_variable_on_top_of_the_slow_one (goal2.tests.test_season_1992_t170e.TheGate.test_the_season_needs_the_milestone_variable_on_top_of_the_slow_one) ... ok
+test_the_component_the_sealed_side_starts_from_is_the_same_memory (goal2.tests.test_season_1992_t170e.TheStart.test_the_component_the_sealed_side_starts_from_is_the_same_memory) ... ok
+test_the_start_is_a_1992_stage_2_manager_menu_at_cursor_1 (goal2.tests.test_season_1992_t170e.TheStart.test_the_start_is_a_1992_stage_2_manager_menu_at_cursor_1) ... [T170e] start: {'stage': 2, 'cursor': 1, 'count': 769, 'rounds': 1, 'kind': 'manager-menu', 'year': 1992}; boot 0.53s, new game 0.10s
+ok
+test_the_start_is_rebuilt_identically (goal2.tests.test_season_1992_t170e.TheStart.test_the_start_is_rebuilt_identically)
+The original is deterministic from the same date and keys: two builds are one start, so no stored ... ok
+test_the_terminal_is_cursor_1361_of_1361_and_not_the_1353_a_round_earlier (goal2.tests.test_season_1992_t170e.TheTerminal.test_the_terminal_is_cursor_1361_of_1361_and_not_the_1353_a_round_earlier) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 3677.735s
+
+OK
