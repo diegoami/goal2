@@ -1,0 +1,49 @@
+test_every_press_of_the_season_equals_the_original (goal2.tests.test_season_1994_t170f.Season.test_every_press_of_the_season_equals_the_original) ... [T170e] round 1 (complete) stage 5->5 cursor 1361->1375/2001 at 69s
+[T170e] round 2 (complete) stage 5->5 cursor 1375->1478/2001 at 157s
+[T170e] round 3: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (122, 135) at the menu
+[T170e] round 3: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (127, 137) at the menu
+[T170e] round 3 (complete) stage 5->5 cursor 1478->1574/2001 at 239s
+[T170e] round 4 (complete) stage 5->5 cursor 1574->1577/2001 at 324s
+[T170e] round 5 (complete) stage 5->5 cursor 1577->1653/2001 at 393s
+[T170e] round 6 (complete) stage 5->5 cursor 1653->1673/2001 at 478s
+[T170e] round 7: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (130, 127) at the menu
+[T170e] round 7: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (137, 136) at the menu
+[T170e] round 7 (complete) stage 5->5 cursor 1673->1753/2001 at 555s
+[T170e] round 8 (complete) stage 5->5 cursor 1753->1817/2001 at 642s
+[T170e] round 9 (complete) stage 5->5 cursor 1817->1849/2001 at 721s
+[T170e] round 10: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (129, 137) at the menu
+[T170e] round 10 (complete) stage 5->5 cursor 1849->1913/2001 at 807s
+[T170e] round 11 (complete) stage 5->6 cursor 1913->2001/2017 at 808s
+[T170e] round 12 (complete) stage 6->7 cursor 2001->2017/2385 at 808s
+[T170e] round 13 (complete) stage 7->7 cursor 2017->2110/2385 at 887s
+[T170e] round 14 (complete) stage 7->7 cursor 2110->2126/2385 at 980s
+[T170e] round 15: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (135, 134) at the menu
+[T170e] round 15 (complete) stage 7->7 cursor 2126->2236/2385 at 1073s
+[T170e] round 16 (complete) stage 7->7 cursor 2236->2268/2385 at 1172s
+[T170e] round 17: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (136, 130) at the menu
+[T170e] round 17 (complete) stage 7->7 cursor 2268->2285/2385 at 1278s
+[T170e] round 18 (finals_news) stage 7->7 cursor 2285->2285/2385 at 1278s
+[T170e] round 19: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (134, 135) at the menu
+[T170e] round 19 (complete) stage 7->7 cursor 2285->2338/2385 at 1367s
+[T170e] round 20 (complete) stage 7->7 cursor 2338->2354/2385 at 1458s
+[T170e] round 21: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (130, 129) at the menu
+[T170e] round 21: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (127, 136) at the menu
+[T170e] round 21 (complete) stage 7->7 cursor 2354->2370/2385 at 1549s
+[T170e] round 22 (complete) stage 7->8 cursor 2370->2385/2393 at 1549s
+[T170e] round 23 (complete) stage 8->8 cursor 2385->2393/2397 at 1549s
+[T170e] round 24 (complete) stage 8->8 cursor 2393->2397/2399 at 1550s
+[T170e] round 25 (complete) stage 8->8 cursor 2397->2399/2401 at 1550s
+[T170e] round 26 (deferred-rollover) stage 8->8 cursor 2399->2401/2401 at 1550s
+[T170e] 1994 season: 26 presses; Core 1550s, whole 3395s; repairs 10
+[T170e] every one of 26 presses equal on 7 fields; kinds ['complete', 'deferred-rollover', 'finals_news']; managed matches 18; stages [5, 6, 7, 8]
+ok
+test_the_press_crossing_6_to_7_is_identified_equal_and_ages_players (goal2.tests.test_season_1994_t170f.Season.test_the_press_crossing_6_to_7_is_identified_equal_and_ages_players) ... ok
+test_the_presses_are_one_chain_and_a_repair_is_the_only_thing_between_two (goal2.tests.test_season_1994_t170f.Season.test_the_presses_are_one_chain_and_a_repair_is_the_only_thing_between_two) ... ok
+test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news (goal2.tests.test_season_1994_t170f.Season.test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news) ... ok
+test_the_terminal_step_equals_the_original_paused_at_the_same_site (goal2.tests.test_season_1994_t170f.Season.test_the_terminal_step_equals_the_original_paused_at_the_same_site) ... ok
+test_the_stage_8_terminal_is_cursor_2401_of_2401 (goal2.tests.test_season_1994_t170f.TheTerminal.test_the_stage_8_terminal_is_cursor_2401_of_2401) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 3395.184s
+
+OK
