@@ -1,0 +1,49 @@
+{
+  "task": "T326",
+  "issue": 566,
+  "claim": "[measured: main cloud session, 2026-12-07] T170 Done-when 1, 2 and 4: both seasons press by press against the original, every test passed, none skipped.",
+  "code_note": "1994 ran at d28b9b3e, which adds only docs/tasks/T326.md and its index line to 604600c2; the code is the same.",
+  "environment": {
+    "cpython": "3.13.18",
+    "pypy": "Python 3.11.15 (194f9f44b505, May 25 2026, 19:34:11) [PyPy 7.3.23 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+    "gate": "GOAL2_SLOW=1 GOAL2_MILESTONE=1",
+    "machine": "Linux x86_64, cloud container"
+  },
+  "inputs": {
+    "GOAL.EXE": {
+      "sha256": "a6928b0bb7cda0303ac8daf8690efc56ef1792dddaccb5c6f3d85af1f68d3664"
+    },
+    "GOAL.DAT": {
+      "sha256": "bc5e5c04434d31f350eb7803afc3810333393e049d50dde559797a5b068c60ca"
+    },
+    "e039-r0005-date-call.sav": {
+      "sha256": "0d9c683023c7327f17bfc29900f2eff4e703641d21d3f353693f09654688494b"
+    }
+  },
+  "runs": {
+    "1992": {
+      "module": "goal2.tests.test_season_1992_t170e",
+      "head": "604600c2d30163e3ecb38ff77a9afbe38fa45ed9",
+      "started_utc": "2026-12-07T04:23:30+00:00",
+      "ended_utc": "2026-12-07T05:24:49+00:00",
+      "exit_code": 0,
+      "result": "Ran 13 tests in 3677.735s; OK",
+      "tests": 13,
+      "skipped": 0,
+      "log": "season-1992.log",
+      "log_sha256": "b7a4c2df27efb5fd8bed9ac86ed605ba15360838ee888dbc90784c3a0c96dc5b"
+    },
+    "1994": {
+      "module": "goal2.tests.test_season_1994_t170f",
+      "head": "d28b9b3e6eccc2c6b0c2b71749f317f038a8b110",
+      "started_utc": "2026-12-07T05:24:56+00:00",
+      "ended_utc": "2026-12-07T06:21:31+00:00",
+      "exit_code": 0,
+      "result": "Ran 6 tests in 3395.184s; OK",
+      "tests": 6,
+      "skipped": 0,
+      "log": "season-1994.log",
+      "log_sha256": "63558bcdcd90fc48b828659991554064c5cf248964a2c92c73c0e7fc6b18fb83"
+    }
+  }
+}

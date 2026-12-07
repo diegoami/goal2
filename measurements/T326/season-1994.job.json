@@ -1,0 +1,15 @@
+{
+  "name": "season1994",
+  "command": [
+    "python3",
+    "-m",
+    "unittest",
+    "-v",
+    "goal2.tests.test_season_1994_t170f"
+  ],
+  "cwd": "/home/user/goal2",
+  "head": "d28b9b3e6eccc2c6b0c2b71749f317f038a8b110",
+  "started_utc": "2026-12-07T05:24:56+00:00",
+  "log": "/home/user/goal2/.cache/jobs/season1994.log",
+  "wrapper_pid": 1306
+}
