@@ -536,3 +536,4 @@ operational status.
 - [T170cj](T170cj.md): the season proofs press by press: the oracle records non-round presses, the finals-news press from the retained original menu, the continuous 1992 run (#566, #1020).
 - [T170f](T170f.md): the 1994/stage-5 season, press by press, against the original (milestone proof, #566).
 - [T326](T326.md): commit the receipts of the two T170 season proofs (#566).
+- [T327](T327.md): vendor upstream T143's native new game (`route.new_game`, the start-up and new-game ports) at `8255673f`; no activation (#509).

@@ -683,3 +683,50 @@ def resume_round(continuation,match):
     """Resume only the completed pending ordinary Match of this continuation."""
     if not isinstance(continuation,_RoundContinuation):raise ValueError('foreign round continuation')
     return continuation.resume(match)
+
+
+NEW_GAME_LOAD = 0x823       # [measured: E039-r0005, F040] the load segment of the oracle's DOS start-up; any other works
+NAME_LENGTH = 14            # [confirmed: static/goal-exe/code, 1771:09A0 -> 214B:1086 with the field width 0x0E]
+TICKS_PER_SECOND = 1193180 / 65536      # the BIOS timer's 18.2065 ticks a second (0040:006C)
+
+
+def new_game(goal_dat, tables, *, date, time, country, manager_name, load=None, tick=None, calibration=None,
+             memory_top=None):
+    """A one-manager new game at its first manager menu, as goal2's state (state/2, image.state_of), with no image
+    of the original and no Unicorn (T143c2): the start-up (port.startup.title), the title's 'n' and the manager
+    count's Enter, the country browser to `country` (its number in GOAL.DAT, Denmark 7), the manager's name, and
+    every 'press a key' pause up to the menu's first key read 000E:75D1 (port.newgame.to_menu).
+
+    `date` is DOS's (a datetime.date or 'YYYY-MM-DD'; the game keeps the year: F033), `time` DOS's (hour, minute,
+    second, hundredths) or a datetime.time (Randomize, 23E4:11D7, seeds DS:7B62 from it: F032). `manager_name` is
+    typed as given, at most 14 characters, printable ASCII; '' keeps the game's own name. [designed: T143c2] Not
+    given, `tick` (the BIOS tick at start-up, DS:8336's seed) follows `time`; `load` is the oracle's load segment; the
+    delay calibration and the top of DOS memory are startup's defaults. The state's DOSBox-X header, which a native
+    start has none of and the sealed engine only carries, is zero bytes."""
+    import datetime
+    from .image import MEM_BASE, state_of
+    from .port import newgame
+    from .port.tables import Tables
+    if isinstance(date, str):
+        date = datetime.date.fromisoformat(date)
+    if isinstance(time, datetime.time):
+        time = (time.hour, time.minute, time.second, time.microsecond // 10000)
+    h, mi, se, hs = time
+    if not (0 <= h < 24 and 0 <= mi < 60 and 0 <= se < 60 and 0 <= hs < 100):
+        raise ValueError(f"{time!r} is not a DOS time")
+    if not (len(manager_name) <= NAME_LENGTH and all(0x20 <= ord(c) < 0x7F for c in manager_name)):
+        raise ValueError(f"the manager's name is at most {NAME_LENGTH} printable ASCII characters: {manager_name!r}")
+    if not isinstance(tables, Tables):
+        raise TypeError("tables is port.tables.load's")
+    if tick is None:
+        tick = int((h * 3600 + mi * 60 + se + hs / 100) * TICKS_PER_SECOND)
+    kw = {k: v for k, v in (("calibration", calibration), ("memory_top", memory_top)) if v is not None}
+    keys = [newgame.Choose(country), *map(ord, manager_name), 0x0D, newgame.Pauses()]
+    m, host, site = newgame.to_menu(tables, goal_dat, load=NEW_GAME_LOAD if load is None else load, year=date.year,
+                                    tick=tick, time=(h, mi, se, hs), keys=keys, **kw)
+    if site != "000E:75D1":
+        raise newgame.PortError(f"the new game stopped at the key read {site}, not the first manager menu's 000E:75D1")
+    image = Image.__new__(Image)
+    image.header, image.memory, image.load, image.tables = bytes(MEM_BASE), bytearray(m.read(0, MEM_SIZE)), m.load, tables
+    image.DS = m.DS
+    return state_of(image, tables)
