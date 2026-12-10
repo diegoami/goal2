@@ -1,11 +1,11 @@
 """[designed: T170f/#566] The 1994/stage-5 season on the sealed route, press by press, against the original's Core.
 
 The claim [confirmed: T170 Done-when 1 and 2, upstream T140]: a career at cursor 1 of stage 5 plays every press of the
-Play action, through 6 to 7 and the stage-8 terminal, on the sealed route (SeasonSession.press() on the vendored
+Play action, through 6 to 7 and stage 8's last round, on the sealed route (SeasonSession.press() on the vendored
 play_action) exactly as the original plays them: every press equal to the original's Play on the seven fields of
-goal2/tests/season_oracle.py, the terminal step equal to the original paused at its stage-8 site (cursor 2401 of 2401,
-rounds 1: the explicit rollover boundary, no stage_end), and the same season repeated from the same start giving the
-same results and news. [designed: T170fa/#1027] The start is built each run by the original's own keys: the DOS date
+goal2/tests/season_oracle.py, the crossing out of stage 8 into the next year included (T330, upstream T144: the press
+that plays stage 8's last round goes on through stage_end and run_stage, as the original does), and the same season
+repeated from the same start giving the same results and news. [designed: T170fa/#1027] The start is built each run by the original's own keys: the DOS date
 10/04/1992 gives start year 1994 (stage 5), cursor 1361 of 2001.
 
 It is the 1992 season's machinery (test_season_1992_t170e) on the other start; the season is a milestone proof, never a
@@ -18,7 +18,9 @@ from goal2.tests import pypy_engine, requires, season_oracle as so
 from goal2.tests import test_season_1992_t170e as stage_two
 from goal2.tests.test_season_1994_t170fa import BOOT_DATE, START
 
-TERMINAL = dict(stage=8, cursor=2401, count=2401, rounds=1)   # [confirmed: #566 comment 7328713021, the stage-8 tail]
+# [confirmed: #566 comment 7328713021, the stage-8 tail] stage 8's calendar ends at fixture 2401: the last round's
+# press starts there with the count already 2401 and crosses (T330).
+LAST = dict(stage=8, count=2401)
 LABEL = "1994/stage 5, press {}"
 PLAYED = {}
 
@@ -57,11 +59,11 @@ def played():
     return value
 
 
-class TheTerminal(unittest.TestCase):
-    def test_the_stage_8_terminal_is_cursor_2401_of_2401(self):
-        self.assertTrue(so.at_terminal(TERMINAL))
-        self.assertFalse(so.at_terminal(dict(TERMINAL, cursor=2393)))
-        self.assertFalse(so.at_terminal(dict(TERMINAL, stage=7)))
+class TheCrossing(unittest.TestCase):
+    def test_the_crossing_is_stage_8_left_and_not_a_round_inside_it(self):
+        self.assertTrue(so.crossed(LAST, dict(LAST, stage=2)))
+        self.assertFalse(so.crossed(LAST, LAST))
+        self.assertFalse(so.crossed(dict(LAST, stage=7), LAST))
 
 
 @stage_two.season_gate
@@ -71,11 +73,11 @@ class Season(unittest.TestCase):
         run = played()
         core, sealed = run.core, run.sealed
         self.assertEqual(len(core), len(sealed))
-        self.assertLess(len(core), stage_two.BOUND, "the season did not reach its terminal boundary within the bound")
+        self.assertLess(len(core), stage_two.BOUND, "the season did not reach its crossing within the bound")
         self.assertEqual([r.kind for r in core], [r.kind for r in sealed])
         self.assertLessEqual({r.kind for r in core[:-1]}, {"complete", "finals_news", "retirements"})
         self.assertIn("complete", {r.kind for r in core[:-1]})
-        self.assertEqual(core[-1].kind, "deferred-rollover")
+        self.assertEqual(core[-1].kind, "complete")
         found = stage_two.mismatches(core, sealed)
         self.assertEqual(found, [], "\n".join(f"{error}" for _, error in found))
         for number, (c, s) in enumerate(zip(core, sealed), 1):
@@ -85,13 +87,13 @@ class Season(unittest.TestCase):
             changed = [n for n in so.FIELDS if c.start[n] != c.fields[n]]
             self.assertTrue(changed, label)
             self.assertIn("game", changed, label)
-            if c.kind in ("complete", "deferred-rollover"):
+            if c.kind == "complete":        # the crossing too: T170d's crossing case advances the cursor
                 self.assertLess(c.before["cursor"], c.after["cursor"], label)
                 self.assertIn("fixtures", changed, label)
             else:
                 self.assertEqual(c.before["cursor"], c.after["cursor"], label)
         self.assertEqual(core[0].before, START)
-        self.assertEqual({k: core[-1].after[k] for k in TERMINAL}, TERMINAL)
+        self.assertEqual({k: core[-1].before[k] for k in LAST}, LAST)
         stage_two.say(f"every one of {len(core)} presses equal on {len(so.FIELDS)} fields; kinds "
                       f"{sorted({r.kind for r in core})}; managed matches {sum(r.facts['matches'] for r in sealed)}; "
                       f"stages {sorted({r.after['stage'] for r in core})}")
@@ -120,15 +122,20 @@ class Season(unittest.TestCase):
         self.assertEqual(stage_two.aged(c.start["players"], c.fields["players"]),
                          stage_two.aged(s.start["players"], s.fields["players"]))
 
-    def test_the_terminal_step_equals_the_original_paused_at_the_same_site(self):
+    def test_the_crossing_equals_the_original(self):
+        """[confirmed: goal2-archaeology T144, c6421600] stage 8's last round goes on into the next year's first
+        stage on both sides, and the two are equal on all seven fields there."""
         run = played()
         core, sealed = run.core, run.sealed
         for side in (core[-1], sealed[-1]):
-            self.assertTrue(so.at_terminal(side.after), side.after)
-            self.assertEqual((side.after["stage"], side.after["rounds"]), (8, 1))
-        so.check(LABEL.format(len(core)) + " (terminal)", core[-1].fields, sealed[-1].fields)
-        self.assertTrue(core[-1].facts["paused"])
-        self.assertFalse(any(r.facts["paused"] for r in core[:-1]))
+            self.assertEqual({k: side.before[k] for k in LAST}, LAST, side.before)
+            self.assertLess(side.before["cursor"], LAST["count"], side.before)
+            self.assertLess(side.after["stage"], 5, side.after)
+            self.assertEqual(side.kind, "complete")
+            year = lambda fields: int.from_bytes(fields["game"][0x38:0x3A], "little")     # views.py desk: +0x38
+            self.assertEqual(year(side.fields), year(side.start) + 1)
+        so.check(LABEL.format(len(core)) + " (crossing)", core[-1].fields, sealed[-1].fields)
+        self.assertEqual([n for n, r in enumerate(core, 1) if so.crossed(r.before, r.after)], [len(core)])
 
     def test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news(self):
         run = played()
@@ -137,12 +144,6 @@ class Season(unittest.TestCase):
         self.assertEqual(second["news"], first["news"])
         self.assertEqual(second["played"], first["played"])
         self.assertGreater(sum(len(pages) for pages in first["news"]), 0)
-        step, again = first["repeat"]
-        self.assertEqual((again.status, again.call_number, again.output_hash),
-                         (step.status, step.call_number, step.output_hash))
-        self.assertEqual((again.played_fixtures, again.news_pages), ((), ()))
-        self.assertEqual(second["repeat"][1], again)
-        self.assertEqual(again.rng_words, step.rng_words)
 
 
 if __name__ == "__main__":
