@@ -68,12 +68,19 @@ release. m3's list below resumes after it.
 **What m3 still needs** [derived: #471, 2026-11-09]:
 
 1. T170, the Python route plays a whole season, each round equal to the Core's (#566). In-season
-   ageing, retirement and replacement come before the sealed route; year rollover stays deferred
-   and the route stops at that boundary [designed: owner, 2026-11-04]. The season comparison is a
-   milestone proof, not a CI gate [designed: owner, 2026-11-09].
-2. T183, the assistant's recommended twenty on the squad screen: required, no heuristic substitute
+   ageing, retirement and replacement come before the sealed route [designed: owner, 2026-11-04]. The
+   season comparison is a milestone proof, not a CI gate [designed: owner, 2026-11-09].
+2. **The year rollover.** [designed: owner, 2026-12-10, #509] m3 needs it: a career continues past
+   its first season's finals into the next year, so a one-season career is not enough for the m3
+   ZIP. This supersedes the 2026-11-04 deferral, under which the route stopped at the
+   `deferred-rollover` boundary. The rollover is ported upstream in goal2-archaeology, then
+   re-vendored here, as the native new game was (T143, T327).
+3. **A native new career and the native window by default** (#509's audit, 2026-12-10): S04 starts
+   a career from `route.new_game` rather than the E010 recorded state, and `python -m goal2.ui` opens
+   the native desk.
+4. T183, the assistant's recommended twenty on the squad screen: required, no heuristic substitute
    (#594) [designed: owner, 2026-11-05].
-3. The Core's remaining screens and logic, then the portable ZIP on the new window (T169).
+5. The Core's remaining screens and logic, then the portable ZIP on the new window (T169).
 
 Each milestone gets a review and the owner's playtest before it is tagged
 ([milestone-review.md](milestone-review.md)).
