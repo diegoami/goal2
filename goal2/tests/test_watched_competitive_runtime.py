@@ -44,8 +44,8 @@ class CompetitiveTests(accepted.CompetitiveTests):
 
 class ConsumerAcceptanceTests(unittest.TestCase):
     def test_exact_source_and_scenario_selector(self):
-        self.assertEqual(SOURCE, "cf89f932449b908d5182283f7668b66913640c0f")     # [designed: T170ch exact merged T140 (#705) re-vendor; T234 adopted a492059d]
-        self.assertEqual(verify_vendor(), 51)
+        self.assertEqual(SOURCE, "8255673ff80ec2d8e45c88dffc6cb9ae8f50b091")     # [designed: T327 the merged T143 (#743) re-vendor; T170ch cf89f932, T234 a492059d]
+        self.assertEqual(verify_vendor(), 54)
         for index in range(3):
             tree = selected_source("def main():\n scenarios = [1,2,3]\n assert True\n", index)
             assignment = next(n for n in ast.walk(tree) if isinstance(n, ast.Assign))

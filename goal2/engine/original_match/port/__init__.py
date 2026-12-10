@@ -68,8 +68,9 @@ class Registry:
         self.variants[name] = what
 
 
-NOT_PORT_MODULES = ("mem", "guest", "prove", "engine", "tables")   # the view, the guest calls, the proof (T59) and
-#                                                                     the tables' loader (T80): machinery, no ports
+NOT_PORT_MODULES = ("mem", "guest", "prove", "engine", "tables", "startup")
+# the view, the guest calls, the proof (T59), the tables' loader (T80) and the new game's start-up memory (T143b):
+# machinery, no ports
 
 
 def available():

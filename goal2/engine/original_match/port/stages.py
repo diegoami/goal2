@@ -973,6 +973,11 @@ def reference_seed_from_registers(mem, variant):
     """
     r=Regs(mem)
     r.ah=0x2C
+    clock=getattr(mem.keys,'dos_time',None)
+    if clock is not None:
+        # [designed: T143c2] a sealed new game's host answers INT 21h AH=2Ch with the DOS time (F032: the new game
+        # reads it here); a route whose kit has no clock keeps the reference Machine's swallowed interrupt above.
+        r.cx,r.dx=clock()
     mem.wds16(0x7B62,r.cx,'23E4:11DB')
     mem.wds16(0x7B64,r.dx,'23E4:11DF')
     r.store()
