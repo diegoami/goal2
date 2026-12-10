@@ -828,6 +828,7 @@ class PlayersScreen(Screen):
 
 class NativePlayersScreen(PlayersScreen):
     """[designed: T328] Space in the native S04: the country's stored twenty from the browser's world, read only."""
+    GRID = True   # [designed: owner, #667; T214] as PlayersScreen
 
     @staticmethod
     def _read_cards(snapshot, country):
