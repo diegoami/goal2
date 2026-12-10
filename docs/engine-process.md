@@ -113,7 +113,7 @@ preparation and DC7E under PyPy without Unicorn or a GOAL.EXE read.
 [designed: main session, 2026-12-02; upstream T140, goal2-archaeology #705 delivered in #734] `SeasonSession.press()` is one press
 of the manager menu's Play action on the vendored `route.play_action`, in the original's own order: the retirement scan, the
 finals-squad news, then `play_round` for the last manager, else the next manager. Besides `match` (resumed through `resume()`),
-`complete` and `deferred-rollover` it can leave `retirements`, `finals_news` or `next_manager`: a boundary with no played fixture
+`complete` it can leave `retirements`, `finals_news` or `next_manager`: a boundary with no played fixture
 that the next `press()` starts from. `advance()` (one `play_round`) is **unchanged** and, like `prepare_twenty` and
 `select_twenty`, refuses such a boundary without touching the session.
 
@@ -121,7 +121,12 @@ that the next `press()` starts from. `advance()` (one `play_round`) is **unchang
 (beside the unchanged `advance()`), and the window's `NativeMatchDay`, which presses instead of advancing — a pause shows its
 pages through the S05 bulletin projection, never publishes or finishes the day, and the next press starts from it. `advance()`
 stays for the oracle's non-press mode and still refuses a pause boundary, purely in the worker. `season_publication` is
-untouched: `PUBLISHABLE` already refuses anything but `complete`/`deferred-rollover`, and a pause observation never reaches it.
+untouched: `PUBLISHABLE` already refuses anything but `complete`, and a pause observation never reaches it.
+
+**[designed: T330, 2026-12-10; upstream T144]** The press that plays stage 4's or stage 8's last round now runs
+`stage_end` 8208 and the year rollover and returns `complete`, like any round: `deferred-rollover` and the season
+owner's `terminal` phase are gone. A save made before T330 can end at the old stop; loading it is refused with
+`season_publication.OLD_BOUNDARY`'s words, since the original never returns to the menu there (upstream `route.DEFERRED`).
 A pause carries no fixture, so no S14 results page is shown for it.
 
 ## Retained season (T170o)
@@ -485,7 +490,7 @@ authenticate caller provenance, or repurpose the assistant-only projection.
 `poll()` handles open replies on the owner thread; `advance()` is explicit.
 `take_observations()` delivers copied native boundary/state packets once, retaining
 fixture/news order and duplicates. These packets do not publish a legacy career.
-Completed and deferred-terminal boundaries remain explicit.
+Completed boundaries remain explicit.
 
 At a real held Match, `NativeFixture` reads cursor/record/sides/kind and native
 stage/year from its route state (Image F023/F024/F030, route87d92501). The owner

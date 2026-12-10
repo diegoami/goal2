@@ -25,9 +25,6 @@ class NativeAssistantJob:
         self._input_hash = canonical_hash(self._state)
         if not self._current():
             raise ValueError('The squad recommendation is stale.')
-        rounds = self._campaign.published
-        if rounds and rounds[-1].status == 'deferred-rollover':
-            raise ValueError('The assistant is unavailable after the season ends.')
         image = Image.from_state(self._state, engine_tables.load())
         self._manager = active_manager(image)[:2]
         self._replies = Queue()

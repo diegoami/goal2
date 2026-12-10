@@ -212,8 +212,6 @@ class SeasonSession:
     def advance(self):
         with self._mutating():
             self._require_no_proposal()
-            if self._status=='deferred-rollover':
-                return self.observe()
             if self._status not in ('ready','complete'):
                 raise ValueError('complete the pending match and resume its original call first')
             value=deepcopy(self._state)
@@ -233,8 +231,6 @@ class SeasonSession:
         advance()."""
         with self._mutating():
             self._require_no_proposal()
-            if self._status=='deferred-rollover':
-                return self.observe()
             if self._status not in ('ready','complete')+self.PRESS_PAUSES:
                 raise ValueError('complete the pending match and resume its original call first')
             value=deepcopy(self._state)

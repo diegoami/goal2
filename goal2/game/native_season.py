@@ -56,7 +56,7 @@ class NativeFixture:
         a,b=(int.from_bytes(raw[off:off+2],'little') for off in (4,6))
         if a==b or any(not 1<=c<=128 for c in (a,b)) or country not in (a,b):
             raise ValueError('pending native fixture does not contain this manager')
-        # [confirmed: route._deferred_image] game+3C is the native calendar stage.
+        # [confirmed: upstream route.py, T144's stage_end 8208] game+3C is the native calendar stage.
         return cls(index,a,b,raw[2],memory[game+0x3C],image.year(),canonical_hash(state))
 
 
@@ -139,7 +139,7 @@ class NativeSeasonOwner:
     @property
     def boundary_status(self):
         """[designed: T303] The accepted boundary's own season status, so a caller can tell a played
-        round ('complete', 'deferred-rollover') from a press pause ('retirements', 'finals_news',
+        round ('complete') from a press pause ('retirements', 'finals_news',
         'next_manager') without consuming its observation packet."""
         return self._season_status
 
@@ -193,7 +193,7 @@ class NativeSeasonOwner:
     def completed_boundary(self, packet):
         """[designed: T170ax] Read the current verified completion for publication."""
         self._owner()
-        if (self.status not in ('boundary', 'terminal') or self._completed_packet is None
+        if (self.status != 'boundary' or self._completed_packet is None
                 or packet is not self._delivered_completion
                 or packet != self._completed_packet):
             raise ValueError('Publication requires the current verified native completion.')
@@ -208,7 +208,7 @@ class NativeSeasonOwner:
         fields={'call_number','status','input_hash','output_hash','played_fixtures','news_pages','rng_words'}
         if (country!=self.managed_country or not isinstance(obs,dict) or set(obs)!=fields
                 or type(obs['call_number']) is not int or obs['call_number']<0
-                or obs['status'] not in ('ready','complete','match','deferred-rollover')+SeasonSession.PRESS_PAUSES
+                or obs['status'] not in ('ready','complete','match')+SeasonSession.PRESS_PAUSES
                 or obs['output_hash']!=canonical_hash(state)
                 or not isinstance(obs['input_hash'],str) or len(obs['input_hash'])!=64
                 or any(c not in '0123456789abcdef' for c in obs['input_hash'])
@@ -231,7 +231,7 @@ class NativeSeasonOwner:
         self._call_input_hash=obs['input_hash'];self.fixture=fixture
         self._season_status=obs['status']
         packet=deepcopy(value)
-        self._completed_packet=packet if obs['status'] in ('complete','deferred-rollover') else None
+        self._completed_packet=packet if obs['status']=='complete' else None
         self._delivered_completion=None
         self._boundary=state;self._observations.append(packet)
         return obs['status']
@@ -267,7 +267,7 @@ class NativeSeasonOwner:
                     status=self._accept_boundary(value)
                     if status=='match':
                         self._configure_match()
-                    else:self._phase='terminal' if status=='deferred-rollover' else 'boundary'
+                    else:self._phase='boundary'
                 elif action=='configure':
                     self._phase='preparing';self._request('next',count=32)
                 elif action=='next':
@@ -343,7 +343,7 @@ class NativeSeasonOwner:
         self._entry_events=[]
         if status=='match':
             self._configure_match()
-        else:self._phase='terminal' if status=='deferred-rollover' else 'boundary'
+        else:self._phase='boundary'
         return self.status
 
     def close(self):

@@ -609,10 +609,10 @@ def play_round_body(mem,variant):
     farg(mem,r,-6);r.ax=rw(mem,r,0x26)
     farg(mem,r,-6);count=rw(mem,r,0x28);r.arith(sub_flags(r.ax,count,16))
     if r.ax!=count:return _end(r)                              # 70E2/70E4: equality only
-    terminal=rb(mem,r,0x3D)==1 and rb(mem,r,0x3C) in (4,8)
     r.store(stack=True)
     mem.site('000E:70E6')                                      # explicit Python-body observation
-    if terminal:return _end(r)                                # BEFORE yielding8208
+    # T144: the year's end (stage 4 or 8's last round) goes on into 8208 as the original does; T123/T124f's
+    # deferred stop before 8208 is gone (the owner, 2026-12-10, goal2 #509).
     r=yield from far(mem,r,'1771:8208',ret=0x70EB)
     r=yield from near(mem,r,0x7072,ret=0x70EE)
     r.arith(sub_flags(r.al,0,8))

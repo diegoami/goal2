@@ -109,7 +109,7 @@ class NativeMatchDay(QObject):
                         self.open_round_results()
                     else:
                         self.open_prematch()
-                elif status in ('boundary', 'terminal'):
+                elif status == 'boundary':
                     if (self.phase == 'advancing' and status == 'boundary'
                             and self.native.boundary_status in SeasonSession.PRESS_PAUSES):
                         self.pause_boundary()

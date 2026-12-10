@@ -84,8 +84,6 @@ class NativeDeskScreen(DeskScreen):
             view = self.model.desk_view()
             if view.sacked:
                 return self.say('The manager has been dismissed.')
-            if view.status == 'deferred-rollover':
-                return self.say('The season is complete. Annual rollover is unavailable.')
             identity = _NativeRoundIdentity(load_goaldat(self.window_.target.goal_dat.read_bytes()), view)
             self.native_round = NativeMatchDay(
                 self.window_, identity, self.model.campaign.state,
@@ -100,10 +98,7 @@ class NativeDeskScreen(DeskScreen):
             return self.say(str(exc))
 
     def _round_published(self, day, packet):
-        status = packet['observation']['status']
-        message = ('The season is complete. Annual rollover is unavailable.'
-                   if status == 'deferred-rollover' else 'Round complete.')
-        self._return_from_round(day, message)
+        self._return_from_round(day, 'Round complete.')
 
     def _return_from_round(self, day, message):
         day.close()
@@ -208,8 +203,6 @@ class NativeDeskScreen(DeskScreen):
         view = self.model.desk_view()
         if view.sacked:
             return self.say('The manager has been dismissed.')
-        if view.status == 'deferred-rollover':
-            return self.say('The season is complete. The manager name is unavailable.')
         self._name_edit = self.model.campaign, view
         return super().rename()
 

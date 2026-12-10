@@ -20,9 +20,6 @@ def read(campaign):
     if memory.game(0x47 + manager):
         listing['round'] = None
         listing['empty_text'] = 'The manager has been dismissed.'
-    elif rounds and rounds[-1].status == 'deferred-rollover':
-        listing['round'] = None
-        listing['empty_text'] = 'The season is complete. No coming fixtures.'
     else:
         listing['rows'] = native_round_fixtures(image, country)
         if not listing['rows']:

@@ -7,13 +7,14 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "8255673ff80ec2d8e45c88dffc6cb9ae8f50b091"
+SOURCE = "c6421600e4215698be051889b6d13b9d8be9a06a"
 # [designed: T234/#819] Accepted T138b full selected-bench facade.
 # Only three runtime files change; retain the link-complete README override.
 # All port bodies/tables and default consumers remain unchanged.
 # [designed: T170i/#705] The pin moves to the merged T140 (route.py's play_action, the new port/preplay.py); the kit's
 # other files are byte-identical at that commit, and match.py and the README keep their overrides.
-# [designed: T327] port/prove.py stays at T170ch's cf89f932: upstream's T132 prove passthrough (#738) is not adopted.
+# [designed: T330] The pin moves to the merged T144 (#749): route.py, port/route.py and port/ageing.py (the year
+# rollover); the other files are byte-identical there. [designed: T327] port/prove.py stays at T170ch's cf89f932: upstream's T132 prove passthrough (#738) is not adopted.
 SOURCE_OVERRIDES = {'runtime/original_match/README.md': '0f9f87f405282ce2a0461679ac71395d35e76e3a',
                     'runtime/original_match/match.py': '47bd67c2600433fb38dac73e31ecc619b67f7787',
                     'runtime/original_match/port/prove.py': 'cf89f932449b908d5182283f7668b66913640c0f'}
