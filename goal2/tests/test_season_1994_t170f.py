@@ -87,7 +87,12 @@ class Season(unittest.TestCase):
             changed = [n for n in so.FIELDS if c.start[n] != c.fields[n]]
             self.assertTrue(changed, label)
             self.assertIn("game", changed, label)
-            if c.kind == "complete":        # the crossing too: T170d's crossing case advances the cursor
+            if c.kind == "complete" and so.crossed(c.before, c.after):
+                # [measured: t330-season-1994 at 56ca3d71, press 26, both sides] stage 8's crossing starts the next
+                # season's calendar: the cursor goes back to 1 (2399 -> 1), where stage 4's crossing (T170e) moves on
+                self.assertEqual((c.after["stage"], c.after["cursor"]), (2, 1), label)
+                self.assertIn("fixtures", changed, label)
+            elif c.kind == "complete":
                 self.assertLess(c.before["cursor"], c.after["cursor"], label)
                 self.assertIn("fixtures", changed, label)
             else:
