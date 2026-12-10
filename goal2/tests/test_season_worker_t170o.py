@@ -21,21 +21,25 @@ class Worker(unittest.TestCase):
         self.number += 1
         return self.worker.dispatch(dict(op='season', request=self.number, action=action, **kwargs))
 
-    def test_calls_share_session_keys_deltas_and_terminal(self):
+    def test_calls_share_session_keys_deltas_and_every_round_calls_again(self):
+        # [confirmed: goal2-archaeology T144, c6421600] no status stops the route: each advance
+        # after a completed round is a new call on the same session object.
         value = state()
         page = {'text': ['same']}
         with patch('goal2.game.season.route.play_round', side_effect=[
-                step('complete', value, pages=(page, page)), step('deferred-rollover', value)]) as play:
+                step('complete', value, pages=(page, page)), step('complete', value),
+                step('complete', value)]) as play:
             opened = self.ask('open', state=value)
             self.assertEqual(opened['observation']['status'], 'ready')
             first = self.ask('advance')
             self.assertEqual(len(first['observation']['news_pages']), 2)
             first['observation']['news_pages'][0]['text'].append('caller mutation')
             self.assertEqual(self.ask('observe')['observation']['news_pages'], ())
-            self.assertEqual(self.ask('advance')['observation']['status'], 'deferred-rollover')
-            self.assertEqual(self.ask('advance')['observation']['call_number'], 2)
-            self.assertIs(play.call_args_list[0].args[2], play.call_args_list[1].args[2])
-            self.assertEqual(play.call_count, 2)
+            second = self.ask('advance')['observation']
+            self.assertEqual((second['status'], second['call_number']), ('complete', 2))
+            self.assertEqual(self.ask('advance')['observation']['call_number'], 3)
+            self.assertIs(play.call_args_list[0].args[2], play.call_args_list[2].args[2])
+            self.assertEqual(play.call_count, 3)
             self.assertEqual(self.ask('discard'), {'request': self.number, 'action': 'discard'})
             self.assertRaises(ValueError, self.ask, 'observe')
 
@@ -217,27 +221,22 @@ class Pipe(unittest.TestCase):
                 self.fail(f'{got}: {value}')
         self.fail(f'no {kind} reply')
 
-    def test_real_pipe_terminal_discard_and_no_replay_after_death(self):
+    def test_real_pipe_discard_and_no_replay_after_death(self):
         from goal2.engine.original_match.image import Image
-        from goal2.engine.original_match import route
         from goal2.game import engine_tables
-        # [confirmed: route.py] stage 4/8 is deferred without entering the backend.
         value = state(); image = Image.from_state(value, engine_tables.load())
-        # Synthetic state's GAME_PTR is zero: cursor/count are already zero.
         image.memory[0x3C] = 4
         image.memory[0x3D] = 1
         value = image.state(engine_tables.load())
         engine = self.make_engine()
         engine.season_open(value)
         self.assertEqual(self.receive('ready')['implementation'], 'PyPy')
-        self.assertEqual(self.receive('season')['observation']['status'], 'ready')
+        opened = self.receive('season')['observation']
+        self.assertEqual(opened['status'], 'ready')
         self.assertRaises(ValueError, engine.open_encoded, b'legacy')
-        engine.season_request('advance')
-        final = self.receive('season')
-        self.assertEqual(final['observation']['status'], 'deferred-rollover')
         pid = engine.pid
-        engine.season_request('advance')
-        self.assertEqual(self.receive('season')['observation'], final['observation'])
+        engine.season_request('observe')
+        self.assertEqual(self.receive('season')['observation'], opened)
         self.assertEqual(engine.pid, pid)
         engine.process.kill(); self.receive('death')
         self.assertRaises(ValueError, engine.season_request, 'observe')

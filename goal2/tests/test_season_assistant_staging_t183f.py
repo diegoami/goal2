@@ -131,13 +131,15 @@ class Staging(unittest.TestCase):
             self.session.commit_twenty(second)
         self.assertEqual(self.session.state, self.before)
 
-    def test_terminal_boundary_refuses_staging_before_preparation(self):
-        with patch('goal2.game.season.route.play_round', return_value=step('deferred-rollover', self.before)):
-            boundary = self.session.advance()
+    def test_a_pause_boundary_refuses_staging_before_preparation(self):
+        """[designed: T330] Before T330 the deferred season end was the boundary refused here; it no longer exists, and
+        a press pause (no completed round) is the boundary the assistant still refuses."""
+        with patch('goal2.game.season.route.play_action', return_value=step('retirements', self.before)):
+            boundary = self.session.press()
         with patch('goal2.game.best_twenty.recommend') as recommend:
             self.assertRaises(ValueError, self.session.prepare_twenty)
             recommend.assert_not_called()
-        self.assertEqual(self.session.advance(), boundary)
+        self.assertEqual(self.session.observe(), boundary)
 
 
 class NativeStaging(previous.Native):

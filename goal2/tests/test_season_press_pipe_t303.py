@@ -33,7 +33,7 @@ class PressWorker(unittest.TestCase):
         with patch('goal2.game.season.route.play_action', side_effect=[
                 step('retirements', value), step('finals_news', value, (), (page,)),
                 step('complete', value)]) as action, \
-                patch('goal2.game.season.route.play_round', return_value=step('deferred-rollover', value)) as round_:
+                patch('goal2.game.season.route.play_round', return_value=step('complete', value)) as round_:
             self.ask('open', state=value)
             first = self.ask('press')
             self.assertEqual((first['observation']['call_number'], first['observation']['status']), (1, 'retirements'))
@@ -53,7 +53,7 @@ class PressWorker(unittest.TestCase):
                              ('complete', 3))
             fourth = self.ask('advance')
             self.assertEqual((fourth['observation']['status'], fourth['observation']['call_number']),
-                             ('deferred-rollover', 4))
+                             ('complete', 4))
             self.assertEqual(action.call_count, 3)
             self.assertEqual(round_.call_count, 1)
 

@@ -29,6 +29,13 @@ def changed(state):
     return image.state()
 
 
+def changed_again(state):
+    """[designed: T330] A second edit `changed` does not undo (it flips 7B62 back): the BIOS-tick word DS:8336."""
+    image = Image.from_state(state, engine_tables.load())
+    image.memory[image.DS * 16 + 0x8336] ^= 1
+    return image.state()
+
+
 def serialized(document):
     payload = dict(document)
     payload.pop('sha256')
@@ -66,15 +73,29 @@ class Save(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'already published'):
             SeasonPublication(restored).begin(observed)
 
-    def test_worker_local_call_numbers_and_same_hash_terminal_are_retained(self):
+    def test_worker_local_call_numbers_are_retained(self):
         complete = self.publication.publish_prepared(*self.prepare()[:2])
-        terminal = self.publication.publish_prepared(*self.prepare('deferred-rollover', self.after)[:2])
+        second = self.publication.publish_prepared(*self.prepare('complete', changed_again(self.after))[:2])
         restored = decode(encode(self.campaign))
         self.assertEqual([row.call_number for row in restored.published], [1, 1])
-        self.assertEqual(restored.published, (complete, terminal))
-        self.assertEqual(restored.canonical_hash, terminal.input_hash)
-        self.assertEqual(terminal.input_hash, terminal.output_hash)
+        self.assertEqual(restored.published, (complete, second))
+        self.assertEqual(restored.canonical_hash, second.output_hash)
         self.assertEqual(restored.revision, 2)
+
+    def test_a_save_at_the_old_deferred_boundary_is_refused_with_its_reason(self):
+        """[designed: T330; upstream T144 route.DEFERRED] A save made before T330 can end with a same-state
+        'deferred-rollover' row: the original never returns to the menu there, so it is refused, and the message says
+        why and to start a new career. The control is the same save without that row, which loads."""
+        from goal2.game.season_publication import OLD_BOUNDARY
+        self.publication.publish_prepared(*self.prepare()[:2])
+        raw = encode(self.campaign)
+        self.assertEqual(decode(raw).revision, 1)
+        document = json.loads(raw)
+        last = document['published'][-1]
+        document['published'].append(dict(last, status='deferred-rollover', input_hash=last['output_hash']))
+        with self.assertRaises(NativeSeasonSaveError) as caught:
+            decode(serialized(document))
+        self.assertIn(OLD_BOUNDARY, str(caught.exception))
 
     def test_refuses_corrupt_and_incompatible_data_including_legacy_documents(self):
         raw = encode(self.campaign)
@@ -117,7 +138,7 @@ class Save(unittest.TestCase):
 
     def test_ledger_order_duplicate_and_state_tail_are_checked_after_checksum(self):
         self.publication.publish_prepared(*self.prepare()[:2])
-        self.publication.publish_prepared(*self.prepare('deferred-rollover', self.after)[:2])
+        self.publication.publish_prepared(*self.prepare('complete', changed_again(self.after))[:2])
         raw = encode(self.campaign)
         for edit, message in (
             (lambda rows: rows.reverse(), 'ledger chain'),
@@ -177,7 +198,7 @@ class Actual(unittest.TestCase):
             ready, = owner.take_observations()
             self.assertEqual((ready['observation']['status'], ready['state']), ('ready', campaign.state))
             owner.advance()
-            status = self.until(owner, ('boundary', 'terminal', 'prematch'))
+            status = self.until(owner, ('boundary', 'prematch'))
             self.assertNotEqual(status, 'prematch')
             packet, = owner.take_observations()
             SeasonPublication(campaign).complete_native(owner, packet)
@@ -188,7 +209,7 @@ class Actual(unittest.TestCase):
             owner.close()
             self.until(owner, ('closed',), 15, poll=False)
 
-    def test_actual_reloaded_boundary_matches_fresh_worker_and_preserves_terminal(self):
+    def test_actual_reloaded_boundary_matches_fresh_worker_through_the_crossing(self):
         raw = component_of(checkpoint(CASES[2]), GOAL_DAT)
         campaign = SeasonCampaign(Image.from_bytes(raw).state(engine_tables.load()))
         first = self.advance(campaign)
@@ -204,14 +225,16 @@ class Actual(unittest.TestCase):
                              (campaign.state, campaign.published, 1))
             direct = self.advance(campaign)
             reloaded = self.advance(restored)
-            self.assertEqual(reloaded['status'], 'deferred-rollover')
+            self.assertEqual(reloaded['status'], 'complete')   # [designed: T330] stage 4's last press crosses the year
             self.assertTrue(reloaded['played_fixtures'])
             self.assertTrue(reloaded['news_pages'])
             self.assertEqual(reloaded, direct)
             self.assertEqual((restored.state, restored.published, restored.revision),
                              (campaign.state, campaign.published, 2))
             save(path, restored)
-            terminal = load(path)
-            self.assertEqual(terminal.state, restored.state)
-            self.assertEqual(terminal.published, restored.published)
-            self.assertEqual(terminal.published[-1].status, 'deferred-rollover')
+            crossed = load(path)
+            self.assertEqual(crossed.state, restored.state)
+            self.assertEqual(crossed.published, restored.published)
+            self.assertEqual(crossed.published[-1].status, 'complete')
+            game = Image.from_state(crossed.state, engine_tables.load())
+            self.assertEqual(game.memory[game.far(0xA923) + 0x3C], 5, 'stage 4 crossed into stage 5')

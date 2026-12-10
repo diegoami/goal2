@@ -82,9 +82,10 @@ class Preview(unittest.TestCase):
             self.assertEqual(loaded.fixture_list(), expected)
 
     @requires.need(modules=('unicorn',), files=(ARTIFACTS[2]['name'],))
-    def test_silent_round_and_rollover_match_actual_published_calls(self):
+    def test_silent_round_and_crossing_match_actual_published_calls(self):
         owner = fixture_owner(component_of(checkpoint(CASES[2]), GOAL_DAT))
-        for number, expected_status in ((1, 'complete'), (2, 'deferred-rollover')):
+        stage = owner.desk_view().stage
+        for number, expected_status in ((1, 'complete'), (2, 'complete')):
             with self.subTest(number=number):
                 campaign = owner.campaign
                 state, ledger = campaign.committed_snapshot()
@@ -98,8 +99,10 @@ class Preview(unittest.TestCase):
                 self.assertFalse(any(row['watch'] for row in listing['rows']))
                 record = PublishedCall(1, status, canonical_hash(state), canonical_hash(result))
                 owner.campaign = SeasonCampaign.from_committed(result, (*ledger, record))
-        terminal = owner.fixture_list()
-        self.assertEqual(terminal['rows'], [])
-        self.assertIsNone(terminal['round'])
-        self.assertIn('season is complete', terminal['empty_text'])
+        # [confirmed: goal2-archaeology T144, c6421600] the second call crosses into the next stage,
+        # so the Desk lists that stage's next fixtures rather than an end-of-season note.
+        self.assertEqual((stage, owner.desk_view().stage), (4, 5))
+        crossed = owner.fixture_list()
+        self.assertEqual(crossed['round'], 3)  # [designed: T170bv] counts published calls
+        self.assertTrue(crossed['rows'])
 

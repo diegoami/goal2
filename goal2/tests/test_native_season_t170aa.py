@@ -125,14 +125,18 @@ class Pure(unittest.TestCase):
         with self.assertRaises(ValueError):n.advance()
         self.assertEqual(n.owner.state,'untouched')
 
-    def test_complete_terminal_and_pure_advance_refusal(self):
+    def test_complete_boundaries_old_status_and_pure_advance_refusal(self):
         n,e,p,d,_=self.make();self.opened(n,e,p)
-        for call,status in enumerate(('complete','deferred-rollover'),1):
-            n.advance();e.emit('advance',**boundary(p['state'],call,status,fixtures=[{'fixture':1}],pages=[{'text':['same']},{'text':['same']}]))
-            self.assertEqual(n.poll(),'terminal' if status=='deferred-rollover' else 'boundary')
+        # [designed: T330, upstream T144] the year's last round is an ordinary 'complete' boundary: play goes on
+        for call in (1,2):
+            n.advance();e.emit('advance',**boundary(p['state'],call,'complete',fixtures=[{'fixture':call}],pages=[{'text':['same']},{'text':['same']}]))
+            self.assertEqual(n.poll(),'boundary')
         values=n.take_observations();self.assertEqual(len(values),3)
         self.assertEqual(len(values[1]['observation']['news_pages']),2)
-        with self.assertRaises(ValueError):n.advance()
+        n.advance();self.assertEqual(e.calls[-1][0],'advance')
+        # the old 'deferred-rollover' is no status the worker returns: the owner refuses the reply
+        e.emit('advance',**boundary(p['state'],3,'deferred-rollover'))
+        self.assertNotEqual(n.poll(),'boundary');self.assertEqual(n.take_observations(),[])
         n,e,p,d,_=self.make();self.opened(n,e,p);n.advance()
         e.busy=False;e._number+=1;e.callback('season_error',dict(request=e._number,error='pure refusal',lost=False))
         self.assertEqual(n.poll(),'boundary');self.assertEqual(n.message,'pure refusal')
@@ -152,8 +156,8 @@ class Pure(unittest.TestCase):
         self.assertEqual(n.poll(),'boundary')
         old,=n.take_observations()
         n.advance()
-        e.emit('advance',**boundary(start,2,'deferred-rollover',fixtures=({'fixture':2},)))
-        self.assertEqual(n.poll(),'terminal')
+        e.emit('advance',**boundary(start,2,'complete',fixtures=({'fixture':2},)))
+        self.assertEqual(n.poll(),'boundary')
         final,=n.take_observations()
         for invalid in (old,copy.deepcopy(final)):
             with self.assertRaisesRegex(ValueError,'current verified native completion'):
@@ -167,7 +171,7 @@ class Pure(unittest.TestCase):
         detached.clear()
         self.assertEqual(campaign.published,())
         record=publication.complete_native(n,final)
-        self.assertEqual((record.call_number,record.status),(2,'deferred-rollover'))
+        self.assertEqual((record.call_number,record.status),(2,'complete'))
         self.assertEqual(record.input_hash,record.output_hash)
         self.assertEqual(campaign.state,start)
         self.assertEqual(campaign.published,(record,))

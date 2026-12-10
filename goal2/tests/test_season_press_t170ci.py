@@ -58,14 +58,13 @@ class Press(unittest.TestCase):
             self.assertEqual(session.resume(match).status, 'complete')
             self.assertEqual(resume.call_count, 1)
 
-    def test_the_terminal_boundary_repeats_without_the_backend(self):
+    def test_every_press_after_a_completed_round_calls_the_route(self):
+        """[designed: T330, upstream T144] No press repeats a boundary: the year's last round is 'complete'."""
         value = state()
-        with patch('goal2.game.season.route.play_action', return_value=step('deferred-rollover', value)) as play:
+        with patch('goal2.game.season.route.play_action', return_value=step('complete', value)) as play:
             session = SeasonSession(value)
-            end = session.press()
-            self.assertEqual(end.status, 'deferred-rollover')
-            self.assertEqual(session.press(), session.observe())
-            self.assertEqual(play.call_count, 1)
+            self.assertEqual([session.press().call_number for _ in range(2)], [1, 2])
+            self.assertEqual(play.call_count, 2)
 
     def test_the_session_never_leaves_a_press_in_a_status_it_does_not_name(self):
         self.assertEqual(SeasonSession.PRESS_PAUSES, ('retirements', 'finals_news', 'next_manager'))

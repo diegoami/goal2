@@ -108,7 +108,7 @@ class Actual(DeskChecks, unittest.TestCase):
             time.sleep(.002)
         self.fail(f'Expected {choices}, found {owner.status}')
 
-    def test_native_desk_moves_only_after_verified_complete_and_deferred_publication(self):
+    def test_native_desk_moves_only_after_verified_complete_publication_through_the_crossing(self):
         from goal2.game.native_season import NativeSeasonOwner
 
         raw = component_of(checkpoint(CASES[2]), GOAL_DAT)
@@ -128,10 +128,10 @@ class Actual(DeskChecks, unittest.TestCase):
             native.take_observations()
             initial = owner.desk_view()
             expected = initial
-            for count, status in enumerate(('complete', 'deferred-rollover'), 1):
+            for count, status in enumerate(('complete', 'complete'), 1):
                 native.advance()
                 self.assertEqual(owner.desk_view(), expected)
-                self.until(native, ('boundary', 'terminal'))
+                self.until(native, ('boundary',))
                 packet, = native.take_observations()
                 self.assertEqual(packet['observation']['status'], status)
                 self.assertTrue(packet['observation']['played_fixtures'])
@@ -142,8 +142,10 @@ class Actual(DeskChecks, unittest.TestCase):
                 self.assertEqual((expected.revision, expected.status, expected.state_hash),
                                  (count, status, record.output_hash))
                 self.assert_core_parity(expected, desk(Image.from_state(packet['state'], engine_tables.load())))
+            # [confirmed: named/seg_1771_04.c 5AC4] the title year is +0x38 * 2 + +0x3A: one season, two years.
+            self.assertEqual((initial.stage, expected.stage, expected.year), (4, 5, initial.year + 2))
             with TemporaryDirectory() as directory:
-                path = saves.write(owner, directory, 'Deferred')
+                path = saves.write(owner, directory, 'Crossed')
                 self.assertEqual(saves.load(path, GOAL_DAT, native=True).desk_view(), expected)
             self.assertEqual(initial.revision, 0)
             self.assertIsNone(initial.status)

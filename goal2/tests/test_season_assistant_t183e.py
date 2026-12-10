@@ -79,8 +79,10 @@ class Ownership(unittest.TestCase):
             self.assertEqual(session.state, before)
             self.assertEqual(session.observe(), observed)
 
-    def test_held_and_terminal_boundaries_refuse_before_helper(self):
-        for status in ('match', 'deferred-rollover'):
+    def test_held_boundary_refuses_before_helper(self):
+        # [designed: T330, upstream T144] the route has no terminal status any more; the pause
+        # boundaries' refusal is T183f's test_a_pause_boundary_refuses_staging_before_preparation.
+        for status in ('match',):
             with self.subTest(status=status):
                 session = SeasonSession(state()); token = object()
                 held = object() if status == 'match' else None
