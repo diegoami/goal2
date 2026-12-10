@@ -1,0 +1,33 @@
+# T331's test on main 28b07c60 with only the branch's goal2/desktop/native_tournament.py (it adds read_image; the screens under test are main's), 2026-12-10T23:08:00Z. Lines over 400 characters are cut (the memory image is 1 MB).
+F
+======================================================================
+FAIL: test_match_stats_before_kick_off_says_there_are_none (goal2.tests.test_native_round_tournament_t331.RoundTournament.test_match_stats_before_kick_off_says_there_are_none)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_native_round_tournament_t331.py", line 78, in test_match_stats_before_kick_off_says_there_are_none
+    self.assertEqual(menu.note.text(), 'No statistics before kick-off.')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Match statistics are unavailable before the native match.' != 'No statistics before kick-off.'
+- Match statistics are unavailable before the native match.
++ No statistics before kick-off.
+
+
+======================================================================
+FAIL: test_tournament_before_the_managed_match_is_the_rounds_live_memory (goal2.tests.test_native_round_tournament_t331.RoundTournament.test_tournament_before_the_managed_match_is_the_rounds_live_memory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_native_round_tournament_t331.py", line 66, in test_tournament_before_the_managed_match_is_the_rounds_live_memory
+    self.assertEqual([bytes(i.memory_component()) for i in seen], [held], "S12 reads the live memory")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != [b'\x00\x10\x00\x00\x00\x00\x00\x00\x00\x0[68007739 chars]x00']
+
+Second list contains 1 additional elements.
+First extra element 0:
+b'\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x10\x10l\xaf\xbdy\x00\x00\x10\xbf\x96\xfe(W\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x
+
+Diff is 75440598 characters long. Set self.maxDiff to None to see it. : S12 reads the live memory
+
+----------------------------------------------------------------------
+Ran 2 tests in 14.229s
+
+FAILED (failures=2)
