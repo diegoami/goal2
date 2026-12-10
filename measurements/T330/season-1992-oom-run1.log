@@ -1,0 +1,455 @@
+test_every_round_of_the_season_equals_the_original (goal2.tests.test_season_1992_t170e.Season.test_every_round_of_the_season_equals_the_original) ... [T170e] round 1 (complete) stage 2->2 cursor 1->2/769 at 68s
+[T170e] round 2 (complete) stage 2->2 cursor 2->6/769 at 136s
+[T170e] round 3 (complete) stage 2->2 cursor 6->105/769 at 232s
+[T170e] round 4 (complete) stage 2->2 cursor 105->194/769 at 317s
+[T170e] round 5 (complete) stage 2->2 cursor 194->198/769 at 400s
+[T170e] round 6: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (125, 135) at the menu
+[T170e] round 6 (complete) stage 2->2 cursor 198->307/769 at 485s
+[T170e] round 7: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (124, 125) at the menu
+[T170e] round 7 (complete) stage 2->2 cursor 307->386/769 at 581s
+[T170e] round 8: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (127, 137) at the menu
+[T170e] round 8 (complete) stage 2->2 cursor 386->390/769 at 670s
+[T170e] round 9 (complete) stage 2->2 cursor 390->501/769 at 746s
+[T170e] round 10 (complete) stage 2->2 cursor 501->578/769 at 829s
+[T170e] round 11: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (125, 124) at the menu
+[T170e] round 11 (complete) stage 2->2 cursor 578->642/769 at 911s
+[T170e] round 12: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (130, 136) at the menu
+[T170e] round 12 (complete) stage 2->2 cursor 642->706/769 at 988s
+[T170e] round 13 (complete) stage 2->3 cursor 706->769/1345 at 989s
+[T170e] round 14 (complete) stage 3->3 cursor 769->773/1345 at 1070s
+[T170e] round 15 (complete) stage 3->3 cursor 773->841/1345 at 1156s
+[T170e] round 16 (complete) stage 3->3 cursor 841->901/1345 at 1232s
+[T170e] round 17 (complete) stage 3->3 cursor 901->977/1345 at 1320s
+[T170e] round 18: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (122, 125) at the menu
+[T170e] round 18 (complete) stage 3->3 cursor 977->1029/1345 at 1410s
+[T170e] round 19: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (136, 130) at the menu
+[T170e] round 19: the original refused the eleven (the original refuses the eleven: Denmark has an ineligible player in the first team); swapped (137, 127) at the menu
+[T170e] round 19 (complete) stage 3->3 cursor 1029->1105/1345 at 1485s
+[T170e] round 20 (finals_news) stage 3->3 cursor 1105->1105/1345 at 1485s
+[T170e] round 21 (complete) stage 3->3 cursor 1105->1186/1345 at 1574s
+[T170e] round 22 (complete) stage 3->3 cursor 1186->1250/1345 at 1649s
+[T170e] round 23 (complete) stage 3->3 cursor 1250->1282/1345 at 1713s
+[T170e] round 24 (complete) stage 3->4 cursor 1282->1345/1353 at 1714s
+[T170e] round 25 (complete) stage 4->4 cursor 1345->1353/1361 at 1714s
+[T170e] round 26 (complete) stage 4->5 cursor 1353->1361/2001 at 1714s
+ERROR
+test_the_crossing_equals_the_original (goal2.tests.test_season_1992_t170e.Season.test_the_crossing_equals_the_original)
+[confirmed: goal2-archaeology T144, c6421600] stage 4's last round goes on into stage 5 of the next year on ... ERROR
+test_the_round_crossing_2_to_3_is_identified_equal_and_ages_players (goal2.tests.test_season_1992_t170e.Season.test_the_round_crossing_2_to_3_is_identified_equal_and_ages_players) ... ERROR
+test_the_rounds_are_one_chain_and_a_repair_is_the_only_thing_between_two (goal2.tests.test_season_1992_t170e.Season.test_the_rounds_are_one_chain_and_a_repair_is_the_only_thing_between_two) ... ERROR
+test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news (goal2.tests.test_season_1992_t170e.Season.test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news) ... ERROR
+test_an_altered_round_is_reported_with_its_number_field_and_record (goal2.tests.test_season_1992_t170e.TheAccountingCanFail.test_an_altered_round_is_reported_with_its_number_field_and_record) ... ERROR
+test_the_stage_crossing_finder_sees_a_changed_stage (goal2.tests.test_season_1992_t170e.TheAccountingCanFail.test_the_stage_crossing_finder_sees_a_changed_stage) ... ERROR
+test_the_crossing_is_stage_4_left_and_not_a_round_inside_it (goal2.tests.test_season_1992_t170e.TheCrossing.test_the_crossing_is_stage_4_left_and_not_a_round_inside_it) ... ok
+test_no_workflow_or_gate_tool_sets_the_milestone_variable (goal2.tests.test_season_1992_t170e.TheGate.test_no_workflow_or_gate_tool_sets_the_milestone_variable) ... ok
+test_the_season_needs_the_milestone_variable_on_top_of_the_slow_one (goal2.tests.test_season_1992_t170e.TheGate.test_the_season_needs_the_milestone_variable_on_top_of_the_slow_one) ... ok
+test_the_component_the_sealed_side_starts_from_is_the_same_memory (goal2.tests.test_season_1992_t170e.TheStart.test_the_component_the_sealed_side_starts_from_is_the_same_memory) ... ok
+test_the_start_is_a_1992_stage_2_manager_menu_at_cursor_1 (goal2.tests.test_season_1992_t170e.TheStart.test_the_start_is_a_1992_stage_2_manager_menu_at_cursor_1) ... [T170e] start: {'stage': 2, 'cursor': 1, 'count': 769, 'rounds': 1, 'kind': 'manager-menu', 'year': 1992}; boot 0.13s, new game 0.10s
+ok
+test_the_start_is_rebuilt_identically (goal2.tests.test_season_1992_t170e.TheStart.test_the_start_is_rebuilt_identically)
+The original is deterministic from the same date and keys: two builds are one start, so no stored ... ok
+
+======================================================================
+ERROR: test_every_round_of_the_season_equals_the_original (goal2.tests.test_season_1992_t170e.Season.test_every_round_of_the_season_equals_the_original)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 300, in test_every_round_of_the_season_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 216, in played
+    PLAYED["outcome"] = (True, play())
+                               ~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in play
+    first, second = (child.result() for child in children)
+    ^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in <genexpr>
+    first, second = (child.result() for child in children)
+                     ~~~~~~~~~~~~^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 114, in result
+    raise ChildError(f"the engine child ({self.interpreter}) exited with {code} and no reply")
+goal2.tests.pypy_engine.ChildError: the engine child (/root/.local/bin/pypy3.11) exited with -9 and no reply
+
+======================================================================
+ERROR: test_the_crossing_equals_the_original (goal2.tests.test_season_1992_t170e.Season.test_the_crossing_equals_the_original)
+[confirmed: goal2-archaeology T144, c6421600] stage 4's last round goes on into stage 5 of the next year on
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 368, in test_the_crossing_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 300, in test_every_round_of_the_season_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 216, in played
+    PLAYED["outcome"] = (True, play())
+                               ~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in play
+    first, second = (child.result() for child in children)
+    ^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in <genexpr>
+    first, second = (child.result() for child in children)
+                     ~~~~~~~~~~~~^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 114, in result
+    raise ChildError(f"the engine child ({self.interpreter}) exited with {code} and no reply")
+goal2.tests.pypy_engine.ChildError: the engine child (/root/.local/bin/pypy3.11) exited with -9 and no reply
+
+======================================================================
+ERROR: test_the_round_crossing_2_to_3_is_identified_equal_and_ages_players (goal2.tests.test_season_1992_t170e.Season.test_the_round_crossing_2_to_3_is_identified_equal_and_ages_players)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 350, in test_the_round_crossing_2_to_3_is_identified_equal_and_ages_players
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 368, in test_the_crossing_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 300, in test_every_round_of_the_season_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 216, in played
+    PLAYED["outcome"] = (True, play())
+                               ~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in play
+    first, second = (child.result() for child in children)
+    ^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in <genexpr>
+    first, second = (child.result() for child in children)
+                     ~~~~~~~~~~~~^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 114, in result
+    raise ChildError(f"the engine child ({self.interpreter}) exited with {code} and no reply")
+goal2.tests.pypy_engine.ChildError: the engine child (/root/.local/bin/pypy3.11) exited with -9 and no reply
+
+======================================================================
+ERROR: test_the_rounds_are_one_chain_and_a_repair_is_the_only_thing_between_two (goal2.tests.test_season_1992_t170e.Season.test_the_rounds_are_one_chain_and_a_repair_is_the_only_thing_between_two)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 336, in test_the_rounds_are_one_chain_and_a_repair_is_the_only_thing_between_two
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 350, in test_the_round_crossing_2_to_3_is_identified_equal_and_ages_players
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 368, in test_the_crossing_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 300, in test_every_round_of_the_season_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 216, in played
+    PLAYED["outcome"] = (True, play())
+                               ~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in play
+    first, second = (child.result() for child in children)
+    ^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in <genexpr>
+    first, second = (child.result() for child in children)
+                     ~~~~~~~~~~~~^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 114, in result
+    raise ChildError(f"the engine child ({self.interpreter}) exited with {code} and no reply")
+goal2.tests.pypy_engine.ChildError: the engine child (/root/.local/bin/pypy3.11) exited with -9 and no reply
+
+======================================================================
+ERROR: test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news (goal2.tests.test_season_1992_t170e.Season.test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 380, in test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 336, in test_the_rounds_are_one_chain_and_a_repair_is_the_only_thing_between_two
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 350, in test_the_round_crossing_2_to_3_is_identified_equal_and_ages_players
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 368, in test_the_crossing_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 300, in test_every_round_of_the_season_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 216, in played
+    PLAYED["outcome"] = (True, play())
+                               ~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in play
+    first, second = (child.result() for child in children)
+    ^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in <genexpr>
+    first, second = (child.result() for child in children)
+                     ~~~~~~~~~~~~^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 114, in result
+    raise ChildError(f"the engine child ({self.interpreter}) exited with {code} and no reply")
+goal2.tests.pypy_engine.ChildError: the engine child (/root/.local/bin/pypy3.11) exited with -9 and no reply
+
+======================================================================
+ERROR: test_an_altered_round_is_reported_with_its_number_field_and_record (goal2.tests.test_season_1992_t170e.TheAccountingCanFail.test_an_altered_round_is_reported_with_its_number_field_and_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 398, in test_an_altered_round_is_reported_with_its_number_field_and_record
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 380, in test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 336, in test_the_rounds_are_one_chain_and_a_repair_is_the_only_thing_between_two
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 350, in test_the_round_crossing_2_to_3_is_identified_equal_and_ages_players
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 368, in test_the_crossing_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 300, in test_every_round_of_the_season_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 216, in played
+    PLAYED["outcome"] = (True, play())
+                               ~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in play
+    first, second = (child.result() for child in children)
+    ^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in <genexpr>
+    first, second = (child.result() for child in children)
+                     ~~~~~~~~~~~~^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 114, in result
+    raise ChildError(f"the engine child ({self.interpreter}) exited with {code} and no reply")
+goal2.tests.pypy_engine.ChildError: the engine child (/root/.local/bin/pypy3.11) exited with -9 and no reply
+
+======================================================================
+ERROR: test_the_stage_crossing_finder_sees_a_changed_stage (goal2.tests.test_season_1992_t170e.TheAccountingCanFail.test_the_stage_crossing_finder_sees_a_changed_stage)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 408, in test_the_stage_crossing_finder_sees_a_changed_stage
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 398, in test_an_altered_round_is_reported_with_its_number_field_and_record
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 380, in test_the_season_repeated_from_the_same_start_gives_the_same_results_and_news
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 336, in test_the_rounds_are_one_chain_and_a_repair_is_the_only_thing_between_two
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 350, in test_the_round_crossing_2_to_3_is_identified_equal_and_ages_players
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 368, in test_the_crossing_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/usr/local/lib/python3.13/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.13/unittest/case.py", line 651, in run
+    self._callTestMethod(testMethod)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/case.py", line 606, in _callTestMethod
+    if method() is not None:
+       ~~~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 300, in test_every_round_of_the_season_equals_the_original
+    run = played()
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 221, in played
+    raise value
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 216, in played
+    PLAYED["outcome"] = (True, play())
+                               ~~~~^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in play
+    first, second = (child.result() for child in children)
+    ^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/test_season_1992_t170e.py", line 239, in <genexpr>
+    first, second = (child.result() for child in children)
+                     ~~~~~~~~~~~~^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 114, in result
+    raise ChildError(f"the engine child ({self.interpreter}) exited with {code} and no reply")
+goal2.tests.pypy_engine.ChildError: the engine child (/root/.local/bin/pypy3.11) exited with -9 and no reply
+
+----------------------------------------------------------------------
+Ran 13 tests in 4085.520s
+
+FAILED (errors=7)
