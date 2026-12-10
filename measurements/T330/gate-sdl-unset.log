@@ -389,7 +389,7 @@ Traceback (most recent call last):
     ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
               (viewer.directory/'errors').read_text(errors='replace'))
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: viewer timed out: {'token': 'ac45a2200a8cda887a6b48a5578782f22d1d08a07a4c0743', 'kind': 'ready', 'sequence': 4, 'digest': 'c0f62701c2a4f946d64f09884b8f1d77d777068d7bd525ca7dd550cf0191deec', 'frame_sequence': 0, 'requests': 0, 'frame_digest': '42ed7a48b052688407afd0826aa764e2233b2400a93ab793ddb52a19201ec8b8', 'controls': [], 'focus_sequence': 0, 'focused': True}; child stderr: error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+AssertionError: viewer timed out: {'token': '<redacted: per-run viewer token, core_viewer.py:57>', 'kind': 'ready', 'sequence': 4, 'digest': 'c0f62701c2a4f946d64f09884b8f1d77d777068d7bd525ca7dd550cf0191deec', 'frame_sequence': 0, 'requests': 0, 'frame_digest': '42ed7a48b052688407afd0826aa764e2233b2400a93ab793ddb52a19201ec8b8', 'controls': [], 'focus_sequence': 0, 'focused': True}; child stderr: error: XDG_RUNTIME_DIR is invalid or not set in the environment.
 <string>:10: DeprecationWarning: Please use Window.get_surface and Window.flip to use surface-rendering with Window. This method will be removed in a future version.
 
 
