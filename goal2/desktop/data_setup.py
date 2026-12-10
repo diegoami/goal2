@@ -39,10 +39,13 @@ DATA_NAME, BOOT_NAME = (name for name, _ in MANIFEST)
 # is the one docs/evidence/T80/resources-and-source.json records for e010-r0008-halftime.sav; GOAL.DAT's is
 # MANIFEST's]
 TEMPLATE_NAME = "e010-r0008-halftime.sav"
-WINDOW_MANIFEST = (
+TEMPLATE_MANIFEST = (
     (DATA_NAME, MANIFEST[0][1]),
     (TEMPLATE_NAME, "ae2935b9c490745450462b981eb133e611bc72de4abfb11aba3e850caf4e9949"),
 )
+# [designed: T329, #509] The template route's files are TEMPLATE_MANIFEST (the template career, its desk and the
+# standalone friendly). The new window starts native (T328's new career, T170's desk), so it needs GOAL.DAT alone; the
+# template is one of its optional files (WINDOW_OPTIONAL), kept for the standalone friendly until gap 3 is settled.
 # OPTIONAL: files taken when the offered folder has them, checked like MANIFEST's, but whose absence does not stop
 # the import. [designed: owner, 2026-11-03, #526] GOAL.HLP, the original's help file, for the redesigned UI's F1
 # (docs/design/ui-2026-11, S22). [confirmed: goal2-archaeology artifacts/known.json, GOAL.HLP, 32569 bytes]
@@ -50,6 +53,8 @@ OPTIONAL = (
     ("GOAL.HLP", "2f3be8648a52045b6f7af1f41cba020d6a662229e5db499e203c5d0957308f60"),
 )
 HELP_NAME = OPTIONAL[0][0]
+WINDOW_MANIFEST = MANIFEST[:1]
+WINDOW_OPTIONAL = OPTIONAL + TEMPLATE_MANIFEST[1:]
 # IF_MATCHING: files taken only when the offered folder holds the registered one; another build, an unreadable file or
 # none copies nothing of it and refuses nothing, so `problems` and `complete` never name them. [designed: owner,
 # 2026-12-05, #1057 comment 7444040509; T319] GOAL.EXE, for the title tune the new window reads from it
@@ -160,13 +165,14 @@ def find(folder, name):
     return matches[0] if len(matches) == 1 else None
 
 
-def problems(folder, manifest=None) -> list:
+def problems(folder, manifest=None, optional=None) -> list:
     """What `folder` lacks of MANIFEST (or of `manifest`, a list like it): (name, 'missing') or (name, 'wrong') for
-    each file absent, unreadable or with another digest; and (name, 'wrong') for an OPTIONAL file that is there but
-    not the right one. Empty when the folder is complete."""
+    each file absent, unreadable or with another digest; and (name, 'wrong') for an OPTIONAL file (or one of
+    `optional`'s) that is there but not the right one. Empty when the folder is complete."""
     manifest = MANIFEST if manifest is None else tuple(manifest)
+    optional = OPTIONAL if optional is None else tuple(optional)
     found = []
-    for name, digest in manifest + OPTIONAL:
+    for name, digest in manifest + tuple(o for o in optional if o not in manifest):
         path = find(folder, name)
         if path is None:
             if (name, digest) in manifest:
@@ -181,8 +187,8 @@ def problems(folder, manifest=None) -> list:
     return found
 
 
-def complete(folder, manifest=None) -> bool:
-    return Path(folder).is_dir() and not problems(folder, manifest)
+def complete(folder, manifest=None, optional=None) -> bool:
+    return Path(folder).is_dir() and not problems(folder, manifest, optional)
 
 
 def describe(found, source) -> str:
@@ -211,25 +217,26 @@ def matching(source, manifest=()) -> tuple:
     return tuple(out)
 
 
-def import_folder(source, target=None, manifest=None) -> list:
+def import_folder(source, target=None, manifest=None, optional=None) -> list:
     """Check every file of MANIFEST in `source` (and of OPTIONAL that `source` has; IF_MATCHING's only when they are the
     registered ones, `matching`), then copy them into the data folder (`target`, a Paths; default
     the user's). Nothing is copied unless every file is right (ImportRefused names each that is not). A file is
     written beside its final name, checked again, then moved over it; one already right is left alone. Returns the
     names copied. Only the data folder is written: never `source`, the saves folder or the working directory.
-    `manifest` replaces MANIFEST (the new window passes WINDOW_MANIFEST)."""
+    `manifest` replaces MANIFEST and `optional` OPTIONAL (the new window passes WINDOW_MANIFEST and WINDOW_OPTIONAL)."""
     manifest = MANIFEST if manifest is None else tuple(manifest)
+    optional = OPTIONAL if optional is None else tuple(optional)
     source = Path(source)
     target = target if target is not None else paths()
     if not source.is_dir():
         raise ImportRefused(source, [(name, "missing") for name, _ in manifest])
-    found = problems(source, manifest)
+    found = problems(source, manifest, optional)
     if found:
         raise ImportRefused(source, found)
     copied = []
     try:
         target.data.mkdir(parents=True, exist_ok=True)
-        for name, digest in (manifest + tuple(o for o in OPTIONAL if find(source, o[0]) is not None)
+        for name, digest in (manifest + tuple(o for o in optional if o not in manifest and find(source, o[0]) is not None)
                              + matching(source, manifest)):
             final = target.data / name
             if final.is_file() and sha256(final) == digest:

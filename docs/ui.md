@@ -11,9 +11,10 @@ and the portable build's default until T169 switches over. [designed: owner, 202
     python -m goal2.ui [--data-root DIR] [--import FOLDER]
     QT_QPA_PLATFORM=offscreen python -m goal2.ui --screenshot DIR
 
-It opens S01 while the per-user data folder lacks a file the new window needs, otherwise S02 Start. `--data-root`
+[designed: T329, #509] It opens the native window (`Window.start_native`): S01 while the per-user data folder lacks
+GOAL.DAT, otherwise S02 Start, whose N starts a native career (T328) and whose list opens native saves. `--data-root`
 names the per-user goal2 folder (its `data` holds the imported files). `--import FOLDER` imports FOLDER as S01 does
-(`WINDOW_MANIFEST`, GOAL.HLP too when the folder has it), then starts; S22's message names it as the way to add
+(`WINDOW_MANIFEST`, GOAL.HLP and the template too when the folder has them, `WINDOW_OPTIONAL`), then starts; S22's message names it as the way to add
 GOAL.HLP, and the desk's *re-import data* with a career open. `--screenshot` writes PNGs at 1440×1080 (the 4:3 page at its own size, `theme.PICTURE`) from a
 temporary data folder of its own and exits: S01, the placeholder home and S22 (with a stand-in help text) always;
 S02 with two saves, S03, S04 on Holland with its twenty and the name line, S05 with stand-in pages (labelled so), S06
@@ -31,10 +32,14 @@ goal questions/replay/name box, summary question/name box and F3/F4 lists, when 
 Python route's state (`goal2/desktop/model.py` `DesktopModel`, the owner's route (b), D2): a career started or
 loaded here is the one the model makes, and the screens copy no career rule.
 
-- **What it needs.** `data_setup.WINDOW_MANIFEST`: GOAL.DAT and the E010 half-time template
-  (`e010-r0008-halftime.sav`) a new career starts from, pinned by hash; GOAL.HLP stays optional. The Core's boot
-  state is not asked for. `data_setup.MANIFEST`, the old window's, is unchanged; `problems`, `complete` and
-  `import_folder` take the manifest to check.
+- **What it needs.** [designed: T329, #509] The native window, which `python -m goal2.ui` opens, needs
+  `data_setup.WINDOW_MANIFEST`: GOAL.DAT alone. GOAL.HLP and the E010 half-time template (`e010-r0008-halftime.sav`)
+  are optional there (`WINDOW_OPTIONAL`), checked and taken when the offered folder has them; the template only
+  serves the standalone friendly, which says on S02 that it needs it when it is absent (#509's gap 3). The template
+  mode (`Window.start`: the template career, its desk, reachable from tests and from a template save) needs
+  `TEMPLATE_MANIFEST`, GOAL.DAT and the template, pinned by hash. The Core's boot state is not asked for.
+  `data_setup.MANIFEST`, the old window's, is unchanged; `problems`, `complete` and `import_folder` take the
+  manifest, and the optional files, to check.
 - **The start year** [confirmed: NG-9]: S03's field, empty for the PC clock's year; the start year is that year + 1,
   rounded up to even, and its first stage is the model's (`campaign.opening_calendar`: 2 when divisible by 4, else
   5). `DesktopModel.new_campaign` takes every year `opening_calendar` takes; the old window still offers 1990 and

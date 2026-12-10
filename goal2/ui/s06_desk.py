@@ -435,15 +435,15 @@ class ReimportScreen(ImportScreen):
     def __init__(self, window, target: data_setup.Paths, choose=None):
         super().__init__(window, target, choose)
         self.folder = target.data
-        self.result = checks(target.data)
+        self.result = checks(target.data, *self.manifests)
         self._show()
 
     def offer(self, folder) -> bool:
         """The folder's checks and its import, as S01's; once imported, back to the desk."""
         self.folder = folder
-        self.result = checks(folder)
+        self.result = checks(folder, *self.manifests)
         try:
-            data_setup.import_folder(folder, self.target, data_setup.WINDOW_MANIFEST)
+            data_setup.import_folder(folder, self.target, *self.manifests)
         except data_setup.ImportRefused as exc:
             self._show(f"{exc}\nChoose the folder that holds all the files.")
             return False

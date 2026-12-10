@@ -6,7 +6,7 @@ GOAL2_ENGINE_PYTHON, then the boards and menus back to the desk; T167). It write
 
     python smoke_window.py --cache DIR --at DIR --out FILE [--expect-root DIR]
 
-The stand-in data folder is made in --at from the new window's files (data_setup.WINDOW_MANIFEST: GOAL.DAT and the
+The stand-in data folder is made in --at from the new window's files (data_setup.TEMPLATE_MANIFEST: GOAL.DAT and the
 Python route's template) found in --cache, outside the build; the per-user folder is a fresh one in --at too, so the
 player's own is never touched. With --expect-root, goal2 must be imported from DIR's `python/` and the worker must be
 DIR's PyPy: the packaged run may not reach the source tree. The exit status is 1 when a step fails.
@@ -107,7 +107,7 @@ def main(argv=None) -> int:
     at = args.at.resolve()
     offered, user = at / "offered data ä", at / "user root ä"
     offered.mkdir(parents=True)
-    for name, _ in data_setup.WINDOW_MANIFEST:
+    for name, _ in data_setup.TEMPLATE_MANIFEST:
         shutil.copyfile(args.cache / name, offered / name)
 
     from PySide6.QtWidgets import QApplication
@@ -138,7 +138,7 @@ def main(argv=None) -> int:
     app.processEvents()
     steps["s01_import_then_s02"] = {"pass": first == "ImportScreen" and imported
                                     and isinstance(window.current(), StartScreen)
-                                    and data_setup.complete(target.data, data_setup.WINDOW_MANIFEST),
+                                    and data_setup.complete(target.data, data_setup.TEMPLATE_MANIFEST),
                                     "first": first, "imported": imported, "then": type(window.current()).__name__,
                                     "data": sorted(p.name for p in target.data.iterdir()) if target.data.is_dir() else []}
     if not steps["s01_import_then_s02"]["pass"]:

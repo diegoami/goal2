@@ -179,7 +179,7 @@ class App(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.target = data_setup.Paths(self.tmp / "goal2")
         self.target.data.mkdir(parents=True, exist_ok=True)
-        for name, _ in data_setup.WINDOW_MANIFEST:
+        for name, _ in data_setup.TEMPLATE_MANIFEST:
             shutil.copyfile(CACHE / name, self.target.data / name)
 
     def desk(self, model):

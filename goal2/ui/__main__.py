@@ -2,6 +2,8 @@
 
 [designed: T162, #536; T163, #537] It opens S01 while the data folder lacks a file the new window needs, otherwise S02
 Start. The portable build's launcher and default stay today's window (goal2/desktop) until T169 switches over.
+[designed: T329, #509] It opens the native window (`Window.start_native`): its files are GOAL.DAT alone
+(data_setup.WINDOW_MANIFEST), its new career is the native new game (T328) and S02 opens native saves.
 
     python -m goal2.ui [--data-root DIR] [--import FOLDER]
     QT_QPA_PLATFORM=offscreen python -m goal2.ui --screenshot DIR
@@ -17,7 +19,7 @@ substitution opportunity and S19 making substitutions now and showing a refusal,
 friendly has an injury at 3′), S11 and S13 again after its first round (the route's
 quick friendly), S21's save box, quit question and save question over the desk (T168), and T177's extras: S02's
 standalone friendly's country choice, S08's pool search and the desk's manager's name line, when it finds the data
-the new window needs (data_setup.WINDOW_MANIFEST) in the --data-root's data folder or, in a checkout, in `.cache/`. It works in a temporary data folder of its own; the help is a stand-in text it writes there
+the template route needs (data_setup.TEMPLATE_MANIFEST) in the --data-root's data folder or, in a checkout, in `.cache/`. It works in a temporary data folder of its own; the help is a stand-in text it writes there
 and the bulletin pages are stand-ins labelled so (CLAUDE.md rule 14; the Python route has no bulletins yet, #509).
 """
 from __future__ import annotations
@@ -53,12 +55,12 @@ STAND_IN_PAGES = [
 
 
 def career_source(data_root=None):
-    """A folder holding the new window's files (WINDOW_MANIFEST), or None: the data root's data, else `.cache/`."""
+    """A folder holding the template route's files (TEMPLATE_MANIFEST), or None: the data root's data, else `.cache/`."""
     from goal2.desktop import data_setup
     candidates = [data_setup.paths(data_root).data]
     candidates.append(Path(__file__).resolve().parents[2] / ".cache")
     for folder in candidates:
-        if data_setup.complete(folder, data_setup.WINDOW_MANIFEST):
+        if data_setup.complete(folder, data_setup.TEMPLATE_MANIFEST):
             return folder
     return None
 
@@ -120,7 +122,7 @@ def screenshots(out: Path, data_root=None) -> list[Path]:
             print("no GOAL.DAT and template found (data root or .cache/): S02-S05 are not pictured", file=sys.stderr)
         else:
             target.help.unlink()   # the stand-in is not the released GOAL.HLP: the data check would refuse it
-            for name, _ in data_setup.WINDOW_MANIFEST:
+            for name, _ in data_setup.TEMPLATE_MANIFEST:
                 shutil.copyfile(source / name, target.data / name)
             now = saves.now()
             for country, year, name, ago in ((20, 1992, "Holland after the draw", 0),
@@ -485,12 +487,13 @@ def bench_shots(app, window, target, shot, limit=600):
 
 
 def import_data(folder, data_root=None) -> int:
-    """`--import FOLDER`: the new window's own import (S01's, data_setup.WINDOW_MANIFEST, GOAL.HLP when the folder
-    has it); 0 once imported, else 1 with data_setup's plain words. [designed: T163 6a]"""
+    """`--import FOLDER`: the new window's own import (S01's, data_setup.WINDOW_MANIFEST, GOAL.HLP and the template when
+    the folder has them, data_setup.WINDOW_OPTIONAL); 0 once imported, else 1 with data_setup's plain words.
+    [designed: T163 6a; T329]"""
     from goal2.desktop import data_setup
     target = data_setup.paths(data_root)
     try:
-        copied = data_setup.import_folder(folder, target, data_setup.WINDOW_MANIFEST)
+        copied = data_setup.import_folder(folder, target, data_setup.WINDOW_MANIFEST, data_setup.WINDOW_OPTIONAL)
     except data_setup.SetupError as exc:
         print(str(exc), file=sys.stderr)
         return 1
@@ -506,7 +509,7 @@ def run_window(data_root=None) -> int:
     app = QApplication.instance() or QApplication(sys.argv[:1])
     theme.install(app)
     window = Window(data_setup.paths(data_root))
-    window.start()
+    window.start_native()   # [designed: T329, #509] the native window by default
     window.show()
     return app.exec()
 

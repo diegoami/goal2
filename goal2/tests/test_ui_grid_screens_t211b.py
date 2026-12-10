@@ -60,7 +60,7 @@ class Base(GridBase):
         """The new window's two files, copied from .cache/ into the window's data folder (S04 opens private careers from them)."""
         target = data_setup.Paths(self.tmp / "goal2")
         target.data.mkdir(parents=True, exist_ok=True)
-        for name, _ in data_setup.WINDOW_MANIFEST:
+        for name, _ in data_setup.TEMPLATE_MANIFEST:
             shutil.copyfile(requires.CACHE / name, target.data / name)
 
     def on_the_grid(self, window, at_least=100):

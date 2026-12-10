@@ -69,7 +69,7 @@ from goal2.desktop.country_card import CODE_LINE  # noqa: E402
 
 
 def paths(target):
-    """The files a new career starts from (data_setup.WINDOW_MANIFEST) and where it would be saved."""
+    """The files a new career starts from (data_setup.TEMPLATE_MANIFEST) and where it would be saved."""
     return (target.data / data_setup.TEMPLATE_NAME, target.goal_dat,
             target.saves / f"new-career{saves.SUFFIX}")
 

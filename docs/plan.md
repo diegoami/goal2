@@ -76,8 +76,9 @@ release. m3's list below resumes after it.
    `deferred-rollover` boundary. The rollover is ported upstream in goal2-archaeology, then
    re-vendored here, as the native new game was (T143, T327).
 3. **A native new career and the native window by default** (#509's audit, 2026-12-10): S04 starts
-   a career from `route.new_game` rather than the E010 recorded state, and `python -m goal2.ui` opens
-   the native desk.
+   a career from `route.new_game` rather than the E010 recorded state (T328), and `python -m goal2.ui` opens
+   the native window, which asks for GOAL.DAT alone (T329). The template career leaves the window once the
+   standalone friendly's future is settled (#509's gap 3).
 4. T183, the assistant's recommended twenty on the squad screen: required, no heuristic substitute
    (#594) [designed: owner, 2026-11-05].
 5. The Core's remaining screens and logic, then the portable ZIP on the new window (T169).

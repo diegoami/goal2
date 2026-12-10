@@ -278,7 +278,7 @@ def main():
     with TemporaryDirectory(prefix="goal2-manual-") as folder:
         offered = Path(folder) / "source"
         offered.mkdir()
-        for name, _ in data_setup.WINDOW_MANIFEST:
+        for name, _ in data_setup.TEMPLATE_MANIFEST:
             shutil.copy2(args.cache / name, offered / name)
         capture = Capture(app, data_setup.Paths(Path(folder) / "user"), offered, args.out, args.limit)
         try:
