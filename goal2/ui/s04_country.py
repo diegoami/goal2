@@ -21,8 +21,15 @@
 The career is the model's: each previewed country is a private `DesktopModel.new_campaign` as today's Launch makes
 it, and Start makes a fresh model with `new_campaign(country, start year)` and `rename_manager(name)`; the screen
 copies no career rule. [designed: owner, 2026-11-03, #527, D2]
+
+[designed: T328, #509] In the native window (`MainWindow.start_native`) S04 reads no template: the list, the ranks and
+every card come from the vendored native new game (`goal2/game/native_new_game.py`, in an engine worker): two worlds
+made as S04 opens, the second for the card of the first's chosen country; on the name's Enter the career is the new
+game with the player's country and name at the same date and time, off the UI thread, as a `NativeSaveOwner`.
 """
 from __future__ import annotations
+
+import threading
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QHBoxLayout
@@ -77,6 +84,74 @@ def new_career(target, country, start_year, name):
     model.resize_squad(22)
     model.rename_manager(name)
     return model
+
+
+class Job:
+    """[designed: T328] One piece of work on a thread of its own; `done(job)` runs on the UI thread once it ends."""
+    POLL_MS = 50
+
+    def __init__(self, parent, work, done):
+        self.result = self.error = None
+        self.finished = self.delivered = False
+        self.done = done
+        self.thread = threading.Thread(target=self._run, args=(work,), daemon=True)
+        self.timer = QTimer(parent)
+        self.timer.setInterval(self.POLL_MS)
+        self.timer.timeout.connect(self._poll)
+        self.timer.start()
+        self.thread.start()
+
+    def _run(self, work):
+        try:
+            self.result = work()
+        except BaseException as exc:   # handed to `done` on the UI thread
+            self.error = exc
+        finally:
+            self.finished = True
+
+    def _poll(self):
+        if self.finished and not self.delivered:
+            self.delivered = True
+            self.timer.stop()
+            self.done(self)
+
+    def wait(self):
+        """End the work now (the UI waits) and deliver it."""
+        self.thread.join()
+        self._poll()
+        return self
+
+
+def native_countries(image):
+    """[confirmed: 000E:715E, T170br `views.ranked_countries`; F023 the continent byte +0x2C] The list's rows from a
+    native world, in `DesktopModel.countries()`'s shape: (number, name, world rank, continent, rank within it)."""
+    from goal2.core import views
+    memory = views.Memory(image)
+    return [(row["country"], row["name"], row["world_rank"], memory.country(row["country"], 0x2C),
+             row["continent_rank"]) for row in views.ranked_countries(image)]
+
+
+def native_first_match(image, country):
+    """[designed: T328, as `DesktopModel.summary()`'s `campaign: next`] The country's first coming fixture in a native
+    world: the season and stage, the opponent and the kind."""
+    from goal2.core import views
+    from goal2.desktop.model import STAGES
+    from goal2.game.native_new_game import season
+    year, stage = season(image)
+    rows = views.country_fixtures(image, country)
+    if not rows:
+        return f"{year} {STAGES.get(stage, '')}: Stage complete"
+    row = rows[0]
+    opponent = row["second_name"] if row["first"] == country else row["first_name"]
+    kind = "Friendly" if row["kind"] == 1 else "Qualifier" if row["kind"] in (2, 5) else STAGES.get(stage, "Competitive")
+    return f"{year} {STAGES.get(stage, '')}: {opponent} / {kind}"
+
+
+def native_snapshot(image):
+    """A read-only Team info view over a browser world, for the players screen (Space)."""
+    from goal2.desktop.native_team_info import NativeTeamInfoView
+    managed, = image.managed_countries()
+    return NativeTeamInfoView(0, "", managed, None, (), (), image)
 
 
 def averages(state, words=None):
@@ -357,9 +432,15 @@ class CountryScreen(Screen):
         super().__init__(window)
         self.start_year = start_year
         self.target = window.target
-        template, data, save = paths(self.target)
-        self.browser = DesktopModel.open(template, data, save, country=1)   # private: never published
-        self.countries = self.browser.countries()   # (number, name, world, continent, rank within it)
+        # [designed: T328] the native window's S04 starts a native career; the old window's, a template one
+        self.native = getattr(window, "open_native_save", None) is not None
+        self.career_job = None
+        if self.native:
+            self._open_native()
+        else:
+            template, data, save = paths(self.target)
+            self.browser = DesktopModel.open(template, data, save, country=1)   # private: never published
+            self.countries = self.browser.countries()   # (number, name, world, continent, rank within it)
         self.continental = True   # [confirmed: T156-R1 steps 3-5] the browser opens on continental, at Denmark
         self.order = ordered(self.countries, self.continental)
         self.index = 0
@@ -388,6 +469,24 @@ class CountryScreen(Screen):
         self.set_enter("", self.press_enter_key)
         self.preview()
         self._show()
+
+    def _open_native(self):
+        """[designed: T328] The clock, read once, and the browser's two worlds, made in one engine worker while S03's
+        "preparing the 128 countries" line is up, as the template mode's model is."""
+        from goal2.game import engine_tables, native_new_game
+        self.browser = None
+        self.tables = engine_tables.load()
+        self.clock = native_new_game.clock(self.start_year)
+        try:
+            self.worlds = native_new_game.worlds(self.target.goal_dat, self.clock, self.tables)
+        except (OSError, RuntimeError) as exc:
+            raise ValueError(f"Cannot prepare the countries: {exc}") from exc
+        self.countries = native_countries(self.worlds[0])
+
+    def native_world(self, number):
+        """The world whose card of `number` is its card before the choice."""
+        from goal2.game import native_new_game
+        return native_new_game.browser_world(self.worlds, number)
 
     # The screen.
     def _build(self):
@@ -478,6 +577,15 @@ class CountryScreen(Screen):
         number = self.order[self.index][0]
         if self.previewed == number:
             return
+        if self.native:
+            from goal2.desktop.native_team_info import read_card
+            image = self.native_world(number)
+            self.card = read_card(image, number)
+            self.first_match = native_first_match(image, number)
+            self.average = None
+            self.previewed = number
+            self._show_card()
+            return
         self.browser.new_campaign(number, self.start_year)
         self.card = country_card(self.browser.state, number, self.browser.goaldat)
         summary = self.browser.summary()
@@ -535,10 +643,16 @@ class CountryScreen(Screen):
         if self.naming:
             return None
         self.settle()
+        if self.native:
+            number, name = self.order[self.index][:2]
+            snapshot = native_snapshot(self.native_world(number))
+            return self.window_.push(NativePlayersScreen(self.window_, snapshot, name, country=number))
         return self.window_.push(PlayersScreen(self.window_, self.browser, self.order[self.index][1]))
 
     def type_text(self, key, text) -> bool:
         """On the name line, printable characters and Backspace edit the name; nothing else moves."""
+        if self.career_job is not None:
+            return True
         if not self.naming:
             return False
         if key == Qt.Key.Key_Backspace:
@@ -552,6 +666,8 @@ class CountryScreen(Screen):
 
     def press_enter_key(self):
         """Enter: choose the country and open the name line; on the name line, start the career."""
+        if self.career_job is not None:
+            return None
         self.settle()
         if not self.naming:
             self.naming = True
@@ -579,12 +695,41 @@ class CountryScreen(Screen):
             self._note("Type the manager's name.\nEnter: start · Esc: cancel\n14 characters maximum", error=True)
             return None
         number = self.order[self.index][0]
+        if self.native:
+            return self._start_native(number, name)
         try:
             model = new_career(self.target, number, self.start_year, name)
         except ValueError as exc:
             self._note(str(exc), error=True)
             return None
         return self.window_.open_career(model)
+
+    def _start_native(self, number, name):
+        """[designed: T328] The native new game with the player's country and name at S04's clock, off the UI thread;
+        the desk opens when it is ready."""
+        from goal2.game import native_new_game
+        self._note("Hang on a tick: starting the career…")
+        self.career_job = Job(self, lambda: native_new_game.new_game(self.target.goal_dat, self.clock, number, name),
+                              self._career_ready)
+        return None
+
+    def _career_ready(self, job):
+        from goal2.desktop.native_save_owner import NativeSaveOwner
+        from goal2.game.season_publication import SeasonCampaign
+        self.career_job = None
+        if job.error is not None:
+            if not isinstance(job.error, (ValueError, OSError, RuntimeError)):
+                raise job.error
+            self._note(str(job.error), error=True)
+            return None
+        if self.window_.current() is not self:
+            return None
+        return self.window_.open_career(NativeSaveOwner(SeasonCampaign(job.result)))
+
+    def wait(self):
+        """[designed: T328] Wait for a native career being started (tests and a closing window)."""
+        if self.career_job is not None:
+            self.career_job.wait()
 
     def _note(self, text, error=False):
         self.name_note.setText(text)
@@ -593,6 +738,8 @@ class CountryScreen(Screen):
 
     def escape(self):
         """Esc aborts the name and keeps the country list; Esc again goes back to S03."""
+        if self.career_job is not None:
+            return
         if self.naming:
             self.naming = False
             self.field.set_text("")
@@ -677,3 +824,11 @@ class PlayersScreen(Screen):
     def pick(self, i):
         self.index = i
         self._show()
+
+
+class NativePlayersScreen(PlayersScreen):
+    """[designed: T328] Space in the native S04: the country's stored twenty from the browser's world, read only."""
+
+    @staticmethod
+    def _read_cards(snapshot, country):
+        return snapshot.players(country), 11
