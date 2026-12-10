@@ -125,14 +125,20 @@ class Window(QMainWindow):
             cancel()
 
     def start(self):
-        """The first screen: S01 while the data folder lacks a file of the new window's manifest, else S02 Start.
-        [designed: T328] The native window needs only GOAL.DAT: its new career reads no template."""
+        """The first screen: S01 while the data folder lacks a file of the window's manifest, else S02 Start.
+        [designed: T328, T329] The native window needs only GOAL.DAT (WINDOW_MANIFEST): its new career reads no
+        template. The template mode asks for TEMPLATE_MANIFEST."""
         from goal2.ui.s01_import import ImportScreen
         from goal2.ui.s02_start import StartScreen
-        manifest = data_setup.MANIFEST[:1] if self.open_native_save is not None else data_setup.WINDOW_MANIFEST
-        if data_setup.complete(self.target.data, manifest):
+        if data_setup.complete(self.target.data, *self.manifests()):
             return self.replace_home(StartScreen(self))
         return self.replace_home(ImportScreen(self, self.target, self.choose))
+
+    def manifests(self):
+        """[designed: T329] The data files this window asks for, and those it takes when offered: (manifest, optional)."""
+        if self.open_native_save is not None:
+            return data_setup.WINDOW_MANIFEST, data_setup.WINDOW_OPTIONAL
+        return data_setup.TEMPLATE_MANIFEST, data_setup.OPTIONAL
 
     def start_native(self):
         """[designed: T170bb] Opt this window into loading the native Desk through S02."""

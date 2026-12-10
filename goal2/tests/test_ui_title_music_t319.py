@@ -103,7 +103,7 @@ class StandIns(App):
 
     def setUp(self):
         super().setUp()
-        for name, value in (("WINDOW_MANIFEST", STAND_IN_MANIFEST), ("OPTIONAL", ()),
+        for name, value in (("TEMPLATE_MANIFEST", STAND_IN_MANIFEST), ("OPTIONAL", ()),
                             ("IF_MATCHING", STAND_IN_IF_MATCHING)):
             patcher = mock.patch.object(data_setup, name, value)
             patcher.start()
@@ -113,20 +113,20 @@ class StandIns(App):
 class Import(StandIns):
     def test_a_registered_goal_exe_is_copied(self):
         copied = data_setup.import_folder(self.folder("with", dict(STAND_IN, **{"GOAL.EXE": EXE})), self.target,
-                                          data_setup.WINDOW_MANIFEST)
+                                          data_setup.TEMPLATE_MANIFEST)
         self.assertIn("GOAL.EXE", copied)
         self.assertEqual(self.target.boot.read_bytes(), EXE)
 
     def test_another_build_refuses_nothing_and_is_not_copied(self):
         folder = self.folder("other", dict(STAND_IN, **{"GOAL.EXE": b"another build\n"}))
-        self.assertEqual(data_setup.problems(folder, data_setup.WINDOW_MANIFEST), [])
-        copied = data_setup.import_folder(folder, self.target, data_setup.WINDOW_MANIFEST)
+        self.assertEqual(data_setup.problems(folder, data_setup.TEMPLATE_MANIFEST), [])
+        copied = data_setup.import_folder(folder, self.target, data_setup.TEMPLATE_MANIFEST)
         self.assertNotIn("GOAL.EXE", copied)
         self.assertFalse(self.target.boot.exists())
-        self.assertTrue(data_setup.complete(self.target.data, data_setup.WINDOW_MANIFEST))
+        self.assertTrue(data_setup.complete(self.target.data, data_setup.TEMPLATE_MANIFEST))
 
     def test_no_goal_exe_imports_as_before(self):
-        copied = data_setup.import_folder(self.folder("without", STAND_IN), self.target, data_setup.WINDOW_MANIFEST)
+        copied = data_setup.import_folder(self.folder("without", STAND_IN), self.target, data_setup.TEMPLATE_MANIFEST)
         self.assertEqual(sorted(copied), sorted(STAND_IN))
 
     def test_s01_names_each_case_and_continues_with_another_build(self):

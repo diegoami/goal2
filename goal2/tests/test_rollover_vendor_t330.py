@@ -130,7 +130,7 @@ class CrossedDesk(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.target = data_setup.paths(Path(folder.name))
         self.target.data.mkdir()
-        for name, _ in data_setup.WINDOW_MANIFEST:
+        for name, _ in data_setup.TEMPLATE_MANIFEST:
             shutil.copyfile(requires.CACHE / name, self.target.data / name)
         self.window = Window(self.target)
         self.window.show()

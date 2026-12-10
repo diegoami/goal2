@@ -1,0 +1,52 @@
+# T329's test on main 09dfec46 (FRIENDLY_NEEDS_TEMPLATE read with getattr; stand-in patches with create=True, since main lacks WINDOW_OPTIONAL), 2026-12-10T21:21:12Z
+.e010-r0008-halftime.sav is missing: it is not in /tmp/goal2-t329-swuelcxn/offered.
+F
+======================================================================
+ERROR: test_s01_asks_for_goal_dat_alone_and_the_template_is_optional (goal2.tests.test_ui_native_default_t329.FirstStart.test_s01_asks_for_goal_dat_alone_and_the_template_is_optional)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_ui_native_default_t329.py", line 126, in test_s01_asks_for_goal_dat_alone_and_the_template_is_optional
+    self.assertEqual(s01_import.checks(self.target.data, *window.manifests())[DAT], "missing")
+                                                          ^^^^^^^^^^^^^^^^
+AttributeError: 'Window' object has no attribute 'manifests'
+
+======================================================================
+FAIL: test_the_template_is_copied_when_offered_and_a_wrong_one_refuses (goal2.tests.test_ui_native_default_t329.FirstStart.test_the_template_is_copied_when_offered_and_a_wrong_one_refuses)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_ui_native_default_t329.py", line 141, in test_the_template_is_copied_when_offered_and_a_wrong_one_refuses
+    self.assertFalse(window.current().choose_and_import())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_f_without_the_template_says_why_and_opens_nothing (goal2.tests.test_ui_native_default_t329.Friendly.test_f_without_the_template_says_why_and_opens_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_ui_native_default_t329.py", line 157, in test_f_without_the_template_says_why_and_opens_nothing
+    self.assertIsInstance(screen, StartScreen)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: <goal2.ui.s01_import.ImportScreen(0x7dc13c0, name="screen") at 0x7fd5294ecfc0> is not an instance of <class 'goal2.ui.s02_start.StartScreen'>
+
+======================================================================
+FAIL: test_python_m_goal2_ui_opens_the_native_window_on_goal_dat_alone (goal2.tests.test_ui_native_default_t329.Launch.test_python_m_goal2_ui_opens_the_native_window_on_goal_dat_alone)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_ui_native_default_t329.py", line 114, in test_python_m_goal2_ui_opens_the_native_window_on_goal_dat_alone
+    self.assertEqual(len(made), 1, "run_window starts the native window")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1 : run_window starts the native window
+
+======================================================================
+FAIL: test_import_flag_takes_goal_dat_alone (goal2.tests.test_ui_native_default_t329.RealDigests.test_import_flag_takes_goal_dat_alone)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_ui_native_default_t329.py", line 176, in test_import_flag_takes_goal_dat_alone
+    self.assertEqual(entry.main(["--data-root", str(self.target.root), "--import", str(folder)]), 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.543s
+
+FAILED (failures=4, errors=1)

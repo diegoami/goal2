@@ -8,8 +8,12 @@ chooses the folder, Esc quits. The rules (names, digests, what is optional, what
 `data_setup`'s, unchanged: this screen only shows them.
 
 [designed: owner, 2026-11-03, #527, D2; T163, #537] The new window's careers run on the Python route, so its files are
-`data_setup.WINDOW_MANIFEST`: GOAL.DAT and the E010 half-time template that a new career starts from. The Core's boot
+`data_setup.TEMPLATE_MANIFEST` (`WINDOW_MANIFEST` until T329): GOAL.DAT and the E010 half-time template that a new career starts from. The Core's boot
 state, which the mockup's third row names, is not asked for; the template takes its row.
+
+[designed: T329, #509] In the native window, which `python -m goal2.ui` opens, the files are
+`data_setup.WINDOW_MANIFEST`: GOAL.DAT alone. The template's row is optional there (`WINDOW_OPTIONAL`), taken for the
+standalone friendly when the folder has it. The template mode (`Window.start`) still asks for `TEMPLATE_MANIFEST`.
 """
 from __future__ import annotations
 
@@ -31,6 +35,8 @@ NEEDED_FOR = {
     data_setup.TEMPLATE_NAME: "a new career's start",   # [designed: T163] in the place of the boot state's row
     data_setup.BOOT_NAME: "title music, optional",   # [designed: owner, 2026-12-05, #1057; T319] data_setup.IF_MATCHING
 }
+# [designed: T329] the native window's words for the template's row: an optional file, for the standalone friendly
+NATIVE_NEEDED_FOR = dict(NEEDED_FOR, **{data_setup.TEMPLATE_NAME: "standalone friendly, optional"})
 ROWS = (data_setup.DATA_NAME, data_setup.HELP_NAME, data_setup.TEMPLATE_NAME,   # the mockup's order
         data_setup.BOOT_NAME)                                                  # [T319] after them
 
@@ -48,11 +54,14 @@ INTRO = ("goal2 plays the original's game from your own data files. Choose the f
          "each file and copies it into its data folder. Your saved careers are never touched.")
 
 
-def checks(folder) -> dict:
+def checks(folder, manifest=None, optional=None) -> dict:
     """Each file's check in `folder`, by `data_setup`'s own rules: 'verified', 'missing', 'wrong' or, for an
-    optional file the folder does not have, 'absent'; for GOAL.EXE (IF_MATCHING) 'other' when it is another build."""
-    found = dict(data_setup.problems(folder, data_setup.WINDOW_MANIFEST))
-    optional = {name for name, _ in data_setup.OPTIONAL}
+    optional file the folder does not have, 'absent'; for GOAL.EXE (IF_MATCHING) 'other' when it is another build.
+    `manifest` and `optional` are the window's (`Window.manifests`; T329), by default the template mode's."""
+    manifest = data_setup.TEMPLATE_MANIFEST if manifest is None else manifest
+    optional = data_setup.OPTIONAL if optional is None else optional
+    found = dict(data_setup.problems(folder, manifest, optional))
+    optional = {name for name, _ in optional if (name, _) not in manifest}
     taken = {name for name, _ in data_setup.matching(folder)}
     out = {}
     for name in ROWS:
@@ -92,6 +101,8 @@ class ImportScreen(Screen):
         self.choose = choose or (lambda: QFileDialog.getExistingDirectory(self, "The folder with your data files")
                                  or None)
         self.folder = None
+        self.manifests = window.manifests()    # [designed: T329] the native window's or the template mode's files
+        self.needed_for = NATIVE_NEEDED_FOR if self.manifests[0] == data_setup.WINDOW_MANIFEST else NEEDED_FOR
         self.result = {name: "unchecked" for name in ROWS}
         self._build()
         self.set_enter("Choose folder…", self.choose_and_import)
@@ -115,7 +126,7 @@ class ImportScreen(Screen):
         self.cells = {}
         for row, name in enumerate(ROWS, 1):
             inner.text(name, "value", 1, row, 24)
-            inner.text(NEEDED_FOR[name], "sub", 26, row, 33)
+            inner.text(self.needed_for[name], "sub", 26, row, 33)
             status = FittedCellLabel("", "value")
             inner.put(status, 60, row, 29)
             self.cells[name] = status
@@ -157,9 +168,9 @@ class ImportScreen(Screen):
 
     def offer(self, folder) -> bool:
         self.folder = folder
-        self.result = checks(folder)
+        self.result = checks(folder, *self.manifests)
         try:
-            data_setup.import_folder(folder, self.target, data_setup.WINDOW_MANIFEST)
+            data_setup.import_folder(folder, self.target, *self.manifests)
         except data_setup.ImportRefused as exc:
             self._show(f"{exc}\nChoose the folder that holds all the files.")
             return False

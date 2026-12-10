@@ -210,7 +210,7 @@ class NativeNewCareer(App):
 @TEMPLATE
 class TemplateModeControl(App):
     def test_the_template_mode_opens_the_template(self):
-        for name, _ in data_setup.WINDOW_MANIFEST:
+        for name, _ in data_setup.TEMPLATE_MANIFEST:
             shutil.copyfile(CACHE / name, self.target.data / name)
         with Opens() as opens:
             screen = self.to_country_screen(self.window(native=False))

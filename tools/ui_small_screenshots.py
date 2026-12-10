@@ -18,7 +18,7 @@ def main():
     from goal2.tests.test_ui_replay_t181 import frames
     app=QApplication.instance() or QApplication([]);theme.install(app);args.output.mkdir(parents=True,exist_ok=True);records=[]
     with tempfile.TemporaryDirectory(prefix='goal2-small-shots-') as tmp:
-        target=data_setup.paths(Path(tmp)/'goal2');data_setup.import_folder(ROOT/'.cache',target,data_setup.WINDOW_MANIFEST)
+        target=data_setup.paths(Path(tmp)/'goal2');data_setup.import_folder(ROOT/'.cache',target,data_setup.TEMPLATE_MANIFEST)
         target.help.unlink(missing_ok=True)
         w=Window(target)
         def shot(name,context):

@@ -538,4 +538,5 @@ operational status.
 - [T326](T326.md): commit the receipts of the two T170 season proofs (#566).
 - [T327](T327.md): vendor upstream T143's native new game (`route.new_game`, the start-up and new-game ports) at `8255673f`; no activation (#509).
 - [T328](T328.md): a native new career from S04: the vendored `route.new_game` in an engine worker, no E010 template (#509).
+- [T329](T329.md): the native window by default: `python -m goal2.ui` opens `start_native`, its S01 asks for GOAL.DAT alone, the template is optional for the standalone friendly (#509).
 - [T330](T330.md): vendor upstream T144's year rollover at `c6421600`: the season goes on through the crossing, old boundary saves are refused, the proofs end after the crossing (#509).

@@ -94,7 +94,7 @@ class App(unittest.TestCase):
         clock.start()
         self.addCleanup(clock.stop)
         self.target.data.mkdir(parents=True, exist_ok=True)
-        for name, _ in data_setup.WINDOW_MANIFEST:
+        for name, _ in data_setup.TEMPLATE_MANIFEST:
             shutil.copyfile(CACHE / name, self.target.data / name)
 
     def window(self):

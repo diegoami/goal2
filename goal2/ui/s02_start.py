@@ -34,12 +34,17 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 
+from goal2.desktop import data_setup
 from goal2.desktop.model import STAGES, campaign_year
 from goal2.ui import saves, theme, title_music
 from goal2.ui.screen import Screen, set_para
 from goal2.ui.start_look import refresh
 
 COLUMNS = (("Name", 18), ("Country", 16), ("Year · stage", 24), ("Next", 16), ("Saved", 16))
+# [designed: T329] S02's F in a window whose data folder lacks the E010 template (the native window's import does not
+# ask for it): the standalone friendly is still the template route's (goal2/ui/friendly.py; #509's gap 3)
+FRIENDLY_NEEDS_TEMPLATE = (f"The standalone friendly is not available: it needs {data_setup.TEMPLATE_NAME} in the "
+                           "data folder.")
 VISIBLE = 5   # [designed: T163] rows of the list shown at once; the window of rows follows the highlight
 
 
@@ -267,6 +272,10 @@ class StartScreen(Screen):
     def press_f(self):
         """F: the standalone friendly's country choice (goal2/ui/friendly.py). [designed: owner, §6 item 18; T177]"""
         if self.failed is not None or self.listing:
+            return None
+        if not data_setup.complete(self.target.data, data_setup.TEMPLATE_MANIFEST):
+            # [designed: T329, interim until the owner settles #509's gap 3] the friendly is the template route's
+            self.say(FRIENDLY_NEEDS_TEMPLATE)
             return None
         from goal2.ui.friendly import open_friendly
         return open_friendly(self.window_)

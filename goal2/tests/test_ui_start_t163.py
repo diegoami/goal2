@@ -66,7 +66,7 @@ class App(unittest.TestCase):
     def data(self):
         """The new window's two files, copied from .cache/ into the data folder."""
         self.target.data.mkdir(parents=True, exist_ok=True)
-        for name, _ in data_setup.WINDOW_MANIFEST:
+        for name, _ in data_setup.TEMPLATE_MANIFEST:
             shutil.copyfile(CACHE / name, self.target.data / name)
 
     def window(self):
@@ -558,12 +558,12 @@ class ImportManifest(App):
             # [designed: owner, 2026-11-13, #705; T222] the old window boots from the player's GOAL.EXE now
             ("GOAL.EXE", "a6928b0bb7cda0303ac8daf8690efc56ef1792dddaccb5c6f3d85af1f68d3664"),
         ), "the old window's manifest is its own")
-        self.assertEqual(data_setup.WINDOW_MANIFEST, (
+        self.assertEqual(data_setup.TEMPLATE_MANIFEST, (
             ("GOAL.DAT", "bc5e5c04434d31f350eb7803afc3810333393e049d50dde559797a5b068c60ca"),
             ("e010-r0008-halftime.sav", "ae2935b9c490745450462b981eb133e611bc72de4abfb11aba3e850caf4e9949"),
         ))
-        stand_in = tuple((name, hashlib.sha256(STAND_IN[name]).hexdigest()) for name, _ in data_setup.WINDOW_MANIFEST)
-        with mock.patch.object(data_setup, "WINDOW_MANIFEST", stand_in), \
+        stand_in = tuple((name, hashlib.sha256(STAND_IN[name]).hexdigest()) for name, _ in data_setup.TEMPLATE_MANIFEST)
+        with mock.patch.object(data_setup, "TEMPLATE_MANIFEST", stand_in), \
                 mock.patch.object(data_setup, "OPTIONAL", (("GOAL.HLP", hashlib.sha256(b"help\n").hexdigest()),)):
             window = self.window()
             window.start()
@@ -571,7 +571,7 @@ class ImportManifest(App):
             self.assertIsInstance(screen, ImportScreen)
             self.assertIn(data_setup.TEMPLATE_NAME, screen.cells)
             # [designed: owner, 2026-12-05, #1057; T319] GOAL.EXE is listed for the title music, as optional, and is
-            # never required (it is not in WINDOW_MANIFEST, above): the offer below has none and still imports.
+            # never required (it is not in TEMPLATE_MANIFEST, above): the offer below has none and still imports.
             texts = [w.text() for w in screen.findChildren(type(screen.name_label)) if w.isVisible()]
             self.assertIn("title music, optional", texts)
             without = self.tmp / "without-template"
@@ -629,8 +629,9 @@ class HelpImport(App):
             (folder / name).write_bytes(raw)
         argv = text.split("start goal2 with ")[1].split(",")[0].replace("FOLDER", str(folder)).split()
         self.assertEqual(argv[:3], ["python", "-m", "goal2.ui"])
-        with mock.patch.object(data_setup, "WINDOW_MANIFEST", manifest), \
-                mock.patch.object(data_setup, "OPTIONAL", optional), \
+        # [designed: T329] `--import` takes the native window's files: GOAL.DAT, and what of WINDOW_OPTIONAL it finds
+        with mock.patch.object(data_setup, "WINDOW_MANIFEST", manifest[:1]), \
+                mock.patch.object(data_setup, "WINDOW_OPTIONAL", optional + manifest[1:]), \
                 mock.patch.object(entry, "run_window", return_value=0) as run:
             self.assertEqual(entry.main(["--data-root", str(self.target.root)] + argv[3:]), 0)
             run.assert_called_once_with(self.target.root)

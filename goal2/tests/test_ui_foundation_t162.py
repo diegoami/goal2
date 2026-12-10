@@ -69,7 +69,7 @@ class App(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="goal2-t162-"))
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        for name, value in (("WINDOW_MANIFEST", STAND_IN_MANIFEST), ("OPTIONAL", STAND_IN_OPTIONAL)):
+        for name, value in (("TEMPLATE_MANIFEST", STAND_IN_MANIFEST), ("OPTIONAL", STAND_IN_OPTIONAL)):
             patcher = mock.patch.object(data_setup, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -311,7 +311,7 @@ class ImportData(App):
         self.click(window.current().enter_hint)
         self.assertIsInstance(window.current(), StartScreen)
         self.assertEqual(len(window.stack), 1)
-        self.assertTrue(data_setup.complete(self.target.data, data_setup.WINDOW_MANIFEST))
+        self.assertTrue(data_setup.complete(self.target.data, data_setup.TEMPLATE_MANIFEST))
         self.assertEqual(self.target.help.read_bytes(), HELP)
 
     def test_a_wrong_help_file_is_refused_and_a_missing_one_accepted(self):
@@ -334,7 +334,7 @@ class ImportData(App):
         self.screen(window)
         self.key(window, Qt.Key.Key_Escape)
         self.assertFalse(window.isVisible())
-        data_setup.import_folder(self.folder("offered", STAND_IN), self.target, data_setup.WINDOW_MANIFEST)
+        data_setup.import_folder(self.folder("offered", STAND_IN), self.target, data_setup.TEMPLATE_MANIFEST)
         again = self.window()
         again.start()
         self.assertIsInstance(again.current(), StartScreen)
