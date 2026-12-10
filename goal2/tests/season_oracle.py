@@ -1,9 +1,9 @@
 """[designed: T170d/#566] The Core oracle for the sealed season route, as test support (not product code).
 
 The claim [designed: T170 Done-when 2]: for the same career, the same keys and the same match answers, a sealed
-round (goal2/game/season.py, the accepted route) and its terminal step leave the game in the state the original
+round (goal2/game/season.py, the accepted route) and the year's crossing leave the game in the state the original
 leaves it in, field by field. The original is goal2's Core (Unicorn, goal2/core/): the oracle. T170d proves it on
-one round and one terminal step; T170e (1992/stage 2) and T170f (1994/stage 5) import this module unchanged.
+one round and the crossing; T170e (1992/stage 2) and T170f (1994/stage 5) import this module.
 
 The two sides run in two interpreters, so the helper has two halves and a comparison:
 
@@ -18,10 +18,11 @@ them differently.
 
 The correspondence of sites [confirmed: goal2-archaeology static/goal-exe/annotations/routines.tsv 000E:70B9 at
 the vendored commit; route.py docstring]: the sealed route calls play_round 000E:70B9 with main_menu_loop's return
-000E:77C2, so a completed round is compared where the original's play_round returns to 77C2; the terminal step
-[designed: owner #509, T170] is compared at 000E:70E6, the call of stage_end, which the original reaches with
-cursor=count, rounds=1 and stage 4 or 8 and which the route returns before as `deferred-rollover`. The original
-is stopped there for real (Machine.stop), so no stage_end, no rollover and no later effect runs on it.
+000E:77C2, so a completed round is compared where the original's play_round returns to 77C2. [confirmed:
+goal2-archaeology T144, c6421600; port/route.py play_round_body] The year's end is no separate site any more: the
+press that plays stage 4's or 8's last round goes on in play_round through stage_end 1771:8208, run_stage 1771:76B1
+and 000E:60CB, and returns to 77C2 like any round, so it is compared there. [designed: T330] Both halves stop after
+that crossing (`crossed`): the proof's season ends where the next one begins.
 
 The press. The Core is driven by the whole "Play next game" action of main_menu_loop 000E:7439, which is what a
 player does; the sealed side starts from that same manager-menu memory and calls play_round. Where the action does
@@ -59,7 +60,7 @@ FIELD_SPECS = (
 WORDS = (("7B62", 0x7B62), ("8336", 0x8336))                 # the main and the speaker RNG words (route.SEEDS)
 FIELDS = tuple(spec[0] for spec in FIELD_SPECS) + tuple(name for name, _ in WORDS)
 GAME_CURSOR, GAME_COUNT, GAME_STAGE, GAME_ROUNDS = 0x26, 0x28, 0x3C, 0x3D     # [confirmed: views.py, route.py]
-SITE_ENTRY, SITE_RETURN, SITE_TERMINAL = "000E:70B9", "000E:77C2", "000E:70E6"
+SITE_ENTRY, SITE_RETURN = "000E:70B9", "000E:77C2"
 # [confirmed: routines.tsv 000E:56F3 replace_retiree] the Play action's step before play_round: the replacement of a
 # managed retiree (its caller 000E:57E5 is visited by every Play and calls it only when one is flagged)
 PRE_PLAY_SITES = ("000E:56F3",)
@@ -113,15 +114,15 @@ def game_facts(read, ds):
                 count=int.from_bytes(raw[GAME_COUNT:GAME_COUNT + 2], "little"), rounds=raw[GAME_ROUNDS])
 
 
-def at_terminal(facts):
-    """[derived: route._deferred_image; T170 scope] The explicit rollover boundary before stage_end."""
-    return facts["cursor"] == facts["count"] and facts["rounds"] == 1 and facts["stage"] in TERMINAL_STAGES
+def crossed(before, after):
+    """[derived: T144's play_round_body; views.py stage] The press left stage 4 or 8 for the next season's stage."""
+    return before["stage"] in TERMINAL_STAGES and after["stage"] != before["stage"]
 
 
 @dataclass
 class Round:
     """One compared round: where it was observed and the seven fields there."""
-    kind: str                       # "complete" or "deferred-rollover"; with presses (T170cj) also "retirements" or
+    kind: str                       # "complete"; with presses (T170cj) also "retirements" or
                                     # "finals_news" (the route's own words)
     fields: dict                    # the seven fields at the observed site
     before: dict                    # game_facts before the round
@@ -290,9 +291,8 @@ def component_of(blob, goal_dat):
 
 def core_rounds(blob, goal_dat, rounds, *, entry=False, nonround=False):
     """[Round, ...]: `rounds` presses of "Play next game" on the saved Core `blob` (a manager-menu wait), each
-    observed at its site (SITE_RETURN, or SITE_TERMINAL where the terminal predicate holds: the Core is stopped
-    there). The Core is driven by the Driver with the route's keys (CORE_KEYS) and the default match answers; an
-    eleven the original refuses raises (no repair). Stops, with the rounds so far, after the terminal step.
+    observed at SITE_RETURN. The Core is driven by the Driver with the route's keys (CORE_KEYS) and the default match
+    answers; an eleven the original refuses raises (no repair). Stops, with the rounds so far, after the crossing.
     An observed retirement-only or finals-news-only Play raises NonRoundPlay, unless `nonround` is set (T170cj): it is
     then a Round of kind "retirements" or "finals_news" (the route's own words, route.play_action's statuses), observed
     where the Play returns to the manager menu, and the press count goes on from that menu.
@@ -301,7 +301,6 @@ def core_rounds(blob, goal_dat, rounds, *, entry=False, nonround=False):
     play_round 000E:70B9 (the route's entry): replace_retiree 000E:56F3 for a managed retiree an earlier ageing
     flagged. `facts["before_play_round"]` lists those sites, `facts["entry_changed"]` the fields they changed, and
     `entry=True` keeps the memory at the entry as `Round.entry`, the state the route's own call starts from."""
-    from goal2.core import CoreError
     from goal2.engine.original_match.route import ACTION_END, ACTION_SITES
     core, driver = _core_driver(blob, goal_dat)
     m = core.m
@@ -321,13 +320,6 @@ def core_rounds(blob, goal_dat, rounds, *, entry=False, nonround=False):
             # Core (pending). The route's next call reads it at once; the Core's next read would be the manager
             # menu's, which would start another round by itself. The Core's is set aside here and reported.
             core.pending = None
-
-    def stage_end(replay):
-        if replay or "kind" in seen:
-            return
-        if at_terminal(game_facts(m.read, ds)):
-            snapshot("deferred-rollover")
-            m.stop("oracle-site")           # the original stays paused here: no stage_end, no rollover
 
     def entered(replay):
         if not replay and "entry_fields" not in seen:
@@ -355,7 +347,6 @@ def core_rounds(blob, goal_dat, rounds, *, entry=False, nonround=False):
     for site in PRE_PLAY_SITES:
         m.at(site, pre_play(site))
     m.at(SITE_RETURN, returned)
-    m.at(SITE_TERMINAL, stage_end)
     for site, name in ACTION_SITES.items():
         if name in ("retirements", "finals_news"):
             m.at(site, early_action(name))
@@ -366,12 +357,8 @@ def core_rounds(blob, goal_dat, rounds, *, entry=False, nonround=False):
         before = game_facts(m.read, ds)
         start = observe(m.read, ds)
         keys_before, logged = len(core.keys), len(driver.log)
-        try:
-            with core.live_frames():
-                driver.play_round(watch=True, on_taker=lambda d, w: None, on_replay=lambda d, w: False)
-        except CoreError:
-            if m.stop_reason != "oracle-site":
-                raise
+        with core.live_frames():
+            driver.play_round(watch=True, on_taker=lambda d, w: None, on_replay=lambda d, w: False)
         problems = driver_keys_problems(driver.log[logged:])
         if problems:
             raise OracleMismatch(number, ["keys"], problems)
@@ -385,16 +372,15 @@ def core_rounds(blob, goal_dat, rounds, *, entry=False, nonround=False):
                 out.append(Round(seen["early_action"], fields, before, game_facts(m.read, ds), start, b"",
                                  dict(side="core", keys=len(core.keys) - keys_before, waiting=None,
                                       before_play_round=[], entry_changed=changed,
-                                      pages=[kind for kind, _ in driver.pages], paused=False)))
+                                      pages=[kind for kind, _ in driver.pages])))
                 continue
             raise AssertionError(f"round {number}: the original returned from play_round at no observed site")
         changed = [n for n in FIELDS if start[n] != seen["entry_fields"][n]]
         out.append(Round(seen["kind"], seen["fields"], before, seen["after"], start, seen.get("entry", b""),
                          dict(side="core", keys=len(core.keys) - keys_before, waiting=seen.get("waiting"),
                               before_play_round=seen.get("pre", []), entry_changed=changed,
-                              pages=[kind for kind, _ in driver.pages],
-                              paused=m.stop_reason == "oracle-site")))
-        if seen["kind"] == "deferred-rollover":
+                              pages=[kind for kind, _ in driver.pages])))
+        if crossed(before, seen["after"]):
             break
     return out
 
@@ -405,7 +391,7 @@ def sealed_rounds(component, rounds, press=False):
     """[Round, ...] from the guest memory `component` (a Memory component of the original at a manager menu, as
     Core.memory_component() gives it): `rounds` calls of SeasonSession.advance(), each held Match driven to its end
     with the default answer (consume_match, no policy) and resumed. Runs under engine_python() (pypy_engine.call);
-    returns picklable Round records. Stops at a deferred-rollover, which repeats unchanged. With `press` (T170cj) each
+    returns picklable Round records. Stops after the crossing. With `press` (T170cj) each
     call is SeasonSession.press(): a press the pre-step ends (statuses "retirements", "finals_news", "next_manager") is
     a Round of its own, as the Core's `core_rounds(..., nonround=True)` gives it."""
     from goal2.engine.original_match import route
@@ -438,7 +424,7 @@ def sealed_rounds(component, rounds, press=False):
                          dict(side="sealed", matches=matches, waiting=keys.waiting, call=step.call_number,
                               fixtures=len(step.played_fixtures), news=len(step.news_pages),
                               input_hash=step.input_hash, output_hash=step.output_hash)))
-        if step.status == "deferred-rollover":
+        if crossed(before, after):
             break
         before, start = after, fields
     return out
@@ -448,13 +434,13 @@ def sealed_rounds(component, rounds, press=False):
 
 def sealed_season(component, rounds, rebase=None, press=False):
     """[designed: T170e/#566] Additive: the same calls as `sealed_rounds` (same session, same keys, the default match
-    answers), plus what a repeated season is compared on: the news pages and the fixtures each call published, and
-    the terminal repeat (a further advance() at the boundary). `rebase` maps a round number to a Memory component:
+    answers), plus what a repeated season is compared on: the news pages and the fixtures each call published.
+    `rebase` maps a round number to a Memory component:
     before that round the session is replaced by a new one on that guest memory, keeping the same Keys. It is how the
     player's own action between two rounds (a swap of the eleven the original refuses, made on the Core by the
     original's keys) reaches the sealed side: the same menu state, not a state the sealed side chose. Returns a dict
-    {"rounds": [Round, ...] (as sealed_rounds), "news": [[page, ...] per round], "played": [[fixture, ...] per round],
-    "repeat": (observation after the terminal step, observation after one more advance()) or None}. Runs under
+    {"rounds": [Round, ...] (as sealed_rounds), "news": [[page, ...] per round], "played": [[fixture, ...] per round]};
+    it stops after the crossing, as `sealed_rounds` does. Runs under
     engine_python(); `sealed_rounds` and `check` are not changed. With `press` (T170cj) each call is
     SeasonSession.press(), as in `sealed_rounds`."""
     from goal2.engine.original_match import route
@@ -465,7 +451,7 @@ def sealed_season(component, rounds, rebase=None, press=False):
     image = Image.from_bytes(component)
     keys = route.Keys(route_keys())
     session = SeasonSession(image.state(tables), tables, keys)
-    out, news, played, repeat = [], [], [], None
+    out, news, played = [], [], []
 
     def read_state():
         done = Image.from_state(session.state, tables)
@@ -493,9 +479,7 @@ def sealed_season(component, rounds, rebase=None, press=False):
                               input_hash=step.input_hash, output_hash=step.output_hash)))
         news.append(pages)
         played.append(fixtures)
-        if step.status == "deferred-rollover":
-            again = session.press() if press else session.advance()
-            repeat = (step, again)
+        if crossed(before, after):
             break
         before, start = after, fields
-    return {"rounds": out, "news": news, "played": played, "repeat": repeat}
+    return {"rounds": out, "news": news, "played": played}

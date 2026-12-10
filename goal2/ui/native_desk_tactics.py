@@ -8,7 +8,6 @@ from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
 from goal2.game.native_squad_job import NativeSquadJob
 from goal2.game.native_squad_menu import active_manager
-from goal2.game.season_publication import PublishedCall
 from goal2.ui.s10_team_tactics import TeamTacticsScreen
 
 
@@ -35,12 +34,9 @@ class NativeDeskTacticsScreen(TeamTacticsScreen):
             raise ValueError('The native team tactic row map is invalid.')
         card = read_card(image, country)
         opponent = views.desk(image)['opponent']
-        last_round = next((record for record in reversed(ledger) if isinstance(record, PublishedCall)), None)
         self.refusal = ''
         if memory.ds_byte(0xC20):
             self.refusal = 'These team tactics are for viewing only.'
-        elif last_round is not None and last_round.status == 'deferred-rollover':
-            self.refusal = 'The season is complete. Team tactics are for viewing only.'
         self.card = card
         self.rows_read = rows
         self.revision = len(ledger)

@@ -72,7 +72,7 @@ class NativeRoundResults:
 def completed_round_results(packet, country_names, number):
     """Project just the verified fixture delta from an advance-only boundary."""
     observation = packet['observation']
-    if observation['status'] not in ('complete', 'deferred-rollover'):
-        raise ValueError('Native round results need a completed or deferred boundary.')
+    if observation['status'] != 'complete':
+        raise ValueError('Native round results need a completed boundary.')
     rows = RoundFixtureRows(packet['state'], country_names).rows(observation)
     return {'round': number, 'results': rows, 'match': None}

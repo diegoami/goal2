@@ -515,11 +515,18 @@ class RoundStep:
 
 
 def _deferred_image(image):
+    """A state at T123's deferred year boundary: the last round of stage 4 or 8 played (cursor = count, rounds 1) and
+    stage_end 8208 not yet run. Only a port before T144 left a state there; the original never returns to the menu
+    in it, so nothing can continue it faithfully. [designed: T144; fresh careers suffice, the owner, 2026-10-27]"""
     data=image.memory;ds=image.DS*16
     def word(a):return int.from_bytes(data[a:a+2],'little')
     game=word(ds+GAME_PTR)+16*word(ds+GAME_PTR+2)
     return (word(game+0x26)==word(game+0x28) and data[game+0x3D]==1
             and data[game+0x3C] in (4,8))
+
+
+DEFERRED=('a state saved at the deferred year boundary (a port before T144 stopped there) cannot continue: '
+          'the original never returns to the menu between the last round and stage_end 8208')
 
 
 class _RoundKeys:
@@ -593,7 +600,7 @@ class _RoundContinuation(Route):
                          self if status=='match' else None,tuple(deepcopy(self.record)))
 
     def start(self):
-        # Entry terminal guard was checked before constructing this controller.
+        # The entry refused a state at the old deferred boundary before constructing this controller.
         m=self.m;raw=DELAY_COUNT_VALUE.to_bytes(4,'little')
         if m.read(m.DS*16+DELAY_COUNT,4)!=raw:self._write('delay calibration DS:A9FF (Match input)',m.DS*16+DELAY_COUNT,raw)
         ss=m.seg(SS_PARAGRAPH)
@@ -631,7 +638,7 @@ class _RoundContinuation(Route):
             for name in ('retirements','finals_news'):                    # the press the pre-step ended: no round
                 if ('action',name,1) in decisions:return self._step(name)
             if ('action','play_round') not in decisions:return self._step('next_manager')
-        return self._step('deferred-rollover' if _deferred_image(self._image()) else 'complete')
+        return self._step('complete')
 
     def resume(self,match):
         # Every rejected request is checked BEFORE route-visible writes/counters.
@@ -656,14 +663,14 @@ class _RoundContinuation(Route):
 
 
 def play_round(state,tables,keys=None):
-    """Start one sealed round; return its completed, managed, or deferred step.
+    """Start one sealed round; return its completed or managed step (a state at the old deferred boundary: DEFERRED).
 
     A supplied Keys object carries the caller's queue across round calls. A
     mapping follows Route's existing policy. Production chooses no legal eleven.
     """
     image=Image.from_state(state,tables)
     if _deferred_image(image):
-        return RoundStep('deferred-rollover',deepcopy(state),(),())
+        raise ValueError(DEFERRED)
     return _RoundContinuation(image,keys).start()
 
 
@@ -671,11 +678,12 @@ def play_action(state,tables,keys=None):
     """Start one press of the manager menu's Play action (T140e, #705), the original's own order: the retirement scan,
     the finals-squad news, then play_round for the last manager (else the next manager). Returns the press's step:
     'retirements' (a retiree was replaced, no round), 'finals_news' (the finals-squad page was shown, no round),
-    'match' (a managed match is pending: resume_round), 'complete' or 'deferred-rollover' (the round was played), or
-    'next_manager'. The deferred-rollover boundary is guarded as play_round's is: before anything is started."""
+    'match' (a managed match is pending: resume_round), 'complete' (the round was played; at the year's end the
+    rollover too, T144), or 'next_manager'. A state at the old deferred boundary is refused (DEFERRED), as
+    play_round's is: before anything is started."""
     image=Image.from_state(state,tables)
     if _deferred_image(image):
-        return RoundStep('deferred-rollover',deepcopy(state),(),())
+        raise ValueError(DEFERRED)
     return _RoundContinuation(image,keys,'play_action').start()
 
 

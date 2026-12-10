@@ -125,18 +125,22 @@ class Pacing(unittest.TestCase):
 
 
 class ResumeOwner(unittest.TestCase):
-    def test_terminal_resume_stays_terminal_and_delivers_observation_once(self):
+    def test_a_resume_with_the_old_deferred_status_is_refused(self):
+        """[designed: T330, upstream T144] The route returns no 'deferred-rollover': a resume carrying it is foreign
+        and is refused without changing the owner (the control: the same packet as 'complete' is adopted)."""
         from goal2.tests.test_native_season_t170aa import Pure,boundary
         helper=Pure();native,engine,p,data,keeper=helper.make();self.addCleanup(helper.doCleanups)
         helper.prematch(native,engine,p,data);native.controller.play(captain=None)
         engine.emit('answer');native.controller.receive(*native.replies.get_nowait())
         engine.emit('next',events=[event('minute')],decision=None,over=False,exhausted=False)
         native.controller.receive(*native.replies.get_nowait());connection=native.handoff()
-        native.take_observations();packet=dict(request=8,action='resume',**boundary(p['state'],1,'deferred-rollover'))
-        self.assertEqual(native.adopt_resume(packet,connection),'terminal')
-        self.assertEqual(len(native.take_observations()),1);self.assertEqual(native.take_observations(),[])
-        with self.assertRaises(ValueError):native.advance()
-        with self.assertRaises(ValueError):connection.send('next',count=1)
+        native.take_observations()
+        old=dict(request=8,action='resume',**boundary(p['state'],1,'deferred-rollover'))
+        with self.assertRaises(ValueError):native.adopt_resume(old,connection)
+        self.assertEqual(native.status,'handed_off');self.assertEqual(native.take_observations(),[])
+        good=dict(request=8,action='resume',**boundary(p['state'],1,'complete'))
+        self.assertEqual(native.adopt_resume(good,connection),'boundary')
+        self.assertEqual(len(native.take_observations()),1)
 
     def test_same_call_adoption_and_old_connection_cannot_reach_next_match(self):
         from goal2.tests.test_native_season_t170aa import Pure,seed,boundary

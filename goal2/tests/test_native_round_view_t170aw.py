@@ -48,20 +48,20 @@ class Projection(unittest.TestCase):
         rows = (result(10, 7, 19, (1, 2)), result(11, 22, 25, (254, 0)),
                 result(12, 20, 30, (4, 3)))
         names = tuple(f'Country {i}' for i in range(129))
-        for status in ('complete', 'deferred-rollover'):
-            with self.subTest(status=status):
-                packet = dict(state=state, observation=dict(status=status, played_fixtures=rows))
-                view = completed_round_results(packet, names, 9)
-                self.assertEqual(view['round'], 9)
-                self.assertIsNone(view['match'])
-                self.assertEqual([(row['fixture_id'], row['home'], row['away'], row['score'])
-                                  for row in view['results']],
-                                 [(10, 19, 7, (2, 1)), (12, 30, 20, (3, 4))])
+        packet = dict(state=state, observation=dict(status='complete', played_fixtures=rows))
+        view = completed_round_results(packet, names, 9)
+        self.assertEqual(view['round'], 9)
+        self.assertIsNone(view['match'])
+        self.assertEqual([(row['fixture_id'], row['home'], row['away'], row['score'])
+                          for row in view['results']],
+                         [(10, 19, 7, (2, 1)), (12, 30, 20, (3, 4))])
         packet['observation']['played_fixtures'] = rows[1:2]
         self.assertEqual(completed_round_results(packet, names, None)['results'], [])
-        packet['observation']['status'] = 'match'
-        with self.assertRaises(ValueError):
-            completed_round_results(packet, names, None)
+        # [designed: T330, upstream T144] the old 'deferred-rollover' is no completed boundary any more
+        for status in ('match', 'deferred-rollover'):
+            packet['observation']['status'] = status
+            with self.subTest(status=status), self.assertRaises(ValueError):
+                completed_round_results(packet, names, None)
 
 
 @requires.need(modules=('PySide6', 'unicorn'), files=('GOAL.DAT', ARTIFACTS[0]['name'], ARTIFACTS[2]['name']))
@@ -209,14 +209,23 @@ class Window(unittest.TestCase):
         self.day.poll()
         self.assertEqual(len(self.boundaries), 1)
 
-    def test_actual_deferred_rollover_displays_the_fixtures_played_before_it(self):
+    def test_actual_crossing_displays_the_fixtures_played_in_it(self):
+        """[designed: T330, upstream T144] Stage 4's last press crosses the year: an ordinary completed round whose
+        fixtures are shown and published, after which the day is at a boundary like any other."""
         from PySide6.QtCore import Qt
+        from goal2.engine.original_match.image import Image
+        from goal2.game import engine_tables
         from goal2.ui.s05_bulletin import BulletinScreen
         from goal2.ui.s14_round import RoundScreen
 
         entry, state, observation = self.case(2, 2)
-        self.assertEqual(observation['status'], 'deferred-rollover')
+        self.assertEqual(observation['status'], 'complete')
         self.assertTrue(observation['played_fixtures'])
+        tables = engine_tables.load()
+        before, after = (Image.from_state(value, tables) for value in (entry, state))
+        game = before.far(0xA923)
+        self.assertEqual((before.memory[game + 0x3C], after.memory[game + 0x3C]), (4, 5))
+        self.assertEqual(after.year(), before.year() + 1)
         campaign = SeasonCampaign(entry)
         self.open(entry, campaign=campaign)
         self.until(lambda: self.day.phase in ('after_results', 'bulletin', 'finished'))
@@ -228,35 +237,15 @@ class Window(unittest.TestCase):
         self.assertFalse(self.boundaries)
         self.assertEqual(campaign.revision, 0)
         self.key(Qt.Key.Key_Return)
-        bulletin = self.window.current()
-        if isinstance(bulletin, BulletinScreen):
-            for _ in bulletin.pages:
-                self.key(Qt.Key.Key_Return)
+        while isinstance(self.window.current(), BulletinScreen) and not self.boundaries:
+            self.key(Qt.Key.Key_Return)
         self.assert_published(campaign, state, observation)
-        self.assertEqual(self.day.native.status, 'terminal')
-
-    def test_actual_empty_rollover_guard_has_no_result_board(self):
-        from PySide6.QtCore import Qt
-
-        _, terminal, _ = self.case(2, 2)
-        entry, state, observation = pypy_engine.call(__name__ + ':press', terminal)
-        self.assertEqual(observation['status'], 'deferred-rollover')
-        self.assertFalse(observation['played_fixtures'])
-        self.assertFalse(observation['news_pages'])
-        self.assertEqual(state, entry)
-        campaign = SeasonCampaign(entry)
-        self.open(entry, bulletins=False, campaign=campaign)
-        self.key(Qt.Key.Key_F1)
-        self.until(lambda: self.day.native.status == 'terminal')
-        self.assertFalse(self.boundaries)
-        self.assertEqual(campaign.revision, 0)
-        self.key(Qt.Key.Key_Escape)
-        self.until(lambda: self.day.phase == 'finished')
-        self.assertIs(self.window.current(), self.day.opening)
-        self.assert_published(campaign, state, observation)
+        self.assertEqual(self.day.native.status, 'boundary')
 
     def test_closing_during_validation_cancels_the_native_publication(self):
-        _, entry, _ = self.case(2, 2)
+        from PySide6.QtCore import Qt
+
+        entry, _, _ = self.case(2, 2)
         validated = []
 
         def close(candidate):
@@ -266,34 +255,43 @@ class Window(unittest.TestCase):
 
         campaign = SeasonCampaign(entry, view=close)
         self.open(entry, bulletins=False, campaign=campaign)
+        # the crossing's results board comes first; the publication is validated once the player goes on
+        self.until(lambda: self.day.phase in ('after_results', 'closed') or self.day.native.disposed)
+        if not self.day.native.disposed:
+            self.window.current().timer.stop()
+            self.key(Qt.Key.Key_Return)
         self.until(lambda: self.day.native.disposed)
         self.assertEqual(self.day.phase, 'closed')
         self.assertEqual(len(validated), 1)
-        self.assertEqual(validated[0].status, 'deferred-rollover')
+        self.assertEqual(validated[0].status, 'complete')
         self.assertEqual((campaign.state, campaign.revision, campaign.published), (entry, 0, ()))
         self.assertFalse(self.boundaries)
 
-    def test_campaign_revision_is_pinned_even_when_a_rival_keeps_the_same_state(self):
+    def test_campaign_revision_is_pinned_when_a_rival_publishes_first(self):
+        """[designed: T330] A rival's edit published while the round is open fails the round's publication. (Before
+        T330 the rival was a same-state terminal round; no round keeps the state now.)"""
         from PySide6.QtCore import Qt
-        from goal2.game.season import SeasonSession
-        from goal2.game.season_publication import SeasonPublication
+        from goal2.game.native_manager_name import rename_manager
 
-        _, entry, _ = self.case(2, 2)
+        entry, _, _ = self.case(2, 2)
         campaign = SeasonCampaign(entry)
         self.open(entry, bulletins=False, campaign=campaign)
         self.key(Qt.Key.Key_F1)
-        self.until(lambda: self.day.native.status == 'terminal')
-        # The terminal guard can complete in-process without entering the backend.
-        rival = SeasonSession(entry)
-        observed = rival.advance()
-        self.assertEqual(observed.input_hash, observed.output_hash)
-        publication = SeasonPublication(campaign)
-        record = publication.complete(publication.begin(observed).token, rival)
+        self.until(lambda: self.day.native.status == 'boundary')
+        edit = rename_manager(entry, 'R Ival')
+        campaign.publish_management(edit['state'], action='manager-name', revision=0,
+                                    input_hash=edit['input_hash'], output_hash=edit['output_hash'])
+        record = campaign.committed_snapshot()[1][-1]
         self.key(Qt.Key.Key_Escape)
-        self.until(lambda: self.day.phase == 'failed')
+        # the crossing's results board comes first; the publication is checked once the player goes on
+        self.until(lambda: self.day.phase in ('after_results', 'failed'))
+        if self.day.phase == 'after_results':
+            self.window.current().timer.stop()
+            self.key(Qt.Key.Key_Return)
+        self.until(lambda: self.day.phase == 'failed', check_failures=False)
         self.assertEqual(self.failures, ['The campaign changed while the native round was open.'])
         self.assertFalse(self.boundaries)
-        self.assertEqual((campaign.state, campaign.revision, campaign.published), (entry, 1, (record,)))
+        self.assertEqual((campaign.revision, campaign.published, campaign.committed_snapshot()[1]), (1, (), (record,)))
 
     def test_close_under_help_at_actual_unmanaged_results_releases_owner(self):
         from PySide6.QtCore import Qt

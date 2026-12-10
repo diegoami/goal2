@@ -2,17 +2,16 @@
 
 Read named1771_01/03/06/07 before raw1771_01/05/11/12/13. Each guest call
 retains the listing's return PC, full word arguments and near/far frame.
-80DA supports stages3/7; its annual2/5 path is deliberately refused BEFORE
-any body write. The route must also guard its deferred boundary before70E6,
-since stage_end has already changed the stage when it reaches80DA.
+80DA's year branch (new stages 2/5) was refused here until T144 ported it
+(the owner, 2026-12-10, goal2 #509, superseding the 2026-11-04 deferral).
 """
 from . import Registry
-from .mem import PortError,s16
+from .mem import s16
 from .runtime import Regs
 from .geometry import cbw,mul
 from .contests import ss8,ss16,pop
 from .restarts import _end,idiv_by
-from .setup import guest,player_of,squad_of,rb,rw,w8,w16
+from .setup import guest,member,player_of,squad_of,rb,rw,w8,w16
 from .silent import save_ptr,_ds_far
 
 PORTS=Registry('ageing','In-season80DA and its complete retirement/replacement/managed-pool closure (T124f)')
@@ -20,6 +19,11 @@ PORTS.variant('age-increment-dropped','7E6F: omit incrementing a nonzero player 
 PORTS.variant('retirement-threshold-plus-one','7F78: retire uncapped players one year too late')
 PORTS.variant('replacement-draw-dropped','7EC7: omit the first replacement RNG6 draw')
 PORTS.variant('pool-scorer-write-dropped','7FD4: omit scorer-count clear on the managed-pool caller8073')
+PORTS.variant('year-word-dropped','811B: omit the year word increment (T144)')
+PORTS.variant('history-shift-reversed','81AA-81C0: move the history +0x41 -> +0x3B instead (T144)')
+PORTS.variant('best-result-inclusive','8178: raise the best result on an equal one too (T144)')
+PORTS.variant('best-result-computer','8146: raise the best result for a computer country too (T144)')
+PORTS.variant('year-branch-in-season','8113: take the year branch at new stages 3 and 7 too (T144)')
 M16=0xFFFF
 GAME,PLAYERS,COUNTRIES,POOL=0xA923,0xA91B,0xA917,0xA927
 
@@ -224,11 +228,12 @@ def age_country_squad(mem,variant):
 
 
 @PORTS.port('1771:80DA',ret='ret')
-def in_season_ageing(mem,variant):
-    # Guard before Regs.enter, hence before even a saved-BP/local stack write.
-    stage=mem.u8(mem.addr(mem.ds16(GAME+2),mem.ds16(GAME)+0x3C))
-    if stage not in (3,7):
-        raise PortError(f'1771:80DA deferred year rollover/unsupported stage {stage}; supported in-season stages3/7')
+def yearly_ageing(mem,variant):
+    """80DA: ages countries 1..128 (7FDF); for a new stage in CS:80BA = {2, 5} only, the year's end (8118-81E1): the
+    year word +0x38 + 1, then per country a managed country's best result in the game block (+0x19 + 6 * the OLD
+    +0x40, which 8208 sets only after this returns, + manager - 0x80) raised to the country's +0x3B when below it,
+    the country's history Move(+0x3B -> +0x41, 0x36) and FillChar(+0x3B, 6, 0). New stages 3 and 7 take 81E4 at
+    once [confirmed: seg_1771_12.asm 80DA-81E7; F016; T144]."""
     r=Regs(mem);r.enter(0xC)
     _ds_far(mem,r,GAME);save_ptr(r,-8);r.local16(-2,1)
     while True:
@@ -237,5 +242,40 @@ def in_season_ageing(mem,variant):
         r.local16(-2,ss16(mem,r,r.bp-2)+1)
     _local(mem,r,-8);r.al=rb(mem,r,0x3C);r.di=0x80BA
     r=yield from guest(mem,r,'23E4:08DF',r.ax,mem.seg(0x1771),r.di,ret='1771:8113')
-    # Original CS:80BA contains stages2/5 only; admitted stages3/7 take81E4.
+    year=member(mem)
+    if variant=='year-branch-in-season':
+        _local(mem,r,-8);year=rb(mem,r,0x3C) in (2,3,5,7)
+    if not year:return _end(r)                                      # 8113 jne / 8115 jmp 81E4
+    _local(mem,r,-8)
+    if variant!='year-word-dropped':
+        w16(mem,r,0x38,rw(mem,r,0x38)+1,'1771:811B')
+    r.local16(-2,1)
+    while True:
+        r.ax=ss16(mem,r,r.bp-2);r.dx=0xBF;mul(r,r.dx)                 # 8129-812F
+        _ds_far(mem,r,COUNTRIES);r.di=(r.di+r.ax)&M16;save_ptr(r,-0xC)
+        r=yield from guest(mem,r,'1771:0B77',ss16(mem,r,r.bp-2),ret='1771:8144')
+        managed=bool(r.al)
+        if variant=='best-result-computer':managed=True
+        if managed:
+            _local(mem,r,-0xC);r.al=rb(mem,r,0x2E);r.ah=0;r.ax=(r.ax-0x80)&M16;r.dx=r.ax
+            _local(mem,r,-8);r.al=rb(mem,r,0x40);cbw(r);r.ax=(r.ax<<1)&M16;r.si=r.ax;r.ax=(r.ax<<1)&M16
+            r.ax=(r.ax+r.si)&M16
+            _local(mem,r,-8);r.di=(r.di+r.ax+r.dx)&M16;best=rb(mem,r,0x19)
+            _local(mem,r,-0xC);result=rb(mem,r,0x3B)
+            r.al=best
+            if best<result or (variant=='best-result-inclusive' and best==result):   # 8174 cmp / 8178 jae 81AA
+                r.cx=(r.cx&0xFF00)|result                           # 817D mov cl
+                _local(mem,r,-0xC);r.al=rb(mem,r,0x2E);r.ah=0;r.ax=(r.ax-0x80)&M16;r.dx=r.ax
+                _local(mem,r,-8);r.al=rb(mem,r,0x40);cbw(r);r.ax=(r.ax<<1)&M16;r.si=r.ax;r.ax=(r.ax<<1)&M16
+                r.ax=(r.ax+r.si)&M16
+                _local(mem,r,-8);r.di=(r.di+r.ax+r.dx)&M16;w8(mem,r,0x19,r.cx&0xFF,'1771:81A6')
+        _local(mem,r,-0xC);source=(r.es,(r.di+0x3B)&M16);destination=(r.es,(r.di+0x41)&M16)   # 81AA-81BB
+        if variant=='history-shift-reversed':source,destination=destination,source
+        r.ax=0x36
+        r=yield from guest(mem,r,'214B:003C',*source,*destination,r.ax,ret='1771:81C5')
+        _local(mem,r,-0xC);r.di=(r.di+0x3B)&M16;r.ax=6
+        r=yield from guest(mem,r,'214B:0018',r.es,r.di,r.ax,0,ret='1771:81DA')
+        r.ax=0
+        if ss16(mem,r,r.bp-2)==128:break
+        r.local16(-2,ss16(mem,r,r.bp-2)+1)
     return _end(r)

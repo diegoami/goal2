@@ -1,0 +1,48 @@
+# T330 Done-when 2: goal2.tests.test_rollover_vendor_t330 on main 4820eb82514d6ebbacf9105652d5badb5222b4ec with the new test copied in
+FT330_CROSSING [["complete", 1, {"count": 1353, "cursor": 1345, "season": 2028, "stage": 4, "year": 0}, {"count": 1361, "cursor": 1353, "season": 2028, "stage": 4, "year": 0}], ["deferred-rollover", 2, {"count": 1361, "cursor": 1353, "season": 2028, "stage": 4, "year": 0}, {"count": 1361, "cursor": 1361, "season": 2028, "stage": 4, "year": 0}], ["deferred-rollover", 2, {"count": 1361, "cursor": 1361, "season": 2028, "stage": 4, "year": 0}, {"count": 1361, "cursor": 1361, "season": 2028, "stage": 4, "year": 0}]]
+FEs
+======================================================================
+ERROR: test_an_old_save_at_the_boundary_is_refused_and_the_same_save_a_press_earlier_loads (goal2.tests.test_rollover_vendor_t330.OldBoundarySave.test_an_old_save_at_the_boundary_is_refused_and_the_same_save_a_press_earlier_loads)
+[designed: T330 Scope 3] A save written before T330 can end with a same-state 'deferred-rollover' row (the
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_rollover_vendor_t330.py", line 190, in test_an_old_save_at_the_boundary_is_refused_and_the_same_save_a_press_earlier_loads
+    from goal2.game.season_publication import OLD_BOUNDARY
+ImportError: cannot import name 'OLD_BOUNDARY' from 'goal2.game.season_publication' (/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/game/season_publication.py)
+
+======================================================================
+FAIL: test_the_crossed_career_opens_on_the_desk_and_plays (goal2.tests.test_rollover_vendor_t330.CrossedDesk.test_the_crossed_career_opens_on_the_desk_and_plays)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_rollover_vendor_t330.py", line 163, in test_the_crossed_career_opens_on_the_desk_and_plays
+    self.assertEqual((view.status, view.stage, view.revision), ('complete', 5, 2))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('deferred-rollover', 4, 2) != ('complete', 5, 2)
+
+First differing element 0:
+'deferred-rollover'
+'complete'
+
+- ('deferred-rollover', 4, 2)
++ ('complete', 5, 2)
+
+======================================================================
+FAIL: test_the_last_knockout_round_crosses_into_stage_5_and_the_next_press_plays_on (goal2.tests.test_rollover_vendor_t330.Crossing.test_the_last_knockout_round_crosses_into_stage_5_and_the_next_press_plays_on)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_rollover_vendor_t330.py", line 106, in test_the_last_knockout_round_crosses_into_stage_5_and_the_next_press_plays_on
+    self.assertEqual(statuses[:2], ['complete', 'complete'])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['complete', 'deferred-rollover'] != ['complete', 'complete']
+
+First differing element 1:
+'deferred-rollover'
+'complete'
+
+- ['complete', 'deferred-rollover']
++ ['complete', 'complete']
+
+----------------------------------------------------------------------
+Ran 4 tests in 5.144s
+
+FAILED (failures=2, errors=1, skipped=1)

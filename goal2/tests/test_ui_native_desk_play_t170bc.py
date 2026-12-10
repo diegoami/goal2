@@ -100,7 +100,7 @@ class Play(unittest.TestCase):
         self.until(lambda: day.native.disposed, limit=15)
 
     @requires.need(modules=('unicorn',), files=(ARTIFACTS[2]['name'],))
-    def test_no_managed_match_plays_and_returns_then_guards_the_deferred_boundary(self):
+    def test_no_managed_match_plays_and_returns_then_plays_on_after_the_crossing(self):
         desk = self.open_desk(component_of(checkpoint(CASES[2]), GOAL_DAT))
         self.assertEqual(desk.play_kind.text(), 'No scheduled match')
         before = desk.model.desk_view()
@@ -113,12 +113,17 @@ class Play(unittest.TestCase):
         second = self.launch(desk)
         self.assertIsNot(second, day)
         self.acknowledge(desk, second, 1)
-        self.assertEqual(desk.model.desk_view().status, 'deferred-rollover')
-        terminal = desk.model.campaign.committed_snapshot()
-        self.key(Qt.Key.Key_Return)
+        # [confirmed: goal2-archaeology T144, c6421600] the second round crosses the season counter;
+        # [confirmed: named/seg_1771_04.c 5AC4] the title year counts it twice (+0x38 * 2 + +0x3A).
+        crossed = desk.model.desk_view()
+        self.assertEqual((crossed.status, crossed.stage, crossed.year), ('complete', 5, before.year + 2))
+        self.assertNotIn('Annual rollover', desk.note.text())
+        third = self.launch(desk)
+        self.assertIsNot(third, second)
+        self.key(Qt.Key.Key_Escape)
         self.assertIs(self.window.current(), desk)
-        self.assertIn('Annual rollover', desk.note.text())
-        self.assertEqual(desk.model.campaign.committed_snapshot(), terminal)
+        self.until(lambda: third.native.disposed, limit=15)
+        self.assertEqual(desk.model.desk_view(), crossed)
 
     def test_cancel_and_home_replacement_retire_workers_without_publication(self):
         desk = self.open_desk(reference_raw())

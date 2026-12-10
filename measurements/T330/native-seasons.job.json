@@ -1,0 +1,15 @@
+{
+  "name": "t330-native-seasons",
+  "command": [
+    "python3",
+    "-m",
+    "unittest",
+    "-v",
+    "goal2.tests.test_rollover_vendor_t330"
+  ],
+  "cwd": "/home/user/goal2",
+  "head": "6e64d7327d59978bfac0290fe0b999281370658a",
+  "started_utc": "2026-12-10T14:24:18+00:00",
+  "log": "/home/user/goal2/.cache/jobs/t330-native-seasons.log",
+  "wrapper_pid": 3574
+}

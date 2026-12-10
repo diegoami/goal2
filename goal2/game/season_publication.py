@@ -21,10 +21,15 @@ from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
 from goal2.game.season import canonical_hash
 
-# [derived: T170b season.py; T170 "stage_end" note] 'complete' and 'deferred-rollover' are the two statuses of a
-# finished original call: the second finished the season's final fixtures and stopped before annual
-# advancement. 'ready' (no call yet) and 'match' (a call suspended on its Match) are not finished.
-PUBLISHABLE = ('complete', 'deferred-rollover')
+# [derived: T170b season.py; T330, upstream T144] 'complete' is the status of a finished original call, the year's
+# last round included: it runs stage_end and the year rollover. 'ready' (no call yet) and 'match' (a call suspended on
+# its Match) are not finished.
+PUBLISHABLE = ('complete',)
+# [designed: T330; owner, 2026-10-27, fresh careers suffice] A save made before T330 can end at the old stop before
+# stage_end ('deferred-rollover'). The original never returns to the menu there, so it cannot continue faithfully
+# (upstream route.DEFERRED); it is refused at load with these words.
+OLD_BOUNDARY = ('This career was saved at the end of a season, before goal2 played the year rollover; '
+                'it cannot continue. Start a new career.')
 _COMPARED = ('call_number', 'status', 'input_hash', 'output_hash', 'rng_words')
 _INSTALLING = object()
 _DIGEST = re.compile(r'[0-9a-f]{64}')
@@ -125,6 +130,8 @@ class SeasonCampaign:
                            for digest in (row.input_hash, row.output_hash))):
                 raise ValueError('invalid native ledger record')
             if isinstance(row, PublishedCall):
+                if row.status == 'deferred-rollover':
+                    raise ValueError(OLD_BOUNDARY)
                 if type(row.call_number) is not int or row.call_number < 1 or row.status not in PUBLISHABLE:
                     raise ValueError('invalid native ledger record')
                 if row.identity in seen:
@@ -151,9 +158,6 @@ class SeasonCampaign:
         held = self._held
         if type(revision) is not int or revision != held[2] or input_hash != canonical_hash(held[0]):
             raise ValueError('native management edit is stale; the campaign changed')
-        rounds = self.published
-        if rounds and rounds[-1].status == 'deferred-rollover':
-            raise ValueError('native management edit is unavailable after deferred rollover')
         value = copy.deepcopy(state)
         if canonical_hash(value) != output_hash:
             raise ValueError('native management state differs from the declared output')

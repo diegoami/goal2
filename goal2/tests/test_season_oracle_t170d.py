@@ -1,6 +1,6 @@
-"""[designed: T170d/#566] The Core oracle for the sealed season route: one round, one terminal step, and proof that it can fail.
+"""[designed: T170d/#566] The Core oracle for the sealed season route: one round, the year's crossing, and proof that it can fail.
 
-The claim: for the same career, the same keys and the same match answers, one sealed round and the terminal step
+The claim: for the same career, the same keys and the same match answers, one sealed round and the crossing (T330)
 leave the game in the state the original Core leaves it in, field by field (countries, players, fixtures, the game
 block, DS:A91F, 7B62, 8336). The comparison is goal2/tests/season_oracle.py, which T170e and T170f import.
 
@@ -171,35 +171,11 @@ class Comparator(unittest.TestCase):
         # a read is a pointer word or a whole allocated block, nothing else
         self.assertEqual(sorted({size for _, size in seen}), sorted({2} | {spec[2] for spec in so.FIELD_SPECS}))
 
-    def test_the_terminal_predicate_is_the_routes_own(self):
-        good = dict(stage=4, cursor=1361, count=1361, rounds=1)
-        self.assertTrue(so.at_terminal(good))
-        self.assertTrue(so.at_terminal(dict(good, stage=8)))
-        for change in (dict(stage=3), dict(stage=5), dict(cursor=1360), dict(rounds=2), dict(rounds=0)):
-            self.assertFalse(so.at_terminal(dict(good, **change)), change)
-        # the same predicate as the vendored route's deferral, on a real Image
-        from goal2.engine.original_match import route
-        from goal2.engine.original_match.image import Image
-        from goal2.engine.original_match.machine import MEM_SIZE
-        from goal2.game import engine_tables
-        tables = engine_tables.load()
-        image = Image.__new__(Image)
-        image.header = bytes(0x78); image.load = 0x100; image.DS = image.load + 0x2581
-        image.memory = bytearray(MEM_SIZE); image.tables = tables
-        tables.place(image.memory, image.load)
-        ds = image.DS * 16
-        image.memory[ds + 0xA923:ds + 0xA925] = (0).to_bytes(2, "little")
-        image.memory[ds + 0xA925:ds + 0xA927] = (0x3000).to_bytes(2, "little")
-        game = 0x30000
-        for cursor, count, rounds, stage in ((1361, 1361, 1, 4), (1361, 1361, 1, 8), (1361, 1361, 1, 5),
-                                              (1360, 1361, 1, 4), (1361, 1361, 2, 4)):
-            image.memory[game + 0x26:game + 0x28] = cursor.to_bytes(2, "little")
-            image.memory[game + 0x28:game + 0x2A] = count.to_bytes(2, "little")
-            image.memory[game + 0x3D] = rounds
-            image.memory[game + 0x3C] = stage
-            facts = so.game_facts(lambda linear, size: bytes(image.memory[linear:linear + size]), ds)
-            self.assertEqual(facts, dict(stage=stage, cursor=cursor, count=count, rounds=rounds))
-            self.assertEqual(so.at_terminal(facts), route._deferred_image(image), facts)
+    def test_the_crossing_is_stage_4_or_8_left(self):
+        """[derived: T144 play_round_body] Both halves stop after the press that leaves stage 4 or 8."""
+        for before, after, expected in ((4, 5, True), (8, 2, True), (8, 1, True), (4, 4, False), (3, 4, False),
+                                        (5, 5, False), (2, 3, False)):
+            self.assertEqual(so.crossed(dict(stage=before), dict(stage=after)), expected, (before, after))
 
 
 class KeyPolicy(unittest.TestCase):
@@ -279,9 +255,9 @@ CASES = (
     Case("managed-match", 1, 1, 1, ("complete",), (1,),
          "the second round of the continental groups: 59 silent fixtures and the managed side's match, whose eleven "
          "the original accepts, played with the default answers"),
-    Case("terminal", 2, 0, 2, ("complete", "deferred-rollover"), (0, 0),
-         "[derived: T170 scope, 000E:70E6] the knockout stage 4 from its second round: a completed round, then "
-         "the explicit rollover boundary before stage_end, the Core stopped there"),
+    Case("crossing", 2, 0, 2, ("complete", "complete"), (0, 0),
+         "[confirmed: goal2-archaeology T144, c6421600] the knockout stage 4 from its second round: a completed round, "
+         "then its last round, which goes on through stage_end, run_stage and 60CB into stage 5 of the next year"),
 )
 
 
@@ -355,14 +331,16 @@ class OriginalRounds(unittest.TestCase):
         self.assertEqual(core[0].after["stage"], 3)
         self.assertEqual(sealed[0].facts["matches"], 1)         # 59 fixtures with the advance, the match's own with resume
 
-    def test_the_terminal_step_equals_the_original_paused_at_the_same_site(self):
+    def test_the_crossing_equals_the_original(self):
         core, sealed = self.equal_rounds(CASES[2])
-        for side in (core[-1], sealed[-1]):
-            self.assertTrue(so.at_terminal(side.after), side.after)   # cursor=count, rounds=1, stage 4: not advanced
-        self.assertEqual((core[-1].after["stage"], sealed[-1].after["stage"]), (4, 4))
+        self.assertEqual([(r.before["stage"], r.after["stage"]) for r in core], [(4, 4), (4, 5)])
+        self.assertEqual([(r.before["stage"], r.after["stage"]) for r in sealed], [(4, 4), (4, 5)])
         self.assertEqual(sealed[-1].facts["call"], 2)
-        self.assertTrue(core[-1].facts["paused"])
-        self.assertFalse(core[0].facts["paused"])
+        # [confirmed: views.py desk year, +0x38] the season counter moved by one, on both sides
+        game = lambda fields: int.from_bytes(fields["game"][0x38:0x3A], "little")
+        self.assertEqual(game(core[-1].fields), game(core[-1].start) + 1)
+        self.assertTrue(so.crossed(core[-1].before, core[-1].after))
+        self.assertFalse(so.crossed(core[0].before, core[0].after))
 
     def test_the_comparison_names_the_field_and_the_round_on_the_real_runs_too(self):
         case = CASES[0]

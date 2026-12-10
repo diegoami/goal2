@@ -92,13 +92,17 @@ class Management(unittest.TestCase):
             publish_edit(self.campaign, image.state())
         self.assertEqual(self.campaign.committed_snapshot(), (self.state, ()))
 
-    def test_exact_noop_does_not_advance_history_but_terminal_edit_refuses(self):
+    def test_exact_noop_does_not_advance_history_and_an_edit_follows_any_round(self):
+        """[designed: T330, upstream T144] No round ends the season's management: the year's last round is an
+        ordinary 'complete' one, and the old 'deferred-rollover' status is not publishable."""
         self.assertIsNone(publish_edit(self.campaign, self.state))
         self.assertEqual(self.campaign.revision, 0)
-        terminal = publish_round(self.campaign, self.state, 'deferred-rollover')
-        with self.assertRaisesRegex(ValueError, 'after deferred rollover'):
-            publish_edit(self.campaign, changed(self.state))
-        self.assertEqual(self.campaign.committed_snapshot(), (self.state, (terminal,)))
+        with self.assertRaisesRegex(ValueError, 'not complete'):
+            publish_round(self.campaign, self.state, 'deferred-rollover')
+        self.assertEqual(self.campaign.revision, 0)
+        played = publish_round(self.campaign, self.state)
+        edit = publish_edit(self.campaign, changed(self.state))
+        self.assertEqual(self.campaign.committed_snapshot()[1], (played, edit))
 
     def test_failed_validation_and_a_rival_edit_cannot_be_overwritten(self):
         def refuse(_):

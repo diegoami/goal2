@@ -24,7 +24,6 @@ class StageFiveOpening(unittest.TestCase):
         blob, facts = start()
         self.assertEqual(facts, dict(START, kind='manager-menu', year=1994))
         self.assertEqual(stage_two.build_start(boot_date=BOOT_DATE), (blob, facts))
-        self.assertFalse(so.at_terminal(facts))
 
     @requires.need(slow=True)
     def test_opening_round_matches_the_original_on_all_fields_and_boundaries(self):

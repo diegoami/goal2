@@ -56,15 +56,14 @@ class Session(unittest.TestCase):
             self.assertEqual(c.output_hash,canonical_hash(original))
             detached=session.state;detached['header']='bad';self.assertEqual(session.state,original)
 
-    def test_terminal_repeat_and_observation_never_construct_backend(self):
+    def test_every_completed_round_is_followed_by_a_new_call(self):
+        """[designed: T330, upstream T144] The year's last round is an ordinary 'complete' one: no call of the
+        season repeats its observation instead of calling the route (before T330 the deferred boundary did)."""
         value=state()
-        with patch('goal2.game.season.route.play_round',return_value=step('deferred-rollover',value)) as play:
-            session=SeasonSession(value);first=session.advance()
-            with patch('goal2.engine.original_match.port.engine.PortMachine',side_effect=AssertionError('backend forbidden')):
-                self.assertEqual(session.advance(),session.observe())
-                self.assertEqual(session.advance().output_hash,first.output_hash)
-                self.assertEqual(session.advance().call_number,1)
-            self.assertEqual(play.call_count,1)
+        with patch('goal2.game.season.route.play_round',return_value=step('complete',value)) as play:
+            session=SeasonSession(value)
+            self.assertEqual([session.advance().call_number for _ in range(3)],[1,2,3])
+            self.assertEqual(play.call_count,3)
 
     def test_backend_rejection_keeps_session_and_queue_unchanged(self):
         value=state();match=SimpleNamespace(over=True);keys=Keys({'site':13});keys.poll('site')
@@ -98,12 +97,9 @@ def actual_boundaries(raw,waiting=None,expected='match'):
     image=Image.from_bytes(raw);tables=engine_tables.load();value=image.state(tables)
     keys=Keys(route.DEFAULT_KEYS);keys.waiting=waiting
     reference_keys=Keys(route.DEFAULT_KEYS);reference_keys.waiting=waiting
-    from contextlib import nullcontext
-    guard=patch('goal2.engine.original_match.port.engine.PortMachine',side_effect=AssertionError('terminal backend forbidden')) if expected=='deferred-rollover' else nullcontext()
-    with guard:
-        reference=route.play_round(value,tables,reference_keys)
-        session=SeasonSession(value,tables,keys)
-        transition=session.advance()
+    reference=route.play_round(value,tables,reference_keys)
+    session=SeasonSession(value,tables,keys)
+    transition=session.advance()
     assert transition.status==expected==reference.status
     assert session.state==reference.state
     assert transition.played_fixtures==reference.played_fixtures
@@ -145,12 +141,6 @@ def actual_boundaries(raw,waiting=None,expected='match'):
                        observation_all16_unchanged=True,direct_entry_full_memory_equal=True,
                        direct_entry_all16_equal=True,actual_rejection_parent_memory_all16_pure=True,
                        observation_parent_memory_all16_unchanged=True)
-    elif expected=='deferred-rollover':
-        with patch('goal2.engine.original_match.port.engine.PortMachine',side_effect=AssertionError('terminal backend forbidden')):
-            for _ in range(3):
-                assert session.advance()==session.observe()
-                assert session.state==value and session.observe().call_number==1
-        receipt['terminal_repeat_backend_denied']=True
     else:
         assert session.pending_match is None
         assert session.observe().played_fixtures==session.observe().news_pages==()
