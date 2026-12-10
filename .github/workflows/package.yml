@@ -81,7 +81,7 @@ jobs:
           curl -sSfL "https://downloads.rclone.org/$version/$zip" -o "$RUNNER_TEMP/$zip"
           curl -sSfL "https://downloads.rclone.org/$version/SHA256SUMS" -o "$RUNNER_TEMP/SHA256SUMS"
           (cd "$RUNNER_TEMP" && grep " $zip\$" SHA256SUMS | sha256sum -c -)
-          unzip -q "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP"
+          python -m zipfile -e "$RUNNER_TEMP/$zip" "$RUNNER_TEMP"   # [designed: #1095] not unzip: a windows-latest image lacked it
           export PATH="$RUNNER_TEMP/rclone-$version-windows-amd64:$PATH"
           folder=$(python -c "import json,re;print(re.search(r'folders/([\w-]+)',json.load(open('artifacts.json'))['drive']['folderUrl']).group(1))")
           rclone config create goal2drive drive scope=drive root_folder_id="$folder" token="$GOAL2_RCLONE_TOKEN" --non-interactive > /dev/null
