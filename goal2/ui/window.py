@@ -125,10 +125,12 @@ class Window(QMainWindow):
             cancel()
 
     def start(self):
-        """The first screen: S01 while the data folder lacks a file of the new window's manifest, else S02 Start."""
+        """The first screen: S01 while the data folder lacks a file of the new window's manifest, else S02 Start.
+        [designed: T328] The native window needs only GOAL.DAT: its new career reads no template."""
         from goal2.ui.s01_import import ImportScreen
         from goal2.ui.s02_start import StartScreen
-        if data_setup.complete(self.target.data, data_setup.WINDOW_MANIFEST):
+        manifest = data_setup.MANIFEST[:1] if self.open_native_save is not None else data_setup.WINDOW_MANIFEST
+        if data_setup.complete(self.target.data, manifest):
             return self.replace_home(StartScreen(self))
         return self.replace_home(ImportScreen(self, self.target, self.choose))
 

@@ -537,3 +537,4 @@ operational status.
 - [T170f](T170f.md): the 1994/stage-5 season, press by press, against the original (milestone proof, #566).
 - [T326](T326.md): commit the receipts of the two T170 season proofs (#566).
 - [T327](T327.md): vendor upstream T143's native new game (`route.new_game`, the start-up and new-game ports) at `8255673f`; no activation (#509).
+- [T328](T328.md): a native new career from S04: the vendored `route.new_game` in an engine worker, no E010 template (#509).
