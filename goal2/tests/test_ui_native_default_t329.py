@@ -3,13 +3,14 @@
 The claim it protects: the new window's launch (`goal2.ui.__main__.run_window`) starts the native window
 (`Window.start_native`, T170bb), whose first start asks only for GOAL.DAT (`data_setup.WINDOW_MANIFEST`): the E010
 half-time template, a DOSBox snapshot no player can make, is an optional file there (`WINDOW_OPTIONAL`), taken and
-checked when the offered folder has it, for the standalone friendly that still runs on it (#509's gap 3, open). S02's F
-without the template says why on S02's message line and opens nothing. The template mode (`Window.start`) still asks for
-the template (`TEMPLATE_MANIFEST`): the control.
+checked when the offered folder has it, for the template mode's careers. (T329 also had S02's F say the friendly needed
+the template; T332 ported the friendly to a native new game, owner 2026-12-11, and its test is
+goal2/tests/test_native_friendly_t332.py.) The template mode (`Window.start`) still asks for the template
+(`TEMPLATE_MANIFEST`): the control.
 
 Most checks run on stand-in files checked against stand-in digests, as test_ui_foundation_t162 does (CLAUDE.md rule 14).
-`--import`, the template mode's control and the friendly that opens use data_setup's own digests, over GOAL.DAT and
-the template from the git-ignored `.cache/` (goal2/tests/requires.py).
+`--import` and the template mode's control use data_setup's own digests, over GOAL.DAT from the git-ignored `.cache/`
+(goal2/tests/requires.py).
 """
 import hashlib
 import shutil
@@ -29,9 +30,8 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from goal2.desktop import data_setup, fixed_page  # noqa: E402
 from goal2.ui import __main__ as entry  # noqa: E402
 from goal2.ui import s01_import  # noqa: E402
-from goal2.ui.friendly import FriendlyScreen  # noqa: E402
 from goal2.ui.s01_import import ImportScreen  # noqa: E402
-from goal2.ui.s02_start import FRIENDLY_NEEDS_TEMPLATE, StartScreen  # noqa: E402
+from goal2.ui.s02_start import StartScreen  # noqa: E402
 from goal2.ui.window import Window  # noqa: E402
 
 CACHE = requires.CACHE
@@ -125,7 +125,7 @@ class FirstStart(StandIns):
         offered = self.folder("offered", {DAT: STAND_IN[DAT]})
         checks = s01_import.checks(offered, *window.manifests())
         self.assertEqual((checks[DAT], checks[TEMPLATE], checks[HLP]), ("verified", "absent", "absent"))
-        self.assertEqual(screen.needed_for[TEMPLATE], "standalone friendly, optional")
+        self.assertEqual(screen.needed_for[TEMPLATE], "template careers, optional")
         self.offered = str(offered)
         self.assertTrue(screen.choose_and_import())
         self.app.processEvents()
@@ -145,18 +145,6 @@ class FirstStart(StandIns):
         self.app.processEvents()
         self.assertIsInstance(window.current(), StartScreen)
         self.assertEqual((self.target.data / TEMPLATE).read_bytes(), STAND_IN[TEMPLATE])
-
-
-class Friendly(StandIns):
-    def test_f_without_the_template_says_why_and_opens_nothing(self):
-        self.goal_dat_alone()
-        window = self.window()
-        screen = window.current()
-        self.assertIsInstance(screen, StartScreen)
-        self.key(window, Qt.Key.Key_F)
-        self.assertEqual(window.stack, [screen])
-        self.assertEqual(screen.message.text(), FRIENDLY_NEEDS_TEMPLATE)
-        self.assertTrue(screen.message.isVisibleTo(window))
 
 
 @requires.need(files=("GOAL.DAT",))
@@ -184,19 +172,6 @@ class RealDigests(App):
         self.assertFalse(screen.choose_and_import())
         self.assertEqual(screen.result[TEMPLATE], "missing")
         self.assertIn(TEMPLATE, screen.message)
-
-
-@requires.need(**requires.HALFTIME)
-class FriendlyWithTemplate(App):
-    def test_f_with_the_template_opens_the_friendlys_country_choice(self):
-        self.target.data.mkdir(parents=True)
-        for name in (DAT, TEMPLATE):
-            shutil.copyfile(CACHE / name, self.target.data / name)
-        window = self.window()
-        self.assertIsNotNone(window.open_native_save)
-        self.assertIsInstance(window.current(), StartScreen)
-        self.key(window, Qt.Key.Key_F)
-        self.assertIsInstance(window.current(), FriendlyScreen)
 
 
 if __name__ == "__main__":

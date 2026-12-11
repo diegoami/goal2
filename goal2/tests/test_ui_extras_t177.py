@@ -7,7 +7,8 @@ The claim it protects: each extra does exactly what today's window does through 
   the two Enters exchange from a filtered list as `model.exchange` does with the same pair; R, C, T, F2, Ins, Enter
   and Esc keep their meaning, and the bar names / and P.
 - **Standalone friendly (S02):** F, two countries chosen with the keys, S17 to full time (R, every stop answered by
-  default), back on S02 with the result; no save is written and the friendly is never the window's career.
+  default), back on S02 with the result; no save is written and the friendly is never the window's career. Since T332
+  it plays on a native new game (goal2/tests/test_native_friendly_t332.py), here from the template mode's S02.
 - **Rename (S06):** *manager's name* gives the name `rename_manager` gives, 14 characters at most, and the career is
   unsaved; Esc keeps the old name.
 - **New career (S06):** with unsaved progress it asks *Do you want to save this game?* first: Y saves through the
@@ -351,7 +352,7 @@ class StandaloneFriendly(App):
         self.assertIsInstance(chooser, FriendlyScreen)
         self.tagged(chooser, "STANDALONE FRIENDLY")
         self.fits(window)
-        names = chooser.browser.goaldat.country_names
+        names = chooser.goaldat.country_names
 
         def pick(number):
             while chooser.highlighted_country() != number:
@@ -374,10 +375,9 @@ class StandaloneFriendly(App):
             model = pitch.model
             self.assertIsNot(model, window.career)
             self.assertIsNone(window.career, "the friendly is no career")
-            self.assertIsNone(model.state.campaign, "outside a career: DesktopModel.new_friendly's state")
+            self.assertIsNone(model.state.campaign, "outside a career: a native new game's records (T332)")
             self.assertEqual(model.state.managed_country, HOLLAND)
             self.assertEqual(pitch.controller.display.countries, [names[HOLLAND], names[GERMANY]])
-            before = model.state.match_count
             self.key(window, Qt.Key.Key_R)
             deadline = time.monotonic() + WAIT
             while window.current() is pitch:
@@ -387,10 +387,8 @@ class StandaloneFriendly(App):
         self.assertIsNone(pitch.controller.error)
         self.assertIsNotNone(pitch.controller.outcome, "full time, published")
         self.assertIs(window.current(), start, "back on S02")
-        self.assertEqual(model.state.match_count, before + 1)
-        result = model.result_text().split("\n", 1)[0]
-        self.assertIn("Full time:", start.message.text())
-        self.assertIn(result, start.message.text())
+        from goal2.ui.friendly import result_line
+        self.assertEqual(start.message.text(), f"Full time: {result_line(model, pitch.controller.outcome)}.")
         self.assertEqual(written, [], "nothing saved")
         self.assertEqual(self.files(), [])
         self.assertIsNone(window.career)
