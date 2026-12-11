@@ -118,11 +118,23 @@ class NativeDeskScreen(DeskScreen):
 
     @staticmethod
     def _round_tournament(flow):
-        flow.window.current().say('Tournament is unavailable during a native round.')
+        """[designed: T331, #509] S15's *tournament* before a native managed match: S12 over the round's live memory
+        at the pre-match stop (`flow.model.state`, the held view's memory), not the committed campaign's, which lacks
+        the round's results already played (S14's before-results board)."""
+        from goal2.desktop.native_tournament import read_image
+        from goal2.engine.original_match.image import Image
+        from goal2.ui.native_tournament import NativeTournamentScreen
+        try:
+            view = read_image(Image.from_memory_component(flow.model.state.mem))
+        except (IndexError, KeyError, TypeError, ValueError) as exc:
+            return flow.window.current().say(f'Cannot read the native tournament: {exc}')
+        return flow.window.push(NativeTournamentScreen(flow.window, view))
 
     @staticmethod
     def _round_stats(_, menu):
-        menu.say('Match statistics are unavailable before the native match.')
+        """[designed: T331] S15's *match stats* before kick-off: none yet, in the template route's own words
+        (`MatchDay.show_stats`)."""
+        menu.say('No statistics before kick-off.')
 
     def close_native_round(self):
         if self.native_round is not None:

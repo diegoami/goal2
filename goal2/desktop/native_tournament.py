@@ -61,7 +61,13 @@ def _groups(source, continent, managed):
 
 def read(campaign):
     state, _ = campaign.committed_snapshot()
-    image = Image.from_state(state, engine_tables.load())
+    return read_image(Image.from_state(state, engine_tables.load()))
+
+
+def read_image(image):
+    """[designed: T331, #509] The tournament in `image`: the committed campaign's (`read`), or a native round's live
+    memory at its pre-match stop, where the round's earlier fixtures are already played, as in the original's memory
+    when its pre-match menu offers *tournament* [derived: the sealed engine is the original's code over its memory]."""
     memory = views.Memory(image)
     managed, = image.managed_countries()
     desk = views.desk(image)

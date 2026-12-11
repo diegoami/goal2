@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QApplication
 from goal2.ui import saves
 from goal2.ui.native_desk import NativeDeskScreen
 from goal2.ui.native_match_day import NativeMatchOpening
+from goal2.ui.native_tournament import NativeTournamentScreen
 from goal2.ui.s02_start import StartScreen
 from goal2.ui.s05_bulletin import BulletinScreen
 from goal2.ui.s14_round import RoundScreen
@@ -188,7 +189,9 @@ class Play(unittest.TestCase):
         self.key(Qt.Key.Key_Return)
         menu = self.window.current()
         self.assertIsInstance(menu, MenuScreen)
-        menu.tournament()
+        menu.tournament()   # [designed: T331] S12 over the round's live memory (test_native_round_tournament_t331)
+        self.assertIsInstance(self.window.current(), NativeTournamentScreen)
+        self.key(Qt.Key.Key_Escape)
         self.assertIs(self.window.current(), menu)
         menu.stats()
         self.assertIs(self.window.current(), menu)
