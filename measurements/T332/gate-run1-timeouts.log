@@ -1,0 +1,540 @@
+PASS original-asset exclusion
+links and JSON ok (3772 files)
+PR regression scope: full batch fast; run focused tests explicitly, --slow at milestones
+game tests: 4 jobs (min(8, cores))
+PASS goal2.tests.test_core_bulletin_t110 (3 s)
+PASS goal2.tests.test_core_team_back_t141 (4 s)
+PASS goal2.tests.test_core_pool_compare_t134 (5 s)
+PASS goal2.tests.test_core_world_t113 (7 s)
+PASS goal2.tests.test_core_best_place_395 (7 s)
+PASS goal2.tests.test_core_extra_t119 (9 s)
+PASS goal2.tests.test_core_continuation_t111 (5 s)
+PASS goal2.tests.test_core_desktop_t105 (9 s)
+PASS goal2.tests.test_core_team_t107 (18 s)
+PASS goal2.tests.test_core_lineup_t114 (21 s)
+PASS goal2.tests.test_core_takers_t120 (14 s)
+PASS goal2.tests.test_artifacts_pull_683 (0 s)
+PASS goal2.tests.test_bench_cue (9 s)
+PASS goal2.tests.test_best_twenty_finals_t183d (1 s)
+PASS goal2.tests.test_assistant_release_896 (15 s)
+PASS goal2.tests.test_best_twenty_t183 (6 s, 3 skipped)
+PASS goal2.tests.test_assistant_pipe_t183c (21 s, 2 skipped)
+PASS goal2.tests.test_board_phases (1 s)
+PASS goal2.tests.test_both_halves (2 s)
+PASS goal2.tests.test_best_twenty_t183a (4 s, 4 skipped)
+PASS goal2.tests.test_bundled_font (1 s)
+PASS goal2.tests.test_campaign_competitive_match_budgets (0 s, 1 skipped)
+PASS goal2.tests.test_campaign_competitive_publication (0 s, 4 skipped)
+PASS goal2.tests.test_campaign_competitive_save (0 s, 2 skipped)
+PASS goal2.tests.test_best_twenty_state_t183b (14 s)
+PASS goal2.tests.test_campaign_competitive_save_opening (0 s, 1 skipped)
+PASS goal2.tests.test_campaign_competitive_match (1 s)
+PASS goal2.tests.test_campaign_cpu (7 s)
+PASS goal2.tests.test_campaign_continental_qualifying (8 s)
+PASS goal2.tests.test_assistant_extras_t232 (33 s)
+PASS goal2.tests.test_campaign_confidence (10 s)
+PASS goal2.tests.test_campaign_pool (5 s)
+PASS goal2.tests.test_campaign_eligibility (11 s)
+PASS goal2.tests.test_campaign_energy (10 s)
+PASS goal2.tests.test_campaign_pool_flow (4 s)
+PASS goal2.tests.test_campaign_standings (1 s)
+PASS goal2.tests.test_campaign_schedule (2 s)
+PASS goal2.tests.test_campaign_friendlies (13 s)
+PASS goal2.tests.test_captain_replacement_t187 (0 s, 1 skipped)
+PASS goal2.tests.test_campaign_state (1 s)
+PASS goal2.tests.test_ci_inputs_802 (3 s)
+PASS goal2.tests.test_ci_slow_runners_493 (3 s)
+PASS goal2.tests.test_ci_workflows_t146 (0 s)
+PASS goal2.tests.test_ci_workflows_t148 (0 s)
+PASS goal2.tests.test_clear_results (0 s)
+PASS goal2.tests.test_cli (0 s)
+PASS goal2.tests.test_cloud_checkpoint_803 (0 s)
+PASS goal2.tests.test_campaign_silent_results (14 s)
+PASS goal2.tests.test_commentary_pause_t185 (6 s, 1 skipped)
+PASS goal2.tests.test_checkpoints_t149 (13 s)
+PASS goal2.tests.test_completion_boundary_t199 (1 s)
+PASS goal2.tests.test_completed_view_t170ag (2 s)
+PASS goal2.tests.test_campaign_substitutions (17 s)
+PASS goal2.tests.test_core_captain_t143 (4 s)
+PASS goal2.tests.test_core_congratulations_409 (6 s)
+PASS goal2.tests.test_core_cycle_t123 (6 s)
+PASS goal2.tests.test_core_exe_boot_t222 (6 s, 3 skipped)
+PASS goal2.tests.test_core_kit_colours_t142 (2 s)
+PASS goal2.tests.test_core_new_game_t106 (1 s, 9 skipped)
+PASS goal2.tests.test_core_nice_try_371 (1 s, 1 skipped)
+PASS goal2.tests.test_core_patches_t122 (5 s, 4 skipped)
+PASS goal2.tests.test_core_pause_t115 (0 s, 5 skipped)
+PASS goal2.tests.test_core_playback_t116 (1 s, 6 skipped)
+PASS goal2.tests.test_core_pool_names_t136 (15 s)
+PASS goal2.tests.test_core_in_match_tactics_t224 (79 s)
+PASS goal2.tests.test_core_role_display_424 (2 s)
+PASS goal2.tests.test_core_round_t108 (0 s)
+PASS goal2.tests.test_core_round_t108_captain (0 s, 2 skipped)
+PASS goal2.tests.test_core_round_t108_desktop (0 s, 1 skipped)
+PASS goal2.tests.test_core_round_t108_halftime (0 s, 2 skipped)
+PASS goal2.tests.test_core_round_t108_round (0 s, 5 skipped)
+PASS goal2.tests.test_core_round_t108_severalrounds (0 s, 2 skipped)
+PASS goal2.tests.test_core_runner_t100 (1 s, 4 skipped)
+PASS goal2.tests.test_core_save_t121 (5 s, 4 skipped)
+PASS goal2.tests.test_core_screens_t103 (0 s, 7 skipped)
+PASS goal2.tests.test_core_shootout_t118 (0 s, 4 skipped)
+PASS goal2.tests.test_core_pool_suggest_t135 (64 s)
+PASS goal2.tests.test_core_taker_roles_695 (0 s, 8 skipped)
+PASS goal2.tests.test_core_taker_titles_t226 (0 s)
+PASS goal2.tests.test_core_team_card_t137 (6 s)
+PASS goal2.tests.test_core_team_panels_t144 (7 s)
+PASS goal2.tests.test_core_sound_note_t228 (18 s)
+PASS goal2.tests.test_core_walkoff_363 (1 s, 3 skipped)
+PASS goal2.tests.test_core_watch_t109 (1 s, 5 skipped)
+PASS goal2.tests.test_core_window_close_timer (1 s)
+PASS goal2.tests.test_core_window_busy_t227 (5 s)
+PASS goal2.tests.test_country_card (6 s)
+PASS goal2.tests.test_country_header_t200 (5 s)
+FAIL goal2.tests.test_core_delay_t223 (125 s, 1 skipped)
+.s.F..This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+.This plugin does not support propagateSizeHints()
+.
+======================================================================
+FAIL: test_a_served_delay_takes_the_core_under_a_millisecond (goal2.tests.test_core_delay_t223.Serve.test_a_served_delay_takes_the_core_under_a_millisecond)
+Done-when 2's bound, on the whistle's 1,708 calls: the core's whole handling of a call (the hook, the count,
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/test_core_delay_t223.py", line 228, in test_a_served_delay_takes_the_core_under_a_millisecond
+    self.assertLess(spent[len(spent) * 99 // 100], 1e-3)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0.004102536000118562 not less than 0.001
+
+----------------------------------------------------------------------
+Ran 8 tests in 124.474s
+
+FAILED (failures=1, skipped=1)
+
+PASS goal2.tests.test_country_select (0 s)
+PASS goal2.tests.test_cpu (0 s)
+PASS goal2.tests.test_cpu_tactics_change (0 s)
+PASS goal2.tests.test_default_marks_t309 (0 s)
+PASS goal2.tests.test_density_check_672 (0 s, 1 skipped)
+PASS goal2.tests.test_country_header_render_t201 (20 s)
+PASS goal2.tests.test_desktop_entry (0 s)
+PASS goal2.tests.test_country_panels_t197 (15 s)
+PASS goal2.tests.test_desktop_model (6 s)
+PASS goal2.tests.test_desktop_launch (34 s)
+PASS goal2.tests.test_desktop_pool (7 s)
+PASS goal2.tests.test_desktop_pages_t91 (36 s)
+PASS goal2.tests.test_desktop_roles (4 s)
+PASS goal2.tests.test_completed_actual_t170ag (205 s, 2 skipped)
+PASS goal2.tests.test_desktop_shell (13 s)
+PASS goal2.tests.test_desktop_watched_sharing (0 s)
+PASS goal2.tests.test_driver_swap_screen_order_697 (0 s, 1 skipped)
+PASS goal2.tests.test_eleven_repair_698 (0 s, 1 skipped)
+PASS goal2.tests.test_eleven_selection (0 s)
+PASS goal2.tests.test_engine_on_adapted_state (5 s)
+PASS goal2.tests.test_engine_pipe_t159 (3 s, 8 skipped)
+PASS goal2.tests.test_desktop_save_decisions (36 s)
+PASS goal2.tests.test_desktop_quick_jobs (47 s)
+PASS goal2.tests.test_engine_tables_t150 (6 s)
+PASS goal2.tests.test_expanded_management_t233 (5 s)
+PASS goal2.tests.test_extended_match_preparation_t235 (10 s)
+FAIL goal2.tests.test_extended_schema_competitive_t236 (133 s)
+E
+======================================================================
+ERROR: test_actual_competitive_full22_keeps_exact_native_budget_and_resolution (goal2.tests.test_extended_schema_competitive_t236.CompetitiveProfile.test_actual_competitive_full22_keeps_exact_native_budget_and_resolution)
+----------------------------------------------------------------------
+goal2.tests.pypy_engine.ChildTraceback: Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 198, in main
+    answer = ("ok", resolve(target)(*args, **kwargs), None)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/test_extended_schema_competitive_t236.py", line 30, in actual_competitive
+    for event in stream:
+  File "/home/user/goal2/goal2/engine/original_match/match.py", line 688, in events
+    self._advance()
+         ^^^^^^^^
+  File "/home/user/goal2/goal2/engine/original_match/match.py", line 1094, in _advance
+    stopped = self.m.run(self.end_lin, self.timeout_s, fresh=fresh)
+                     ^^^
+  File "/home/user/goal2/goal2/engine/original_match/port/engine.py", line 277, in run
+    if time.monotonic() > deadline:raise PortError('plain dispatch time limit exceeded')
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+goal2.engine.original_match.port.mem.PortError: plain dispatch time limit exceeded
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/test_extended_schema_competitive_t236.py", line 53, in test_actual_competitive_full22_keeps_exact_native_budget_and_resolution
+    selection,waiting,result=pypy_engine.call(__name__+':actual_competitive',state,raw,fixture)
+                             ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 133, in call
+    return start(target, *args, **kwargs).result()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 122, in result
+    raise value from ChildTraceback(text)
+goal2.engine.original_match.port.mem.PortError: plain dispatch time limit exceeded
+
+----------------------------------------------------------------------
+Ran 1 test in 132.807s
+
+FAILED (errors=1)
+
+FAIL goal2.tests.test_desktop_competitive_jobs (245 s)
+T161 heartbeat receipt: {"head": "controlled-clock-fixture", "test_sha256": "8be11d947ea53bbfec77660f6b173b4e6d1f146f42a964cd74cfcd108bb6da7e", "platform": "linux", "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]", "cpus": 4, "timer_type": "PreciseTimer", "interval_ms": 1, "beats": 103, "elapsed_ms": 120.61073499990016, "laps_ms": [{"poll_ms": 0.06381899993357365, "events_ms": 0.01363199999104836, "sleep_ms": 1.0750729998108, "gap_ms": 0.0005050001163908746}, {"poll_ms": 0.015575999896100257, "events_ms": 0.014370999906532234, "sleep_ms": 1.1604040000747773, "gap_ms": 0.0035870002648152877}, {"poll_ms": 0.01912100015033502, "events_ms": 0.008317999800055986, "sleep_ms": 1.0701309997784847, "gap_ms": 0.0027430000955064315}, {"poll_ms": 0.015792999874975067, "events_ms": 0.009890000001178123, "sleep_ms": 1.068164000116667, "gap_ms": 0.0015660002645745408}, {"poll_ms": 0.010350999673391925, "events_ms": 0.003531000402290374, "sleep_ms": 1.0673990000213962, "gap_ms": 0.0008970000635599717}, {"poll_ms": 0.013349999790079892, "events_ms": 0.004053999873576686, "sleep_ms": 1.0698720002437767, "gap_ms": 0.0009949999366654083}, {"poll_ms": 0.028404000204318436, "events_ms": 0.004882999746769201, "sleep_ms": 1.0688390002542292, "gap_ms": 0.0010959997780446429}, {"poll_ms": 0.012007000350422459, "events_ms": 0.005479999799717916, "sleep_ms": 1.0676689998945221, "gap_ms": 0.0009649997991800774}, {"poll_ms": 0.013404000128502958, "events_ms": 0.0037689997043344192, "sleep_ms": 1.0668050003914686, "gap_ms": 0.000982000074145617}, {"poll_ms": 0.013252999906399054, "events_ms": 0.004094000360055361, "sleep_ms": 1.0675429998627806, "gap_ms": 0.00105399976746412}, {"poll_ms": 0.012323999726504553, "events_ms": 0.029895999887230573, "sleep_ms": 1.0676179999791202, "gap_ms": 0.0010230000953015406}, {"poll_ms": 0.010920000022451859, "events_ms": 0.003549000211933162, "sleep_ms": 1.0673679998944863, "gap_ms": 0.001202000021294225}, {"poll_ms": 0.011391000043659005, "events_ms": 0.004022000211989507, "sleep_ms": 1.067392000095424, "gap_ms": 0.0008729998626222368}, {"poll_ms": 0.009456000043428503, "events_ms": 0.008426000022154767, "sleep_ms": 1.0679609999897366, "gap_ms": 0.0009539999155094847}, {"poll_ms": 0.01126000006479444, "events_ms": 0.004471000011108117, "sleep_ms": 1.0700340003495512, "gap_ms": 0.0009759996828506701}, {"poll_ms": 0.009264999789593276, "events_ms": 0.003525000010995427, "sleep_ms": 1.0686150003493822, "gap_ms": 0.0007939997885841876}, {"poll_ms": 0.01688700012891786, "events_ms": 0.005359999704523943, "sleep_ms": 1.0694970001168258, "gap_ms": 0.0010829999155248515}, {"poll_ms": 0.010913000096479664, "events_ms": 0.004740999884234043, "sleep_ms": 1.0677430000214372, "gap_ms": 0.0012629998309421353}, {"poll_ms": 0.010208999810856767, "events_ms": 0.004662999799620593, "sleep_ms": 1.0683550003705022, "gap_ms": 0.0008300003173644654}, {"poll_ms": 0.013088000287098112, "events_ms": 0.004579999767884146, "sleep_ms": 1.0680380000849254, "gap_ms": 0.0008939996405388229}, {"poll_ms": 0.010668000413716072, "events_ms": 0.00474499984193244, "sleep_ms": 1.069169999937003, "gap_ms": 0.000957999873207882}, {"poll_ms": 0.01074700003300677, "events_ms": 0.0056740000218269415, "sleep_ms": 1.067546999820479, "gap_ms": 0.0012519999472715426}, {"poll_ms": 0.009373000011692056, "events_ms": 0.004254000032233307, "sleep_ms": 1.0680599998522666, "gap_ms": 0.000940000063565094}, {"poll_ms": 0.01301199972658651, "events_ms": 0.00460599994767108, "sleep_ms": 1.067117000275175, "gap_ms": 0.0009080004019779153}, {"poll_ms": 0.012699000308202812, "events_ms": 0.0040319996514881495, "sleep_ms": 1.0686240002542036, "gap_ms": 0.0024299997676280327}, {"poll_ms": 0.01054499989550095, "events_ms": 0.005215000328462338, "sleep_ms": 1.0691839997889474, "gap_ms": 0.00156599980982719}, {"poll_ms": 0.015349000022979453, "events_ms": 0.005648999831464607, "sleep_ms": 1.0682229999474657, "gap_ms": 0.0010990002010657918}, {"poll_ms": 0.011637999705271795, "events_ms": 0.0038990001485217363, "sleep_ms": 1.0708630002227437, "gap_ms": 0.000976000137598021}, {"poll_ms": 0.40731899980528397, "events_ms": 0.011970000286964932, "sleep_ms": 1.0705569998208375, "gap_ms": 0.0009629998203308787}, {"poll_ms": 0.011456999800429912, "events_ms": 0.004738999905384844, "sleep_ms": 1.0688310003388324, "gap_ms": 0.001479000275139697}, {"poll_ms": 0.013023000065004453, "events_ms": 0.004997999894840177, "sleep_ms": 1.0677479999685602, "gap_ms": 0.0008659999366500415}, {"poll_ms": 0.011676000212901272, "events_ms": 0.004679000085161533, "sleep_ms": 1.069059999736055, "gap_ms": 0.00075899970397586}, {"poll_ms": 0.013117999969836092, "events_ms": 0.008811000043351669, "sleep_ms": 1.068862000010995, "gap_ms": 0.0012760001482092775}, {"poll_ms": 0.014275000012275996, "events_ms": 0.0056530002439103555, "sleep_ms": 1.0689010000533017, "gap_ms": 0.0010849998943740502}, {"poll_ms": 0.009917000170389656, "events_ms": 0.005396000233304221, "sleep_ms": 1.0683709997465485, "gap_ms": 0.001023999629978789}, {"poll_ms": 0.009960000170394778, "events_ms": 0.004315999831305817, "sleep_ms": 1.0762289998638153, "gap_ms": 0.0008540000635548495}, {"poll_ms": 0.010243000360787846, "events_ms": 0.004226999863021774, "sleep_ms": 1.0687939998206275, "gap_ms": 0.0007779999577905983}, {"poll_ms": 0.012922999758302467, "events_ms": 0.005037999926571501, "sleep_ms": 1.0679950000849203, "gap_ms": 0.0008330002856382634}, {"poll_ms": 0.03039900002477225, "events_ms": 0.004358000296633691, "sleep_ms": 1.0676879996935895, "gap_ms": 0.00074399986260687}, {"poll_ms": 0.009256999874196481, "events_ms": 0.003794999884121353, "sleep_ms": 1.0669289999896137, "gap_ms": 0.0008400002116104588}, {"poll_ms": 0.013191000107326545, "events_ms": 0.00435699985246174, "sleep_ms": 1.0675389999050822, "gap_ms": 0.0007460002962034196}, {"poll_ms": 0.00925799986362108, "events_ms": 0.004499000169744249, "sleep_ms": 1.066685999830952, "gap_ms": 0.0028630001907004043}, {"poll_ms": 0.00900999975783634, "events_ms": 0.0037730001167801674, "sleep_ms": 1.0674870000002556, "gap_ms": 0.0007710000318184029}, {"poll_ms": 0.009067000064533204, "events_ms": 0.004191999778413447, "sleep_ms": 1.0792480002237426, "gap_ms": 0.0009860000318440143}, {"poll_ms": 0.02608399972814368, "events_ms": 0.01566500031913165, "sleep_ms": 1.085415999568795, "gap_ms": 0.0022640001589024905}, {"poll_ms": 0.027566999960981775, "events_ms": 0.01501300039308262, "sleep_ms": 1.0879749997911858, "gap_ms": 0.002488000063749496}, {"poll_ms": 0.04403399998409441, "events_ms": 0.018477000139682787, "sleep_ms": 1.0723099999268015, "gap_ms": 0.004400999841891462}, {"poll_ms": 0.024066000150924083, "events_ms": 0.009445999694435159, "sleep_ms": 1.0717079999267298, "gap_ms": 0.0018330001694266684}, {"poll_ms": 0.016941000012593577, "events_ms": 0.00732100033928873, "sleep_ms": 1.0758809999060759, "gap_ms": 0.0016379999578930438}, {"poll_ms": 0.019100999907095684, "events_ms": 0.01082500011762022, "sleep_ms": 1.2894769997728872, "gap_ms": 0.002752999989752425}, {"poll_ms": 0.02554100001361803, "events_ms": 0.01456300014979206, "sleep_ms": 1.0754499999166, "gap_ms": 0.002790000053209951}, {"poll_ms": 0.022791999981564004, "events_ms": 0.008782999884715537, "sleep_ms": 1.089984999907756, "gap_ms": 0.0017100001059588976}, {"poll_ms": 0.03511299973979476, "events_ms": 0.01789900034054881, "sleep_ms": 1.0780539996630978, "gap_ms": 0.00311800022245734}, {"poll_ms": 0.019291000171506312, "events_ms": 0.015859000086493324, "sleep_ms": 1.0765150000224821, "gap_ms": 0.0020990000848541968}, {"poll_ms": 0.02321700003449223, "events_ms": 0.009657999726186972, "sleep_ms": 1.0736940002971096, "gap_ms": 0.0016019998838601168}, {"poll_ms": 0.018576999991637422, "events_ms": 0.009311999747296795, "sleep_ms": 1.070442000127514, "gap_ms": 0.0018089999684889335}, {"poll_ms": 0.014249000287236413, "events_ms": 0.007307000032596989, "sleep_ms": 1.0704920000534912, "gap_ms": 0.007796999852871522}, {"poll_ms": 0.021905000266997376, "events_ms": 0.012117999631300336, "sleep_ms": 1.0737010002230818, "gap_ms": 0.002303999735886464}, {"poll_ms": 0.015610999980708584, "events_ms": 0.008821999927022262, "sleep_ms": 1.071570000021893, "gap_ms": 0.0019780000002356246}, {"poll_ms": 0.01910700029839063, "events_ms": 0.007749999895168003, "sleep_ms": 1.0700960001486237, "gap_ms": 0.0016469998627144378}, {"poll_ms": 0.013451000086206477, "events_ms": 0.006473999746958725, "sleep_ms": 1.0745100003077823, "gap_ms": 0.0012159998732386157}, {"poll_ms": 0.02501400012988597, "events_ms": 0.009751000106916763, "sleep_ms": 1.0792469997795706, "gap_ms": 0.0015789996723469812}, {"poll_ms": 0.03633400001490372, "events_ms": 0.011754000297514722, "sleep_ms": 1.0710859996834188, "gap_ms": 0.0019770000108110253}, {"poll_ms": 0.015017999885458266, "events_ms": 0.007154000286391238, "sleep_ms": 1.0735659998317715, "gap_ms": 0.0010740000107034575}, {"poll_ms": 0.018963999991683522, "events_ms": 0.009693999800219899, "sleep_ms": 1.0715510002228257, "gap_ms": 0.0018330001694266684}, {"poll_ms": 0.023505000172008295, "events_ms": 0.010458999895490706, "sleep_ms": 1.073494000138453, "gap_ms": 0.001650999820412835}, {"poll_ms": 0.01766300010785926, "events_ms": 0.009375999979965854, "sleep_ms": 1.097994999781804, "gap_ms": 0.0014739998732693493}, {"poll_ms": 0.024837000182742486, "events_ms": 0.013133999800629681, "sleep_ms": 1.0798409998642455, "gap_ms": 0.0028270001166674774}, {"poll_ms": 0.028007000310026342, "events_ms": 0.014932999874872621, "sleep_ms": 1.0773469998639484, "gap_ms": 0.0029150000955269206}, {"poll_ms": 0.0351319999936095, "events_ms": 0.019086000065726694, "sleep_ms": 2.1942249995845486, "gap_ms": 0.0035530001696315594}, {"poll_ms": 0.03845300034299726, "events_ms": 0.018493999959900975, "sleep_ms": 1.086786999621836, "gap_ms": 0.0037760000850539654}, {"poll_ms": 0.031871999908617, "events_ms": 0.01871900030891993, "sleep_ms": 1.0841749999599415, "gap_ms": 0.0031310000849771313}, {"poll_ms": 0.027462000161904143, "events_ms": 0.014169000223773764, "sleep_ms": 1.0928719998446468, "gap_ms": 0.0029459997676895}, {"poll_ms": 0.02972799984490848, "events_ms": 0.01740400011840393, "sleep_ms": 1.0784020000755845, "gap_ms": 0.0035739999475481454}, {"poll_ms": 0.024928000129875727, "events_ms": 0.015706999874964822, "sleep_ms": 1.0905369999818504, "gap_ms": 0.0027689998205460142}, {"poll_ms": 0.07081700005073799, "events_ms": 0.019103999875369482, "sleep_ms": 1.0966859999825829, "gap_ms": 0.0033250003070861567}, {"poll_ms": 0.02658199991856236, "events_ms": 0.01668799995968584, "sleep_ms": 1.1057060000894126, "gap_ms": 0.0032699999792384915}, {"poll_ms": 0.02670799995030393, "events_ms": 0.01727600010781316, "sleep_ms": 1.0903530001087347, "gap_ms": 0.003915999968739925}, {"poll_ms": 0.026250000246363925, "events_ms": 0.018139999610866653, "sleep_ms": 1.088704000267171, "gap_ms": 0.0036289998206484597}, {"poll_ms": 0.035152000236848835, "events_ms": 0.01895099967441638, "sleep_ms": 1.0919850001300802, "gap_ms": 0.004181999884167453}, {"poll_ms": 0.02678600003491738, "events_ms": 0.015470000107598025, "sleep_ms": 4.881434000253648, "gap_ms": 0.002816999767674133}, {"poll_ms": 0.030178000088199042, "events_ms": 0.019190999864804326, "sleep_ms": 1.0715630000959209, "gap_ms": 0.0032819998523336835}, {"poll_ms": 0.018121999801223865, "events_ms": 0.00656100019114092, "sleep_ms": 1.0680719997253618, "gap_ms": 0.0014600000213249587}, {"poll_ms": 0.00989399995887652, "events_ms": 0.004057000296597835, "sleep_ms": 1.0685199999898032, "gap_ms": 0.0008120000529743265}, {"poll_ms": 0.010877000022446737, "events_ms": 0.004527000328380382, "sleep_ms": 1.071604999651754, "gap_ms": 0.0009279997357225511}, {"poll_ms": 0.01285600001210696, "events_ms": 0.004817999979422893, "sleep_ms": 1.0682370002541575, "gap_ms": 0.0011060001270379871}, {"poll_ms": 0.012083999990863958, "events_ms": 0.0037459999475686345, "sleep_ms": 1.074490000064543, "gap_ms": 0.0008629999683762435}, {"poll_ms": 0.013298999874677975, "events_ms": 0.02441200012981426, "sleep_ms": 1.0853949997908785, "gap_ms": 0.0014170000213198364}, {"poll_ms": 0.025102000108745415, "events_ms": 0.015697999970143428, "sleep_ms": 1.0742790000222158, "gap_ms": 0.008471999990433687}, {"poll_ms": 0.021875999664189294, "events_ms": 0.010588000350253424, "sleep_ms": 1.0757589998320327, "gap_ms": 0.0020990000848541968}, {"poll_ms": 0.01813099970604526, "events_ms": 0.010242000371363247, "sleep_ms": 1.0750199999165488, "gap_ms": 0.0017160000425064936}, {"poll_ms": 0.02278299962199526, "events_ms": 0.01050000037139398, "sleep_ms": 1.072198999736429, "gap_ms": 0.0018780001482809894}, {"poll_ms": 0.0189999996109691, "events_ms": 0.010012000075221295, "sleep_ms": 1.081825000255776, "gap_ms": 0.00195500024346984}, {"poll_ms": 0.028188000214868225, "events_ms": 0.015147999874898233, "sleep_ms": 1.0837459999493149, "gap_ms": 0.00337999972543912}, {"poll_ms": 0.020243000108166598, "events_ms": 0.013196000054449541, "sleep_ms": 1.0827269998117117, "gap_ms": 0.0027099999897473026}, {"poll_ms": 0.029433000236167572, "events_ms": 0.01422100012860028, "sleep_ms": 1.090834999558865, "gap_ms": 0.002322000000276603}, {"poll_ms": 0.024839999696268933, "events_ms": 0.012969000181328738, "sleep_ms": 1.0758559997157136, "gap_ms": 0.002714000402193051}, {"poll_ms": 0.016789000255812425, "events_ms": 0.010062000001198612, "sleep_ms": 1.0764469998321147, "gap_ms": 0.0021040000319771934}, {"poll_ms": 0.019564000012906035, "events_ms": 0.010192999980063178, "sleep_ms": 1.1015000000043074, "gap_ms": 0.0023900001906440593}, {"poll_ms": 0.01754300001266529, "events_ms": 0.00992700006463565, "sleep_ms": 1.0776699996313255, "gap_ms": 0.0020170000425423495}, {"poll_ms": 0.02304700001332094, "events_ms": 0.012759000128426123, "sleep_ms": 1.0680460000003222, "gap_ms": 0.002060000042547472}, {"poll_ms": 0.011875999916810542, "events_ms": 0.004461000116862124, "sleep_ms": 1.0726820000854786, "gap_ms": 0.0010469998414919246}, {"poll_ms": 0.012729999980365392, "events_ms": 0.005359999704523943, "sleep_ms": 1.0680530003810418, "gap_ms": 0.0010190001376031432}, {"poll_ms": 0.012176999916846398, "events_ms": 0.004099000307178358, "sleep_ms": 1.0680909999791766, "gap_ms": 0.0009339996722701471}]}
+T161 heartbeat receipt: {"head": "controlled-clock-fixture", "test_sha256": "8be11d947ea53bbfec77660f6b173b4e6d1f146f42a964cd74cfcd108bb6da7e", "platform": "linux", "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]", "cpus": 4, "timer_type": "PreciseTimer", "interval_ms": 1, "beats": 1, "elapsed_ms": 151.02567799976896, "laps_ms": [{"poll_ms": 147.02753399978974, "events_ms": 0.0676099998599966, "sleep_ms": 3.9054670000950864, "gap_ms": 0.0003480004124867264}]}
+E....
+======================================================================
+ERROR: setUpClass (goal2.tests.test_desktop_competitive_jobs.CompetitiveJobsTests)
+----------------------------------------------------------------------
+goal2.tests.pypy_engine.ChildTraceback: Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 198, in main
+    answer = ("ok", resolve(target)(*args, **kwargs), None)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/game/competitive_match.py", line 20, in run_competitive_match
+    return _drive_match(state,image,fixture,reference_seed=reference_seed,delay_byte=delay_byte,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/game/watched_match.py", line 292, in _drive_match
+    events = consume_match(match,quick_at_half_time=quick_at_half_time,_observe=_observe,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/game/watched_match.py", line 320, in consume_match
+    for ev in match.events():
+  File "/home/user/goal2/goal2/engine/original_match/match.py", line 688, in events
+    self._advance()
+         ^^^^^^^^
+  File "/home/user/goal2/goal2/engine/original_match/match.py", line 1094, in _advance
+    stopped = self.m.run(self.end_lin, self.timeout_s, fresh=fresh)
+                     ^^^
+  File "/home/user/goal2/goal2/engine/original_match/port/engine.py", line 277, in run
+    if time.monotonic() > deadline:raise PortError('plain dispatch time limit exceeded')
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+goal2.engine.original_match.port.mem.PortError: plain dispatch time limit exceeded
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/test_desktop_competitive_jobs.py", line 116, in setUpClass
+    out = direct(200)
+  File "/home/user/goal2/goal2/tests/test_desktop_competitive_jobs.py", line 33, in direct
+    return run(s, raw, fixture, record_draws=True)
+  File "/home/user/goal2/goal2/tests/test_campaign_competitive_match.py", line 50, in run
+    return pypy_engine.call(target(),s,raw,f,**options)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 133, in call
+    return start(target, *args, **kwargs).result()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 122, in result
+    raise value from ChildTraceback(text)
+goal2.engine.original_match.port.mem.PortError: plain dispatch time limit exceeded
+
+----------------------------------------------------------------------
+Ran 4 tests in 244.448s
+
+FAILED (errors=1)
+
+PASS goal2.tests.test_extended_squad_t231 (2 s)
+PASS goal2.tests.test_fast_match_selection_643 (3 s)
+PASS goal2.tests.test_fidelity (0 s)
+PASS goal2.tests.test_first_run_t153 (0 s)
+PASS goal2.tests.test_extended_bench_kit_t234 (174 s)
+PASS goal2.tests.test_friendly_goal (5 s)
+PASS goal2.tests.test_friendly_vs_archaeology (2 s)
+PASS goal2.tests.test_full_match (0 s)
+PASS goal2.tests.test_goaldat (0 s)
+PASS goal2.tests.test_grid (0 s)
+PASS goal2.tests.test_gui_gc_813 (3 s)
+PASS goal2.tests.test_fixed_page_t101 (38 s)
+PASS goal2.tests.test_identities (39 s)
+PASS goal2.tests.test_immediate_bench_t188 (38 s, 1 skipped)
+PASS goal2.tests.test_import_help_hlp (0 s)
+PASS goal2.tests.test_imports (0 s)
+PASS goal2.tests.test_injury_fitness_t195 (4 s)
+PASS goal2.tests.test_input (0 s)
+PASS goal2.tests.test_launch_core_save_518 (1 s)
+PASS goal2.tests.test_launch_name_enter (1 s)
+PASS goal2.tests.test_live_card_overlay_619 (1 s, 1 skipped)
+PASS goal2.tests.test_live_record_wire_t196 (1 s, 1 skipped)
+PASS goal2.tests.test_live_tactics_characteristics_641 (9 s)
+PASS goal2.tests.test_live_tactics_worker_641 (0 s, 1 skipped)
+PASS goal2.tests.test_live_team_context_646 (8 s)
+PASS goal2.tests.test_live_team_layout_worker_646 (0 s, 1 skipped)
+PASS goal2.tests.test_live_team_tactics_610 (57 s, 2 skipped)
+PASS goal2.tests.test_main_loop (0 s)
+PASS goal2.tests.test_match_menu_arrows_t184 (4 s)
+PASS goal2.tests.test_held_prematch_t170z (206 s)
+PASS goal2.tests.test_match_prep_t95 (21 s)
+PASS goal2.tests.test_match_preview (0 s)
+PASS goal2.tests.test_match_result_t97 (0 s, 6 skipped)
+PASS goal2.tests.test_matches_on_pipe_t160 (5 s, 4 skipped)
+PASS goal2.tests.test_milestone_review_script (2 s)
+PASS goal2.tests.test_native_assistant_job_t183i (25 s)
+PASS goal2.tests.test_native_bulletin_t170au (1 s)
+PASS goal2.tests.test_native_choices_t170ak (7 s, 1 skipped)
+PASS goal2.tests.test_match_pitch_t94 (103 s)
+PASS goal2.tests.test_native_desk_t170ba (14 s)
+PASS goal2.tests.test_native_driver_actual_t170ac (6 s, 1 skipped)
+PASS goal2.tests.test_native_desk_fixtures_t170bv (25 s)
+PASS goal2.tests.test_native_driver_t170ac (1 s)
+PASS goal2.tests.test_extended_schema_t236 (338 s)
+PASS goal2.tests.test_native_extra_time_t170ao (6 s, 1 skipped)
+PASS goal2.tests.test_native_half_time_t170aj (0 s)
+PASS goal2.tests.test_native_history_t170bz (3 s)
+PASS goal2.tests.test_native_friendly_t332 (13 s, 1 skipped)
+PASS goal2.tests.test_native_management_t170be (15 s)
+PASS goal2.tests.test_native_manager_name_t170ca (15 s)
+PASS goal2.tests.test_native_match_day_t170at (12 s, 1 skipped)
+PASS goal2.tests.test_native_live_positions_t170aq (48 s)
+PASS goal2.tests.test_native_marking_t170as (47 s)
+PASS goal2.tests.test_native_own_tactic_t170bl (20 s)
+PASS goal2.tests.test_native_opportunity_t170am (57 s)
+PASS goal2.tests.test_native_own_tactic_worker_t170bm (28 s)
+PASS goal2.tests.test_native_own_tactics_t170ar (31 s)
+PASS goal2.tests.test_native_pause_t170al (8 s)
+PASS goal2.tests.test_native_pitch_t170ad (2 s)
+FAIL goal2.tests.test_extended_result_save_t237 (584 s)
+T237_NATIVE 1 False 41
+T237_NATIVE 2 False 42
+T237_NATIVE 2 True 42
+T237_NATIVE 0 False 40
+E.....
+======================================================================
+ERROR: test_actual_empty_partial_full_friendly_competitive_version6_roundtrip (goal2.tests.test_extended_result_save_t237.SelectedResultSaves.test_actual_empty_partial_full_friendly_competitive_version6_roundtrip) (count=0, competitive=False)
+----------------------------------------------------------------------
+goal2.tests.pypy_engine.ChildTraceback: Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 198, in main
+    answer = ("ok", resolve(target)(*args, **kwargs), None)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/test_extended_result_save_t237.py", line 47, in actual_saved
+    sample=actual_case(state,raw,fixture,count);result=sample['result']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/test_extended_schema_t236.py", line 43, in actual_case
+    for event in stream:
+  File "/home/user/goal2/goal2/engine/original_match/match.py", line 688, in events
+    self._advance()
+         ^^^^^^^^
+  File "/home/user/goal2/goal2/engine/original_match/match.py", line 1094, in _advance
+    stopped = self.m.run(self.end_lin, self.timeout_s, fresh=fresh)
+                     ^^^
+  File "/home/user/goal2/goal2/engine/original_match/port/engine.py", line 277, in run
+    if time.monotonic() > deadline:raise PortError('plain dispatch time limit exceeded')
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+goal2.engine.original_match.port.mem.PortError: plain dispatch time limit exceeded
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/user/goal2/goal2/tests/test_extended_result_save_t237.py", line 113, in test_actual_empty_partial_full_friendly_competitive_version6_roundtrip
+    state,raw,_=self.sample(count,competitive);before=copy.deepcopy(state)
+                ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/test_extended_result_save_t237.py", line 93, in sample
+    candidate,profile=pypy_engine.call(__name__+':actual_saved',state,raw,fixture,count,competitive)
+                      ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 133, in call
+    return start(target, *args, **kwargs).result()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/user/goal2/goal2/tests/pypy_engine.py", line 122, in result
+    raise value from ChildTraceback(text)
+goal2.engine.original_match.port.mem.PortError: plain dispatch time limit exceeded
+
+----------------------------------------------------------------------
+Ran 6 tests in 584.234s
+
+FAILED (errors=1)
+
+PASS goal2.tests.test_native_pause_tactics_t170ap (12 s)
+PASS goal2.tests.test_native_position_t170bf (7 s)
+PASS goal2.tests.test_native_pitch_actual_t170ad (12 s, 2 skipped)
+PASS goal2.tests.test_native_position_worker_t170bg (14 s)
+PASS goal2.tests.test_native_round_view_t170av (0 s)
+PASS goal2.tests.test_native_roster_move_t170bi (14 s, 1 skipped)
+PASS goal2.tests.test_native_round_tournament_t331 (12 s)
+PASS goal2.tests.test_native_roster_worker_t170bj (15 s, 1 skipped)
+PASS goal2.tests.test_native_season_save_t170ay (14 s)
+PASS goal2.tests.test_native_season_window_t170aa (15 s)
+PASS goal2.tests.test_native_summary_t170cd (4 s)
+PASS goal2.tests.test_native_season_t170aa (24 s)
+PASS goal2.tests.test_native_team_info_t170br (6 s)
+PASS goal2.tests.test_native_substitution_t170an (23 s)
+PASS goal2.tests.test_native_team_tactic_t170bo (9 s)
+PASS goal2.tests.test_new_game (0 s)
+PASS goal2.tests.test_native_tournament_t170bw (4 s)
+PASS goal2.tests.test_owned_match_driver_t170c1 (0 s, 1 skipped)
+PASS goal2.tests.test_p1_fidelity (0 s)
+PASS goal2.tests.test_new_game_vendor_t327 (4 s)
+PASS goal2.tests.test_package_t147 (0 s, 1 skipped)
+PASS goal2.tests.test_plain_renderer (0 s)
+PASS goal2.tests.test_native_team_tactic_worker_t170bp (17 s)
+PASS goal2.tests.test_play_next_t155 (5 s)
+PASS goal2.tests.test_player_card_552 (0 s)
+PASS goal2.tests.test_native_round_view_t170aw (49 s)
+PASS goal2.tests.test_player_card (3 s)
+PASS goal2.tests.test_pool_caps_436 (0 s)
+PASS goal2.tests.test_pool_names (2 s)
+PASS goal2.tests.test_player_performance_t192 (5 s)
+PASS goal2.tests.test_port_route_t151 (0 s, 3 skipped)
+PASS goal2.tests.test_post_match_review_t170ah (0 s)
+PASS goal2.tests.test_portable_stops_636 (0 s)
+PASS goal2.tests.test_pitch_marks_t96 (27 s)
+PASS goal2.tests.test_prematch_controller_t170y (25 s)
+PASS goal2.tests.test_player_card_table_t193 (35 s)
+PASS goal2.tests.test_prematch_marking_t170w (30 s)
+PASS goal2.tests.test_prematch_positions_t170u (19 s)
+PASS goal2.tests.test_prematch_preview_t170s (24 s, 1 skipped)
+PASS goal2.tests.test_prematch_own_t170v (34 s)
+PASS goal2.tests.test_premerge_jobs_567 (0 s)
+PASS goal2.tests.test_premerge_layout_t145 (1 s)
+PASS goal2.tests.test_provenance (0 s)
+PASS goal2.tests.test_prematch_view_t170x (13 s)
+PASS goal2.tests.test_pypy_engine_500 (1 s)
+PASS goal2.tests.test_pypy_worker_t152 (0 s, 2 skipped)
+PASS goal2.tests.test_readable_ui_t186 (9 s)
+PASS goal2.tests.test_pygame_match_view (24 s, 3 skipped)
+PASS goal2.tests.test_repeat_friendlies (0 s)
+PASS goal2.tests.test_prematch_roster_t170q (35 s)
+PASS goal2.tests.test_requires (0 s)
+PASS goal2.tests.test_result (1 s)
+PASS goal2.tests.test_reordered_squad_280 (8 s)
+PASS goal2.tests.test_roster_colours_637 (0 s)
+PASS goal2.tests.test_s08_click_while_renaming (1 s)
+PASS goal2.tests.test_savestate (0 s)
+PASS goal2.tests.test_savestate_exclusion (0 s)
+PASS goal2.tests.test_screen_output (0 s)
+PASS goal2.tests.test_s16_timeout_under_help (2 s)
+PASS goal2.tests.test_season_1994_t170f (0 s, 5 skipped)
+PASS goal2.tests.test_season_1992_t170e (1 s, 7 skipped)
+PASS goal2.tests.test_season_1994_t170fa (1 s, 1 skipped)
+PASS goal2.tests.test_rollover_vendor_t330 (7 s, 1 skipped)
+PASS goal2.tests.test_season_assistant_client_t183h (5 s)
+PASS goal2.tests.test_season_assistant_staging_t183f (7 s)
+PASS goal2.tests.test_season_finals_press_t170cj (0 s, 1 skipped)
+PASS goal2.tests.test_season_news_wire_t170t (0 s, 1 skipped)
+PASS goal2.tests.test_season_oracle_t170d (0 s, 7 skipped)
+PASS goal2.tests.test_season_assistant_t183e (6 s)
+PASS goal2.tests.test_season_pitch_t170ab (0 s, 1 skipped)
+PASS goal2.tests.test_season_pitch_pipe_t170ab (4 s, 1 skipped)
+PASS goal2.tests.test_season_assistant_worker_t183g (8 s)
+PASS goal2.tests.test_season_press_pipe_t303 (2 s, 1 skipped)
+PASS goal2.tests.test_season_press_t170ci (3 s)
+PASS goal2.tests.test_season_publication_t170c2 (1 s)
+PASS goal2.tests.test_season_pitch_window_t170ab (8 s)
+PASS goal2.tests.test_season_vendor_t170a (0 s)
+PASS goal2.tests.test_season_session_t170b (2 s)
+PASS goal2.tests.test_selected_bench_matches_t238 (2 s, 1 skipped)
+PASS goal2.tests.test_session_save (0 s)
+PASS goal2.tests.test_session_save_integration (1 s)
+PASS goal2.tests.test_skills (0 s)
+PASS goal2.tests.test_season_prematch_seam_t170k (16 s)
+PASS goal2.tests.test_squad_select (0 s)
+PASS goal2.tests.test_slow_reach_505 (6 s)
+PASS goal2.tests.test_state (3 s)
+PASS goal2.tests.test_stopped_bench_t188 (0 s, 1 skipped)
+PASS goal2.tests.test_season_worker_t170o (12 s)
+PASS goal2.tests.test_stop_return_t190 (11 s, 1 skipped)
+PASS goal2.tests.test_stopped_view_t170af (1 s)
+PASS goal2.tests.test_substitution_actual_636 (0 s, 4 skipped)
+PASS goal2.tests.test_substitution_control_636 (0 s)
+PASS goal2.tests.test_stopped_view_actual_t170af (19 s, 1 skipped)
+PASS goal2.tests.test_substitution_input_636 (0 s)
+PASS goal2.tests.test_prematch_marks_t312 (136 s, 1 skipped)
+PASS goal2.tests.test_tactics (0 s)
+PASS goal2.tests.test_substitution_ui_636 (15 s)
+PASS goal2.tests.test_tactics_refresh_636 (2 s)
+PASS goal2.tests.test_substitution_flow_t203 (27 s, 1 skipped)
+PASS goal2.tests.test_taker_roster_heading_682 (0 s)
+PASS goal2.tests.test_tactics_characteristics_t202 (5 s)
+PASS goal2.tests.test_team_manager_653 (3 s)
+PASS goal2.tests.test_team_tactics_layout_646 (2 s)
+PASS goal2.tests.test_terminal_display (0 s)
+PASS goal2.tests.test_terminal_input (1 s)
+PASS goal2.tests.test_title_tune_t317 (0 s)
+PASS goal2.tests.test_ui_assistant_t183c (24 s)
+PASS goal2.tests.test_stopped_snapshot_t170ae (68 s, 1 skipped)
+PASS goal2.tests.test_ui_bench_t180 (0 s, 13 skipped)
+PASS goal2.tests.test_ui_bench_rename_t318 (7 s)
+PASS goal2.tests.test_team_tactics_t99 (33 s)
+PASS goal2.tests.test_ui_closed_frames_778 (0 s)
+PASS goal2.tests.test_ui_corner_block_t291 (0 s)
+PASS goal2.tests.test_ui_corner_everywhere_t290 (0 s)
+PASS goal2.tests.test_ui_cell_t209 (6 s, 2 skipped)
+PASS goal2.tests.test_ui_cues_799 (6 s)
+PASS goal2.tests.test_team_card_panels_t198 (45 s)
+PASS goal2.tests.test_ui_foundation_t162 (1 s)
+PASS goal2.tests.test_ui_boards_t178 (17 s)
+PASS goal2.tests.test_ui_extras_t177 (20 s, 1 skipped)
+PASS goal2.tests.test_ui_grid_screens_t211 (35 s)
+PASS goal2.tests.test_ui_desk_t164 (41 s)
+PASS goal2.tests.test_ui_grid_screens_t212b (38 s)
+PASS goal2.tests.test_ui_grid_screens_t213 (62 s)
+PASS goal2.tests.test_ui_grid_screens_t214 (36 s)
+PASS goal2.tests.test_ui_grid_screens_t211b (108 s)
+PASS goal2.tests.test_ui_grid_screens_t216 (13 s)
+PASS goal2.tests.test_ui_grid_t210 (6 s, 1 skipped)
+PASS goal2.tests.test_ui_kits_583 (0 s)
+PASS goal2.tests.test_ui_match_day_t167 (1 s, 15 skipped)
+PASS goal2.tests.test_ui_key_break_t314 (7 s)
+PASS goal2.tests.test_ui_match_menu_band_t324 (2 s)
+PASS goal2.tests.test_ui_native_bracket_t320 (1 s)
+PASS goal2.tests.test_ui_native_default_t329 (1 s)
+PASS goal2.tests.test_ui_native_bracket_t323 (1 s)
+PASS goal2.tests.test_ui_native_desk_play_t170bc (13 s, 1 skipped)
+PASS goal2.tests.test_ui_key_rows_t311 (49 s)
+PASS goal2.tests.test_ui_native_new_career_t328 (35 s)
+PASS goal2.tests.test_ui_native_saves_t170az (7 s)
+PASS goal2.tests.test_ui_new_career_22_t316 (2 s)
+PASS goal2.tests.test_ui_pitch_drawing_t261 (0 s)
+PASS goal2.tests.test_ui_pitch_band_t862 (8 s)
+PASS goal2.tests.test_ui_pitch_t166 (9 s, 11 skipped)
+PASS goal2.tests.test_ui_replay_t181 (5 s, 1 skipped)
+PASS goal2.tests.test_ui_selected_squad_t239 (11 s, 1 skipped)
+PASS goal2.tests.test_ui_save_t168 (22 s)
+PASS goal2.tests.test_ui_start_t163 (17 s)
+PASS goal2.tests.test_ui_stencil_t247 (0 s)
+PASS goal2.tests.test_ui_title_music_t319 (1 s)
+PASS goal2.tests.test_ui_tournament_foot_t321 (1 s)
+PASS goal2.tests.test_ui_world_banner_t313 (1 s)
+PASS goal2.tests.test_ui_world_host_t322 (1 s)
+PASS goal2.tests.test_validation_policy (0 s)
+PASS goal2.tests.test_visible_navigation (0 s)
+PASS goal2.tests.test_watch_qualifiers_t176 (0 s, 5 skipped)
+PASS goal2.tests.test_watch_qualifiers_t176_friendly (0 s, 1 skipped)
+PASS goal2.tests.test_watched_adapter (2 s)
+PASS goal2.tests.test_watched_adapter_fresh_campaigns (0 s, 1 skipped)
+PASS goal2.tests.test_watched_adapter_reseed (0 s, 1 skipped)
+PASS goal2.tests.test_ui_native_desk_t170bb (105 s)
+PASS goal2.tests.test_watched_adapter_squad (0 s, 1 skipped)
+PASS goal2.tests.test_watched_adapter_strict (0 s, 1 skipped)
+PASS goal2.tests.test_watched_bench_t102 (14 s, 7 skipped)
+PASS goal2.tests.test_watched_completion (1 s)
+PASS goal2.tests.test_watched_jobs (23 s, 2 skipped)
+PASS goal2.tests.test_watched_kit_identity (0 s)
+PASS goal2.tests.test_watched_competitive_runtime (39 s, 9 skipped)
+PASS goal2.tests.test_watched_legacy_compatibility (3 s, 1 skipped)
+PASS goal2.tests.test_watched_pitch_jobs_cancel (0 s, 1 skipped)
+PASS goal2.tests.test_watched_pitch_jobs_parity (0 s, 1 skipped)
+PASS goal2.tests.test_watched_publication (0 s)
+PASS goal2.tests.test_watched_publication_campaign (0 s, 1 skipped)
+PASS goal2.tests.test_watched_publication_malformed (0 s, 1 skipped)
+PASS goal2.tests.test_watched_publication_stale (0 s, 1 skipped)
+PASS goal2.tests.test_watched_publication_strict (0 s, 1 skipped)
+PASS goal2.tests.test_watched_publication_tail (0 s, 1 skipped)
+PASS goal2.tests.test_watched_runtime (2 s, 1 skipped)
+PASS goal2.tests.test_watched_save (1 s)
+PASS goal2.tests.test_watched_save_atomic (0 s, 1 skipped)
+PASS goal2.tests.test_watched_save_campaign (0 s, 1 skipped)
+PASS goal2.tests.test_watched_save_roundtrip (0 s, 1 skipped)
+PASS goal2.tests.test_watched_save_write_failure (0 s, 1 skipped)
+PASS goal2.tests.test_watched_startup (2 s)
+PASS goal2.tests.test_watched_pitch_jobs (9 s)
+PASS goal2.tests.test_web_countries (1 s)
+PASS goal2.tests.test_web_matches (1 s)
+PASS goal2.tests.test_web_team_management (1 s)
+PASS goal2.tests.test_web_session_save (5 s)
+PASS goal2.tests.test_ui_squad_t165 (95 s)
+PASS goal2.tests.test_ui_grid_screens_t212 (291 s)
+PASS goal2.tests.test_pitch_observation (2 s)
+PASS goal2.tests.test_pygame_pitch_view (42 s)
+PASS goal2.tests.test_core_match_window_t138 (4 s)
+PASS goal2.tests.test_core_halftime_t139 (2 s)
+PASS goal2.tests.test_core_replay_t140 (22 s)
+game tests: 368/372 modules pass, 269 tests skipped (slow tests not run)
+FAIL pre-merge validation: failing test modules: test_core_delay_t223, test_desktop_competitive_jobs, test_extended_result_save_t237, test_extended_schema_competitive_t236
+exit 1
