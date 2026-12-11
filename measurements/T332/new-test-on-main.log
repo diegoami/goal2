@@ -1,0 +1,37 @@
+main a02bfa01 + the branch's goal2/game/native_friendly.py, native_friendly_jobs.py and the new test only
+test_f_with_goal_dat_alone_lists_a_native_new_games_countries (goal2.tests.test_native_friendly_t332.Choice.test_f_with_goal_dat_alone_lists_a_native_new_games_countries) ... This plugin does not support propagateSizeHints()
+FAIL
+test_a_bad_document_is_refused (goal2.tests.test_native_friendly_t332.Document.test_a_bad_document_is_refused) ... ok
+test_only_a_friendly_of_the_managed_country_at_the_cursor_plays (goal2.tests.test_native_friendly_t332.Document.test_only_a_friendly_of_the_managed_country_at_the_cursor_plays) ... ok
+test_the_document_round_trips_and_is_told_from_a_session_save (goal2.tests.test_native_friendly_t332.Document.test_the_document_round_trips_and_is_told_from_a_session_save) ... ok
+test_from_s02_to_full_time_on_a_native_new_game_and_back_with_nothing_saved (goal2.tests.test_native_friendly_t332.FullTime.test_from_s02_to_full_time_on_a_native_new_game_and_back_with_nothing_saved) ... This plugin does not support propagateSizeHints()
+FAIL
+
+======================================================================
+FAIL: test_f_with_goal_dat_alone_lists_a_native_new_games_countries (goal2.tests.test_native_friendly_t332.Choice.test_f_with_goal_dat_alone_lists_a_native_new_games_countries)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_native_friendly_t332.py", line 128, in test_f_with_goal_dat_alone_lists_a_native_new_games_countries
+    window, start, chooser = self.chooser()
+                             ~~~~~~~~~~~~^^
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_native_friendly_t332.py", line 112, in chooser
+    self.assertIsInstance(chooser, FriendlyScreen, start.message.text())
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: <goal2.ui.s02_start.StartScreen(0x32829c60, name="screen") at 0x7f530a636f00> is not an instance of <class 'goal2.ui.friendly.FriendlyScreen'> : The standalone friendly is not available: it needs e010-r0008-halftime.sav in the data folder.
+
+======================================================================
+FAIL: test_from_s02_to_full_time_on_a_native_new_game_and_back_with_nothing_saved (goal2.tests.test_native_friendly_t332.FullTime.test_from_s02_to_full_time_on_a_native_new_game_and_back_with_nothing_saved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_native_friendly_t332.py", line 145, in test_from_s02_to_full_time_on_a_native_new_game_and_back_with_nothing_saved
+    window, start, chooser = self.chooser()
+                             ~~~~~~~~~~~~^^
+  File "/tmp/claude-0/s/473983884210/scratchpad/t330/main/goal2/tests/test_native_friendly_t332.py", line 112, in chooser
+    self.assertIsInstance(chooser, FriendlyScreen, start.message.text())
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: <goal2.ui.s02_start.StartScreen(0x32ed6650, name="screen") at 0x7f5309ee5e00> is not an instance of <class 'goal2.ui.friendly.FriendlyScreen'> : The standalone friendly is not available: it needs e010-r0008-halftime.sav in the data folder.
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.298s
+
+FAILED (failures=2)
