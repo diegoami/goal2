@@ -254,7 +254,7 @@ class _Preparation:
     """[designed: #254; T160] Encode the game off the owner's thread and send it with `open`. It never reads the
     active owner and never sends a match; a cancelled preparation sends nothing more."""
 
-    def __init__(self, shared, state, template, *, opening=True, fixture=None, competitive=False, encoder=encode):
+    def __init__(self, shared, state, template, *, opening=True, fixture=None, competitive=False, encoder=None):
         self.cancelled = False
         self.error = None
         self.phase = 'encode'
@@ -273,7 +273,7 @@ class _Preparation:
                     self.profile = to_data(self.selection, state.extra_squad)
                 if not opening or self.cancelled:
                     return
-                raw = encoder(state, template)
+                raw = (encode if encoder is None else encoder)(state, template)
                 if self.cancelled:
                     return
                 self.phase = 'open'
@@ -359,8 +359,9 @@ class WatchedJobs:
     engine's command line for a process it starts.
     """
     KIND = 'watched'
-    # [designed: T332] How the owner's game reaches the engine's `open`: a session save of the state and template.
-    _encoder = staticmethod(encode)
+    # [designed: T332] How the owner's game reaches the engine's `open`; None: a session save of the state and template
+    # (the module's `encode`, read when the game is sent).
+    _encoder = None
 
     def __init__(self, owner, *, command=None):
         if getattr(owner, '_watched_jobs', None) is not None:
