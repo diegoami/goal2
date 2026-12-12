@@ -1,0 +1,13 @@
+{
+  "task": "T332",
+  "tested_sha": "8d6431b217f039bedd4b8b8e5e1a40d3dd55db5f",
+  "platform": "Linux cloud container, CPython 3.13 UI, PyPy 3.11 engine, SDL_VIDEODRIVER=dummy QT_QPA_PLATFORM=offscreen",
+  "runs": {
+    "new_test_on_main": {"sha": "a02bfa01 + the branch's native_friendly.py, native_friendly_jobs.py and the new test", "result": "2 failures: S02's F says the template is needed", "log": "new-test-on-main.log"},
+    "focused": {"scope": "GOAL2_SLOW=1: test_native_friendly_t332, test_ui_extras_t177, test_friendly_goal, test_ui_native_default_t329, test_ui_grid_screens_t214", "result": "31 OK", "log": "focused.log"},
+    "bridge": {"scope": "test_watched_jobs, test_watched_pitch_jobs, test_watched_startup, test_engine_pipe_t159, test_matches_on_pipe_t160, test_pypy_worker_t152, test_watched_completion, test_ui_pitch_t166, test_ui_start_t163", "result": "114 OK, 27 skipped", "log": "bridge.log"},
+    "gate_run1": {"result": "4 modules over their time limits while the machine was loaded (core delay, port dispatch limit); none touches T332's files", "log": "gate-run1-timeouts.log"},
+    "gate": {"result": "372/372 modules pass; the HEAD check failed only because receipt logs were committed during the run", "log": "gate.log"}
+  },
+  "reuse": "Every commit after tested_sha adds only files under measurements/T332/ (bridge.log, focused.log, gate-run1-timeouts.log, gate.log, this receipt); no test reads them. Application code, tests, dependencies and fixtures are unchanged (process.md section 3)."
+}
