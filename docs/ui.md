@@ -34,8 +34,8 @@ loaded here is the one the model makes, and the screens copy no career rule.
 
 - **What it needs.** [designed: T329, #509] The native window, which `python -m goal2.ui` opens, needs
   `data_setup.WINDOW_MANIFEST`: GOAL.DAT alone. GOAL.HLP and the E010 half-time template (`e010-r0008-halftime.sav`)
-  are optional there (`WINDOW_OPTIONAL`), checked and taken when the offered folder has them; the template only
-  serves the standalone friendly, which says on S02 that it needs it when it is absent (#509's gap 3). The template
+  are optional there (`WINDOW_OPTIONAL`), checked and taken when the offered folder has them; the template serves
+  only the template mode below (the standalone friendly plays on a native new game since T332, #509's gap 3). The template
   mode (`Window.start`: the template career, its desk, reachable from tests and from a template save) needs
   `TEMPLATE_MANIFEST`, GOAL.DAT and the template, pinned by hash. The Core's boot state is not asked for.
   `data_setup.MANIFEST`, the old window's, is unchanged; `problems`, `complete` and `import_folder` take the
@@ -493,10 +493,12 @@ screen changes meaning.
   C29–C31], not / or P. The bar has no room for two more items at 1440 px, so R stands over C and / over P, two to a
   column.
 - **A standalone friendly (S02, F).** `goal2/ui/friendly.py`: the 128 countries in groups of 16 by world rank, ↑↓
-  and ←→ as on S04; Enter chooses your country, then the opponent, and kicks off; Esc steps back. The friendly is a
-  private `DesktopModel.new_friendly` (no campaign), with the original's suggested captain as *play next game* sets
-  it, played watched on S17 through the bridge (`s17_pitch.MatchController`), your country first; the engine's fixture
-  index is the template's own. At full time (or a cancel) S17 returns to S02 with its result line. It is never the
+  and ←→ as on S04; Enter chooses your country, then the opponent, and kicks off; Esc steps back. [designed: owner,
+  2026-12-11; T332] The list is a native new game's (`BROWSE[0]` chosen, the PC clock's year as S03's default). The
+  friendly is a private native new game with your country chosen (`native_new_game.new_game`, no template, no
+  campaign), with the original's suggested captain as *play next game* sets it, played watched on S17 through the
+  native friendly's bridge (`native_friendly_jobs.NativeFriendlyJobs`, on `s17_pitch.MatchController`), your country
+  first; the engine plays it at the new game's fixture cursor (`goal2/game/native_friendly.py`). At full time (or a cancel) S17 returns to S02 with its result line. It is never the
   window's career, so nothing asks to save and nothing is saved. The original's title takes only Y and N
   [confirmed: T156-R1 steps 0, 242–244; E031 C11–C12].
 - **Renaming the manager (S06, *manager's name*).** A name line in the manager's box, 14 characters at most as S04's;

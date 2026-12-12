@@ -541,3 +541,4 @@ operational status.
 - [T329](T329.md): the native window by default: `python -m goal2.ui` opens `start_native`, its S01 asks for GOAL.DAT alone, the template is optional for the standalone friendly (#509).
 - [T330](T330.md): vendor upstream T144's year rollover at `c6421600`: the season goes on through the crossing, old boundary saves are refused, the proofs end after the crossing (#509).
 - [T331](T331.md): S15's *tournament* before a native managed match reads the round's live memory, and *match stats* before kick-off says there are none (#509, gap 4).
+- [T332](T332.md): the standalone friendly on a native new game, no template: S02's F needs GOAL.DAT alone (#509, gap 3; owner 2026-12-11).

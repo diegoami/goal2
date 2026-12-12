@@ -440,7 +440,9 @@ class Server:
         from goal2.game.session_save import decode
         if self.season.session is not None:
             raise ValueError('discard the held season before opening a legacy game')
-        self.game = decode(payload)
+        from goal2.game.native_friendly import NativeFriendly, is_document
+        # [designed: T332] a native friendly's new game (native_friendly.document) or a session save
+        self.game = NativeFriendly(payload) if is_document(payload) else decode(payload)
 
     def _season(self, header, payload):
         """[designed: T170o] One explicit operation on the child-owned continuation."""
@@ -499,8 +501,16 @@ class Server:
         if not isinstance(options, dict) or set(options) - set(OPTIONS):
             raise ValueError("invalid engine match options")
         fixture = Fixture(**header["fixture"])
-        # [designed: T159] Each match plays the game as opened, a fresh copy, as the file workers loaded it afresh.
-        state, original = copy.deepcopy(self.game[0]), self.game[1]
+        from goal2.game.native_friendly import NativeFriendly
+        native = isinstance(self.game, NativeFriendly)
+        if native:
+            # [designed: T332] a native friendly: a watched friendly on a fresh image of the new game
+            if kind != "watched":
+                raise ValueError("a native friendly is a watched friendly")
+            state, original = self.game.player(), None
+        else:
+            # [designed: T159] Each match plays the game as opened, a fresh copy, as the file workers loaded it afresh.
+            state, original = copy.deepcopy(self.game[0]), self.game[1]
         commands = Commands(self.inbox)
         policy = BenchPolicy(commands, self.send) if bench else None
 
@@ -514,7 +524,12 @@ class Server:
                 policy.pace(frame["sequence"])
             self.send("frame", frame)
         try:
-            if kind == "competitive":
+            if native:
+                from goal2.game.watched_match import FRIENDLY_SUBSTITUTIONS
+                image = self.game.image(fixture)
+                # [designed: owner BM-7, #73; T180] a watched friendly plays with the rebuild's unlimited budget
+                extra = {"substitutions": FRIENDLY_SUBSTITUTIONS}
+            elif kind == "competitive":
                 from goal2.game.competitive_match import prepare_competitive
                 image = prepare_competitive(state, original, fixture)
                 extra = {"substitutions": (5, 5)}

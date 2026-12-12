@@ -8,12 +8,15 @@ career; today's window has *Other games > New standalone friendly* (docs/desktop
   (`s04_country.ordered`): **↑↓** country, **←→** group of 16, **Enter** chooses your country, then the opponent, and
   kicks off; **Esc** steps back (the opponent, then your country, then S02). The same country cannot play itself. A
   click on a country highlights it, a click on the highlighted one is Enter. [designed: T177, S04's keys]
-- **The match** [designed: T177]: a private model, `DesktopModel.new_friendly(your country)` (fresh records, no
-  campaign ledger, as today's), with the original's suggested captain as the desk's *play next game* sets it
-  (`s17_pitch.suggested_captain`, T143's rule) through `DesktopModel.confirm`; then S17 plays it watched through the
-  bridge, on S17's controller (`s17_pitch.MatchController`), your country first (the home side, light
-  red). The engine's fixture index is the template's own (`Image.fixture_index`, the friendly the template was set up
-  for), so no index is invented.
+- **The match** [designed: owner, 2026-12-11, #509 gap 3; T332]: a private native new game with your country chosen
+  (`native_new_game.new_game`, no template), with the original's suggested captain as the desk's *play next game* sets
+  it (`s17_pitch.suggested_captain`, T143's rule); then S17 plays it watched through the native friendly's bridge
+  (`native_friendly_jobs.NativeFriendlyJobs`), on S17's controller (`s17_pitch.MatchController`), your country first
+  (the home side, light red). The engine's fixture index is the new game's fixture cursor (`Image.fixture_index`), so
+  no index is invented (`native_friendly`).
+- **The list** [designed: T332]: one native new game, `native_new_game.BROWSE[0]` chosen, made as the screen opens,
+  gives the countries and their world ranks (`s04_country.native_countries`); every career and friendly starts at the
+  clock of a new game, the PC clock's year as S03's default (`s03_new_game.start_year`).
 - **No match day** [designed: T167's merge]: the friendly has no S14, S15, S16 or S20 (no round, no career). Its own
   bridge plays it with S17's controller; at each stop it plays on with the computer's answer (a set piece's taker
   gets no key, so the original's pick stands, F030; half time plays on), and the bridge closes when the match ends.
@@ -27,7 +30,7 @@ from types import SimpleNamespace
 from PySide6.QtCore import Qt
 
 from goal2.desktop.model import DesktopModel
-from goal2.ui.s04_country import GROUP, ordered, paths
+from goal2.ui.s04_country import GROUP, native_countries, ordered
 from goal2.ui.screen import Screen, set_para
 
 ADDITION = "GOAL2 ADDITION · STANDALONE FRIENDLY"
@@ -37,26 +40,70 @@ STEPS = ("Choose your country", "Choose the opponent")
 
 
 def standalone_fixture(model, opponent):
-    """The friendly's fixture for S17's controller: your country first, the opponent, the template's own fixture
-    index, a friendly (kind 1). [designed: T177]"""
+    """The friendly's fixture for S17's controller: your country first, the opponent, the new game's fixture cursor,
+    a friendly (kind 1). [designed: T177, T332]"""
     from goal2.engine.original_match import Image
     index = Image.from_memory_component(model.state.mem).fixture_index()
     return SimpleNamespace(side_a=model.state.managed_country, side_b=opponent, fixture_id=f"original:{index}", kind=1)
 
 
-def new_friendly(target, country):
-    """The private model of a standalone friendly for `country`: `DesktopModel.new_friendly`, as today's window, with
-    the original's suggested captain set through `confirm`, as the desk's *play next game* does. Its save path is
-    never written."""
+def friendly_clock():
+    """The clock a friendly's new games start from: the PC clock's year, as S03's default. [designed: T332]"""
+    from goal2.game import native_new_game
+    from goal2.ui.s03_new_game import clock_year, start_year
+    return native_new_game.clock(start_year(clock_year()))
+
+
+def goal_dat(target):
+    from goal2.data.goaldat import load
+    return load(target.goal_dat.read_bytes())
+
+
+def new_friendly(target, country, at):
+    """The private model of a standalone friendly for `country`: a native new game at `at` with `country` chosen, its
+    records the model's state, with the original's suggested captain, as the desk's *play next game* sets it; the
+    engine gets the new game itself (`native_friendly.document`). Its save path is never written. [designed: T332]"""
+    from goal2.engine.original_match import Image
+    from goal2.game import engine_tables, native_friendly, native_new_game
     from goal2.ui.s17_pitch import suggested_captain
-    template, data, save = paths(target)
-    model = DesktopModel.open(template, data, save.with_name(f"standalone-friendly{save.suffix}"), country=country)
-    model.new_friendly(country)
-    state = model.state
-    captain = suggested_captain(state)
-    if captain is not None:
-        model.confirm(list(state.starting_eleven or state.managed_squad[:11]), captain, state.country_tactics)
+    try:
+        state = native_new_game.new_game(target.goal_dat, at, country)
+    except RuntimeError as exc:
+        raise ValueError(str(exc)) from exc
+    view = native_friendly.game_state(Image.from_state(state, engine_tables.load()), country)
+    captain = suggested_captain(view) or 0
+    model = DesktopModel(goal_dat(target), native_friendly.document(state, country, captain),
+                         target.saves / "standalone-friendly")
+    model.state = view
+    model.mark_saved()
     return model
+
+
+def friendly_countries(target, at):
+    """The list's rows: a native new game at `at`, `BROWSE[0]` chosen, as S04's browser world. [designed: T332]"""
+    from goal2.engine.original_match import Image
+    from goal2.game import engine_tables, native_new_game
+    try:
+        state = native_new_game.new_games(target.goal_dat, at, [(native_new_game.BROWSE[0], "")])[0]
+    except (OSError, RuntimeError) as exc:
+        raise ValueError(f"Cannot prepare the countries: {exc}") from exc
+    return native_countries(Image.from_state(state, engine_tables.load()))
+
+
+def friendly_kits(model, yours, opponent):
+    """The kits, by the original's rule (`kits.compute`), from the new game's own memory. [designed: T332]"""
+    from goal2.engine.original_match import Image
+    from goal2.ui.kits import compute
+    image = Image.from_memory_component(model.state.mem)
+    return compute(lambda off: image.rd(off, 1), yours, opponent)
+
+
+def result_line(model, outcome):
+    """'Albania 0 — 2 Portugal', from the outcome's own score, your country first. [designed: T332]"""
+    names = model.goaldat.country_names
+    result = outcome.result
+    first, second, score = result["first"], result["second"], result["score"]
+    return f"{names[first]} {score[0]} — {score[1]} {names[second]}"
 
 
 class FriendlyScreen(Screen):
@@ -68,8 +115,9 @@ class FriendlyScreen(Screen):
     def __init__(self, window):
         super().__init__(window)
         self.target = window.target
-        self.browser = DesktopModel.open(*paths(self.target), country=1)   # the names and ranks only
-        self.order = ordered(self.browser.countries(), False)
+        self.clock = friendly_clock()
+        self.goaldat = goal_dat(self.target)
+        self.order = ordered(friendly_countries(self.target, self.clock), False)   # the names and ranks only
         self.index = 0
         self.chosen = []   # your country, then the opponent: country numbers
         self.model = None
@@ -120,7 +168,7 @@ class FriendlyScreen(Screen):
         body.put(frame,61,3,29,19)
 
     def name(self, number):
-        return self.browser.goaldat.country_names[number]
+        return self.goaldat.country_names[number]
 
     def _show(self):
         start = self.index // GROUP * GROUP
@@ -188,14 +236,15 @@ class FriendlyScreen(Screen):
 
     def kick_off(self):
         """S17 over S02 on the friendly; a friendly that cannot start says why here."""
-        from goal2.game.watched_jobs import WatchedJobs
+        from goal2.game.native_friendly_jobs import NativeFriendlyJobs
         from goal2.ui.s17_pitch import MatchController
         yours, opponent = self.chosen
         bridge = None
         try:
-            model = new_friendly(self.target, yours)
-            bridge = WatchedJobs(model)
+            model = new_friendly(self.target, yours, self.clock)
+            bridge = NativeFriendlyJobs(model)
             controller = MatchController(model, standalone_fixture(model, opponent), bridge)
+            controller.kits = friendly_kits(model, yours, opponent)
             controller.start()
         except (OSError, ValueError) as exc:
             if bridge is not None:
@@ -248,7 +297,7 @@ def friendly_pitch():
             self.bridge.close()
             controller = self.controller
             if controller.outcome is not None:
-                text = f"Full time: {self.model.result_text().split(chr(10), 1)[0]}."
+                text = f"Full time: {result_line(self.model, controller.outcome)}."
             elif controller.error is not None:
                 text = f"The match stopped: {controller.error}"
             else:

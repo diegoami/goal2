@@ -43,9 +43,9 @@ TEMPLATE_MANIFEST = (
     (DATA_NAME, MANIFEST[0][1]),
     (TEMPLATE_NAME, "ae2935b9c490745450462b981eb133e611bc72de4abfb11aba3e850caf4e9949"),
 )
-# [designed: T329, #509] The template route's files are TEMPLATE_MANIFEST (the template career, its desk and the
-# standalone friendly). The new window starts native (T328's new career, T170's desk), so it needs GOAL.DAT alone; the
-# template is one of its optional files (WINDOW_OPTIONAL), kept for the standalone friendly until gap 3 is settled.
+# [designed: T329, #509] The template route's files are TEMPLATE_MANIFEST (the template career and its desk). The new
+# window starts native (T328's new career, T170's desk), so it needs GOAL.DAT alone; the template is one of its optional
+# files (WINDOW_OPTIONAL), for the template mode's careers. The standalone friendly needs no template since T332.
 # OPTIONAL: files taken when the offered folder has them, checked like MANIFEST's, but whose absence does not stop
 # the import. [designed: owner, 2026-11-03, #526] GOAL.HLP, the original's help file, for the redesigned UI's F1
 # (docs/design/ui-2026-11, S22). [confirmed: goal2-archaeology artifacts/known.json, GOAL.HLP, 32569 bytes]

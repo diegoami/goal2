@@ -13,7 +13,8 @@ state, which the mockup's third row names, is not asked for; the template takes 
 
 [designed: T329, #509] In the native window, which `python -m goal2.ui` opens, the files are
 `data_setup.WINDOW_MANIFEST`: GOAL.DAT alone. The template's row is optional there (`WINDOW_OPTIONAL`), taken for the
-standalone friendly when the folder has it. The template mode (`Window.start`) still asks for `TEMPLATE_MANIFEST`.
+template mode's careers when the folder has it; the standalone friendly plays on a native new game (T332). The template
+mode (`Window.start`) still asks for `TEMPLATE_MANIFEST`.
 """
 from __future__ import annotations
 
@@ -36,7 +37,7 @@ NEEDED_FOR = {
     data_setup.BOOT_NAME: "title music, optional",   # [designed: owner, 2026-12-05, #1057; T319] data_setup.IF_MATCHING
 }
 # [designed: T329] the native window's words for the template's row: an optional file, for the standalone friendly
-NATIVE_NEEDED_FOR = dict(NEEDED_FOR, **{data_setup.TEMPLATE_NAME: "standalone friendly, optional"})
+NATIVE_NEEDED_FOR = dict(NEEDED_FOR, **{data_setup.TEMPLATE_NAME: "template careers, optional"})
 ROWS = (data_setup.DATA_NAME, data_setup.HELP_NAME, data_setup.TEMPLATE_NAME,   # the mockup's order
         data_setup.BOOT_NAME)                                                  # [T319] after them
 

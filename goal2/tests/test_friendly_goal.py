@@ -3,7 +3,8 @@
 S17 hands a painted goal to its match day (`self.day.goal`), and `MatchController` stops polling the engine until
 the goal is dismissed. The standalone friendly has no match day: its stand-in held only `stop`, so its first goal
 raised AttributeError on every tick and the pitch froze; only R (quick result) got past it. T177's friendly test
-presses R at once, so it never met a goal. Here a controller that has painted a goal is ticked once.
+presses R at once, so it never met a goal. Here a controller that has painted a goal is ticked once. Since T332 the
+friendly's model is a native new game's, made under PyPy 3.11 from GOAL.DAT.
 """
 import shutil
 import tempfile
@@ -19,7 +20,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from goal2.desktop import data_setup  # noqa: E402
 from goal2.desktop.match_view import PLAYBACK_RATE, Display  # noqa: E402
 from goal2.ui import theme  # noqa: E402
-from goal2.ui.friendly import friendly_pitch, new_friendly  # noqa: E402
+from goal2.ui.friendly import friendly_clock, friendly_pitch, new_friendly  # noqa: E402
 from goal2.ui.kits import Kits  # noqa: E402
 from goal2.ui.window import Window  # noqa: E402
 
@@ -64,20 +65,21 @@ class Bridge:
         pass
 
 
-@requires.need(files=("GOAL.DAT", data_setup.TEMPLATE_NAME))
+@requires.need(files=("GOAL.DAT",))
 class FriendlyGoal(unittest.TestCase):
     def setUp(self):
         theme.install(APP)
         self.root = Path(tempfile.mkdtemp(prefix="goal2-friendly-goal-"))
         self.addCleanup(shutil.rmtree, self.root, True)
         (self.root / "data").mkdir()
-        for name in (data_setup.DATA_NAME, data_setup.TEMPLATE_NAME):
-            shutil.copy(CACHE / name, self.root / "data" / name)
+        shutil.copy(CACHE / data_setup.DATA_NAME, self.root / "data" / data_setup.DATA_NAME)
         self.target = data_setup.Paths(self.root)
 
     def test_a_painted_goal_is_dismissed_and_play_goes_on(self):
         import goal2.ui.s17_pitch as s17
-        model = new_friendly(self.target, 20)
+        from goal2.tests.test_pypy_worker_t152 import pypy
+        pypy()
+        model = new_friendly(self.target, 20, friendly_clock())
         window = Window(self.target)
         self.addCleanup(window.deleteLater)
         controller = GoalPaintedController()
