@@ -152,7 +152,11 @@ def main(argv=None) -> int:
     from goal2.ui.native_desk import NativeDeskScreen
     from goal2.ui.native_match_day import NativeMatchOpening
     from goal2.ui.s05_bulletin import BulletinScreen
+    from goal2.ui.native_pitch import NativePitchScreen
+    from goal2.ui.native_review import NativeReviewScreen
     from goal2.ui.s14_round import RoundScreen
+    from goal2.ui.s15_match_menu import MenuScreen
+    from goal2.ui.s16_choose import ChooseScreen
     clock = native_new_game.clock(s03_new_game.start_year(1992))
     state = native_new_game.new_game(target.goal_dat, clock, 20, "K Ees")
     window.open_career(NativeSaveOwner(SeasonCampaign(state)))
@@ -168,23 +172,40 @@ def main(argv=None) -> int:
         steps["match"] = {"pass": False, "not_started": type(window.current()).__name__}
         return done(1)
     day = desk.native_round
-    while day.phase != "after_results" and time.monotonic() - started < args.limit:
-        app.processEvents()
-        time.sleep(.005)
-    if day.phase != "after_results" or not isinstance(window.current(), RoundScreen):
-        steps["match"] = {"pass": False, "phase": day.phase, "then": type(window.current()).__name__}
-        return done(1)
     revision = desk.model.campaign.revision
-    key(Qt.Key.Key_Return)
-    while isinstance(window.current(), BulletinScreen):
-        key(Qt.Key.Key_Return)
+    # Holland's first game is a friendly the manager watches: the round's results (Enter), the match menu (Enter), the
+    # captain (C, the computer's), the pitch (the quick result), the stops (Enter), "Resume round" (Enter), then the boards back to the desk.
+    quick = None
+    while window.current() is not desk and time.monotonic() - started < args.limit:
+        app.processEvents()
+        current = window.current()
+        if day.phase == "failed":
+            break
+        if isinstance(current, NativePitchScreen):
+            if answer_live_stop(window, current, key):
+                pass
+            elif quick is not current and day.phase == "playing":
+                quick = current
+                current.quick_result()
+            elif day.phase == "complete":
+                key(Qt.Key.Key_Return)
+        elif isinstance(current, ChooseScreen):
+            key(Qt.Key.Key_C, "c")
+        elif isinstance(current, NativeReviewScreen):   # half-time, substitutions, extra time, the post-match review
+            if current.phase == "ready":
+                key(Qt.Key.Key_Return)
+        elif isinstance(current, (RoundScreen, MenuScreen, BulletinScreen)) and not getattr(current, "arriving", False):
+            key(Qt.Key.Key_Return)
+        elif type(current).__name__ == "BenchScreen":
+            answer_live_stop(window, current, key)
+        time.sleep(.005)
     wall = round(time.monotonic() - started, 1)
     worker = engine_python()
-    steps["match"] = {"pass": window.current() is desk and desk.model.campaign.revision == revision + 1
+    steps["match"] = {"pass": window.current() is desk and day.phase != "failed" and desk.model.campaign.revision == revision + 1
                       and (args.expect_root is None
                            or Path(worker).resolve() == args.expect_root.resolve() / "pypy" / "pypy.exe"),
                       "worker": worker, "match_wall_s": wall, "revision": desk.model.campaign.revision,
-                      "then": type(window.current()).__name__}
+                      "phase": day.phase, "then": type(window.current()).__name__}
     window.leave()
     app.processEvents()
     return done(0 if steps["match"]["pass"] else 1)
