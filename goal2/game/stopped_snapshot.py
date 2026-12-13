@@ -11,7 +11,7 @@ from zlib import error as ZlibError
 
 from goal2.engine.original_match.image import Image
 from goal2.engine.original_match import screens as S
-from goal2.game import engine_tables
+from goal2.game import engine_tables, selected_bench
 from goal2.game.prematch_view import _words
 from goal2.game.season import canonical_hash
 
@@ -67,7 +67,8 @@ class StoppedMatchSnapshot:
         try:
             image=Image.from_state(native,engine_tables.load())
             players=tuple(image.players());countries=tuple(image.countries())
-            squad=_words(current.get('eleven'),11,zero=True)+_words(current.get('bench'),9,zero=True)
+            eleven,bench,extras=selected_bench.split(current)   # [designed: T336] a 22-place squad's selected extras
+            squad=_words(eleven,11,zero=True)+_words(bench,9,zero=True)
             _words(list(squad),20,zero=True)
             sides=(image.rd(0x9B34),image.rd(0x9B36))
             if (any(len(p)!=20 for p in players) or any(len(c)!=191 for c in countries)
@@ -75,8 +76,8 @@ class StoppedMatchSnapshot:
                     or managed_country not in sides or tuple(image.squad(managed_country))!=squad):
                 raise ValueError('invalid stopped native records/roster/sides')
             _words(image.squad(sides[1-sides.index(managed_country)]),20,zero=True)
-            expected=dict(positions=[[w,players[w][6]] for w in squad if w],
-                player_records=[[w,players[w].hex()] for w in squad if w],
+            expected=dict(positions=[[w,players[w][6]] for w in list(squad)+list(extras) if w],
+                player_records=[[w,players[w].hex()] for w in list(squad)+list(extras) if w],
                 tactics=countries[managed_country][0x2D],
                 substitutions_left=image.rd(S.SUBS_LEFT+sides.index(managed_country),1),
                 team_context=dict(match_set_up=image.rd(0xC1E,1),in_match_menu_used=image.rd(0xC1F,1),

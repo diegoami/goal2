@@ -10,7 +10,7 @@ from zlib import error as ZlibError
 
 from goal2.engine.original_match.image import Image
 from goal2.engine.original_match import screens as S
-from goal2.game import engine_tables
+from goal2.game import engine_tables, selected_bench
 from goal2.game.season import canonical_hash
 from goal2.game.state import GameState
 
@@ -64,11 +64,14 @@ class PrematchView:
             raise ValueError('invalid native pre-match state') from exc
         if any(len(p)!=20 for p in players) or any(len(c)!=191 for c in countries):
             raise ValueError('invalid pre-match record spans')
-        squad=_words(data.get('eleven'),11,zero=True)+_words(data.get('bench'),9,zero=True)
+        # [designed: T336] a 22-place squad's selected extras follow the nine on the bench; they stay in the made pool
+        eleven,bench,extras=selected_bench.split(data)
+        squad=_words(eleven,11,zero=True)+_words(bench,9,zero=True)
         if len({w for w in squad if w})!=sum(bool(w) for w in squad):
             raise ValueError('duplicate squad membership')
         pool=_words(data.get('pool'),80,zero=True)
-        if (set(pool)-{0})&(set(squad)-{0}) or tuple(image.squad(managed_country))!=squad:
+        if ((set(pool)-{0})&(set(squad)-{0}) or tuple(image.squad(managed_country))!=squad
+                or not set(extras)<=set(pool)):
             raise ValueError('pre-match roster mismatch')
         # [confirmed: F011, Match._pool at87d92501] Read the current manager's
         # made list, not the legacy career's assumed canonical reserve IDs.
@@ -93,12 +96,12 @@ class PrematchView:
                 or declared!=context or type(data.get('tactics')) is not int
                 or data['tactics']!=countries[managed_country][0x2D]):
             raise ValueError('pre-match context/tactics mismatch')
-        expected=[[w,players[w].hex()] for w in squad if w]
+        expected=[[w,players[w].hex()] for w in list(squad)+list(extras) if w]
         records,positions=data.get('player_records'),data.get('positions')
         if (not isinstance(records,list) or not isinstance(positions,list)
                 or any(not isinstance(r,list) or len(r)!=2 or type(r[0]) is not int or type(r[1]) is not str for r in records)
                 or any(not isinstance(r,list) or len(r)!=2 or any(type(v) is not int for v in r) for r in positions)
-                or records!=expected or positions!=[[w,players[w][6]] for w in squad if w]):
+                or records!=expected or positions!=[[w,players[w][6]] for w in list(squad)+list(extras) if w]):
             raise ValueError('pre-match current records mismatch')
         side=sides.index(managed_country)
         marks=tuple(image.rd(S.MARKING-2+40*side+2*slot) for slot in range(1,21))

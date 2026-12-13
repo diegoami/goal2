@@ -42,6 +42,7 @@ class _NativeSquadModel:
         self.campaign = campaign
         self.state.campaign = campaign
         self.state.squad_capacity = campaign.squad_capacity
+        self._extras = tuple(campaign.extra_squad)
         # [confirmed: F011, Core pool reader] Read the manager's actual A927 list.
         self._pool = tuple(row for row in pool(image)['rows'] if row['player'])
         if any(not 1 <= row['player'] < len(self.state.players) for row in self._pool):
@@ -50,18 +51,33 @@ class _NativeSquadModel:
     def view(self):
         view = {'country_name': self._country_name, 'players': [_row(row) for row in self._squad]}
         if self.state.squad_capacity != 20:
-            view['squad_slots'] = [row['player'] for row in self._squad] + list(self.campaign.extra_squad)
+            # [designed: T336] A selected extra is a pool word: his row is the pool's, shown on the squad pane.
+            pool = {row['player']: row for row in self._pool}
+            view['players'] += [_row(pool[word]) for word in self._extras if word is not None and word in pool]
+            view['squad_slots'] = [row['player'] for row in self._squad] + list(self._extras)
         return view
 
     def resize_squad(self, capacity):
-        """[designed: T334] Twenty or twenty-two places; the places stay empty until a match plays them."""
+        """[designed: T334] Twenty or twenty-two places."""
         self.campaign.resize_squad(capacity)
         self.state.squad_capacity = self.campaign.squad_capacity
+        self._extras = tuple(self.campaign.extra_squad)
+
+    def fill_extra(self, slot, word):
+        """[designed: T336] A made-pool player into extra place `slot` (or the place emptied for None). Overlay only.
+        A selected player is meant to be match-day eligible (docs/extended-squads.md), as on the Python route."""
+        if word is not None:
+            from goal2.game import eligibility
+            if type(word) is int and 0 < word < len(self.state.players) and eligibility.reasons(self.state.players[word]):
+                raise ValueError('That player is unavailable: ' + ', '.join(eligibility.reasons(self.state.players[word])))
+        self.campaign.fill_extra(slot, word)
+        self._extras = tuple(self.campaign.extra_squad)
 
     def pool_view(self, *, query='', position=None):
         query = fold(query)
+        selected = {word for word in self._extras if word is not None}   # [designed: T336] visible_pool hides them
         return {'reserves': [_row(row) for row in self._pool
-                             if (position is None or row['position'] == position)
+                             if (position is None or row['position'] == position) and row['player'] not in selected
                              and query in fold(self.goaldat.player_names[row['player']])]}
 
 
@@ -71,6 +87,8 @@ class NativeSquadScreen(SquadScreen):
     def __init__(self, window, owner):
         self.owner = owner
         self.squad_job = None
+        self._vacancy = None      # [designed: T336] an extra place chosen first; the pool pick that follows fills it
+        self._promotion = None    # [designed: T336] (place, player) of a squad player exchanged for the extra there
         self._prepared_assistant = None
         self.revision = owner.campaign.revision
         super().__init__(window, _NativeSquadModel(owner.campaign), back='desk')
@@ -171,18 +189,63 @@ class NativeSquadScreen(SquadScreen):
         return True
 
     def press_move(self):
-        if not self._edit_ready() or (word := self.current()) is None:
+        if not self._edit_ready():
             return
+        row = self.current_row()
+        if row is None:
+            return
+        if row['id'] is None:
+            return self._press_vacancy(row['extra_slot'])
+        word = row['id']
         here = self.side, word
         if self.picked == here:
             self.picked = None
+            self._vacancy = None
             return self.say('')
+        extras = [w for w in self.owner.campaign.extra_squad if w is not None]
         if self.picked is None or self.picked[0] == self.side == 'pool':
             if self.side == 'pool':
                 return self._submit('pool_pick', player=word)
             self.picked = here
+            self._vacancy = None   # a squad pick ends the choice of a place
             return self.say('')
+        # [designed: T336] A selected extra is a pool word the overlay holds beside the twenty.
+        if word in extras and self.picked[0] == 'pool':
+            return self._fill(self._place_of(word), self.picked[1])   # the pool player replaces the extra
+        if self.picked[0] == 'squad' and self.picked[1] in extras and word not in extras and self.side == 'squad':
+            return self._promote(extra=self.picked[1], outgoing=word)
+        if word in extras and self.picked[0] == 'squad' and self.side == 'squad' and self.picked[1] not in extras:
+            return self._promote(extra=word, outgoing=self.picked[1])
         self._submit('roster_move', first=self.picked[1], second=word)
+
+    def _place_of(self, word):
+        return list(self.owner.campaign.extra_squad).index(word)
+
+    def _press_vacancy(self, slot):
+        if self.picked is not None and self.picked[0] == 'pool':
+            return self._fill(slot, self.picked[1])
+        self.picked = None
+        self._vacancy = slot
+        self.show_side('pool')
+        self.say('Choose a player from the pool for this place.')
+
+    def _fill(self, slot, word):
+        try:
+            self.model.fill_extra(slot, word)
+        except ValueError as exc:
+            self.picked = self._vacancy = None
+            return self.say(str(exc))
+        self.picked = self._vacancy = None
+        self.side = 'squad'
+        self.reload_committed()
+        self.cursor['squad'] = 20 + slot
+        self.say('Extra place filled.')
+
+    def _promote(self, *, extra, outgoing):
+        """[designed: T336] The original's own exchange of a squad player and a pool player (the extra is a pool word),
+        then the outgoing player takes the extra's place; the extra is in the twenty."""
+        self._promotion = (self._place_of(extra), outgoing)
+        self._submit('roster_move', first=outgoing, second=extra)
 
     def reposition(self, step):
         if step == 1:
@@ -226,14 +289,22 @@ class NativeSquadScreen(SquadScreen):
         if reply['revision'] != campaign.revision or reply['input_hash'] != campaign.canonical_hash:
             return self._stale()
         if (refusal := reply.get('refusal')) is not None:
+            self._vacancy = self._promotion = None
             return self.say(_REFUSALS[refusal])
         if kind == 'pool_pick':
             # [confirmed: F031/DEA6] A pool-first Enter may mark only after the native gate.
+            if self._vacancy is not None:   # [designed: T336] the place was chosen first: the gated pick fills it
+                return self._fill(self._vacancy, reply['player'])
             self.picked = 'pool', reply['player']
             return self.say('')
+        promotion, self._promotion = self._promotion, None
         try:
             campaign.publish_management(reply['state'], action=_ACTIONS[kind], revision=reply['revision'],
                                         input_hash=reply['input_hash'], output_hash=reply['output_hash'])
+            if kind == 'roster_move' and promotion is not None:
+                # [designed: T336] the extra joined the twenty (his place was emptied on install): the player he
+                # replaced is now in the pool and takes the place
+                campaign.fill_extra(*promotion)
         except (RuntimeError, ValueError) as exc:
             self.picked = None
             self.reload_committed()
@@ -275,4 +346,5 @@ class NativeSquadScreen(SquadScreen):
             self.squad_job = None
             self.squad_timer.stop()
         self.picked = None
+        self._vacancy = self._promotion = None
         self.message = ''
