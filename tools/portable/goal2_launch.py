@@ -1,9 +1,9 @@
 """[designed: owner, 2026-11-02, T147] The portable build's launcher, run by goal2.cmd under the bundled CPython's
-pythonw.exe: it gives the match workers the bundled PyPy and starts the desktop (`-m goal2.desktop`) in this process,
+pythonw.exe: it gives the match workers the bundled PyPy and starts the new window (`-m goal2.ui`) in this process,
 with every argument passed through (docs/packaging.md).
-[designed: owner, 2026-11-03, T169, design README §6 item 17] goal2-new.cmd runs it with `--window new` first: the
-same environment, then the new window (`-m goal2.ui`) instead. Without `--window` it is today's desktop, the default
-until T170.
+[designed: owner, 2026-11-03 and 2026-10-27/29, T169] The new window is the default since the native window needs
+GOAL.DAT alone (T329) and plays a whole season (T170, T330). goal2-desktop.cmd, a development build's, runs this with
+`--window desktop` first: the same environment, then the superseded desktop (`-m goal2.desktop`) instead.
 
 The folder it sits in is the build's root (`python/`, `pypy/`, `goal2.cmd`, this file), whatever the working directory.
 The environment it sets is inherited by every worker:
@@ -25,7 +25,7 @@ from pathlib import Path
 ENGINE = ("pypy", "pypy.exe")
 DROPPED = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP")
 WINDOWS = {"desktop": "goal2.desktop", "new": "goal2.ui"}
-MODULE = WINDOWS["desktop"]
+MODULE = WINDOWS["new"]
 
 
 def environment(root, env) -> dict:
@@ -38,8 +38,8 @@ def environment(root, env) -> dict:
 
 
 def window(args) -> tuple[str, list]:
-    """The module to run and its arguments: a leading `--window desktop|new` (the launcher's own, from goal2-new.cmd)
-    picks the module and is taken off; without it, the desktop with every argument."""
+    """The module to run and its arguments: a leading `--window desktop|new` (the launcher's own, from goal2-desktop.cmd)
+    picks the module and is taken off; without it, the new window with every argument."""
     args = list(args)
     if args[:1] != ["--window"]:
         return MODULE, args
@@ -50,7 +50,7 @@ def window(args) -> tuple[str, list]:
 
 def main(argv=None, root=None, run=runpy.run_module):
     """Set this process's environment for the build at `root` (default: this file's folder) and run the module
-    `--window` picks (default: the desktop) with the rest of `argv` (default: this process's arguments)."""
+    `--window` picks (default: the new window) with the rest of `argv` (default: this process's arguments)."""
     root = Path(root) if root is not None else Path(__file__).resolve().parent
     module, args = window(sys.argv[1:] if argv is None else argv)
     new = environment(root, os.environ)

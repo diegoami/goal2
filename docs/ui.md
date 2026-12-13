@@ -5,8 +5,8 @@ The design sources for this window, which one wins, and the issues that carry th
 
 The rebuilt UI of [the design](design/ui-2026-11/README.md), in PySide6 widgets ([the technology](design/technology-2026-11/README.md),
 the owner's decision D1, #527). It is built beside today's window, `goal2/desktop`, which stays the shipped window
-and the portable build's default until T169 switches over. [designed: owner, 2026-11-03, #526, #527, #536]
-[designed: T225] Its launcher `goal2-new.cmd` is in development builds only, not in v0.1's ZIP (docs/packaging.md).
+and was the portable build's default until T169 switched it to this window (2026-12-13). [designed: owner, 2026-11-03, #526, #527, #536]
+[designed: T169] Its launcher is `goal2.cmd`; `goal2-desktop.cmd`, the superseded window's, is in development builds only (docs/packaging.md).
 
     python -m goal2.ui [--data-root DIR] [--import FOLDER]
     QT_QPA_PLATFORM=offscreen python -m goal2.ui --screenshot DIR

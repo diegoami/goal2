@@ -4,9 +4,9 @@ From given inputs (fake interpreter archives served by file:// URLs, a fake goal
 unpacks what it is asked to install) the build lays out `python/`, `pypy/` and the launcher, records where every file
 came from and zips it; it refuses a download whose SHA-256 differs from the manifest, an unhashed requirement and an
 original-game file; the launcher gives the workers the bundled PyPy and passes its arguments through, and
-goal2-new.cmd starts the new window with the same environment (T169). [designed: T225] The release build (v0.1's ZIP,
-the default) ships goal2.cmd and the player's README only, check-zip refuses goal2-new.cmd in it, and only a
-development build has goal2-new.cmd. The real build and its packaged smoke run on Windows in
+goal2.cmd starts the new window (T169, which made it the default on 2026-12-13); goal2-desktop.cmd starts the
+superseded desktop with the same environment. [designed: T225] The release build ships goal2.cmd and the player's
+README only, check-zip refuses goal2-desktop.cmd in it, and only a development build has goal2-desktop.cmd. The real build and its packaged smoke run on Windows in
 .github/workflows/package.yml; `CorePath` runs the smoke's player path (tools/portable/smoke_core.py) from the source
 tree under GOAL2_SLOW=1."""
 import hashlib
@@ -115,7 +115,7 @@ class Layout(unittest.TestCase):
                     "goal2.cmd", "goal2_launch.py", "README.txt", bp.RECORD):
             self.assertTrue((folder / rel).is_file(), rel)
         # [designed: T225] the release build: no development launcher; the README with Windows line ends
-        self.assertFalse((folder / "goal2-new.cmd").exists())
+        self.assertFalse((folder / "goal2-desktop.cmd").exists())
         readme = (folder / "README.txt").read_bytes()
         self.assertEqual(readme, (ROOT / "tools/portable/README.txt").read_text(encoding="utf-8")
                          .replace("\n", "\r\n").encode("utf-8"))
@@ -250,7 +250,7 @@ class Launcher(unittest.TestCase):
         with patch.dict(os.environ, {"PYTHONPATH": "elsewhere", "PYTHONHOME": "x", "KEEP": "1"}), \
                 patch.object(sys, "argv", ["goal2_launch.py"]):
             goal2_launch.main(["--data", "my data/GOAL.DAT", "--help"], root=root, run=run)
-        self.assertEqual((seen["module"], seen["run_name"]), ("goal2.desktop", "__main__"))
+        self.assertEqual((seen["module"], seen["run_name"]), ("goal2.ui", "__main__"))
         self.assertEqual(seen["argv"][1:], ["--data", "my data/GOAL.DAT", "--help"])
         env = seen["env"]
         self.assertEqual(env["GOAL2_ENGINE_PYTHON"], str(root / "pypy" / "pypy.exe"))
@@ -265,13 +265,14 @@ class Launcher(unittest.TestCase):
         self.assertEqual(seen, {"env": str(Path(goal2_launch.__file__).resolve().parent / "pypy" / "pypy.exe"),
                                 "argv": ["--x"]})
 
-    def test_it_runs_the_desktop_with_the_arguments(self):
+    def test_it_runs_the_new_window_with_the_arguments(self):
+        # [designed: T169, 2026-12-13] the default is the new window, whose files are GOAL.DAT alone
         r = subprocess.run([sys.executable, str(ROOT / "tools/portable/goal2_launch.py"), "--help"],
                            capture_output=True, text=True, cwd=tempfile.gettempdir(),
                            env=dict(os.environ, PYTHONPATH=str(ROOT)), timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("goal2 desktop country management", r.stdout)
-        self.assertIn("--core-boot", r.stdout)
+        self.assertIn("goal2's new window", r.stdout)
+        self.assertIn("--data-root", r.stdout)
 
     def test_the_cmd_starts_the_launcher_under_pythonw_with_every_argument(self):
         text = (ROOT / "tools/portable/goal2.cmd").read_text()
@@ -289,9 +290,9 @@ def cmd_arguments(name):
     return rest[:-len(" %*")].split()
 
 
-class NewWindowLauncher(unittest.TestCase):
-    """[designed: owner, 2026-11-03, T169] goal2-new.cmd: the new window (goal2.ui) beside goal2.cmd, which stays
-    today's desktop and the default; the same environment from the same goal2_launch.py."""
+class DesktopLauncher(unittest.TestCase):
+    """[designed: owner, 2026-11-03, T169; 2026-12-13] goal2-desktop.cmd: the superseded desktop (goal2.desktop) beside
+    goal2.cmd, which starts the new window (goal2.ui); the same environment from the same goal2_launch.py."""
 
     def launch(self, args, env):
         seen = {}
@@ -302,15 +303,15 @@ class NewWindowLauncher(unittest.TestCase):
             goal2_launch.main(args, root=Path(tempfile.gettempdir()) / "goal2 portable ä", run=run)
         return seen
 
-    def test_the_new_cmd_starts_the_launcher_under_pythonw_with_window_new_and_every_argument(self):
-        text = (ROOT / "tools/portable/goal2-new.cmd").read_text()
-        self.assertIn('"%~dp0python\\pythonw.exe" "%~dp0goal2_launch.py" --window new %*\n', text)
+    def test_the_desktop_cmd_starts_the_launcher_under_pythonw_with_window_desktop_and_every_argument(self):
+        text = (ROOT / "tools/portable/goal2-desktop.cmd").read_text()
+        self.assertIn('"%~dp0python\\pythonw.exe" "%~dp0goal2_launch.py" --window desktop %*\n', text)
         self.assertIn("exit /b %ERRORLEVEL%", text)
-        self.assertEqual(cmd_arguments("goal2-new.cmd"), ["--window", "new"])
+        self.assertEqual(cmd_arguments("goal2-desktop.cmd"), ["--window", "desktop"])
         self.assertEqual(cmd_arguments("goal2.cmd"), [])
 
-    def test_its_module_is_the_new_window_and_goal2_cmd_s_stays_the_desktop(self):
-        for cmd, module in (("goal2-new.cmd", "goal2.ui"), ("goal2.cmd", "goal2.desktop")):
+    def test_goal2_cmd_starts_the_new_window_and_the_desktop_cmd_the_desktop(self):
+        for cmd, module in (("goal2-desktop.cmd", "goal2.desktop"), ("goal2.cmd", "goal2.ui")):
             with self.subTest(cmd=cmd):
                 seen = self.launch(cmd_arguments(cmd) + ["--data-root", "my data ä", "--help"], {})
                 self.assertEqual((seen["module"], seen["run_name"]), (module, "__main__"))
@@ -318,7 +319,7 @@ class NewWindowLauncher(unittest.TestCase):
 
     def test_its_environment_is_goal2_cmd_s(self):
         outside = {"PYTHONPATH": "elsewhere", "PYTHONHOME": "x", "PYTHONSTARTUP": "s.py", "KEEP": "1", "PATH": "p"}
-        new, old = (self.launch(cmd_arguments(cmd), outside)["env"] for cmd in ("goal2-new.cmd", "goal2.cmd"))
+        old, new = (self.launch(cmd_arguments(cmd), outside)["env"] for cmd in ("goal2-desktop.cmd", "goal2.cmd"))
         self.assertEqual(new, old)
         self.assertEqual(new["GOAL2_ENGINE_PYTHON"],
                          str(Path(tempfile.gettempdir()) / "goal2 portable ä" / "pypy" / "pypy.exe"))
@@ -331,31 +332,31 @@ class NewWindowLauncher(unittest.TestCase):
             with self.subTest(args=args), self.assertRaisesRegex(SystemExit, "--window takes one of desktop, new"):
                 self.launch(args, {})
 
-    def test_it_runs_the_new_window_with_the_arguments(self):
-        r = subprocess.run([sys.executable, str(ROOT / "tools/portable/goal2_launch.py"), "--window", "new", "--help"],
+    def test_it_runs_the_desktop_with_the_arguments(self):
+        r = subprocess.run([sys.executable, str(ROOT / "tools/portable/goal2_launch.py"), "--window", "desktop", "--help"],
                            capture_output=True, text=True, cwd=tempfile.gettempdir(),
                            env=dict(os.environ, PYTHONPATH=str(ROOT)), timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("goal2's new window", r.stdout)
-        self.assertIn("--data-root", r.stdout)
+        self.assertIn("goal2 desktop country management", r.stdout)
+        self.assertIn("--core-boot", r.stdout)
 
     def test_it_is_in_a_development_build_s_launchers_record_and_zip(self):
-        # [designed: T225] only a development build has it; the release build (v0.1's ZIP) has goal2.cmd only
-        self.assertNotIn("goal2-new.cmd", bp.LAUNCHER)
-        self.assertIn("goal2-new.cmd", bp.DEVELOPMENT_LAUNCHER)
+        # [designed: T225] only a development build has it; the release build has goal2.cmd only
+        self.assertNotIn("goal2-desktop.cmd", bp.LAUNCHER)
+        self.assertIn("goal2-desktop.cmd", bp.DEVELOPMENT_LAUNCHER)
         tmp = Path(tempfile.mkdtemp(prefix="goal2 t169 "))
         self.addCleanup(__import__("shutil").rmtree, tmp, True)
         inputs = Inputs(tmp)
         folder, archive, _ = bp.build(inputs.out, inputs.wheel, inputs.downloads, inputs.manifest, run=inputs.pip,
                                       python="host-python", name="goal2-0.1.0-win64", development=True)
-        data = (folder / "goal2-new.cmd").read_bytes()
-        self.assertEqual(data, (ROOT / "tools/portable/goal2-new.cmd").read_text().replace("\n", "\r\n").encode())
+        data = (folder / "goal2-desktop.cmd").read_bytes()
+        self.assertEqual(data, (ROOT / "tools/portable/goal2-desktop.cmd").read_text().replace("\n", "\r\n").encode())
         record = json.loads((folder / bp.RECORD).read_text())
-        self.assertEqual(record["files"]["goal2-new.cmd"], "launcher")
+        self.assertEqual(record["files"]["goal2-desktop.cmd"], "launcher")
         self.assertEqual(record["files"]["goal2.cmd"], "launcher")
         self.assertEqual(record["build"], "development")
         with zipfile.ZipFile(archive) as zf:
-            self.assertEqual(zf.read("goal2-0.1.0-win64/goal2-new.cmd"), data)
+            self.assertEqual(zf.read("goal2-0.1.0-win64/goal2-desktop.cmd"), data)
         self.assertEqual(bp.check_zip(archive)["build"], "development")
 
 
@@ -373,7 +374,7 @@ class Release(unittest.TestCase):
         self.assertEqual(summary["top_level"], ["README.txt", "goal2.cmd", "goal2_launch.py"])
         listed = bp.zip_list(archive)
         self.assertEqual(len(listed), summary["entries"])
-        self.assertFalse([line for line in listed if line.endswith("/goal2-new.cmd")])
+        self.assertFalse([line for line in listed if line.endswith("/goal2-desktop.cmd")])
         self.assertTrue([line for line in listed if line.endswith(" goal2-0.1.0-win64/goal2.cmd")])
 
     def test_check_zip_refuses_the_development_launcher_in_a_release_zip(self):
@@ -384,11 +385,11 @@ class Release(unittest.TestCase):
                 data = src.read(info)
                 if info.filename.endswith("/" + bp.RECORD):
                     record = json.loads(data)
-                    record["files"]["goal2-new.cmd"] = "launcher"
+                    record["files"]["goal2-desktop.cmd"] = "launcher"
                     data = json.dumps(record).encode()
                 dst.writestr(info, data)
-            dst.writestr("goal2-0.1.0-win64/goal2-new.cmd", b"@echo off\r\n")
-        with self.assertRaisesRegex(bp.BuildError, "release ZIP holds the development launcher goal2-new.cmd"):
+            dst.writestr("goal2-0.1.0-win64/goal2-desktop.cmd", b"@echo off\r\n")
+        with self.assertRaisesRegex(bp.BuildError, "release ZIP holds the development launcher goal2-desktop.cmd"):
             bp.check_zip(tampered)
 
     def test_check_zip_writes_the_file_list(self):
@@ -401,20 +402,24 @@ class Release(unittest.TestCase):
         from goal2.desktop import data_setup
         text = (ROOT / "tools/portable/README.txt").read_text(encoding="utf-8")
         self.assertIn(f"goal2 {bp.version()} for Windows", text)
-        for name, _ in data_setup.MANIFEST + data_setup.OPTIONAL:
+        # [designed: T169, 2026-12-13] the new window needs GOAL.DAT alone; GOAL.HLP and GOAL.EXE are optional
+        for name, _ in data_setup.WINDOW_MANIFEST + data_setup.WINDOW_OPTIONAL + ((data_setup.BOOT_NAME, ""),):
             self.assertIn(name, text)
-        self.assertNotIn(data_setup.TEMPLATE_NAME, text)           # the development window's file, no player's
+        self.assertEqual([name for name, _ in data_setup.WINDOW_MANIFEST], ["GOAL.DAT"])
+        self.assertIn("It needs one file", text)
+        self.assertNotIn(data_setup.TEMPLATE_NAME, text)           # the superseded window's file, no player's
         self.assertIn("goal2 contains no file of the original game", text)
         self.assertIn("Double-click goal2.cmd", text)
-        self.assertNotIn("goal2-new.cmd", text)
+        self.assertNotIn("goal2-desktop.cmd", text)
         # the folders data_setup uses on Windows, and the default save's name
         target = data_setup.paths(data_setup.user_root({"LOCALAPPDATA": "C:\\L"}, "win32"))
         self.assertEqual([p.name for p in (target.root, target.data, target.saves)], ["goal2", "data", "saves"])
         self.assertEqual(target.root.parent.name, "L")
         self.assertIn("%LOCALAPPDATA%\\goal2\\data", text)
         self.assertIn("%LOCALAPPDATA%\\goal2\\saves", text)
-        self.assertIn(data_setup.SAVE_NAME, text)
-        self.assertIn("No sound", text)
+        self.assertIn(".g2game", text)
+        self.assertNotIn(data_setup.SAVE_NAME, text)               # the superseded window's save
+        self.assertIn("No sound in a match", text)
         self.assertTrue(all(ord(c) < 128 for c in text), "the README is plain ASCII for Notepad")
 
 

@@ -334,7 +334,7 @@ operational status.
 - [T161](T161.md): delete the file-journal match channel, m3 Track A (#535).
 - [T168](T168.md): new window, save, quit and load, S21, m3 Track A (#542).
 - [T177](T177.md): new window, the four extras kept from today's window, m3 Track A (#557).
-- [T169](T169.md): the portable ZIP gets the new window beside today's, m3 Track A (#543).
+- [T169](T169.md): the portable ZIP gets the new window beside today's, m3 Track A (#543); revised 2026-12-13: `goal2.cmd` starts the new window (GOAL.DAT alone), the desktop's launcher is a development build's.
 - [T180](T180.md): new window, the match stops and the bench, S18, S19, S09's mark line, m3 Track A (#574).
 - [T181](T181.md): new window, action replay, saved goals and summaries, F3 and F4, m3 Track A (#575).
 - [T182](T182.md): split the slowest test modules so the gate's jobs balance (#585).

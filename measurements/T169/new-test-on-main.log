@@ -1,0 +1,26 @@
+050fb71 Merge pull request #1101 from diegoami/claude/amazing-babbage-ltfpym
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "goal2's new window" not found in 'usage: __main__.py [-h] [--template TEMPLATE] [--data DATA] [--save SAVE]\n                   [--resume RESUME] [--country COUNTRY] [--core CORE]\n                   [--core-boot CORE_BOOT]\n\ngoal2 desktop country management\n\noptions:\n  -h, --help            show this help message and exit\n  --template TEMPLATE\n  --data DATA\n  --save SAVE\n  --resume RESUME\n  --country COUNTRY\n  --core CORE\n  --core-boot CORE_BOOT\n'
+
+======================================================================
+FAIL: test_check_zip_refuses_the_development_launcher_in_a_release_zip (goal2.tests.test_package_t147.Release.test_check_zip_refuses_the_development_launcher_in_a_release_zip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/830146151709/scratchpad/mainclone/goal2/tests/test_package_t147.py", line 392, in test_check_zip_refuses_the_development_launcher_in_a_release_zip
+    with self.assertRaisesRegex(bp.BuildError, "release ZIP holds the development launcher goal2-desktop.cmd"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BuildError not raised
+
+======================================================================
+FAIL: test_the_readme_says_what_the_player_needs_where_it_goes_and_the_limits (goal2.tests.test_package_t147.Release.test_the_readme_says_what_the_player_needs_where_it_goes_and_the_limits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/830146151709/scratchpad/mainclone/goal2/tests/test_package_t147.py", line 409, in test_the_readme_says_what_the_player_needs_where_it_goes_and_the_limits
+    self.assertIn("It needs one file", text)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'It needs one file' not found in 'goal2 0.1.0 for Windows\n=======================\n\nWhat goal2 is\n-------------\ngoal2 plays goal (version 2), the international football management game New Era\nSoftware published in 1993, in a modern window. In version 0.1 the original game\nitself runs inside goal2, emulated, and goal2 shows its screens, its match and its\nchoices in its own window: the management pages, the pitch window for a watched\nmatch, the bench and the tactics during a match.\n\ngoal2 is an independent project. It has no connection with New Era Software.\n\nThe files goal2 needs, and where they come from\n-----------------------------------------------\ngoal2 contains no file of the original game. It needs two files of your own copy of\ngoal (version 2), from the folder you installed it in:\n\n  GOAL.EXE   the game\'s program; goal2 starts the original from it\n  GOAL.DAT   the game\'s data\n\nGOAL.HLP, the original\'s help file, is taken too when the folder has it; it is not\nrequired. goal2 checks each file against the released game\'s own file and tells you,\nfile by file, which is missing or is not the right one. Nothing is copied from a\nfolder it refuses.\n\nHow to start\n------------\n1. Unzip this folder anywhere (a path with spaces is fine). Nothing is installed.\n2. Double-click goal2.cmd.\n3. The first time, goal2 asks for the folder of your goal (version 2): choose the\n   folder that holds GOAL.EXE and GOAL.DAT. goal2 checks them and copies them to its\n   data folder (below). It does not ask again.\n4. On the start window choose New career: the start year, a country, your manager\'s\n   name, then Start. The original\'s new game runs, with its bulletins, and the\n   management window opens.\n5. "play next game" plays the next match. Kick off and watch to see it in the pitch\n   window, or take the original\'s quick result.\n\nPython is not needed: goal2 brings its own. goal2.cmd is the only file to start.\n\nWhere your files are\n--------------------\n  %LOCALAPPDATA%\\goal2\\data    the copies of GOAL.EXE and GOAL.DAT (and GOAL.HLP)\n  %LOCALAPPDATA%\\goal2\\saves   your career: desktop.g2core\n\nPaste %LOCALAPPDATA%\\goal2 into the Explorer address bar to open it. Your career is\nsaved when you save it in the management window (Ctrl+S); the next start offers to\nresume it. Importing the original\'s files again never touches your saves. To remove\ngoal2, delete this folder and %LOCALAPPDATA%\\goal2.\n\nKnown limits of version 0.1\n---------------------------\n- No sound. Where the original plays a sound (a whistle, a tune), the window waits for\n  as long as the sound lasts and says which sound it is.\n- Windows only, 64-bit.\n- This is the first version for players: please report what goes wrong at\n  https://github.com/diegoami/goal2/issues\n- goal2 later replaces the emulated original with its own engine; careers of version\n  0.1 may not carry over to it.\n\ngoal2\'s source: https://github.com/diegoami/goal2\n'
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.429s
+
+FAILED (failures=6, errors=3, skipped=1)

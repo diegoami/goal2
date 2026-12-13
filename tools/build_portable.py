@@ -10,10 +10,10 @@ The folder (docs/packaging.md):
 - `pypy/`: the PyPy 3.11 Windows release, with goal2 from the same wheel in its own `Lib\\site-packages` (the match
   workers import only goal2's pure-Python modules) and the CPython's `vcruntime140*.dll` beside `pypy.exe`, which
   imports `VCRUNTIME140.dll` but does not ship it (a DLL missing only on a clean machine, T147's hazard).
-- `goal2.cmd` and `goal2_launch.py` (tools/portable/): the launcher, today's desktop over the core route.
-  [designed: main session, 2026-11-13, T225; #705] A development build (`--development`) also has `goal2-new.cmd`, the
-  new window's launcher, which needs the Python route's recorded template no player has; the release build (v0.1's
-  ZIP, the default) ships `goal2.cmd` only.
+- `goal2.cmd` and `goal2_launch.py` (tools/portable/): the launcher, the new window (goal2.ui, GOAL.DAT alone).
+  [designed: owner, T169, 2026-12-13] A development build (`--development`) also has `goal2-desktop.cmd`, the
+  superseded desktop window's launcher, which needs GOAL.EXE and runs the emulated original; the release build (the
+  default) ships `goal2.cmd` only.
 - `README.txt` (tools/portable/README.txt): the player's README [designed: T225].
 - `portable-files.json`: every file of the folder and where it came from (cpython, pypy, wheels, goal2, launcher,
   readme), and whether the build is `release` or `development`.
@@ -45,10 +45,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PORTABLE = ROOT / "tools" / "portable"
 MANIFEST = PORTABLE / "manifest.json"
 LAUNCHER = ("goal2.cmd", "goal2_launch.py")
-# [designed: main session, 2026-11-13, T225; the owner may overrule on #705] goal2-new.cmd starts the new window, whose
-# first start asks for the Python route's template (e010-r0008-halftime.sav), a recorded emulator state no player has:
-# it would fail for every player, so only a development build has it.
-DEVELOPMENT_LAUNCHER = ("goal2-new.cmd",)
+# [designed: owner, 2026-12-13, T169] goal2.cmd starts the new window. goal2-desktop.cmd starts the superseded desktop,
+# which runs the emulated original from the player's GOAL.EXE: only a development build has it, for comparison.
+DEVELOPMENT_LAUNCHER = ("goal2-desktop.cmd",)
 README = "README.txt"          # [designed: T225] the player's README, tools/portable/README.txt
 RECORD = "portable-files.json"
 THIRD_PARTY = {"cpython", "pypy", "wheels"}
@@ -173,7 +172,7 @@ def check_folder(folder: Path) -> dict:
 def build(out: Path, wheel: Path, downloads: Path, manifest_path: Path = MANIFEST, run=subprocess.run,
           python: str = sys.executable, name: str | None = None, development: bool = False) -> tuple[Path, Path, dict]:
     """Lay out the folder from the manifest's downloads and `wheel`, check it, zip it: (folder, zip, stats). The
-    release build (the default) has goal2.cmd only; a `development` one also goal2-new.cmd."""
+    release build (the default) has goal2.cmd only; a `development` one also goal2-desktop.cmd."""
     started = time.monotonic()
     manifest = json.loads(manifest_path.read_text())
     name = name or f"goal2-{version()}-win64"
@@ -301,7 +300,7 @@ def main(argv=None) -> int:
     b.add_argument("--downloads", type=Path, default=ROOT / ".cache" / "portable-downloads")
     b.add_argument("--out", type=Path, default=ROOT / "dist")
     b.add_argument("--stats", type=Path)
-    b.add_argument("--development", action="store_true", help="also goal2-new.cmd (not for players)")
+    b.add_argument("--development", action="store_true", help="also goal2-desktop.cmd (the superseded window, not for players)")
     c = sub.add_parser("check-zip")
     c.add_argument("zip", type=Path)
     c.add_argument("--originals", type=Path)
