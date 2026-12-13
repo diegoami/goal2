@@ -181,7 +181,7 @@ def native_careers(target, rows):
     for country, year, manager, _, _ in rows:
         clock = native_new_game.clock(s03_new_game.start_year(year))
         states[(country, year)] = native_new_game.new_game(target.goal_dat, clock, country, manager)
-    return [(NativeSaveOwner(SeasonCampaign(states[(country, year)])), name, ago)
+    return [(NativeSaveOwner(SeasonCampaign.new_career(states[(country, year)])), name, ago)
             for country, year, _, name, ago in rows]
 
 

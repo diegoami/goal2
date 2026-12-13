@@ -159,6 +159,8 @@ class NativeNewCareer(App):
         expected = self.world(screen.clock, DENMARK, NAME)
         self.assertEqual(canonical_hash(desk.model.campaign.state), canonical_hash(expected))
         self.assertEqual(desk.model.campaign.state, expected)
+        # [designed: owner, 2026-12-13, #1103; T334] a new career starts at 22: the twenty and two empty places
+        self.assertEqual((desk.model.campaign.squad_capacity, desk.model.campaign.extra_squad), (22, (None, None)))
         view = desk.model.desk_view()
         self.assertEqual(view.team.name, "Denmark")
         self.assertEqual(view.manager.name.strip(), NAME)

@@ -9,7 +9,7 @@ import zlib
 from goal2.engine.original_match.image import Image, MEM_BASE, STATE_SCHEMA
 from goal2.engine.original_match.machine import MEM_SIZE
 from goal2.engine.original_match.port.tables import MODULE_SIZE
-from goal2.game import engine_tables
+from goal2.game import engine_tables, native_extended
 from goal2.game.save_file import write_atomic
 from goal2.game.season import canonical_hash
 from goal2.game.season_publication import PublishedCall, PublishedManagementEdit, SeasonCampaign
@@ -20,6 +20,7 @@ VERSION = 1
 MANAGEMENT_VERSION = 2
 _STATE_FIELDS = {'schema', 'load', 'header', 'tables_sha256', 'initialised', 'code_data', 'memory'}
 _DOCUMENT_FIELDS = {'format', 'version', 'state', 'sha256'}
+_EXTENDED = 'squad'   # [designed: T334] present only when the capacity is not twenty
 _HISTORY_TYPES = {'round': PublishedCall, 'management': PublishedManagementEdit}
 # [designed: T170ay] Retain the T111 image tail (17,055,744 bytes with memory).
 # The document limit allows base64 expansion of the bounded image and its ledger.
@@ -78,7 +79,7 @@ def decode(raw, *, view=None):
             raise ValueError('unsupported native save format or version')
         version = document['version']
         records_key = 'published' if version == VERSION else 'history'
-        if set(document) != _DOCUMENT_FIELDS | {records_key}:
+        if set(document) - {_EXTENDED} != _DOCUMENT_FIELDS | {records_key}:
             raise ValueError('invalid native save fields')
         digest = document.pop('sha256')
         if digest != canonical_hash(document):
@@ -92,7 +93,11 @@ def decode(raw, *, view=None):
         if not isinstance(rows, list):
             raise ValueError('invalid native ledger')
         records = (PublishedCall(**row) for row in rows) if version == VERSION else _history_records(rows)
-        return SeasonCampaign.from_committed(state, records, view)
+        extended = {}
+        if _EXTENDED in document:
+            capacity, slots = native_extended.from_data(document[_EXTENDED])
+            extended = {'capacity': capacity, 'extra_squad': slots}
+        return SeasonCampaign.from_committed(state, records, view, **extended)
     except (ValueError, TypeError, RecursionError) as exc:
         raise NativeSeasonSaveError(f'cannot read native save: {exc}') from exc
 
@@ -107,6 +112,9 @@ def encode(campaign):
     else:
         document = {'format': FORMAT, 'version': VERSION, 'state': state,
                     'published': [asdict(row) for row in history]}
+    squad = native_extended.to_data(campaign.squad_capacity, campaign.extra_squad)
+    if squad is not None:
+        document[_EXTENDED] = squad
     try:
         document['sha256'] = canonical_hash(document)
         raw = json.dumps(document, ensure_ascii=True, allow_nan=False, separators=(',', ':')).encode('ascii')

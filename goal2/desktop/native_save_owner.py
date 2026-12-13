@@ -14,10 +14,11 @@ class NativeSaveOwner:
         self.save_name = None
         self.save_path = None
         self.saved = None
+        self.saved_capacity = campaign.squad_capacity   # [designed: T334] a resize is a change to save
 
     @property
     def unsaved(self):
-        return self.saved != self.campaign.revision
+        return self.saved != self.campaign.revision or self.saved_capacity != self.campaign.squad_capacity
 
     def desk_view(self) -> NativeDeskView:
         return read(self.campaign)

@@ -82,7 +82,10 @@ release. m3's list below resumes after it.
    left the window (T333): S01 asks for GOAL.DAT alone, S04 starts native careers only, `Window.start` is the one start.
 4. T183, the assistant's recommended twenty on the squad screen: required, no heuristic substitute
    (#594) [designed: owner, 2026-11-05].
-5. The Core's remaining screens and logic, then the portable ZIP on the new window (T169).
+5. The Core's remaining screens and logic (the audit of 2026-12-13, #1103), then the portable ZIP on the new window
+   (T169, done 2026-12-13). [designed: owner, 2026-12-13, #1103] **22-place squads on native careers are required for
+   m3**: a native new career starts at 22 (the twenty and two empty places), the size control gives the twenty back,
+   and a selected bench plays ([extended-squads.md](extended-squads.md)).
 
 Each milestone gets a review and the owner's playtest before it is tagged
 ([milestone-review.md](milestone-review.md)).

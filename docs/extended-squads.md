@@ -3,8 +3,15 @@
 [designed: owner2026-11-18, #777; T231; owner, 2026-11-27, #862/T240]
 An ordinary squad remains twenty. The optional 22 capacity begins with the same
 twenty and two empty additional places.
-[designed: owner, 2026-12-04; T316] A new career in `goal2/ui` starts at 22 (S04's `new_career`): the country's
-twenty and two empty places; S08's *Size* control gives the twenty back. A loaded career keeps its saved capacity. All selected players are intended to be
+[designed: owner, 2026-12-04; T316] A new career in `goal2/ui` starts at 22: the country's
+twenty and two empty places; S08's *Size* control gives the twenty back.
+[designed: owner, 2026-12-13, #1103] **The 22-place start is required for m3**, on native careers too. T328's native new
+careers start at twenty and T333 deleted T316's test, which protected the start on the template route; the native
+route's start, size control and match activation are the work that restores it (docs/plan.md item 5).
+[designed: T334] **Native careers, slice 1:** `SeasonCampaign` holds the capacity and the extra places beside the engine
+state (`goal2/game/native_extended.py`); a new career starts at 22 with both places empty; S08's size control gives the
+twenty back; the `.g2game` document carries `squad: {capacity, players}` only when the capacity is not twenty; a
+filled place is refused until a match plays it (slice 2: `extra_players` through the season's `configure`, then S19). A loaded career keeps its saved capacity. All selected players are intended to be
 match-day eligible: eleven starters plus eleven substitutes.
 
 [designed: owner, 2026-11-27, #862/T240] Twenty-four places are withdrawn: 22 is
