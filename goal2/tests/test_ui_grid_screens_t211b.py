@@ -272,12 +272,12 @@ class CountryOnTheGrid(Base):
     def test_every_country_of_the_game_fits_the_cells_its_card_gives_it(self):
         """The 128 countries' cards: no value is longer than its cells (the longest name, manager, status, tactic word, ...)."""
         window, screen = self.canonical(self.make)
-        for number in range(1, 129):
-            screen.browser.new_campaign(number, 2028)
-            data = country_card(screen.browser.state, number, screen.browser.goaldat)
+        from goal2.desktop.native_team_info import read_card
+        for number in range(1, 129):   # [designed: T333] each card as S04 reads it, from the native new game's world
+            data = read_card(screen.native_world(number), number)
             screen.card_view.set_card(data)
             self.text_fits_its_cells(screen.card_view, f"country {number}")
-        self.assertEqual(screen.card_view.name.text(), screen.browser.goaldat.country_names[128])
+        self.assertEqual(screen.card_view.name.text(), {c[0]: c[1] for c in screen.countries}[128])
 
     def test_the_first_match_and_the_level_of_difficulty_are_rows_across_the_page(self):
         window, screen = self.canonical(self.make)

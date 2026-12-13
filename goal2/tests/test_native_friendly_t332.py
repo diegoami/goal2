@@ -94,7 +94,7 @@ class App(unittest.TestCase):
         window.show()
         self.app.processEvents()
         self.addCleanup(lambda: (window.leave(), window.deleteLater(), self.app.processEvents()))
-        window.start_native()
+        window.start()
         self.app.processEvents()
         return window
 

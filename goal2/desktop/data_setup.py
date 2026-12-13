@@ -43,9 +43,9 @@ TEMPLATE_MANIFEST = (
     (DATA_NAME, MANIFEST[0][1]),
     (TEMPLATE_NAME, "ae2935b9c490745450462b981eb133e611bc72de4abfb11aba3e850caf4e9949"),
 )
-# [designed: T329, #509] The template route's files are TEMPLATE_MANIFEST (the template career and its desk). The new
-# window starts native (T328's new career, T170's desk), so it needs GOAL.DAT alone; the template is one of its optional
-# files (WINDOW_OPTIONAL), for the template mode's careers. The standalone friendly needs no template since T332.
+# [designed: T329, #509; T333] The template route's files are TEMPLATE_MANIFEST (the template career and its desk): they
+# are today's `goal2/desktop` window's. The new window (`goal2/ui`) is native (T328's new career, T170's desk, T332's
+# friendly), so it needs GOAL.DAT alone and takes GOAL.HLP when offered; it never reads or copies the template.
 # OPTIONAL: files taken when the offered folder has them, checked like MANIFEST's, but whose absence does not stop
 # the import. [designed: owner, 2026-11-03, #526] GOAL.HLP, the original's help file, for the redesigned UI's F1
 # (docs/design/ui-2026-11, S22). [confirmed: goal2-archaeology artifacts/known.json, GOAL.HLP, 32569 bytes]
@@ -54,7 +54,7 @@ OPTIONAL = (
 )
 HELP_NAME = OPTIONAL[0][0]
 WINDOW_MANIFEST = MANIFEST[:1]
-WINDOW_OPTIONAL = OPTIONAL + TEMPLATE_MANIFEST[1:]
+WINDOW_OPTIONAL = OPTIONAL
 # IF_MATCHING: files taken only when the offered folder holds the registered one; another build, an unreadable file or
 # none copies nothing of it and refuses nothing, so `problems` and `complete` never name them. [designed: owner,
 # 2026-12-05, #1057 comment 7444040509; T319] GOAL.EXE, for the title tune the new window reads from it

@@ -18,14 +18,11 @@
   name entry, 1771:09A0); **Enter** again starts the career, **Esc** aborts the name, then goes back to S03.
   [confirmed: T156-R1 steps 6–11]
 
-The career is the model's: each previewed country is a private `DesktopModel.new_campaign` as today's Launch makes
-it, and Start makes a fresh model with `new_campaign(country, start year)` and `rename_manager(name)`; the screen
-copies no career rule. [designed: owner, 2026-11-03, #527, D2]
-
-[designed: T328, #509] In the native window (`MainWindow.start_native`) S04 reads no template: the list, the ranks and
+The career is the game's own: [designed: T328, #509; T333] S04 reads no template: the list, the ranks and
 every card come from the vendored native new game (`goal2/game/native_new_game.py`, in an engine worker): two worlds
 made as S04 opens, the second for the card of the first's chosen country; on the name's Enter the career is the new
-game with the player's country and name at the same date and time, off the UI thread, as a `NativeSaveOwner`.
+game with the player's country and name at the same date and time, off the UI thread, as a `NativeSaveOwner`. The
+screen copies no career rule. [designed: owner, 2026-11-03, #527, D2]
 """
 from __future__ import annotations
 
@@ -34,11 +31,9 @@ import threading
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QHBoxLayout
 
-from goal2.desktop import data_setup
-from goal2.desktop.model import DesktopModel
 from goal2.game.country_card import NOT_DECODED, card as country_card
 from goal2.game.identities import MANAGER_MAX
-from goal2.ui import saves, theme
+from goal2.ui import theme
 from goal2.ui.cell_parts import CellLineField, CellTableRow, key_values
 from goal2.ui.cells import CellLabel, CellPara, Cells, FittedCellLabel
 from goal2.ui.corner_block import CornerBlock
@@ -66,24 +61,6 @@ NAME_NOTE = "Choose a country, then Enter to enter your name."
 NAME_ACTIVE = "Type your name.\nEnter: start career\nEsc: choose country"  # [designed: owner playtest, #754]
 # [confirmed: F008 DS:699A] a role code's line, by the code itself (goal2/desktop/country_card.py's table)
 from goal2.desktop.country_card import CODE_LINE  # noqa: E402
-
-
-def paths(target):
-    """The files a new career starts from (data_setup.TEMPLATE_MANIFEST) and where it would be saved."""
-    return (target.data / data_setup.TEMPLATE_NAME, target.goal_dat,
-            target.saves / f"new-career{saves.SUFFIX}")
-
-
-def new_career(target, country, start_year, name):
-    """The career S04 starts: the model's own new campaign for the country and start year, under the manager's
-    name. [designed: owner, 2026-11-03, #527, D2; T163] [designed: owner, 2026-12-04; T316] It starts with 22 places, the same
-    twenty and two empty ones (docs/extended-squads.md); S08's *Size* control gives the ordinary twenty back."""
-    template, data, save = paths(target)
-    model = DesktopModel.open(template, data, save, country=country)
-    model.new_campaign(country, start_year)
-    model.resize_squad(22)
-    model.rename_manager(name)
-    return model
 
 
 class Job:
@@ -432,15 +409,8 @@ class CountryScreen(Screen):
         super().__init__(window)
         self.start_year = start_year
         self.target = window.target
-        # [designed: T328] the native window's S04 starts a native career; the old window's, a template one
-        self.native = getattr(window, "open_native_save", None) is not None
         self.career_job = None
-        if self.native:
-            self._open_native()
-        else:
-            template, data, save = paths(self.target)
-            self.browser = DesktopModel.open(template, data, save, country=1)   # private: never published
-            self.countries = self.browser.countries()   # (number, name, world, continent, rank within it)
+        self._open_native()   # [designed: T328, T333] S04 starts a native career; it reads no template
         self.continental = True   # [confirmed: T156-R1 steps 3-5] the browser opens on continental, at Denmark
         self.order = ordered(self.countries, self.continental)
         self.index = 0
@@ -472,9 +442,8 @@ class CountryScreen(Screen):
 
     def _open_native(self):
         """[designed: T328] The clock, read once, and the browser's two worlds, made in one engine worker while S03's
-        "preparing the 128 countries" line is up, as the template mode's model is."""
+        "preparing the 128 countries" line is up."""
         from goal2.game import engine_tables, native_new_game
-        self.browser = None
         self.tables = engine_tables.load()
         self.clock = native_new_game.clock(self.start_year)
         try:
@@ -577,20 +546,11 @@ class CountryScreen(Screen):
         number = self.order[self.index][0]
         if self.previewed == number:
             return
-        if self.native:
-            from goal2.desktop.native_team_info import read_card
-            image = self.native_world(number)
-            self.card = read_card(image, number)
-            self.first_match = native_first_match(image, number)
-            self.average = None
-            self.previewed = number
-            self._show_card()
-            return
-        self.browser.new_campaign(number, self.start_year)
-        self.card = country_card(self.browser.state, number, self.browser.goaldat)
-        summary = self.browser.summary()
-        self.first_match = f"{summary['campaign']}: {summary['next']}"
-        self.average = averages(self.browser.state)
+        from goal2.desktop.native_team_info import read_card
+        image = self.native_world(number)
+        self.card = read_card(image, number)
+        self.first_match = native_first_match(image, number)
+        self.average = None
         self.previewed = number
         self._show_card()
 
@@ -643,11 +603,9 @@ class CountryScreen(Screen):
         if self.naming:
             return None
         self.settle()
-        if self.native:
-            number, name = self.order[self.index][:2]
-            snapshot = native_snapshot(self.native_world(number))
-            return self.window_.push(NativePlayersScreen(self.window_, snapshot, name, country=number))
-        return self.window_.push(PlayersScreen(self.window_, self.browser, self.order[self.index][1]))
+        number, name = self.order[self.index][:2]
+        snapshot = native_snapshot(self.native_world(number))
+        return self.window_.push(NativePlayersScreen(self.window_, snapshot, name, country=number))
 
     def type_text(self, key, text) -> bool:
         """On the name line, printable characters and Backspace edit the name; nothing else moves."""
@@ -695,14 +653,7 @@ class CountryScreen(Screen):
             self._note("Type the manager's name.\nEnter: start · Esc: cancel\n14 characters maximum", error=True)
             return None
         number = self.order[self.index][0]
-        if self.native:
-            return self._start_native(number, name)
-        try:
-            model = new_career(self.target, number, self.start_year, name)
-        except ValueError as exc:
-            self._note(str(exc), error=True)
-            return None
-        return self.window_.open_career(model)
+        return self._start_native(number, name)
 
     def _start_native(self, number, name):
         """[designed: T328] The native new game with the player's country and name at S04's clock, off the UI thread;

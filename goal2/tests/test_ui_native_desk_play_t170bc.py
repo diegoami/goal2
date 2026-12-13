@@ -63,7 +63,7 @@ class Play(unittest.TestCase):
 
     def open_desk(self, raw):
         saves.write(fixture_owner(raw), self.target.saves, 'Native career')
-        self.assertIsInstance(self.window.start_native(), StartScreen)
+        self.assertIsInstance(self.window.start(), StartScreen)
         self.key(Qt.Key.Key_Return)
         desk = self.window.current()
         self.assertIsInstance(desk, NativeDeskScreen)
@@ -135,7 +135,7 @@ class Play(unittest.TestCase):
         self.until(lambda: day.native.disposed, limit=15)
         self.assertEqual(desk.model.campaign.committed_snapshot(), source)
         second = self.launch(desk)
-        self.window.start_native()
+        self.window.start()
         self.assertIsInstance(self.window.current(), StartScreen)
         self.until(lambda: second.native.disposed, limit=15)
         self.assertEqual(desk.model.campaign.committed_snapshot(), source)

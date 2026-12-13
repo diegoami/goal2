@@ -155,7 +155,7 @@ class CrossedDesk(unittest.TestCase):
         from goal2.ui.s02_start import StartScreen
         owner = NativeSaveOwner(campaign_after(crossed(), 2))
         saves.write(owner, self.target.saves, 'Crossed')
-        self.assertIsInstance(self.window.start_native(), StartScreen)
+        self.assertIsInstance(self.window.start(), StartScreen)
         self.key(Qt.Key.Key_Return)
         desk = self.window.current()
         self.assertIsInstance(desk, NativeDeskScreen)

@@ -103,7 +103,10 @@ class StandIns(App):
 
     def setUp(self):
         super().setUp()
+        # [designed: T333] the window's manifest is GOAL.DAT alone (WINDOW_MANIFEST); the template manifest stays for the
+        # data_setup checks below, which are the manifest-independent rules
         for name, value in (("TEMPLATE_MANIFEST", STAND_IN_MANIFEST), ("OPTIONAL", ()),
+                            ("WINDOW_MANIFEST", STAND_IN_MANIFEST[:1]), ("WINDOW_OPTIONAL", ()),
                             ("IF_MATCHING", STAND_IN_IF_MATCHING)):
             patcher = mock.patch.object(data_setup, name, value)
             patcher.start()

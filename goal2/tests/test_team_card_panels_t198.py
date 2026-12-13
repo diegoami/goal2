@@ -64,18 +64,17 @@ class Panels(App):
         self.compare(screen.card_view,data,active=True)
         self.assertEqual(model.state,before)
 
-    def test_fresh_browser_ignores_template_performance_and_uses_original_xi_numbers(self):
+    def test_fresh_browser_uses_original_xi_numbers(self):
+        """[designed: T333] The browser is the native new game's world (the template browser it replaced is gone): Denmark's
+        card is the world's own read (`read_card`), its XI aggregate the original's, and drawing writes nothing."""
+        from goal2.desktop.native_team_info import read_card
         self.data();window=self.window();screen=self.to_country_screen(window);screen.settle()
         self.assertEqual(screen.chosen()[1],'Denmark')
-        from goal2.game.country_card import card
-        from goal2.game.team_card import TeamMemory
-        state=screen.browser.state;reader=TeamMemory(state)
-        self.assertEqual([reader.read_ds(o,1)[0] for o in (0xC1E,0xC1F)],[1,1])
-        before=copy.deepcopy(state);data=card(state,7,screen.browser.goaldat)
-        self.assertIsNotNone(data['performance'],'the template gates alone would show old performance')
+        before=[bytes(w.memory) for w in screen.worlds]
+        data=read_card(screen.native_world(7),7)
         self.compare(screen.card_view,data)
         self.assertEqual(screen.averages.values['age'].text(),'29','recorded original XI aggregate, not twenty mean28')
-        self.assertEqual(state,before)
+        self.assertEqual([bytes(w.memory) for w in screen.worlds],before)
 
     def test_complete_text_pixels_and_navigation_fit_at_three_sizes(self):
         from PySide6.QtCore import Qt
@@ -83,7 +82,7 @@ class Panels(App):
         from goal2.desktop import fixed_page
         from goal2.ui import theme
         self.data();window=self.window();screen=self.to_country_screen(window);screen.settle();window.grab()
-        before=copy.deepcopy(screen.browser.state)
+        before=[bytes(w.memory) for w in screen.worlds]
         for width,height in ((1440,900),(1800,1125),(2110,1213)):
             window.resize(width,height);self.app.processEvents();window.grab()
             assert_fits(self, window, (width,height))
@@ -99,7 +98,7 @@ class Panels(App):
             image=cells.grab().toImage()
             colors={image.pixelColor(x,y).name() for y in range(image.height()) for x in range(image.width())}
             self.assertIn('#aaaaaa',colors);self.assertIn('#aa00aa',colors)
-        self.assertEqual(screen.browser.state,before)
+        self.assertEqual([bytes(w.memory) for w in screen.worlds],before)
         self.key(window,Qt.Key.Key_Down,2);screen.settle()
         self.assertEqual(screen.chosen()[1],'Holland')
         self.assertEqual(screen.averages.values['age'].text(),'28','retain original t156-005 numeric assertion')

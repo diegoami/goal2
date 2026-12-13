@@ -12,10 +12,10 @@ class HeaderViews(App):
         from goal2.desktop import fixed_page
         from goal2.ui.kits import DOS
         self.data();window=self.window();screen=self.to_country_screen(window);screen.settle();window.grab()
-        state=screen.browser.state;before=copy.deepcopy(state);view=screen.card_view
+        from goal2.desktop.native_team_info import read_card
+        before=[bytes(w.memory) for w in screen.worlds];view=screen.card_view   # [designed: T333] the native new game's worlds
         for country in range(1,129):
-            from goal2.game.country_card import card
-            data=card(state,country,screen.browser.goaldat);view.set_card(data,screen.average,screen.first_match)
+            data=read_card(screen.native_world(country),country);view.set_card(data,screen.average,screen.first_match)
             self.app.processEvents()
             self.assertEqual(view.ranks['world'].text(),str(data['world']))
             self.assertEqual(view.ranks['top_world'].text(),str(data['top_world']))
@@ -35,7 +35,7 @@ class HeaderViews(App):
         data['strips']=None;view.set_card(data,screen.average,screen.first_match);self.app.processEvents()
         self.assertIsNone(view.shape['strips'].attributes)
         self.assertEqual(view.shape['strips'].display_attributes,(7,7,7),'original neutral template, not missing data')
-        self.assertEqual(state,before)
+        self.assertEqual([bytes(w.memory) for w in screen.worlds],before)
 
     def test_legacy_game_consumes_fields_and_unsupported_core_card_retains_explicit_fallback(self):
         from PySide6.QtWidgets import QApplication

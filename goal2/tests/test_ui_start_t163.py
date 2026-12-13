@@ -29,10 +29,11 @@ from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 from goal2.desktop import data_setup, fixed_page  # noqa: E402
 from goal2.desktop.model import STAGES, DesktopModel  # noqa: E402
-from goal2.ui import s03_new_game, s04_country, saves, squad_card, start_look, theme  # noqa: E402
+from goal2.ui import s03_new_game, s04_country, saves, start_look, theme  # noqa: E402
 from goal2.ui import __main__ as entry  # noqa: E402
 from goal2.ui.home import HomeScreen  # noqa: E402
 from goal2.ui.s06_desk import DeskScreen  # noqa: E402
+from goal2.ui.native_desk import NativeDeskScreen  # noqa: E402
 from goal2.ui.s01_import import ImportScreen  # noqa: E402
 from goal2.ui.s02_start import StartScreen  # noqa: E402
 from goal2.ui.s03_new_game import NewGameScreen  # noqa: E402
@@ -64,9 +65,9 @@ class App(unittest.TestCase):
         self.addCleanup(clock.stop)
 
     def data(self):
-        """The new window's two files, copied from .cache/ into the data folder."""
+        """The new window's file, GOAL.DAT (data_setup.WINDOW_MANIFEST), copied from .cache/ into the data folder."""
         self.target.data.mkdir(parents=True, exist_ok=True)
-        for name, _ in data_setup.TEMPLATE_MANIFEST:
+        for name, _ in data_setup.WINDOW_MANIFEST:
             shutil.copyfile(CACHE / name, self.target.data / name)
 
     def window(self):
@@ -93,23 +94,6 @@ class App(unittest.TestCase):
     def fits(self, window, capture=None):
         self.app.processEvents()
         assert_fits(self, window, capture=capture)
-
-    def reference(self, country, year, name):
-        model = DesktopModel.open(self.target.data / data_setup.TEMPLATE_NAME, self.target.goal_dat,
-                                  self.tmp / "reference.g2game", country=country)
-        model.new_campaign(country, year)
-        model.resize_squad(22)   # [designed: owner, 2026-12-04; T316] a new career starts with 22 places
-        model.rename_manager(name)
-        return model
-
-    def same_career(self, career, reference):
-        a, b = career.state, reference.state
-        self.assertEqual(a.managed_country, b.managed_country)
-        self.assertEqual(a.manager_name, b.manager_name)
-        self.assertEqual((a.campaign.start_year, a.campaign.stage), (b.campaign.start_year, b.campaign.stage))
-        self.assertEqual(a.campaign.fixtures, b.campaign.fixtures)
-        self.assertEqual(a.managed_squad, b.managed_squad)
-        self.assertEqual(a, b, "the whole state is the model's")
 
     def to_country_screen(self, window):
         window.start()
@@ -166,50 +150,37 @@ class NewGame(App):
         self.assertIn("No saved game yet", start.prompt.text())
         self.assertEqual(start.enter_text.text(), "New game")
         self.fits(window, capture="StartScreen with no save")   # the saves' list is what overflows
-        with mock.patch.object(DesktopModel, "new_campaign", autospec=True,
-                               side_effect=DesktopModel.new_campaign) as new_campaign:
-            self.key(window, Qt.Key.Key_N)
-            new_game = window.current()
-            self.assertIsInstance(new_game, NewGameScreen)
-            self.fits(window)
-            self.key(window, Qt.Key.Key_Return)
-            screen = window.current()
-            self.assertIsInstance(screen, CountryScreen)
-            self.key(window, Qt.Key.Key_Down, 3)
-            screen.settle()
-            self.assertEqual(screen.chosen(), (27, "Sweden"), "the fourth of Europe's continental ranking (#559)")
-            self.assertEqual(screen.name.text(), "Sweden")
-            self.key(window, Qt.Key.Key_Return)
-            self.assertTrue(screen.naming)
-            self.assertEqual(screen.enter_text.text(), "Start the career")
-            self.type(window, "K Ees")
-            self.assertEqual(screen.field.text, "K Ees")
-            self.fits(window)
-            self.key(window, Qt.Key.Key_Return)
-            self.assertIn(27, [c.args[1] for c in new_campaign.call_args_list])
-            self.assertEqual(new_campaign.call_args_list[-1].args[1:], (27, 2028),
-                             "the default year, 2026 on the clock, starts in 2028 through new_campaign")
+        self.key(window, Qt.Key.Key_N)
+        new_game = window.current()
+        self.assertIsInstance(new_game, NewGameScreen)
+        self.fits(window)
+        self.key(window, Qt.Key.Key_Return)
+        screen = window.current()
+        self.assertIsInstance(screen, CountryScreen)
+        self.assertEqual(screen.start_year, 2028, "the default year, 2026 on the clock, starts in 2028")
+        self.key(window, Qt.Key.Key_Down, 3)
+        screen.settle()
+        self.assertEqual(screen.chosen(), (27, "Sweden"), "the fourth of Europe's continental ranking (#559)")
+        self.assertEqual(screen.name.text(), "Sweden")
+        self.key(window, Qt.Key.Key_Return)
+        self.assertTrue(screen.naming)
+        self.assertEqual(screen.enter_text.text(), "Start the career")
+        self.type(window, "K Ees")
+        self.assertEqual(screen.field.text, "K Ees")
+        self.fits(window)
+        self.key(window, Qt.Key.Key_Return)
+        screen.wait()   # [designed: T328] the native new game is made off the UI thread
+        self.app.processEvents()
         home = window.current()
-        self.assertIsInstance(home, DeskScreen, "no bulletin pages on the Python route: straight to the desk (#509)")
+        self.assertIsInstance(home, NativeDeskScreen, "no bulletin pages on the Python route: straight to the desk (#509)")
         self.assertEqual(window.stack, [home])
         career = window.career
         self.assertIs(home.model, career)
-        self.same_career(career, self.reference(27, 2028, "K Ees"))
-        self.assertEqual((career.state.campaign.start_year, career.state.campaign.stage), (2028, 2))
-        self.assertEqual(home.manager["name"].text(), "K Ees")
+        # [designed: T333] The career is the native new game's, byte for byte, in test_ui_native_new_career_t328;
+        # here it is the desk's own, for the country and name chosen.
+        view = career.desk_view()
+        self.assertEqual((view.team.name, view.manager.name.strip()), ("Sweden", "K Ees"))
         self.fits(window)
-
-    def test_the_default_year_starts_a_2028_career(self):
-        self.data()
-        window = self.window()
-        screen = self.to_country_screen(window)
-        self.assertEqual(screen.start_year, 2028)
-        self.key(window, Qt.Key.Key_Return)
-        self.type(window, "D Penev")
-        self.key(window, Qt.Key.Key_Return)
-        career = window.career
-        self.assertEqual((career.state.campaign.start_year, career.state.campaign.stage), (2028, 2))
-        self.same_career(career, self.reference(7, 2028, "D Penev"))   # Denmark, first of the list (#559)
 
     def test_the_year_by_ng9_is_shown_before_enter(self):
         self.data()
@@ -240,8 +211,8 @@ class NewGame(App):
         self.key(window, Qt.Key.Key_Return)
         country = window.current()
         self.assertIsInstance(country, CountryScreen)
-        campaign = country.browser.state.campaign
-        self.assertEqual((campaign.start_year, campaign.stage), (1992, 2))
+        self.assertEqual(country.start_year, 1992, "NG-9: 1991 is 1992, stage 2")
+        self.assertEqual(country.clock.date.year, 1990, "the DOS year is the start year less two")
 
     def test_a_year_out_of_dos_range_is_refused(self):
         self.data()
@@ -343,7 +314,7 @@ class CountryKeys(App):
         window = self.window()
         screen = self.to_country_screen(window)
         # [T164, #559] the list is in the ranking's order and opens on continental
-        countries = s04_country.ordered(screen.browser.countries(), True)
+        countries = s04_country.ordered(screen.countries, True)
         self.assertEqual(screen.visible_names(), [c[1] for c in countries[:16]])
         self.assertEqual(screen.visible_ranks(), [str(c[4]) for c in countries[:16]])
         self.assertIn("16 of 128", screen.group_note.text())
@@ -356,7 +327,7 @@ class CountryKeys(App):
         self.assertIn("continental rank", screen.list_heading.text())
         self.key(window, Qt.Key.Key_Insert)
         self.assertIn("world rank", screen.list_heading.text())
-        world = s04_country.ordered(screen.browser.countries(), False)
+        world = s04_country.ordered(screen.countries, False)
         start = screen.index // 16 * 16   # the highlight stays on Denmark, in his world group
         self.assertEqual(screen.visible_ranks(), [str(c[2]) for c in world[start:start + 16]])
         self.key(window, Qt.Key.Key_Insert)
@@ -372,7 +343,6 @@ class CountryKeys(App):
         players = window.current()
         self.assertIsInstance(players, PlayersScreen)
         self.assertEqual(len(players.cards), 20)
-        self.assertEqual(sorted(c["id"] for c in players.cards), sorted(screen.browser.state.managed_squad))
         from goal2.ui.cell_parts import GridCard
         self.assertIsInstance(players.card, GridCard, "S08's grid card, read only")
         self.key(window, Qt.Key.Key_Down)
@@ -412,7 +382,9 @@ class CountryKeys(App):
 @CAREER
 class Load(App):
     def saved(self, country, year, name, when):
-        model = DesktopModel.open(self.target.data / data_setup.TEMPLATE_NAME, self.target.goal_dat,
+        # [designed: T333] A save of the earlier template careers, made from `.cache/`'s template (the data folder
+        # holds none): S02 still lists and opens them, until saves.py's version-1 path goes (docs/tasks/T333.md).
+        model = DesktopModel.open(CACHE / data_setup.TEMPLATE_NAME, self.target.goal_dat,
                                   self.tmp / "unused.g2game", country=country)
         model.new_campaign(country, year)
         model.rename_manager("K Ees")
@@ -552,43 +524,41 @@ STAND_IN = {"GOAL.DAT": b"stand-in data file\n", "e010-r0008-halftime.sav": b"st
 
 
 class ImportManifest(App):
-    def test_s01_needs_the_template_and_not_the_boot_state(self):
+    def test_s01_needs_goal_dat_alone_and_neither_the_template_nor_the_boot_state(self):
+        """[designed: T333] The window's manifest is GOAL.DAT alone (T329); the E010 template of the window's first
+        manifest (T163) is gone with the template career, and the boot state never was a row."""
         self.assertEqual(data_setup.MANIFEST, (
             ("GOAL.DAT", "bc5e5c04434d31f350eb7803afc3810333393e049d50dde559797a5b068c60ca"),
             # [designed: owner, 2026-11-13, #705; T222] the old window boots from the player's GOAL.EXE now
             ("GOAL.EXE", "a6928b0bb7cda0303ac8daf8690efc56ef1792dddaccb5c6f3d85af1f68d3664"),
         ), "the old window's manifest is its own")
-        self.assertEqual(data_setup.TEMPLATE_MANIFEST, (
-            ("GOAL.DAT", "bc5e5c04434d31f350eb7803afc3810333393e049d50dde559797a5b068c60ca"),
-            ("e010-r0008-halftime.sav", "ae2935b9c490745450462b981eb133e611bc72de4abfb11aba3e850caf4e9949"),
-        ))
-        stand_in = tuple((name, hashlib.sha256(STAND_IN[name]).hexdigest()) for name, _ in data_setup.TEMPLATE_MANIFEST)
-        with mock.patch.object(data_setup, "TEMPLATE_MANIFEST", stand_in), \
-                mock.patch.object(data_setup, "OPTIONAL", (("GOAL.HLP", hashlib.sha256(b"help\n").hexdigest()),)):
+        self.assertEqual(data_setup.WINDOW_MANIFEST, data_setup.MANIFEST[:1])
+        stand_in = tuple((name, hashlib.sha256(STAND_IN[name]).hexdigest()) for name, _ in data_setup.WINDOW_MANIFEST)
+        with mock.patch.object(data_setup, "WINDOW_MANIFEST", stand_in), \
+                mock.patch.object(data_setup, "WINDOW_OPTIONAL", (("GOAL.HLP", hashlib.sha256(b"help\n").hexdigest()),)):
             window = self.window()
             window.start()
             screen = window.current()
             self.assertIsInstance(screen, ImportScreen)
-            self.assertIn(data_setup.TEMPLATE_NAME, screen.cells)
+            self.assertNotIn(data_setup.TEMPLATE_NAME, screen.cells)
             # [designed: owner, 2026-12-05, #1057; T319] GOAL.EXE is listed for the title music, as optional, and is
-            # never required (it is not in TEMPLATE_MANIFEST, above): the offer below has none and still imports.
+            # never required (it is not in WINDOW_MANIFEST, above): the offer below has none and still imports.
             texts = [w.text() for w in screen.findChildren(type(screen.name_label)) if w.isVisible()]
             self.assertIn("title music, optional", texts)
-            without = self.tmp / "without-template"
+            without = self.tmp / "without-data"
             without.mkdir()
-            for name in ("GOAL.DAT", "e039-r0005-date-call.sav"):
+            for name in ("e010-r0008-halftime.sav", "e039-r0005-date-call.sav"):
                 (without / name).write_bytes(STAND_IN[name])
             self.offered = str(without)
             self.key(window, Qt.Key.Key_Return)
-            self.assertIs(window.current(), screen, "the boot state does not stand in for the template")
-            self.assertEqual(screen.check_text(data_setup.TEMPLATE_NAME), "✗ missing in this folder")
+            self.assertIs(window.current(), screen, "neither the template nor the boot state stands in for GOAL.DAT")
+            self.assertEqual(screen.check_text("GOAL.DAT"), "✗ missing in this folder")
             folder = self.tmp / "offered"
             folder.mkdir()
-            for name in ("GOAL.DAT", "e010-r0008-halftime.sav"):
-                (folder / name).write_bytes(STAND_IN[name])
+            (folder / "GOAL.DAT").write_bytes(STAND_IN["GOAL.DAT"])
             self.offered = str(folder)
             self.key(window, Qt.Key.Key_Return)
-            self.assertIsInstance(window.current(), StartScreen, "imported without the boot state: S02")
+            self.assertIsInstance(window.current(), StartScreen, "imported with GOAL.DAT alone: S02")
             self.assertFalse((self.target.data / data_setup.BOOT_NAME).exists())
             self.assertTrue(data_setup.complete(self.target.data, stand_in))
             self.assertFalse(data_setup.complete(self.target.data), "the old window's check is its own")
@@ -669,17 +639,21 @@ class Bulletin(App):
 
     @CAREER
     def test_a_career_with_pages_shows_them_before_home(self):
-        # [T164] the home of a career is the desk (S06), which reads a real career: the model's own
+        # [T164] the home of a career is the desk, which reads a real career: the native new game's own [T333]
+        from goal2.desktop.native_save_owner import NativeSaveOwner
+        from goal2.game import native_new_game
+        from goal2.game.season_publication import SeasonCampaign
         self.data()
         window = self.window()
-        career = self.reference(20, 2028, "K Ees")
+        state = native_new_game.new_game(CACHE / "GOAL.DAT", native_new_game.clock(2028), 20, "K Ees")
+        career = NativeSaveOwner(SeasonCampaign(state))
         window.open_career(career, [self.page(1)])
         self.assertIsInstance(window.current(), BulletinScreen)
         self.key(window, Qt.Key.Key_Return)
-        self.assertIsInstance(window.current(), DeskScreen)
+        self.assertIsInstance(window.current(), NativeDeskScreen)
         self.assertIs(window.current().model, career)
         window.open_career(career)
-        self.assertIsInstance(window.current(), DeskScreen, "no pages: straight to the desk")
+        self.assertIsInstance(window.current(), NativeDeskScreen, "no pages: straight to the desk")
 
 
 class Look(unittest.TestCase):
