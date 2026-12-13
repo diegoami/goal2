@@ -544,3 +544,4 @@ operational status.
 - [T332](T332.md): the standalone friendly on a native new game, no template: S02's F needs GOAL.DAT alone (#509, gap 3; owner 2026-12-11).
 - [T333](T333.md): the template career leaves the new window: one native mode, S01/S02/S04/`__main__` read no template; the shared-screen template tests and the terminal loop stay, each with a follow-up (#509).
 - [T334](T334.md): native careers carry the 22-place squad: the overlay beside the engine state, a new career starts at 22, S08's size control, the `.g2game` member (#1103, owner 2026-12-13; slice 1, filled places and the match are slice 2).
+- [T335](T335.md): native 22-place squads, slice 2a: a filled extra place (checked against the made pool, repaired after a round, in the `.g2game`) reaches the held match as `extra_players` (#1103).

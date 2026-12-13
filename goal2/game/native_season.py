@@ -75,12 +75,13 @@ class NativeSeasonOwner:
     only that flow consumes replies until handoff/close. Observation packets are
     detached native boundaries, never a legacy career publication.
     """
-    def __init__(self,owner,state,*,frames=False,post_match_review=False):
+    def __init__(self,owner,state,*,frames=False,post_match_review=False,extra_players=()):
         if type(frames) is not bool:raise ValueError('frames must be boolean')
         if type(post_match_review) is not bool:raise ValueError('post_match_review must be boolean')
         native,_,country=_native(state)
         self._frames=frames
         self._post_match_review=post_match_review
+        self._extra_players=tuple(extra_players)   # [designed: T335] the selected extras of a 22-place squad
         self.owner=owner;self.managed_country=country;self._thread=threading.get_ident()
         self._initial=native;self._input_hash=canonical_hash(native)
         self._boundary=None;self._observations=[];self._entry_events=[]
@@ -305,6 +306,8 @@ class NativeSeasonOwner:
             options['frames'] = True
         if self._post_match_review:
             options['post_match_review'] = True
+        if self._extra_players:
+            options['extra_players'] = list(self._extra_players)
         self._phase = 'configuring'
         self._request('configure', **options)
 

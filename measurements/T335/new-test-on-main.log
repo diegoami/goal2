@@ -1,0 +1,28 @@
+ERROR: test_a_filled_place_survives_a_save_and_a_load_and_is_checked_against_the_state (goal2.tests.test_native_extended_match_t335.Campaign.test_a_filled_place_survives_a_save_and_a_load_an
+AttributeError: module 'goal2.game.native_extended' has no attribute 'words'
+ERROR: test_a_place_whose_player_left_the_pool_or_joined_the_twenty_is_emptied (goal2.tests.test_native_extended_match_t335.Campaign.test_a_place_whose_player_left_the_pool_or_joined_the_twe
+AttributeError: module 'goal2.game.native_extended' has no attribute 'words'
+ERROR: test_a_pool_player_fills_a_place_and_the_place_empties_again (goal2.tests.test_native_extended_match_t335.Campaign.test_a_pool_player_fills_a_place_and_the_place_empties_again)
+AttributeError: module 'goal2.game.native_extended' has no attribute 'words'
+ERROR: test_a_twenty_place_squad_has_no_extra_places_to_fill (goal2.tests.test_native_extended_match_t335.Campaign.test_a_twenty_place_squad_has_no_extra_places_to_fill)
+AttributeError: module 'goal2.game.native_extended' has no attribute 'words'
+ERROR: test_only_a_pool_player_outside_the_twenty_and_not_twice_fills_a_place (goal2.tests.test_native_extended_match_t335.Campaign.test_only_a_pool_player_outside_the_twenty_and_not_twice_f
+AttributeError: module 'goal2.game.native_extended' has no attribute 'words'
+ERROR: test_resizing_keeps_a_filled_place_that_still_fits_and_twenty_drops_it (goal2.tests.test_native_extended_match_t335.Campaign.test_resizing_keeps_a_filled_place_that_still_fits_and_twe
+AttributeError: module 'goal2.game.native_extended' has no attribute 'words'
+ERROR: test_a_match_configured_without_extras_is_the_match_of_today (goal2.tests.test_native_extended_match_t335.HeldMatch.test_a_match_configured_without_extras_is_the_match_of_today)
+TypeError: PrematchSeam.__init__() got an unexpected keyword argument 'extra_players'
+TypeError: PrematchSeam.__init__() got an unexpected keyword argument 'extra_players'
+ERROR: test_a_pre_match_swap_plays_an_extra_into_the_eleven (goal2.tests.test_native_extended_match_t335.HeldMatch.test_a_pre_match_swap_plays_an_extra_into_the_eleven)
+TypeError: PrematchSeam.__init__() got an unexpected keyword argument 'extra_players'
+TypeError: PrematchSeam.__init__() got an unexpected keyword argument 'extra_players'
+ERROR: test_the_extras_are_on_an_eleven_man_bench_and_the_pool_is_unchanged (goal2.tests.test_native_extended_match_t335.HeldMatch.test_the_extras_are_on_an_eleven_man_bench_and_the_pool_is_
+TypeError: PrematchSeam.__init__() got an unexpected keyword argument 'extra_players'
+TypeError: PrematchSeam.__init__() got an unexpected keyword argument 'extra_players'
+ERROR: test_the_worker_plays_the_extras_still_in_the_pool_and_drops_the_others (goal2.tests.test_native_extended_match_t335.HeldMatch.test_the_worker_plays_the_extras_still_in_the_pool_and_d
+goal2.game.season_worker.SeasonRequestError: invalid season request
+goal2.game.season_worker.SeasonRequestError: invalid season request
+ERROR: test_configure_takes_one_to_four_distinct_player_words (goal2.tests.test_native_extended_match_t335.Request.test_configure_takes_one_to_four_distinct_player_words)
+goal2.game.season_worker.SeasonRequestError: invalid season request
+Ran 11 tests in 6.616s
+FAILED (errors=11)

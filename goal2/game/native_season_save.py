@@ -95,7 +95,7 @@ def decode(raw, *, view=None):
         records = (PublishedCall(**row) for row in rows) if version == VERSION else _history_records(rows)
         extended = {}
         if _EXTENDED in document:
-            capacity, slots = native_extended.from_data(document[_EXTENDED])
+            capacity, slots = native_extended.from_data(document[_EXTENDED], state)
             extended = {'capacity': capacity, 'extra_squad': slots}
         return SeasonCampaign.from_committed(state, records, view, **extended)
     except (ValueError, TypeError, RecursionError) as exc:
@@ -112,7 +112,7 @@ def encode(campaign):
     else:
         document = {'format': FORMAT, 'version': VERSION, 'state': state,
                     'published': [asdict(row) for row in history]}
-    squad = native_extended.to_data(campaign.squad_capacity, campaign.extra_squad)
+    squad = native_extended.to_data(campaign.squad_capacity, campaign.extra_squad, state)
     if squad is not None:
         document[_EXTENDED] = squad
     try:

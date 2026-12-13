@@ -11,7 +11,11 @@ route's start, size control and match activation are the work that restores it (
 [designed: T334] **Native careers, slice 1:** `SeasonCampaign` holds the capacity and the extra places beside the engine
 state (`goal2/game/native_extended.py`); a new career starts at 22 with both places empty; S08's size control gives the
 twenty back; the `.g2game` document carries `squad: {capacity, players}` only when the capacity is not twenty; a
-filled place is refused until a match plays it (slice 2: `extra_players` through the season's `configure`, then S19). A loaded career keeps its saved capacity. All selected players are intended to be
+filled place needs the state to be checked against.
+[designed: T335] **Slice 2a:** a place may hold a made-pool player outside the twenty (`SeasonCampaign.fill_extra`; checked on
+load and save; emptied by `repaired` when a round or an edit takes him out of the pool or into the twenty); the native
+match day passes the filled places as `extra_players` through the season's `configure` and the held match lists them on an
+eleven-man bench [measured: T335]. The squad and pool moves and S19 are slice 2b (T336). A loaded career keeps its saved capacity. All selected players are intended to be
 match-day eligible: eleven starters plus eleven substitutes.
 
 [designed: owner, 2026-11-27, #862/T240] Twenty-four places are withdrawn: 22 is

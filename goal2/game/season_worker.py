@@ -11,7 +11,7 @@ from goal2.game.season import SeasonSession, canonical_hash
 from goal2.game.prematch_seam import PrematchSeam
 
 FIELDS = {'open': {'state', 'keys'}, 'advance': set(), 'press': set(), 'observe': set(),
-          'configure': {'captain', 'substitutions','frames','post_match_review'}, 'next': {'count'},
+          'configure': {'captain', 'substitutions','frames','post_match_review','extra_players'}, 'next': {'count'},
           'answer': {'decision', 'answer', 'half_time_edit', 'choice_answer', 'pause_edit', 'substitution_edit',
                      'extra_time_edit'},
           'preview': {'decision'}, 'stopped_preview': {'decision'},
@@ -37,6 +37,12 @@ def validate_request(header):
         raise SeasonRequestError('frames must be boolean')
     if action == 'configure' and type(header.get('post_match_review', False)) is not bool:
         raise SeasonRequestError('post_match_review must be boolean')
+    if action == 'configure' and 'extra_players' in header:
+        # [designed: T335] the selected extra places of a 22-place squad: up to four distinct player words
+        extras = header['extra_players']
+        if (type(extras) is not list or not 1 <= len(extras) <= 4 or len(set(extras)) != len(extras)
+                or any(type(word) is not int or not 1 <= word <= 3060 for word in extras)):
+            raise SeasonRequestError('extra_players must be one to four distinct player words')
     if action == 'answer' and 'half_time_edit' in header and header['half_time_edit'] is not True:
         raise SeasonRequestError('half_time_edit must be true when supplied')
     if action == 'answer' and 'choice_answer' in header:
@@ -158,9 +164,16 @@ class SeasonWorker:
             if action == 'configure':
                 if self.seam is not None:
                     raise SeasonRequestError('the held match is already configured')
+                extras = header.get('extra_players')
+                if extras:
+                    # [designed: T335] the Play pre-step (retirements, the finals squad) may have taken a selected extra
+                    # out of the made pool since the campaign state: the engine plays those that are still in it
+                    pool, core = set(match._pool()), set(match._squad(match.opts['managed']))
+                    extras = [word for word in extras if word in pool and word not in core] or None
                 self.seam = PrematchSeam(match, captain=header.get('captain'),
                                          substitutions=header.get('substitutions'),frames=header.get('frames',False),
-                                         post_match_review=header.get('post_match_review',False))
+                                         post_match_review=header.get('post_match_review',False),
+                                         extra_players=extras)
                 self.frames=header.get('frames',False)
                 self.stream = iter(match.events())
             elif action == 'next':
