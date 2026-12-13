@@ -20,9 +20,11 @@ class ExtrasRound(_play.Play):
     # `Play`'s own tests are t170bc's, not this module's: only the helpers (open_desk, launch, until, acknowledge) are borrowed.
     locals().update({name: None for name in dir(_play.Play) if name.startswith('test_')})
 
-    @requires.need(slow=True)
-    def test_a_round_with_two_selected_extras_plays_and_publishes(self):
-        from goal2.game import eligibility, native_extended
+    def open_round_with_extras(self):
+        """A career saved and loaded with both extra places filled, its round played up to the pitch, quick: returns
+        (desk, day, pitch, driver, extras, stop-driver)."""
+        from goal2.engine.original_match.image import Image
+        from goal2.game import eligibility, engine_tables, native_extended
         from goal2.ui.native_half_time import NativeHalfTimeScreen
         from goal2.ui.native_review import NativeReviewScreen
         from goal2.ui.s15_match_menu import MenuScreen
@@ -31,10 +33,9 @@ class ExtrasRound(_play.Play):
         owner = fixture_owner(reference_raw())
         owner.campaign.resize_squad(22)
         _, pool = native_extended.words(owner.campaign.state)
-        from goal2.engine.original_match.image import Image
-        from goal2.game import engine_tables
         players = Image.from_state(owner.campaign.state, engine_tables.load()).players()
-        extras = [w for w in pool if not eligibility.reasons(players[w])][:2]
+        # outfield players: a goalkeeper brought into the eleven is refused by the original ("too many goalkeepers")
+        extras = [w for w in pool if not eligibility.reasons(players[w]) and players[w][6] > 0][:2]
         owner.campaign.fill_extra(0, extras[0])
         owner.campaign.fill_extra(1, extras[1])
         saves.write(owner, self.target.saves, 'Two extras')
@@ -63,16 +64,24 @@ class ExtrasRound(_play.Play):
         pitch.timer.stop()
         self.assertTrue(driver.quick)
 
-        def drive_stops():
+        def drive_stops(on_half_time=None):
             if not driver.pending or not driver.connection.replies.empty():
                 pitch.tick()
             screen = self.window.current()
             if isinstance(screen, ChooseScreen):
                 self.key(Qt.Key.Key_C)
+            elif isinstance(screen, NativeHalfTimeScreen) and screen.phase == 'ready' and on_half_time is not None:
+                if on_half_time(screen):
+                    return
+                self.key(Qt.Key.Key_Return)
             elif ((screen is pitch and pitch.stop_box.open)
                   or (isinstance(screen, (NativeHalfTimeScreen, NativeReviewScreen)) and screen.phase == 'ready')):
                 self.key(Qt.Key.Key_Return)
+        return desk, day, pitch, driver, extras, drive_stops
 
+    @requires.need(slow=True)
+    def test_a_round_with_two_selected_extras_plays_and_publishes(self):
+        desk, day, pitch, driver, extras, drive_stops = self.open_round_with_extras()
         self.until(lambda: day.phase == 'complete', step=drive_stops, limit=600)
         self.key(Qt.Key.Key_Return)
         self.until(lambda: day.phase == 'after_results', step=drive_stops)

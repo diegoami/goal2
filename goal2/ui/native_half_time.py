@@ -19,6 +19,9 @@ class NativeEditableStopScreen(NativeReviewScreen):
         self._own_refusal = ''
         self._score = tuple(waiting['event']['score'])
         self._edit_cursor = pitch.controller.driver.shown_count
+        # [designed: T337] the selected extras of a 22-place squad give the roster strip its extra rows
+        from goal2.game import selected_bench
+        self._extra_count = len(selected_bench.split(waiting['event']['data'])[2])
         super().__init__(pitch, waiting['decision'])
         self.body.move(self.details, 0, 8, 54, 5)
         if self.uses_substitutions:
@@ -77,6 +80,8 @@ class NativeEditableStopScreen(NativeReviewScreen):
         self.substitute.setText('Choose outgoing' if self.outgoing is None else 'Make substitution')
         word = self.players[self.row]
         record = self.snapshot.record(word)
+        # [designed: T337] a selected extra has no squad slot (marking, personal tactics) until he is in the twenty
+        legal = legal and word in self.snapshot.squad
         self.next_position.setEnabled(legal and word != 0 and record[6] < 14)
         self.club_position.setEnabled(legal and word != 0 and record[7] < 14)
         self.own_tactics.setEnabled(legal and word != 0)

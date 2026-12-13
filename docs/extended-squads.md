@@ -19,7 +19,11 @@ eleven-man bench [measured: T335]. The squad and pool moves and S19 are slice 2b
 [designed: T336] **Slice 2b:** on a native squad a vacant place and a pool player (through the original's pool gate) fill it, a
 pool player replaces a selected extra, and a squad player exchanged with an extra is the original's own roster move (the
 extra joins the twenty, the squad player takes the place). The held match's snapshots take the engine's eleven-man
-bench (`goal2/game/selected_bench.py`). The in-match stop screens still list the physical twenty (T337). A loaded career keeps its saved capacity. All selected players are intended to be
+bench (`goal2/game/selected_bench.py`). The in-match stop screens still list the physical twenty (T337).
+[designed: T337] **Slice 2c:** the half-time and substitution screens draw a 22-row strip when the decision has extras (the managed
+side's twenty, then the extras); an extra is chosen as the incoming substitute like any bench player and the engine plays
+him [measured: T337]. His position and personal tactics are not editable until he is in the twenty (no squad slot). The
+original's own refusals stand: a goalkeeper into an eleven that has one is refused ("too many goalkeepers"). A loaded career keeps its saved capacity. All selected players are intended to be
 match-day eligible: eleven starters plus eleven substitutes.
 
 [designed: owner, 2026-11-27, #862/T240] Twenty-four places are withdrawn: 22 is

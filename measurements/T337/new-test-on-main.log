@@ -1,0 +1,4 @@
+FAIL: test_an_extra_is_chosen_at_half_time_and_the_engine_plays_him (goal2.tests.test_native_halftime_extras_t337.HalfTime.test_an_extra_is_chosen_at_half_time_and_the_engine_plays_him)
+AssertionError: 20 != 22
+Ran 1 test in 64.478s
+FAILED (failures=1)

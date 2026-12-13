@@ -1,0 +1,95 @@
+test_best_twenty_t183 rc=0 3s Ran 4 tests in 3.120s  OK (skipped=3) 
+test_best_twenty_t183a rc=0 2s Ran 6 tests in 1.883s  OK (skipped=4) 
+test_completed_actual_t170ag rc=0 106s Ran 9 tests in 105.545s  OK (skipped=2) 
+test_completed_view_t170ag rc=0 1s Ran 8 tests in 1.227s  OK 
+test_core_new_game_t106 rc=0 0s Ran 10 tests in 0.000s  OK (skipped=10) 
+test_core_patches_t122 rc=0 4s Ran 9 tests in 3.436s  OK (skipped=4) 
+test_core_team_card_t137 rc=0 4s Ran 10 tests in 3.247s  OK 
+test_desktop_launch rc=0 18s Ran 8 tests in 17.829s  OK 
+test_extended_result_save_t237 rc=0 244s Ran 6 tests in 244.435s  OK 
+test_extended_squad_t231 rc=0 1s Ran 21 tests in 0.695s  OK 
+test_held_prematch_t170z rc=0 119s Ran 14 tests in 117.984s  OK 
+test_launch_name_enter rc=0 0s Ran 1 test in 0.437s  OK 
+test_native_assistant_job_t183i rc=0 13s Ran 6 tests in 12.359s  OK 
+test_native_bulletin_t170au rc=0 0s Ran 3 tests in 0.258s  OK 
+test_native_choices_t170ak rc=0 4s Ran 6 tests in 3.458s  OK (skipped=1) 
+test_native_desk_fixtures_t170bv rc=0 13s Ran 3 tests in 12.957s  OK 
+test_native_desk_t170ba rc=0 7s Ran 4 tests in 7.094s  OK 
+test_native_driver_actual_t170ac rc=0 3s Ran 2 tests in 2.814s  OK (skipped=1) 
+test_native_driver_t170ac rc=0 1s Ran 9 tests in 0.623s  OK 
+test_native_extended_match_t335 rc=0 13s Ran 11 tests in 13.387s  OK 
+test_native_extended_t334 rc=0 3s Ran 8 tests in 2.081s  OK 
+test_native_extra_time_t170ao rc=0 3s Ran 4 tests in 3.135s  OK (skipped=1) 
+test_native_friendly_t332 rc=0 7s Ran 5 tests in 7.057s  OK (skipped=1) 
+test_native_half_time_t170aj rc=0 0s Ran 3 tests in 0.001s  OK 
+test_native_halftime_extras_t337 rc=0 1s Ran 1 test in 0.000s  OK (skipped=1) 
+test_native_history_t170bz rc=0 1s Ran 1 test in 1.318s  OK 
+test_native_live_positions_t170aq rc=0 24s Ran 3 tests in 24.143s  OK 
+test_native_management_t170be rc=0 9s Ran 6 tests in 7.996s  OK 
+test_native_manager_name_t170ca rc=0 8s Ran 6 tests in 7.954s  OK 
+test_native_marking_t170as rc=0 25s Ran 3 tests in 25.407s  OK 
+test_native_match_day_t170at rc=0 7s Ran 3 tests in 6.589s  OK (skipped=1) 
+test_native_opportunity_t170am rc=0 38s Ran 5 tests in 37.351s  OK 
+test_native_own_tactic_t170bl rc=0 11s Ran 3 tests in 10.837s  OK 
+test_native_own_tactic_worker_t170bm rc=0 18s Ran 6 tests in 18.371s  OK 
+test_native_own_tactics_t170ar rc=0 24s Ran 3 tests in 23.291s  OK 
+test_native_pause_t170al rc=0 7s Ran 3 tests in 6.980s  OK 
+test_native_pause_tactics_t170ap rc=0 9s Ran 4 tests in 9.377s  OK 
+test_native_pitch_actual_t170ad rc=0 10s Ran 3 tests in 9.001s  OK (skipped=2) 
+test_native_position_t170bf rc=0 5s Ran 2 tests in 5.536s  OK 
+test_native_position_worker_t170bg rc=0 11s Ran 5 tests in 10.245s  OK 
+test_native_roster_move_t170bi rc=0 11s Ran 5 tests in 10.721s  OK (skipped=1) 
+test_native_roster_worker_t170bj rc=0 12s Ran 8 tests in 12.048s  OK (skipped=1) 
+test_native_round_extras_t336 rc=0 0s Ran 1 test in 0.000s  OK (skipped=1) 
+test_native_round_view_t170aw rc=0 47s Ran 6 tests in 46.205s  OK 
+test_native_season_save_t170ay rc=0 11s Ran 8 tests in 11.256s  OK 
+test_native_season_t170aa rc=0 18s Ran 15 tests in 18.091s  OK 
+test_native_season_window_t170aa rc=0 12s Ran 2 tests in 11.411s  OK 
+test_native_substitution_t170an rc=0 22s Ran 3 tests in 21.310s  OK 
+test_native_summary_t170cd rc=0 2s Ran 2 tests in 2.419s  OK 
+test_native_team_info_t170br rc=0 6s Ran 7 tests in 5.053s  OK 
+test_native_team_tactic_t170bo rc=0 8s Ran 3 tests in 8.754s  OK 
+test_native_team_tactic_worker_t170bp rc=0 19s Ran 5 tests in 17.911s  OK 
+test_native_tournament_t170bw rc=0 4s Ran 4 tests in 4.498s  OK 
+test_package_t147 rc=0 1s Ran 23 tests in 0.362s  OK (skipped=1) 
+test_post_match_review_t170ah rc=0 0s Ran 3 tests in 0.001s  OK 
+test_prematch_controller_t170y rc=0 21s Ran 9 tests in 21.243s  OK 
+test_prematch_marking_t170w rc=0 28s Ran 5 tests in 27.487s  OK 
+test_prematch_marks_t312 rc=0 151s Ran 18 tests in 150.651s  OK (skipped=1) 
+test_prematch_own_t170v rc=0 33s Ran 5 tests in 32.553s  OK 
+test_prematch_positions_t170u rc=0 17s Ran 5 tests in 17.103s  OK 
+test_prematch_preview_t170s rc=0 21s Ran 5 tests in 21.496s  OK (skipped=1) 
+test_prematch_roster_t170q rc=0 37s Ran 3 tests in 36.402s  OK 
+test_prematch_view_t170x rc=0 14s Ran 6 tests in 13.831s  OK 
+test_rollover_vendor_t330 rc=0 8s Ran 4 tests in 7.569s  OK (skipped=1) 
+test_season_news_wire_t170t rc=0 0s Ran 4 tests in 0.092s  OK (skipped=1) 
+test_season_pitch_pipe_t170ab rc=0 4s Ran 2 tests in 3.822s  OK (skipped=1) 
+test_season_pitch_t170ab rc=0 0s Ran 7 tests in 0.367s  OK (skipped=1) 
+test_season_pitch_window_t170ab rc=0 9s Ran 1 test in 8.348s  OK 
+test_season_prematch_seam_t170k rc=0 16s Ran 5 tests in 16.075s  OK 
+test_season_press_pipe_t303 rc=0 2s Ran 10 tests in 1.665s  OK (skipped=1) 
+test_season_publication_t170c2 rc=0 1s Ran 21 tests in 0.689s  OK 
+test_season_worker_t170o rc=0 12s Ran 8 tests in 12.470s  OK 
+test_selected_bench_matches_t238 rc=0 2s Ran 4 tests in 1.608s  OK (skipped=1) 
+test_stopped_snapshot_t170ae rc=0 74s Ran 7 tests in 74.048s  OK (skipped=1) 
+test_stopped_view_t170af rc=0 1s Ran 7 tests in 0.499s  OK 
+test_ui_boards_t178 rc=0 20s Ran 17 tests in 19.933s  OK 
+test_ui_corner_everywhere_t290 rc=0 1s Ran 2 tests in 0.112s  OK 
+test_ui_cues_799 rc=0 7s Ran 8 tests in 6.569s  OK 
+test_ui_desk_t164 rc=0 61s Ran 16 tests in 60.874s  OK 
+test_ui_grid_screens_t211b rc=0 236s Ran 43 tests in 234.214s  OK 
+test_ui_grid_screens_t214 rc=0 42s Ran 9 tests in 41.599s  OK 
+test_ui_key_rows_t311 rc=0 53s Ran 13 tests in 52.784s  OK 
+test_ui_native_bracket_t320 rc=0 2s Ran 2 tests in 0.976s  OK 
+test_ui_native_desk_play_t170bc rc=0 14s Ran 5 tests in 14.345s  OK (skipped=1) 
+test_ui_native_desk_t170bb rc=0 113s Ran 41 tests in 112.603s  OK 
+test_ui_native_extended_t334 rc=0 3s Ran 3 tests in 2.798s  OK 
+test_ui_native_extras_t336 rc=0 9s Ran 7 tests in 8.425s  OK 
+test_ui_native_new_career_t328 rc=0 39s Ran 5 tests in 38.471s  OK 
+test_ui_native_saves_t170az rc=0 7s Ran 5 tests in 6.831s  OK 
+test_ui_save_t168 rc=0 24s Ran 14 tests in 23.215s  OK 
+test_ui_selected_squad_t239 rc=0 11s Ran 4 tests in 11.455s  OK (skipped=1) 
+test_ui_start_t163 rc=0 51s Ran 21 tests in 49.709s  OK 
+test_ui_template_gone_t333 rc=0 0s Ran 5 tests in 0.162s  OK 
+test_ui_world_banner_t313 rc=0 1s Ran 6 tests in 1.095s  OK 
+DONE
