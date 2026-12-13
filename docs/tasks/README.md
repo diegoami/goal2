@@ -543,3 +543,4 @@ operational status.
 - [T331](T331.md): S15's *tournament* before a native managed match reads the round's live memory, and *match stats* before kick-off says there are none (#509, gap 4).
 - [T332](T332.md): the standalone friendly on a native new game, no template: S02's F needs GOAL.DAT alone (#509, gap 3; owner 2026-12-11).
 - [T333](T333.md): the template career leaves the new window: one native mode, S01/S02/S04/`__main__` read no template; the shared-screen template tests and the terminal loop stay, each with a follow-up (#509).
+- [T334](T334.md): native careers carry the 22-place squad: the overlay beside the engine state, a new career starts at 22, S08's size control, the `.g2game` member (#1103, owner 2026-12-13; slice 1, filled places and the match are slice 2).

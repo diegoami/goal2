@@ -38,13 +38,25 @@ class _NativeSquadModel:
         self.state, self.goaldat = read_player_data(image, managed, words)
         self._country_name = memory.country_name(managed)
         self._squad = tuple(roster)
+        # [designed: T334] The 22-place overlay beside the engine state, in the shape S08's size control reads.
+        self.campaign = campaign
+        self.state.campaign = campaign
+        self.state.squad_capacity = campaign.squad_capacity
         # [confirmed: F011, Core pool reader] Read the manager's actual A927 list.
         self._pool = tuple(row for row in pool(image)['rows'] if row['player'])
         if any(not 1 <= row['player'] < len(self.state.players) for row in self._pool):
             raise ValueError('The native pool contains an invalid player.')
 
     def view(self):
-        return {'country_name': self._country_name, 'players': [_row(row) for row in self._squad]}
+        view = {'country_name': self._country_name, 'players': [_row(row) for row in self._squad]}
+        if self.state.squad_capacity != 20:
+            view['squad_slots'] = [row['player'] for row in self._squad] + list(self.campaign.extra_squad)
+        return view
+
+    def resize_squad(self, capacity):
+        """[designed: T334] Twenty or twenty-two places; the places stay empty until a match plays them."""
+        self.campaign.resize_squad(capacity)
+        self.state.squad_capacity = self.campaign.squad_capacity
 
     def pool_view(self, *, query='', position=None):
         query = fold(query)

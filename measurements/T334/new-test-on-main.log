@@ -1,0 +1,25 @@
+f353f6c Merge pull request #1105 from diegoami/claude/amazing-babbage-ltfpym
+ERROR: test_a_resize_leaves_the_state_the_ledger_and_the_revision_alone_and_marks_the_career_unsaved (goal2.tests.test_native_extended_t334.Campaign.test_a_resize_leaves_
+AttributeError: type object 'SeasonCampaign' has no attribute 'new_career'
+ERROR: test_an_ordinary_campaign_has_twenty_and_a_new_career_twenty_two (goal2.tests.test_native_extended_t334.Campaign.test_an_ordinary_campaign_has_twenty_and_a_new_car
+AttributeError: 'SeasonCampaign' object has no attribute 'squad_capacity'
+ERROR: test_a_document_with_a_withdrawn_capacity_or_a_filled_place_is_refused (goal2.tests.test_native_extended_t334.Save.test_a_document_with_a_withdrawn_capacity_or_a_f
+AttributeError: type object 'SeasonCampaign' has no attribute 'new_career'
+ERROR: test_an_ordinary_twenty_place_save_keeps_its_encoding (goal2.tests.test_native_extended_t334.Save.test_an_ordinary_twenty_place_save_keeps_its_encoding)
+AttributeError: 'SeasonCampaign' object has no attribute 'squad_capacity'
+ERROR: test_twenty_two_places_survive_a_save_and_a_load (goal2.tests.test_native_extended_t334.Save.test_twenty_two_places_survive_a_save_and_a_load)
+AttributeError: type object 'SeasonCampaign' has no attribute 'new_career'
+Ran 8 tests in 0.758s
+FAILED (errors=5)
+ERROR: test_a_new_career_shows_twenty_two_places_and_two_are_vacant (goal2.tests.test_ui_native_extended_t334.Squad22.test_a_new_career_shows_twenty_two_places_and_two_ar
+AttributeError: type object 'SeasonCampaign' has no attribute 'new_career'
+ERROR: test_a_save_keeps_the_capacity_and_a_reload_opens_with_it (goal2.tests.test_ui_native_extended_t334.Squad22.test_a_save_keeps_the_capacity_and_a_reload_opens_with_
+AttributeError: type object 'SeasonCampaign' has no attribute 'new_career'
+ERROR: test_the_size_control_gives_the_twenty_back_and_takes_the_twenty_two_again (goal2.tests.test_ui_native_extended_t334.Squad22.test_the_size_control_gives_the_twenty
+AttributeError: type object 'SeasonCampaign' has no attribute 'new_career'
+Ran 3 tests in 0.532s
+FAILED (errors=3)
+ERROR: test_s04_starts_the_native_new_game_for_the_country_and_name (goal2.tests.test_ui_native_new_career_t328.NativeNewCareer.test_s04_starts_the_native_new_game_for_th
+AttributeError: 'SeasonCampaign' object has no attribute 'squad_capacity'
+Ran 1 test in 13.300s
+FAILED (errors=1)

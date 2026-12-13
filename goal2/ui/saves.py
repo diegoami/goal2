@@ -148,7 +148,7 @@ def write(model, folder, name, saved=None) -> Path:
 
 
 def _write_native(model, path, meta):
-    revision = model.campaign.revision
+    revision, capacity = model.campaign.revision, model.campaign.squad_capacity
     try:
         model.summary()
         payload = native_season_save.encode(model.campaign)
@@ -159,7 +159,7 @@ def _write_native(model, path, meta):
         write_atomic(path, data.getvalue())
     except (OSError, ValueError) as exc:
         raise SaveError(f'cannot write {path}: {exc}') from exc
-    model.saved = revision
+    model.saved, model.saved_capacity = revision, capacity
     model.save_path = path
     model.save_name = meta['name']
     return path
@@ -246,7 +246,7 @@ def load(path, data_path, *, native=False):
     model.save_path = Path(path)
     model.save_name = name
     if version == NATIVE_VERSION:
-        model.saved = model.campaign.revision
+        model.saved, model.saved_capacity = model.campaign.revision, model.campaign.squad_capacity
     return model
 
 

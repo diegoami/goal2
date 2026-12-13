@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from goal2.core.views import Memory
 from goal2.engine.original_match.image import Image
-from goal2.game import engine_tables
+from goal2.game import engine_tables, native_extended
 from goal2.game.season import canonical_hash
 
 # [derived: T170b season.py; T330, upstream T144] 'complete' is the status of a finished original call, the year's
@@ -90,11 +90,32 @@ class SeasonCampaign:
     between preparation and installation, and the one the atomicity test uses to inject a failure there.
     """
 
-    def __init__(self, state, view=None):
+    def __init__(self, state, view=None, *, capacity=20):
         value = copy.deepcopy(state)
         Image.from_state(value, engine_tables.load())  # Validate before retaining anything.
         self._view = view
         self._held = (value, (), 0)  # state, ledger, revision: replaced as one unit, never edited in place.
+        # [designed: T334] The optional 22-place overlay (goal2/game/native_extended.py): beside the state, not in it.
+        self._extended = native_extended.validate(capacity, (None,) * max(0, capacity - 20) if type(capacity) is int else ())
+
+    @classmethod
+    def new_career(cls, state, view=None):
+        """[designed: owner, 2026-12-13, T334] A career that has just begun: the required 22-place start."""
+        return cls(state, view, capacity=native_extended.START_CAPACITY)
+
+    @property
+    def squad_capacity(self):
+        return self._extended[0]
+
+    @property
+    def extra_squad(self):
+        return self._extended[1]
+
+    def resize_squad(self, capacity):
+        """[designed: T334] Twenty or twenty-two places. The engine state, the ledger and the revision are untouched
+        (a resize is not a season call and no worker's input changes), so the caller marks the career unsaved by
+        reading `squad_capacity`."""
+        self._extended = native_extended.resized(*self._extended, capacity)
 
     @property
     def state(self):
@@ -118,9 +139,11 @@ class SeasonCampaign:
         return copy.deepcopy(state), ledger
 
     @classmethod
-    def from_committed(cls, state, records, view=None):
+    def from_committed(cls, state, records, view=None, *, capacity=20, extra_squad=None):
         """[designed: T170ay] Restore one checked holding without reapplying its call history."""
         campaign = cls(state, view)
+        campaign._extended = native_extended.validate(
+            capacity, (None,) * max(0, capacity - 20) if extra_squad is None and type(capacity) is int else extra_squad)
         ledger = tuple(records)
         seen = set()
         previous = None

@@ -675,7 +675,7 @@ class CountryScreen(Screen):
             return None
         if self.window_.current() is not self:
             return None
-        return self.window_.open_career(NativeSaveOwner(SeasonCampaign(job.result)))
+        return self.window_.open_career(NativeSaveOwner(SeasonCampaign.new_career(job.result)))
 
     def wait(self):
         """[designed: T328] Wait for a native career being started (tests and a closing window)."""
