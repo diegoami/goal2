@@ -75,7 +75,8 @@ class NativeMatchDay(QObject):
         self.timer.setInterval(20)
         self.timer.timeout.connect(self.poll)
         owner = model if engine_owner is None else engine_owner
-        extras = [word for word in getattr(getattr(model, 'campaign', None), 'extra_squad', ()) if word is not None]
+        # [designed: T335, T336] The campaign's filled extra places: the held match lists them on its bench.
+        extras = [word for word in (campaign.extra_squad if campaign is not None else ()) if word is not None]
         self.native = NativeSeasonOwner(owner, state, frames=True, post_match_review=True, extra_players=extras)
         if self.native.managed_country != country:
             self.native.close()

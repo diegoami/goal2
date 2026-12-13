@@ -1,0 +1,14 @@
+ERROR: test_a_pool_player_on_a_filled_place_replaces_him (goal2.tests.test_ui_native_extras_t336.Extras.test_a_pool_player_on_a_filled_place_replaces_him)
+KeyError: 2564
+ERROR: test_a_squad_player_exchanged_with_an_extra_takes_his_place_and_the_extra_joins_the_twenty (goal2.tests.test_ui_native_extras_t336.Extras.test_a_squad_player_exchanged_with_an_extra_takes_his_p
+KeyError: 2564
+ERROR: test_an_unavailable_player_fills_no_place (goal2.tests.test_ui_native_extras_t336.Extras.test_an_unavailable_player_fills_no_place)
+AttributeError: '_NativeSquadModel' object has no attribute 'fill_extra'
+ERROR: test_the_desk_s_match_day_passes_the_filled_places_to_the_engine (goal2.tests.test_ui_native_extras_t336.Extras.test_the_desk_s_match_day_passes_the_filled_places_to_the_engine)
+KeyError: 2564
+FAIL: test_a_pool_player_picked_first_then_a_vacant_place_fills_it (goal2.tests.test_ui_native_extras_t336.Extras.test_a_pool_player_picked_first_then_a_vacant_place_fills_it)
+AssertionError: Tuples differ: (None, None) != (None, 2564)
+FAIL: test_a_vacant_place_chosen_first_then_a_pool_player_fills_it (goal2.tests.test_ui_native_extras_t336.Extras.test_a_vacant_place_chosen_first_then_a_pool_player_fills_it)
+AssertionError: 'squad' != 'pool'
+Ran 7 tests in 5.733s
+FAILED (failures=2, errors=4)

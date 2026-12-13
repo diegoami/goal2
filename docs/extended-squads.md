@@ -15,7 +15,11 @@ filled place needs the state to be checked against.
 [designed: T335] **Slice 2a:** a place may hold a made-pool player outside the twenty (`SeasonCampaign.fill_extra`; checked on
 load and save; emptied by `repaired` when a round or an edit takes him out of the pool or into the twenty); the native
 match day passes the filled places as `extra_players` through the season's `configure` and the held match lists them on an
-eleven-man bench [measured: T335]. The squad and pool moves and S19 are slice 2b (T336). A loaded career keeps its saved capacity. All selected players are intended to be
+eleven-man bench [measured: T335]. The squad and pool moves and S19 are slice 2b (T336).
+[designed: T336] **Slice 2b:** on a native squad a vacant place and a pool player (through the original's pool gate) fill it, a
+pool player replaces a selected extra, and a squad player exchanged with an extra is the original's own roster move (the
+extra joins the twenty, the squad player takes the place). The held match's snapshots take the engine's eleven-man
+bench (`goal2/game/selected_bench.py`). The in-match stop screens still list the physical twenty (T337). A loaded career keeps its saved capacity. All selected players are intended to be
 match-day eligible: eleven starters plus eleven substitutes.
 
 [designed: owner, 2026-11-27, #862/T240] Twenty-four places are withdrawn: 22 is
