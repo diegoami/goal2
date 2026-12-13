@@ -8,7 +8,6 @@ def main():
     p=argparse.ArgumentParser(description=__doc__.splitlines()[0]);p.add_argument('output',type=Path);args=p.parse_args()
     from PySide6.QtWidgets import QApplication
     from goal2.desktop import data_setup,fixed_page
-    from goal2.desktop.model import DesktopModel
     from goal2.ui import theme,replays,saves
     from goal2.ui.window import Window
     from goal2.ui.home import HomeScreen
@@ -18,7 +17,7 @@ def main():
     from goal2.tests.test_ui_replay_t181 import frames
     app=QApplication.instance() or QApplication([]);theme.install(app);args.output.mkdir(parents=True,exist_ok=True);records=[]
     with tempfile.TemporaryDirectory(prefix='goal2-small-shots-') as tmp:
-        target=data_setup.paths(Path(tmp)/'goal2');data_setup.import_folder(ROOT/'.cache',target,data_setup.TEMPLATE_MANIFEST)
+        target=data_setup.paths(Path(tmp)/'goal2');data_setup.import_folder(ROOT/'.cache',target,data_setup.WINDOW_MANIFEST)
         target.help.unlink(missing_ok=True)
         w=Window(target)
         def shot(name,context):
@@ -30,8 +29,8 @@ def main():
                 records.append(dict(screen=type(w.current()).__name__,picture=name,context=context,requested=[width,height],actual=[w.width(),w.height()],problems=fixed_page.problems(w)))
         try:
             w.push(HomeScreen(w));shot('home.png','placeholder without an open career')
-            model=DesktopModel.open(target.data/data_setup.TEMPLATE_NAME,target.goal_dat,Path(tmp)/'career',country=20)
-            model.new_campaign(20,2028);model.rename_manager('K Ees');model.mark_saved();w.open_career(model)
+            from goal2.ui.__main__ import native_careers
+            model=native_careers(target,[(20,2028,'K Ees','Road to the championship',0)])[0][0];w.open_career(model)
             w.push(HelpScreen(w,w.current(),target));shot('s22-help-missing.png','missing optional help');w.pop()
             target.help.write_bytes(b'OWNED STAND-IN HELP\r\n'+b'A complete line of help text.\r\n'*100+b'\x1a')
             w.push(HelpScreen(w,w.current(),target));shot('s22-help.png','owned stand-in help, not original help bytes');w.pop()

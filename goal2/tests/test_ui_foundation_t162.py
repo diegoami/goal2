@@ -38,7 +38,7 @@ from goal2.ui.window import Window  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "docs" / "design" / "ui-2026-11" / "README.md"
 
-STAND_IN = {"GOAL.DAT": b"stand-in data file\n", "e010-r0008-halftime.sav": b"stand-in template\n"}
+STAND_IN = {"GOAL.DAT": b"stand-in data file\n"}   # [designed: T333] the window's manifest is GOAL.DAT alone
 STAND_IN_MANIFEST = tuple((name, hashlib.sha256(raw).hexdigest()) for name, raw in STAND_IN.items())
 HELP = b"stand-in help file\n"
 STAND_IN_OPTIONAL = (("GOAL.HLP", hashlib.sha256(HELP).hexdigest()),)
@@ -69,7 +69,7 @@ class App(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="goal2-t162-"))
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        for name, value in (("TEMPLATE_MANIFEST", STAND_IN_MANIFEST), ("OPTIONAL", STAND_IN_OPTIONAL)):
+        for name, value in (("WINDOW_MANIFEST", STAND_IN_MANIFEST), ("WINDOW_OPTIONAL", STAND_IN_OPTIONAL)):
             patcher = mock.patch.object(data_setup, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -285,21 +285,21 @@ class ImportData(App):
         self.assertEqual(screen.enter_text.text(), "Choose folder…")
         self.assertEqual(screen.key_texts(), [(("F1",), "help"), (("Esc",), "quit")])
         texts = [w.text() for w in screen.findChildren(type(screen.name_label)) if w.isVisible()]
-        for name in ("GOAL.DAT", "GOAL.HLP", "e010-r0008-halftime.sav"):
+        for name in ("GOAL.DAT", "GOAL.HLP"):
             self.assertIn(name, texts)
             self.assertEqual(screen.check_text(name), "not checked yet")
+        self.assertNotIn("e010-r0008-halftime.sav", texts, "[T333] the template is no row of the window's import")
         self.assertIn("original help (F1), optional", texts)
         assert_fits(self, window)
     def test_a_folder_missing_goal_dat_shows_it_missing_and_does_not_continue(self):
         window = self.window()
         screen = self.screen(window)
-        self.offered = str(self.folder("offered", {"e010-r0008-halftime.sav": STAND_IN["e010-r0008-halftime.sav"]}))
+        self.offered = str(self.folder("offered", {"GOAL.HLP": HELP}))
         self.key(window, Qt.Key.Key_Return)
         self.assertIs(window.current(), screen, "S01 refuses to continue")
         self.assertEqual(screen.check_text("GOAL.DAT"), "✗ missing in this folder")
         self.assertEqual(screen.cells["GOAL.DAT"].property("check"), "bad")
-        self.assertEqual(screen.check_text("e010-r0008-halftime.sav"), "✓ found, verified")
-        self.assertEqual(screen.check_text("GOAL.HLP"), "not in this folder (optional)")
+        self.assertEqual(screen.check_text("GOAL.HLP"), "✓ found, verified")
         self.assertIn("GOAL.DAT is missing", screen.message, "data_setup's plain words are kept")
         self.assertTrue(screen.error.isVisible())
         self.assertFalse(self.target.root.exists(), "nothing is copied from a refused folder")
@@ -311,7 +311,7 @@ class ImportData(App):
         self.click(window.current().enter_hint)
         self.assertIsInstance(window.current(), StartScreen)
         self.assertEqual(len(window.stack), 1)
-        self.assertTrue(data_setup.complete(self.target.data, data_setup.TEMPLATE_MANIFEST))
+        self.assertTrue(data_setup.complete(self.target.data, data_setup.WINDOW_MANIFEST, data_setup.WINDOW_OPTIONAL))
         self.assertEqual(self.target.help.read_bytes(), HELP)
 
     def test_a_wrong_help_file_is_refused_and_a_missing_one_accepted(self):
@@ -334,7 +334,7 @@ class ImportData(App):
         self.screen(window)
         self.key(window, Qt.Key.Key_Escape)
         self.assertFalse(window.isVisible())
-        data_setup.import_folder(self.folder("offered", STAND_IN), self.target, data_setup.TEMPLATE_MANIFEST)
+        data_setup.import_folder(self.folder("offered", STAND_IN), self.target, data_setup.WINDOW_MANIFEST)
         again = self.window()
         again.start()
         self.assertIsInstance(again.current(), StartScreen)

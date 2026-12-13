@@ -1,15 +1,14 @@
 """[designed: T329, #509] `python -m goal2.ui` opens the native window, and asks for GOAL.DAT alone.
 
 The claim it protects: the new window's launch (`goal2.ui.__main__.run_window`) starts the native window
-(`Window.start_native`, T170bb), whose first start asks only for GOAL.DAT (`data_setup.WINDOW_MANIFEST`): the E010
-half-time template, a DOSBox snapshot no player can make, is an optional file there (`WINDOW_OPTIONAL`), taken and
-checked when the offered folder has it, for the template mode's careers. (T329 also had S02's F say the friendly needed
+(`Window.start`), whose first start asks only for GOAL.DAT (`data_setup.WINDOW_MANIFEST`): the E010 half-time template,
+a DOSBox snapshot no player can make, is no part of the window's data (T333: it is neither asked for, listed, checked,
+copied nor refused when a folder holds it; `WINDOW_OPTIONAL` is GOAL.HLP). (T329 also had S02's F say the friendly needed
 the template; T332 ported the friendly to a native new game, owner 2026-12-11, and its test is
-goal2/tests/test_native_friendly_t332.py.) The template mode (`Window.start`) still asks for the template
-(`TEMPLATE_MANIFEST`): the control.
+goal2/tests/test_native_friendly_t332.py; T333 removed the template mode.)
 
 Most checks run on stand-in files checked against stand-in digests, as test_ui_foundation_t162 does (CLAUDE.md rule 14).
-`--import` and the template mode's control use data_setup's own digests, over GOAL.DAT from the git-ignored `.cache/`
+`--import` uses data_setup's own digests, over GOAL.DAT from the git-ignored `.cache/`
 (goal2/tests/requires.py).
 """
 import hashlib
@@ -51,13 +50,13 @@ class App(unittest.TestCase):
         self.target = data_setup.Paths(self.tmp / "goal2")
         self.offered = None
 
-    def window(self, native=True):
+    def window(self):
         window = Window(self.target, choose=lambda: self.offered)
         window.resize(fixed_page.WIDTH, fixed_page.HEIGHT)
         window.show()
         self.app.processEvents()
         self.addCleanup(self.close, window)
-        (window.start_native if native else window.start)()
+        window.start()
         self.app.processEvents()
         return window
 
@@ -79,13 +78,12 @@ class App(unittest.TestCase):
 
 
 class StandIns(App):
-    """data_setup's digests replaced by the stand-ins': the window's (GOAL.DAT; GOAL.HLP and the template optional) and
-    the template mode's (GOAL.DAT and the template; GOAL.HLP optional)."""
+    """data_setup's digests replaced by the stand-ins': the window's (GOAL.DAT; GOAL.HLP optional)."""
 
     def setUp(self):
         super().setUp()
         for name, value in (("WINDOW_MANIFEST", ((DAT, DIGEST[DAT]),)),
-                            ("WINDOW_OPTIONAL", ((HLP, DIGEST[HLP]), (TEMPLATE, DIGEST[TEMPLATE]))),
+                            ("WINDOW_OPTIONAL", ((HLP, DIGEST[HLP]),)),
                             ("TEMPLATE_MANIFEST", ((DAT, DIGEST[DAT]), (TEMPLATE, DIGEST[TEMPLATE]))),
                             ("OPTIONAL", ((HLP, DIGEST[HLP]),))):
             patcher = mock.patch.object(data_setup, name, value)
@@ -101,50 +99,46 @@ class Launch(StandIns):
     def test_python_m_goal2_ui_opens_the_native_window_on_goal_dat_alone(self):
         self.goal_dat_alone()
         made = []
-        real = Window.start_native
+        real = Window.start
 
-        def start_native(window):
+        def start(window):
             made.append(window)
             return real(window)
-        with mock.patch.object(Window, "start_native", start_native), \
+        with mock.patch.object(Window, "start", start), \
                 mock.patch.object(QApplication, "exec", return_value=0):
             self.assertEqual(entry.run_window(self.target.root), 0)
         self.assertEqual(len(made), 1, "run_window starts the native window")
         window = made[0]
         self.addCleanup(self.close, window)
-        self.assertIsNotNone(window.open_native_save)
         self.assertIsInstance(window.current(), StartScreen, "GOAL.DAT alone is the native window's whole data")
 
 
 class FirstStart(StandIns):
-    def test_s01_asks_for_goal_dat_alone_and_the_template_is_optional(self):
+    def test_s01_asks_for_goal_dat_alone_and_lists_no_template(self):
         window = self.window()
         screen = window.current()
         self.assertIsInstance(screen, ImportScreen)
-        self.assertEqual(s01_import.checks(self.target.data, *window.manifests())[DAT], "missing")
+        self.assertEqual(sorted(screen.result), sorted((DAT, HLP, data_setup.BOOT_NAME)), "no template row")
+        self.assertNotIn(TEMPLATE, screen.needed_for)
+        self.assertEqual(s01_import.checks(self.target.data)[DAT], "missing")
         offered = self.folder("offered", {DAT: STAND_IN[DAT]})
-        checks = s01_import.checks(offered, *window.manifests())
-        self.assertEqual((checks[DAT], checks[TEMPLATE], checks[HLP]), ("verified", "absent", "absent"))
-        self.assertEqual(screen.needed_for[TEMPLATE], "template careers, optional")
+        checks = s01_import.checks(offered)
+        self.assertEqual((checks[DAT], checks[HLP]), ("verified", "absent"))
         self.offered = str(offered)
         self.assertTrue(screen.choose_and_import())
         self.app.processEvents()
         self.assertIsInstance(window.current(), StartScreen)
         self.assertEqual(sorted(p.name for p in self.target.data.iterdir()), [DAT])
 
-    def test_the_template_is_copied_when_offered_and_a_wrong_one_refuses(self):
+    def test_a_template_in_the_offered_folder_is_neither_checked_nor_copied(self):
+        """[designed: T333] The template was an optional file of the window until T333: a wrong one refused the
+        import, a right one was copied. Neither happens now."""
         window = self.window()
-        wrong = self.folder("wrong", {DAT: STAND_IN[DAT], TEMPLATE: b"another file\n"})
-        self.offered = str(wrong)
-        self.assertFalse(window.current().choose_and_import())
-        self.assertIsInstance(window.current(), ImportScreen)
-        self.assertEqual(window.current().result[TEMPLATE], "wrong")
-        self.assertFalse(self.target.goal_dat.exists(), "nothing is copied from a refused folder")
-        self.offered = str(self.folder("right", {DAT: STAND_IN[DAT], TEMPLATE: STAND_IN[TEMPLATE]}))
+        self.offered = str(self.folder("wrong", {DAT: STAND_IN[DAT], TEMPLATE: b"another file\n"}))
         self.assertTrue(window.current().choose_and_import())
         self.app.processEvents()
         self.assertIsInstance(window.current(), StartScreen)
-        self.assertEqual((self.target.data / TEMPLATE).read_bytes(), STAND_IN[TEMPLATE])
+        self.assertEqual(sorted(p.name for p in self.target.data.iterdir()), [DAT])
 
 
 @requires.need(files=("GOAL.DAT",))
@@ -162,16 +156,6 @@ class RealDigests(App):
             self.assertEqual(entry.main(["--data-root", str(self.target.root), "--import", str(folder)]), 0)
         run.assert_called_once_with(self.target.root)
         self.assertEqual(sorted(p.name for p in self.target.data.iterdir()), [DAT])
-
-    def test_control_the_template_mode_still_needs_the_template(self):
-        self.goal_dat_alone(self.target.data)
-        window = self.window(native=False)
-        screen = window.current()
-        self.assertIsInstance(screen, ImportScreen, "the template mode asks for the template")
-        self.offered = str(self.goal_dat_alone(self.tmp / "offered"))
-        self.assertFalse(screen.choose_and_import())
-        self.assertEqual(screen.result[TEMPLATE], "missing")
-        self.assertIn(TEMPLATE, screen.message)
 
 
 if __name__ == "__main__":

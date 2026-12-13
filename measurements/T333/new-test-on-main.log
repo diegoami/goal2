@@ -1,0 +1,30 @@
+  File "/tmp/claude-0/s/830146151709/scratchpad/mainclone/goal2/tests/test_ui_template_gone_t333.py", line 46, in test_the_window_has_no_template_mode
+    self.assertFalse(hasattr(window, name), f"Window.{name} was the template mode's seam")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false : Window.start_native was the template mode's seam
+
+======================================================================
+FAIL: test_the_windows_optional_files_are_the_help_alone (goal2.tests.test_ui_template_gone_t333.Surface.test_the_windows_optional_files_are_the_help_alone)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/830146151709/scratchpad/mainclone/goal2/tests/test_ui_template_gone_t333.py", line 53, in test_the_windows_optional_files_are_the_help_alone
+    self.assertEqual(data_setup.WINDOW_OPTIONAL, data_setup.OPTIONAL)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (('GO[72 chars]60'), ('e010-r0008-halftime.sav', 'ae2935b9c49[51 chars]49')) != (('GO[72 chars]60'),)
+
+First tuple contains 1 additional elements.
+First extra element 1:
+('e010-r0008-halftime.sav', 'ae2935b9c490745450462b981eb133e611bc72de4abfb11aba3e850caf4e9949')
+
+  (('GOAL.HLP',
+-   '2f3be8648a52045b6f7af1f41cba020d6a662229e5db499e203c5d0957308f60'),
++   '2f3be8648a52045b6f7af1f41cba020d6a662229e5db499e203c5d0957308f60'),)
+?                                                                       +
+
+-  ('e010-r0008-halftime.sav',
+-   'ae2935b9c490745450462b981eb133e611bc72de4abfb11aba3e850caf4e9949'))
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.191s
+
+FAILED (failures=6)

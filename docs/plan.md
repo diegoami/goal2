@@ -79,7 +79,7 @@ release. m3's list below resumes after it.
    a career from `route.new_game` rather than the E010 recorded state (T328), and `python -m goal2.ui` opens
    the native window, which asks for GOAL.DAT alone (T329). [designed: owner, 2026-12-11, #509's gap 3] The
    standalone friendly is ported, not dropped: it plays on a private native new game (T332). The template career
-   then leaves the window.
+   left the window (T333): S01 asks for GOAL.DAT alone, S04 starts native careers only, `Window.start` is the one start.
 4. T183, the assistant's recommended twenty on the squad screen: required, no heuristic substitute
    (#594) [designed: owner, 2026-11-05].
 5. The Core's remaining screens and logic, then the portable ZIP on the new window (T169).

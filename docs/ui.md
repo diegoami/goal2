@@ -11,10 +11,10 @@ and the portable build's default until T169 switches over. [designed: owner, 202
     python -m goal2.ui [--data-root DIR] [--import FOLDER]
     QT_QPA_PLATFORM=offscreen python -m goal2.ui --screenshot DIR
 
-[designed: T329, #509] It opens the native window (`Window.start_native`): S01 while the per-user data folder lacks
+[designed: T329, #509] It opens the native window (`Window.start`): S01 while the per-user data folder lacks
 GOAL.DAT, otherwise S02 Start, whose N starts a native career (T328) and whose list opens native saves. `--data-root`
 names the per-user goal2 folder (its `data` holds the imported files). `--import FOLDER` imports FOLDER as S01 does
-(`WINDOW_MANIFEST`, GOAL.HLP and the template too when the folder has them, `WINDOW_OPTIONAL`), then starts; S22's message names it as the way to add
+(`WINDOW_MANIFEST`, and GOAL.HLP when the folder has it, `WINDOW_OPTIONAL`), then starts; S22's message names it as the way to add
 GOAL.HLP, and the desk's *re-import data* with a career open. `--screenshot` writes PNGs at 1440×1080 (the 4:3 page at its own size, `theme.PICTURE`) from a
 temporary data folder of its own and exits: S01, the placeholder home and S22 (with a stand-in help text) always;
 S02 with two saves, S03, S04 on Holland with its twenty and the name line, S05 with stand-in pages (labelled so), S06
@@ -23,7 +23,7 @@ first friendly under PyPy 3.11 on a copy of the career (S14 before and after the
 time, S16 the captain and a set-piece taker, S17 at kick-off and in play, S20 at half time and full time), S11 and S13 again after its first
 round (the route's quick friendly), S21's save box, quit question and save question over the desk, and T177's extras
 (S02's standalone friendly with its country chosen, S08's pool search, the desk's manager's name line), and T181's
-goal questions/replay/name box, summary question/name box and F3/F4 lists, when it finds GOAL.DAT and the template in the data root's `data` or in a checkout's `.cache/`.
+goal questions/replay/name box, summary question/name box and F3/F4 lists, when it finds GOAL.DAT in the data root's `data` or in a checkout's `.cache/` (T333: a native journey; the match day's pictures are no longer in it).
 
 ## The journey
 
@@ -33,11 +33,10 @@ Python route's state (`goal2/desktop/model.py` `DesktopModel`, the owner's route
 loaded here is the one the model makes, and the screens copy no career rule.
 
 - **What it needs.** [designed: T329, #509] The native window, which `python -m goal2.ui` opens, needs
-  `data_setup.WINDOW_MANIFEST`: GOAL.DAT alone. GOAL.HLP and the E010 half-time template (`e010-r0008-halftime.sav`)
-  are optional there (`WINDOW_OPTIONAL`), checked and taken when the offered folder has them; the template serves
-  only the template mode below (the standalone friendly plays on a native new game since T332, #509's gap 3). The template
-  mode (`Window.start`: the template career, its desk, reachable from tests and from a template save) needs
-  `TEMPLATE_MANIFEST`, GOAL.DAT and the template, pinned by hash. The Core's boot state is not asked for.
+  `data_setup.WINDOW_MANIFEST`: GOAL.DAT alone; GOAL.HLP is optional (`WINDOW_OPTIONAL`), checked and taken when the offered
+  folder has it. [designed: T333, #509] The E010 half-time template career has left the window: S01 does not ask for it or
+  copy it, S04 starts native careers only, `Window.start` is the one start, and S02 still lists and opens a v1 template save
+  a player made earlier. `TEMPLATE_MANIFEST` stays for today's `goal2/desktop` window. The Core's boot state is not asked for.
   `data_setup.MANIFEST`, the old window's, is unchanged; `problems`, `complete` and `import_folder` take the
   manifest, and the optional files, to check.
 - **The start year** [confirmed: NG-9]: S03's field, empty for the PC clock's year; the start year is that year + 1,
@@ -176,7 +175,7 @@ departure from the original names its benefit to the player and is a design ques
 `goal2/tests/test_ui_foundation_t162.py` visits the palette against the README's table, the font, the stack, a click
 against its key, S01 and S22, offscreen. `goal2/tests/test_ui_start_t163.py` visits the journey from S02 to the desk
 against the model's own careers, the start year, the managers, S04's keys, named saves, S01's manifest, S22's size
-and S05's pages; its careers read GOAL.DAT and the template from `.cache/` and skip without them. It writes stand-in data files and a stand-in help text into temporary
+and S05's pages; its careers read GOAL.DAT from `.cache/` and skip without it. It writes stand-in data files and a stand-in help text into temporary
 folders: no byte of the original's files is in the tests (CLAUDE.md rule 14).
 
 ## Squad, pool and tactics: S08, S09, S10 (T165)

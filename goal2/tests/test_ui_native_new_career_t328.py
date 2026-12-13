@@ -1,6 +1,6 @@
 """[designed: T328, #509] A native new career from S04: the vendored new game, no E010 template.
 
-The claim it protects: in the native window (`MainWindow.start_native`) with a data folder holding GOAL.DAT alone,
+The claim it protects: in the window (`Window.start`) with a data folder holding GOAL.DAT alone,
 S03 → S04 → a country → a manager's name → Enter opens the native desk on the career `route.new_game` makes for that
 country and name at S04's clock, byte for byte. S04's list and cards are read from a native new-game world in which
 the highlighted country is not the chosen one, so each country shows its own manager, as the original's browser does
@@ -40,7 +40,6 @@ from goal2.ui.window import Window  # noqa: E402
 
 CACHE = requires.CACHE
 NATIVE = requires.need(files=("GOAL.DAT",))
-TEMPLATE = requires.need(**requires.HALFTIME)
 BRAZIL = 38   # [confirmed: GOAL.DAT's country names, as `views.Memory.country_name` reads them] country 38
 DENMARK = 7   # [confirmed: goal2-archaeology tests/test_port_new_game.py at 8255673f] GOAL.DAT's country 7
 # [measured: T328, the vendored name entry 1771:09A0] the original makes the first character an initial: 'Olsen' is
@@ -91,13 +90,13 @@ class App(unittest.TestCase):
         clock.start()
         self.addCleanup(clock.stop)
 
-    def window(self, native=True):
+    def window(self):
         window = Window(self.target)
         window.resize(fixed_page.WIDTH, fixed_page.HEIGHT)
         window.show()
         self.addCleanup(self.close, window)
         self.app.processEvents()
-        (window.start_native if native else window.start)()
+        window.start()
         return window
 
     def close(self, window):
@@ -142,7 +141,6 @@ class NativeNewCareer(App):
         with Opens() as opens:
             window = self.window()
             screen = self.to_country_screen(window)
-            self.assertTrue(screen.native)
             self.assertEqual(screen.start_year, 2028)
             self.assertEqual(screen.clock.date.year, 2026, "the DOS year is the start year less two (NG-9)")
             self.assertEqual(screen.chosen(), (DENMARK, "Denmark"), "the list opens on continental, at Denmark")
@@ -207,15 +205,19 @@ class NativeNewCareer(App):
         self.assertNotEqual(denmark.managed_countries(), brazil.managed_countries(), "the control: the choice differs")
 
 
-@TEMPLATE
-class TemplateModeControl(App):
-    def test_the_template_mode_opens_the_template(self):
-        for name, _ in data_setup.TEMPLATE_MANIFEST:
-            shutil.copyfile(CACHE / name, self.target.data / name)
-        with Opens() as opens:
-            screen = self.to_country_screen(self.window(native=False))
-        self.assertFalse(screen.native)
-        self.assertTrue(opens.template(), "the control: the template mode reads the template")
+class SpyControl(unittest.TestCase):
+    """The control of `Opens.template`: it does see a file named like the template being opened (T333 removed the
+    template mode this test used to prove it with)."""
+
+    def test_the_spy_sees_the_template_being_opened(self):
+        with tempfile.TemporaryDirectory() as folder, Opens() as opens:
+            path = Path(folder) / data_setup.TEMPLATE_NAME
+            path.write_bytes(b"x")
+            with Opens() as fresh:
+                with open(path, "rb"):
+                    pass
+            opens.names = fresh.names
+        self.assertEqual(opens.template(), [data_setup.TEMPLATE_NAME])
 
 
 if __name__ == "__main__":

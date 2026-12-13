@@ -172,7 +172,7 @@ class App(unittest.TestCase):
         clock.start()
         self.addCleanup(clock.stop)
         self.target.data.mkdir(parents=True, exist_ok=True)
-        for name, _ in data_setup.TEMPLATE_MANIFEST:
+        for name, _ in data_setup.WINDOW_MANIFEST:   # [designed: T333] GOAL.DAT alone: no template
             shutil.copyfile(CACHE / name, self.target.data / name)
 
     def window(self):
@@ -212,6 +212,8 @@ class App(unittest.TestCase):
         self.key(window, Qt.Key.Key_Return)
         QTest.keyClicks(window, "K Ees")
         self.key(window, Qt.Key.Key_Return)
+        screen.wait()   # [designed: T328] the native new game is made off the UI thread
+        self.app.processEvents()
         return window.current()
 
     def desk(self, model=None):
@@ -295,9 +297,19 @@ class Landing(App):
         self.fits(window)
 
     def test_a_new_career_lands_on_the_desk(self):
+        # [designed: T333] A new career is the native new game's: the desk it lands on is the native desk, the home
+        # (the desk's own content is test_ui_native_desk_t170bb's; the career's bytes, test_ui_native_new_career_t328's).
+        from goal2.ui.native_desk import NativeDeskScreen
         window = self.window()
         desk = self.new_career(window)
-        self.check_landing(window, desk, window.career)
+        self.assertIsInstance(desk, NativeDeskScreen)
+        self.assertIs(window.current(), desk)
+        self.assertEqual(window.stack, [desk], "the desk is the home: nothing under it")
+        self.assertIs(desk.model, window.career)
+        self.assertEqual(desk.cursor, 0)
+        self.assertIn("European Championship", desk.banner.text())
+        self.assertIn("QUALIFYING", desk.banner.text())
+        self.fits(window)
 
     def test_a_loaded_save_lands_on_the_desk(self):
         model = holland()
@@ -622,7 +634,7 @@ class CountryOrder(App):
         self.key(window, Qt.Key.Key_Insert)
         self.assertIn("world rank", screen.list_heading.text())
         self.assertEqual(screen.chosen(), (HOLLAND, "Holland"), "Ins keeps the country")
-        countries = screen.browser.countries()
+        countries = screen.countries
         ranks = sorted(c[2] for c in countries)
         start = screen.index // 16 * 16
         self.assertEqual(screen.visible_ranks(), [str(r) for r in ranks[start:start + 16]], "world ranks, in order")
@@ -637,6 +649,3 @@ class CountryOrder(App):
         screen.settle()
         self.assertEqual(screen.chosen()[1], "Holland")
         self.assertEqual(screen.averages.text(), "caps 0 · age 28", "as t156-005-country-holland")
-        from goal2.game.player_card import card
-        cards = [card(screen.browser.state, w, screen.browser.goaldat) for w in screen.browser.state.managed_squad]
-        self.assertEqual(sum(c["age"] for c in cards) // 20, 28, "dataset coincidence; original TEAM28 is asserted independently above")

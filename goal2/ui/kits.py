@@ -11,7 +11,7 @@ second byte. Then, when team 0's shirt equals team 1's second colour, that becom
 plays in its second byte, 15 (white); Norway's keeper is yellow (14) and Holland's blue (9)] Team 0 is the fixture's
 side A and team 1 its side B, the home side (`pitch.HOME`, #562).
 
-The bytes are read from the game's own memory (the template image), never from a table of goal2's.
+The bytes are read from the game's own memory (a held session's, or the template image), never from a table of goal2's.
 """
 from __future__ import annotations
 
@@ -59,7 +59,10 @@ def compute(read, team0: int, team1: int) -> Kits:
 
 
 def for_fixture(model, fixture) -> Kits:
-    """The kits of a fixture: side A is team 0, side B team 1, read from the model's template image."""
+    """The kits of a fixture: side A is team 0, side B team 1. A held pre-match session reads them from its own memory
+    (`HeldModel.prematch_kits`), as every match of the window does. [designed: T333] The template image's read below
+    has no caller in the window since T333: only the tests that open a `DesktopModel` from the E010 template and drive
+    S15 and S17 over it reach it, and they stay until each moves to the held flow (docs/tasks/T333.md, "Not here")."""
     if getattr(model, 'held_prematch', False):
         return model.prematch_kits(fixture)
     from goal2.engine.original_match.image import Image

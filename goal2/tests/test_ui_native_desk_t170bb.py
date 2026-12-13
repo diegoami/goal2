@@ -63,8 +63,8 @@ class Journey(unittest.TestCase):
     def test_continue_lands_on_shared_desk_with_original_fields_and_real_save(self):
         path = saves.write(self.owner, self.target.saves, 'Sweden next')
         start = self.window.start()
-        self.assertEqual(start.entries, [])
-        self.assertIsInstance(self.window.start_native(), StartScreen)
+        self.assertEqual([entry.name for entry in start.entries], ['Sweden next'])   # [designed: T333] the window is native
+        self.assertIsInstance(start, StartScreen)
         with patch('goal2.game.engine_process.EngineProcess.season_open',
                    side_effect=AssertionError('the Desk must not start a worker')):
             self.key(Qt.Key.Key_Return)
@@ -104,7 +104,7 @@ class Journey(unittest.TestCase):
 
     def test_other_desk_actions_still_open_after_native_continue(self):
         saves.write(self.owner, self.target.saves, 'Sweden next')
-        start = self.window.start_native()
+        start = self.window.start()
         self.key(Qt.Key.Key_Y)   # [designed: owner, 2026-12-02, #1035; T292] Y opens the named list
         self.key(Qt.Key.Key_Y)
         desk = self.window.current()
@@ -130,7 +130,7 @@ class Journey(unittest.TestCase):
         from goal2.ui.s08_squad import SquadScreen
 
         saves.write(self.owner, self.target.saves, 'Browse native players')
-        self.window.start_native()
+        self.window.start()
         self.key(Qt.Key.Key_Return)
         desk = self.window.current()
         committed = desk.model.campaign.committed_snapshot()
@@ -318,7 +318,7 @@ class Journey(unittest.TestCase):
         from goal2.ui.screen import Clickable
 
         path = saves.write(self.owner, self.target.saves, 'Native recordings')
-        self.window.start_native()
+        self.window.start()
         self.key(Qt.Key.Key_Return)
         desk = self.window.current()
         owner = desk.model
@@ -414,7 +414,7 @@ class Journey(unittest.TestCase):
         from goal2.game.native_manager_name import rename_manager
 
         path = saves.write(self.owner, self.target.saves, 'The native manager')
-        self.window.start_native()
+        self.window.start()
         self.key(Qt.Key.Key_Return)
         desk = self.window.current()
         owner = desk.model
@@ -1226,7 +1226,7 @@ class Journey(unittest.TestCase):
 
     def open_position_screen(self):
         saves.write(self.owner, self.target.saves, 'Native positions')
-        self.window.start_native()
+        self.window.start()
         self.key(Qt.Key.Key_Return)
         desk = self.window.current()
         self.key(Qt.Key.Key_Space)

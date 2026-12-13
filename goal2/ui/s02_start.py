@@ -40,8 +40,6 @@ from goal2.ui.screen import Screen, set_para
 from goal2.ui.start_look import refresh
 
 COLUMNS = (("Name", 18), ("Country", 16), ("Year · stage", 24), ("Next", 16), ("Saved", 16))
-# [designed: T329] S02's F in a window whose data folder lacks the E010 template (the native window's import does not
-# ask for it): the standalone friendly is still the template route's (goal2/ui/friendly.py; #509's gap 3)
 VISIBLE = 5   # [designed: T163] rows of the list shown at once; the window of rows follows the highlight
 
 
@@ -62,7 +60,6 @@ class StartScreen(Screen):
     def __init__(self, window):
         super().__init__(window)
         self.target = window.target
-        self.open_native_save = window.open_native_save
         self.entries = []
         self.cursor_row = 0
         self.top = 0
@@ -161,8 +158,7 @@ class StartScreen(Screen):
 
     def read(self):
         """Read every save again, newest first, and show them."""
-        self.entries = saves.entries(self.target.saves, self.target.goal_dat,
-                                     native=self.open_native_save is not None)
+        self.entries = saves.entries(self.target.saves, self.target.goal_dat, native=True)
         self.cursor_row = min(self.cursor_row, max(0, len(self.entries) - 1))
         self.failed = None
         self._show()
@@ -297,15 +293,13 @@ class StartScreen(Screen):
     def open_entry(self, entry):
         """Open `entry`'s career, read again at the moment of opening; a save that fails says why here."""
         try:
-            model = saves.load(entry.path, self.target.goal_dat, native=self.open_native_save is not None)
+            model = saves.load(entry.path, self.target.goal_dat, native=True)
         except saves.SaveError as exc:
             entry.error, entry.model = str(exc), None
             self.failed = entry
             self._show()
             return None
         self.failed = None
-        if isinstance(model, saves.NativeSaveOwner):
-            return self.open_native_save(model)
         return self.window_.open_career(model)
 
     def escape(self):

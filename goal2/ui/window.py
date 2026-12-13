@@ -24,11 +24,8 @@ from goal2.ui import start_look, theme
 
 
 class Window(QMainWindow):
-    def __init__(self, target: data_setup.Paths | None = None, choose=None, *, open_native_save=None):
+    def __init__(self, target: data_setup.Paths | None = None, choose=None):
         super().__init__()
-        if open_native_save is not None and not callable(open_native_save):
-            raise ValueError('A native save opener must be callable.')
-        self.open_native_save = open_native_save
         self.target = target if target is not None else data_setup.paths()
         self.choose = choose   # the folder chooser S01 uses (None: the system's)
         self.setWindowTitle("goal2")
@@ -125,25 +122,14 @@ class Window(QMainWindow):
             cancel()
 
     def start(self):
-        """The first screen: S01 while the data folder lacks a file of the window's manifest, else S02 Start.
-        [designed: T328, T329] The native window needs only GOAL.DAT (WINDOW_MANIFEST): its new career reads no
-        template. The template mode asks for TEMPLATE_MANIFEST."""
+        """The first screen: S01 while the data folder lacks GOAL.DAT, else S02 Start.
+        [designed: T328, T329, T333] The window is native: its new career is a native new game and S02 opens native
+        saves; it reads no template (docs/tasks/T333.md)."""
         from goal2.ui.s01_import import ImportScreen
         from goal2.ui.s02_start import StartScreen
-        if data_setup.complete(self.target.data, *self.manifests()):
+        if data_setup.complete(self.target.data, data_setup.WINDOW_MANIFEST, data_setup.WINDOW_OPTIONAL):
             return self.replace_home(StartScreen(self))
         return self.replace_home(ImportScreen(self, self.target, self.choose))
-
-    def manifests(self):
-        """[designed: T329] The data files this window asks for, and those it takes when offered: (manifest, optional)."""
-        if self.open_native_save is not None:
-            return data_setup.WINDOW_MANIFEST, data_setup.WINDOW_OPTIONAL
-        return data_setup.TEMPLATE_MANIFEST, data_setup.OPTIONAL
-
-    def start_native(self):
-        """[designed: T170bb] Opt this window into loading the native Desk through S02."""
-        self.open_native_save = self.open_career
-        return self.start()
 
     def open_career(self, model, pages=()):
         """A career started (S04) or loaded (S02): its bulletin pages first (S05), if it has any, then the manager's

@@ -119,7 +119,8 @@ class Journey(unittest.TestCase):
         for name, _ in data_setup.TEMPLATE_MANIFEST:
             shutil.copyfile(requires.CACHE / name, self.target.data / name)
         self.loaded = []
-        self.window = Window(self.target, open_native_save=self.loaded.append)
+        self.window = Window(self.target)
+        self.window.open_career = self.loaded.append   # [designed: T333] S02 hands each opened career to the window
         self.window.show()
         self.addCleanup(self.close_window)
 

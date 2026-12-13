@@ -1,13 +1,13 @@
 """[designed: owner, 2026-11-03, T169] The new window (goal2.ui) offscreen, for the packaged smoke (tools/portable/smoke.py):
 its first start on an empty per-user folder shows S01, imports a stand-in for the player's data folder through S01 and
-shows S02 Start; then a new career (Holland, 1992) plays its first friendly through the match day from the desk's *play
-next game* (S14, S15, S16 with the computer's captain, S17 with R, the quick result, its worker under
-GOAL2_ENGINE_PYTHON, then the boards and menus back to the desk; T167). It writes what it saw.
+shows S02 Start; then a new career (Holland, 1992; the native new game, T328) plays its first round from the desk's *play next game*
+(the engine's worker under GOAL2_ENGINE_PYTHON, the results, then back to the desk with the round published; T170bc,
+T333). It writes what it saw.
 
     python smoke_window.py --cache DIR --at DIR --out FILE [--expect-root DIR]
 
-The stand-in data folder is made in --at from the new window's files (data_setup.TEMPLATE_MANIFEST: GOAL.DAT and the
-Python route's template) found in --cache, outside the build; the per-user folder is a fresh one in --at too, so the
+The stand-in data folder is made in --at from the new window's file (data_setup.WINDOW_MANIFEST: GOAL.DAT) found in
+--cache, outside the build; the per-user folder is a fresh one in --at too, so the
 player's own is never touched. With --expect-root, goal2 must be imported from DIR's `python/` and the worker must be
 DIR's PyPy: the packaged run may not reach the source tree. The exit status is 1 when a step fails.
 """
@@ -107,21 +107,15 @@ def main(argv=None) -> int:
     at = args.at.resolve()
     offered, user = at / "offered data ä", at / "user root ä"
     offered.mkdir(parents=True)
-    for name, _ in data_setup.TEMPLATE_MANIFEST:
+    for name, _ in data_setup.WINDOW_MANIFEST:
         shutil.copyfile(args.cache / name, offered / name)
 
     from PySide6.QtWidgets import QApplication
     from goal2.ui import theme
     from goal2.ui.s01_import import ImportScreen
     from goal2.ui.s02_start import StartScreen
-    from goal2.ui.s04_country import new_career
     from PySide6.QtCore import QEvent, Qt
     from PySide6.QtGui import QKeyEvent
-    from goal2.ui.match_day import play_next_game
-    from goal2.ui.s06_desk import DeskScreen
-    from goal2.ui.s14_round import RoundScreen
-    from goal2.ui.s16_choose import ChooseScreen
-    from goal2.ui.s17_pitch import PitchScreen
     from goal2.ui.window import Window
     app = QApplication.instance() or QApplication(sys.argv[:1])
     theme.install(app)
@@ -138,7 +132,7 @@ def main(argv=None) -> int:
     app.processEvents()
     steps["s01_import_then_s02"] = {"pass": first == "ImportScreen" and imported
                                     and isinstance(window.current(), StartScreen)
-                                    and data_setup.complete(target.data, data_setup.TEMPLATE_MANIFEST),
+                                    and data_setup.complete(target.data, data_setup.WINDOW_MANIFEST, data_setup.WINDOW_OPTIONAL),
                                     "first": first, "imported": imported, "then": type(window.current()).__name__,
                                     "data": sorted(p.name for p in target.data.iterdir()) if target.data.is_dir() else []}
     if not steps["s01_import_then_s02"]["pass"]:
@@ -148,50 +142,73 @@ def main(argv=None) -> int:
         window.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, k, Qt.KeyboardModifier.NoModifier, text))
         app.processEvents()
 
-    # a new career's first friendly through the match day (T167): S14 Enter, S15 Enter (play), S16 C (the computer's
-    # captain), S17 R (the quick result), then the boards, menus and round back to the desk
-    model = new_career(target, 20, 1992, "K Ees")
-    window.open_career(model)
+    # a native new career (T328: Holland, 1992) plays its first round from the desk's *play next game* (T170bc): the opening
+    # screen, the round's results (the engine's worker, under GOAL2_ENGINE_PYTHON), then the boards back to the desk with
+    # the round published. [designed: T333, replacing T167's template career]
+    from goal2.desktop.native_save_owner import NativeSaveOwner
+    from goal2.game import native_new_game
+    from goal2.game.season_publication import SeasonCampaign
+    from goal2.ui import s03_new_game
+    from goal2.ui.native_desk import NativeDeskScreen
+    from goal2.ui.native_match_day import NativeMatchOpening
+    from goal2.ui.s05_bulletin import BulletinScreen
+    from goal2.ui.native_pitch import NativePitchScreen
+    from goal2.ui.native_review import NativeReviewScreen
+    from goal2.ui.s14_round import RoundScreen
+    from goal2.ui.s15_match_menu import MenuScreen
+    from goal2.ui.s16_choose import ChooseScreen
+    clock = native_new_game.clock(s03_new_game.start_year(1992))
+    state = native_new_game.new_game(target.goal_dat, clock, 20, "K Ees")
+    window.open_career(NativeSaveOwner(SeasonCampaign(state)))
+    desk = window.current()
+    if not isinstance(desk, NativeDeskScreen):
+        steps["match"] = {"pass": False, "not_started": type(desk).__name__}
+        return done(1)
     started = time.monotonic()
-    opened = play_next_game(window, model)
-    if not isinstance(opened, RoundScreen):
-        steps["match"] = {"pass": False, "not_started": str(opened)}
-        return done(1)
+    option = next(o for o in desk.options if o.enter == "Play next game")
+    desk.highlight(desk.options.index(option))
     key(Qt.Key.Key_Return)
-    key(Qt.Key.Key_Return)
-    key(Qt.Key.Key_C, "c")
-    pitch = window.current()
-    if not isinstance(pitch, PitchScreen):
-        steps["match"] = {"pass": False, "not_started": type(pitch).__name__}
+    if not isinstance(window.current(), NativeMatchOpening):
+        steps["match"] = {"pass": False, "not_started": type(window.current()).__name__}
         return done(1)
-    controller = pitch.controller
-    worker = controller.bridge.interpreter
-    pitch.quick_result()
-    while not isinstance(window.current(), DeskScreen) and time.monotonic() - started < args.limit:
+    day = desk.native_round
+    revision = desk.model.campaign.revision
+    # Holland's first game is a friendly the manager watches: the round's results (Enter), the match menu (Enter), the
+    # captain (C, the computer's), the pitch (the quick result), the stops (Enter), "Resume round" (Enter), then the boards back to the desk.
+    quick = None
+    while window.current() is not desk and time.monotonic() - started < args.limit:
         app.processEvents()
         current = window.current()
-        if answer_live_stop(window, pitch, key):
-            pass
+        if day.phase == "failed":
+            break
+        if isinstance(current, NativePitchScreen):
+            if answer_live_stop(window, current, key):
+                pass
+            elif quick is not current and day.phase == "playing":
+                quick = current
+                current.quick_result()
+            elif day.phase == "complete":
+                key(Qt.Key.Key_Return)
         elif isinstance(current, ChooseScreen):
             key(Qt.Key.Key_C, "c")
-        elif current is not pitch and not (isinstance(current, RoundScreen) and current.arriving):
+        elif isinstance(current, NativeReviewScreen):   # half-time, substitutions, extra time, the post-match review
+            if current.phase == "ready":
+                key(Qt.Key.Key_Return)
+        elif isinstance(current, (RoundScreen, MenuScreen, BulletinScreen)) and not getattr(current, "arriving", False):
             key(Qt.Key.Key_Return)
+        elif type(current).__name__ == "BenchScreen":
+            answer_live_stop(window, current, key)
         time.sleep(.005)
     wall = round(time.monotonic() - started, 1)
-    if not pitch.ended:
-        pitch.closing()
-    outcome = controller.outcome
-    steps["match"] = {"pass": outcome is not None and controller.error is None
+    worker = engine_python()
+    steps["match"] = {"pass": window.current() is desk and day.phase != "failed" and desk.model.campaign.revision == revision + 1
                       and (args.expect_root is None
                            or Path(worker).resolve() == args.expect_root.resolve() / "pypy" / "pypy.exe"),
-                      "worker": worker, "match_wall_s": wall, "error": controller.error,
-                      "events": len(outcome.events) if outcome is not None else None,
-                      "score": outcome.result.get("score") if outcome is not None else None,
-                      "then": type(window.current()).__name__}
+                      "worker": worker, "match_wall_s": wall, "revision": desk.model.campaign.revision,
+                      "phase": day.phase, "then": type(window.current()).__name__}
     window.leave()
     app.processEvents()
     return done(0 if steps["match"]["pass"] else 1)
-
 
 if __name__ == "__main__":
     sys.exit(main())
