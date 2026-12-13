@@ -4,7 +4,7 @@ The claims this protects [designed: owner, 2026-12-04, T316; 2026-12-13]:
 - a new native career starts at 22 with both extra places empty, and the size control gives the twenty back;
 - the capacity rides in the `.g2game` document and comes back, and an ordinary twenty-place save keeps its encoding
   (no `squad` member, the version it had);
-- a place filled with a player is refused until a match plays it (this slice), so none is silently ignored;
+- a filled place needs the state to be checked against (slice 2, T335, fills them and plays them);
 - a resize changes nothing the engine reads: the state, the ledger and the revision stay, and the career is unsaved.
 """
 import json
@@ -29,8 +29,10 @@ class Overlay(unittest.TestCase):
             with self.subTest(capacity=capacity), self.assertRaises(ValueError):
                 native_extended.validate(capacity, slots)
 
-    def test_a_filled_place_is_refused_until_a_match_plays_it(self):
-        with self.assertRaisesRegex(ValueError, 'not playable yet'):
+    def test_a_filled_place_is_checked_against_the_career_state(self):
+        # [designed: T335] the filled places are the match's (goal2/tests/test_native_extended_match_t335.py); without the
+        # state to check them against, a filled place is refused
+        with self.assertRaisesRegex(ValueError, 'checked against the career state'):
             native_extended.validate(22, [1234, None])
 
     def test_the_document_member_is_absent_for_twenty_and_exact_for_twenty_two(self):
@@ -87,7 +89,7 @@ class Save(unittest.TestCase):
         resized.resize_squad(20)
         self.assertEqual(native_season_save.encode(resized), native_season_save.encode(campaign))
 
-    def test_a_document_with_a_withdrawn_capacity_or_a_filled_place_is_refused(self):
+    def test_a_document_with_a_withdrawn_capacity_or_a_player_outside_the_pool_is_refused(self):
         document = json.loads(native_season_save.encode(SeasonCampaign.new_career(state())))
         for squad in ({'capacity': 24, 'players': [None] * 4}, {'capacity': 22, 'players': [7, None]},
                       {'capacity': 22, 'players': [None]}):

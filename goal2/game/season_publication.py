@@ -115,7 +115,12 @@ class SeasonCampaign:
         """[designed: T334] Twenty or twenty-two places. The engine state, the ledger and the revision are untouched
         (a resize is not a season call and no worker's input changes), so the caller marks the career unsaved by
         reading `squad_capacity`."""
-        self._extended = native_extended.resized(*self._extended, capacity)
+        self._extended = native_extended.resized(*self._extended, capacity, self._held[0])
+
+    def fill_extra(self, slot, word):
+        """[designed: T335] A made-pool player into extra place `slot` (0-based), or None to empty it. Overlay only: the
+        engine state, the ledger and the revision are untouched."""
+        self._extended = native_extended.fill(*self._extended, slot, word, self._held[0])
 
     @property
     def state(self):
@@ -143,7 +148,8 @@ class SeasonCampaign:
         """[designed: T170ay] Restore one checked holding without reapplying its call history."""
         campaign = cls(state, view)
         campaign._extended = native_extended.validate(
-            capacity, (None,) * max(0, capacity - 20) if extra_squad is None and type(capacity) is int else extra_squad)
+            capacity, (None,) * max(0, capacity - 20) if extra_squad is None and type(capacity) is int else extra_squad,
+            campaign._held[0])
         ledger = tuple(records)
         seen = set()
         previous = None
@@ -212,7 +218,11 @@ class SeasonCampaign:
         row = candidate.record
         if isinstance(row, PublishedCall) and self.has_published(row.call_number, row.input_hash, row.output_hash):
             raise ValueError(f'season call {row.call_number} is already published')
+        # [designed: T335] A selected extra the new state no longer has in the made pool (retired, transferred, moved
+        # into the twenty) empties his place; computed before the one assignment, like everything that can fail.
+        extended = native_extended.repaired(*self._extended, candidate.state)
         self._held = (candidate.state, ledger + (row,), revision + 1)
+        self._extended = extended
 
 
 class _SeasonPreparation:

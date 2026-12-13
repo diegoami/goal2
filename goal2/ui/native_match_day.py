@@ -75,7 +75,8 @@ class NativeMatchDay(QObject):
         self.timer.setInterval(20)
         self.timer.timeout.connect(self.poll)
         owner = model if engine_owner is None else engine_owner
-        self.native = NativeSeasonOwner(owner, state, frames=True, post_match_review=True)
+        extras = [word for word in getattr(getattr(model, 'campaign', None), 'extra_squad', ()) if word is not None]
+        self.native = NativeSeasonOwner(owner, state, frames=True, post_match_review=True, extra_players=extras)
         if self.native.managed_country != country:
             self.native.close()
             raise ValueError('The identity model belongs to another native country.')
