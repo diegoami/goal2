@@ -24,8 +24,8 @@ the run's commit, after `check-zip` again; it refuses any other run and an exist
 | `pypy/` | the PyPy 3.11 Windows release | the match workers, about four times CPython's speed [confirmed: goal2-archaeology #620, CLAUDE.md 2026-10-29] |
 | `pypy/Lib/site-packages/goal2/` | goal2 from the same wheel, nothing else | the workers import only goal2's pure-Python modules; PyPy never sees the UI's packages |
 | `pypy/vcruntime140*.dll` | copied from the CPython | [derived: T147, the pinned archive's file list and `pypy.exe`'s import table] `pypy.exe` imports `VCRUNTIME140.dll` but PyPy does not ship it; without it a machine without the Visual C++ runtime cannot start a match |
-| `goal2.cmd`, `goal2_launch.py` | the launcher: today's desktop over the core route | below |
-| `goal2-new.cmd` | a development build's only (`--development`): the new window's launcher | below |
+| `goal2.cmd`, `goal2_launch.py` | the launcher: the new window, `goal2.ui` (GOAL.DAT alone) | below |
+| `goal2-desktop.cmd` | a development build's only (`--development`): the superseded desktop's launcher | below |
 | `README.txt` | the player's README (`tools/portable/README.txt`, with Windows line ends): what goal2 is, the files needed and where they come from, how to start, where saves live, v0.1's limits | [designed: T225] |
 | `portable-files.json` | every file of the folder and its source (`cpython`, `pypy`, `wheels`, `goal2`, `launcher`, `readme`), and the build's kind, `release` or `development` | the original-file and launcher checks |
 
@@ -44,22 +44,20 @@ version and a hash. Updating an interpreter or a wheel means changing its versio
 
 | Launcher | Starts | In |
 |---|---|---|
-| `goal2.cmd` | today's desktop, `goal2.desktop` (docs/desktop-management.md) | every build: the one this page and the player start with |
-| `goal2-new.cmd` | the new window, `goal2.ui` (docs/ui.md) | a development build only (`build --development`), for the owner's playtest |
+| `goal2.cmd` | the new window, `goal2.ui` (docs/ui.md) | every build: the one this page and the player start with |
+| `goal2-desktop.cmd` | the superseded desktop, `goal2.desktop` (docs/desktop-management.md) | a development build only (`build --development`), for comparison |
 
-[designed: main session, 2026-11-13, T225; the owner may overrule on #705] The release build, the default and v0.1's
-ZIP, ships `goal2.cmd` only: `goal2-new.cmd`'s first start asks for the Python route's template
-`e010-r0008-halftime.sav`, a recorded emulator state no player has, so it would fail for every player. `check-zip`
-refuses it in a release ZIP.
+[designed: owner, 2026-10-27/29 and 2026-12-13, T169] `goal2.cmd` starts the new window since T169: its native route
+needs GOAL.DAT alone (T329), starts careers natively (T328), plays a whole season and rolls it over (T170, T330) and
+the standalone friendly (T332), so no build plays less than the one before it. The match workers are the bundled PyPy,
+the UI the bundled CPython, as before. `goal2-desktop.cmd` is `goal2.cmd` with `--window desktop` before the player's
+arguments: the same `goal2_launch.py`, so the same environment, then `goal2.desktop` instead of `goal2.ui`. A release
+build does not ship it (it needs GOAL.EXE and runs the emulated original); `check-zip` refuses it in a release ZIP.
+[designed: T169] The trim that goes with the switch (PySide6 Essentials only, no pygame-ce, the engine under
+`pypyw.exe`) is not part of it: it changes the wheels' pins and is a follow-up (#1104).
 
-[designed: owner, 2026-11-03, T169, docs/design/ui-2026-11 §6 item 17] `goal2.cmd` stays the default until the
-Python route plays a whole season (T170): no build plays less than the one before it, and the new window, beside it,
-is there for the playtest. The trim that goes with the switch (PySide6 Essentials only, no pygame-ce, the engine under
-`pypyw.exe`) waits for it too.
-`goal2-new.cmd` is `goal2.cmd` with `--window new` before the player's arguments: the same `goal2_launch.py`, so
-the same environment, then `goal2.ui` instead of `goal2.desktop`. Its first start shows S01, which imports the new
-window's files (GOAL.DAT and the Python route's template `e010-r0008-halftime.sav`, GOAL.HLP when the folder has
-it) into the same data folder as below.
+The new window's first start shows S01, which imports GOAL.DAT (and GOAL.HLP and, for the title tune, a GOAL.EXE of the
+registered build, when the folder has them) into the per-user data folder below.
 
 `goal2.cmd` runs `python\pythonw.exe goal2_launch.py` from its own folder (`%~dp0`) with every argument, so it works
 from any working directory and from a path with spaces or non-ASCII letters, and returns the desktop's exit status.
@@ -70,7 +68,7 @@ from any working directory and from a path with spaces or non-ASCII letters, and
   otherwise come first on PyPy's `sys.path` and give PyPy the UI's packages;
 - no `PYTHONPATH`, `PYTHONHOME` or `PYTHONSTARTUP` of the player's machine, and `PYTHONNOUSERSITE=1`;
 
-then runs `goal2.desktop` (or, after a leading `--window new`, `goal2.ui`; `--window desktop` is the default) in
+then runs `goal2.ui` (or, after a leading `--window desktop`, `goal2.desktop`; `--window new` is the default) in
 its own process (`runpy`), so `sys.executable` is the bundled `pythonw.exe` for the
 quick friendly worker and the pitch viewer.
 
@@ -86,7 +84,7 @@ launcher, and the folder must hold exactly the files its record lists. `build_po
 `.github/workflows/package.yml` runs on the hosted Windows runner, on PRs that touch packaging, on `main` and on
 dispatch. It builds the folder and the ZIP, then runs the packaged smoke (`tools/portable/smoke.py`) from the ZIP
 unpacked in a folder with spaces and a non-ASCII letter, with only `System32` and its `Wbem` on PATH (no Python, no Git).
-Before the smoke, `check-zip` checks the ZIP against `.cache/` (no original-game file, no `goal2-new.cmd` in the
+Before the smoke, `check-zip` checks the ZIP against `.cache/` (no original-game file, no `goal2-desktop.cmd` in the
 release ZIP) and writes its file list, kept in the run's evidence. The smoke:
 
 1. `goal2.cmd --help` exits 0;
@@ -95,22 +93,20 @@ release ZIP) and writes its file list, kept in the run's evidence. The smoke:
 3. one watched match played by the bundled CPython with the launcher's environment, its worker under the bundled
    PyPy, equals the same match played from the source tree (`smoke_match.py`); it uses the original files the
    workflow pulls into `.cache/`, outside the folder that gets zipped;
-4. [designed: owner, 2026-11-13, #705; T225] the player's path (`smoke_core.py`), offscreen under the bundled CPython
-   with the launcher's environment, on a fresh per-user folder: the first start's import dialog
-   (`_player_defaults`, what `goal2.cmd` with no argument runs) answered with a stand-in for the player's goal install
-   (GOAL.EXE and GOAL.DAT copied from `.cache/` into the work folder, outside the build); a new career on Launch, the
-   original's new game booted from the imported GOAL.EXE; then *play next game*, the original's own captain and
-   Watch, the match in the pitch window (the bundled pygame-ce, SDL's dummy driver) to full time, each stop answered
-   by the round page's own controls, back to the manager menu. An exception in a Qt slot fails it. The match is not
-   paced (`CoreModel.pacing` off; T223's wait is the window's, a whole match of wall time a smoke does not need);
+4. [designed: T169, 2026-12-13] the player's path, the new window (`smoke_window.py`), offscreen under the bundled
+   CPython with the launcher's environment, on a fresh per-user folder: S01 first, a stand-in data folder (GOAL.DAT alone,
+   copied from `.cache/` into the work folder, outside the build) imported through S01, then S02 Start; then a native new
+   career (Holland, 1992) plays its first round from the desk's *play next game*: the match watched through the pitch's
+   stops to full time, its worker the bundled PyPy, and the round published back on the desk (the first revision). An
+   exception in a Qt slot fails it. The match is not paced;
 
-and, for a development build only (it has `goal2-new.cmd`):
+and, for a development build only (it has `goal2-desktop.cmd`):
 
-5. `goal2-new.cmd --help` exits 0;
-6. the new window (`smoke_window.py`), offscreen under the bundled CPython with the launcher's environment, on a fresh
-   per-user folder: S01 first, a stand-in data folder (GOAL.DAT and the template copied from `.cache/` into the work
-   folder, outside the build) imported through S01, then S02 Start; then a new career's first friendly played on S17
-   to full time, its worker the bundled PyPy.
+5. `goal2-desktop.cmd --help` exits 0;
+6. [designed: owner, 2026-11-13, #705; T225] the superseded desktop's player path (`smoke_core.py`), offscreen under the
+   bundled CPython with the launcher's environment, on a fresh per-user folder: the first start's import answered with
+   GOAL.EXE and GOAL.DAT copied from `.cache/`, a new career booted from the imported GOAL.EXE, then *play next game*
+   and the match in the pitch window (the bundled pygame-ce, SDL's dummy driver) to full time, back to the manager menu.
 
 It also records whether a worker started from `pythonw.exe` gets a console window. The ZIP is uploaded as the run
 artifact `goal2-win64-zip`; the measurements (ZIP size, build time, the packaged matches' times) and the ZIP's file
@@ -126,14 +122,19 @@ python -m pip wheel --no-deps -w dist/wheel .
 python tools/build_portable.py build --wheel dist/wheel/goal2-<version>-py3-none-any.whl
 ```
 
-The folder and the ZIP land in `dist/`. `--development` adds `goal2-new.cmd`. [designed: T215] For an owner
+The folder and the ZIP land in `dist/`. `--development` adds `goal2-desktop.cmd`. [designed: T215] For an owner
 playtest from a pinned development branch, manually dispatch `package.yml` with `development=true`.
-Only that explicit dispatch adds the new launcher; PR and main builds keep the release default.
-The artifact is not a published release. Import the owner's private `WINDOW_MANIFEST` files through
-`goal2-new.cmd`; they never enter the ZIP.
+Only that explicit dispatch adds the superseded launcher; PR and main builds keep the release default.
+The artifact is not a published release. Import the owner's `WINDOW_MANIFEST` file (GOAL.DAT) through
+`goal2.cmd`; it never enters the ZIP.
 
 
 ## The player's data folder
+
+[designed: T169, 2026-12-13] `goal2.cmd` starts the new window, which needs `GOAL.DAT` alone (`data_setup.WINDOW_MANIFEST`),
+takes `GOAL.HLP` and a registered `GOAL.EXE` (the title tune) when the folder has them, and keeps each career as a
+`.g2game` file in the saves folder. What follows is the superseded desktop's import (`goal2-desktop.cmd`), kept for
+its development build.
 
 [designed: owner, 2026-11-02, T153] The ZIP holds nothing of the original game; its files come in through a first-run
 import (`goal2/desktop/data_setup.py`). The desktop's default start is the core route's new career (`--core-boot`,

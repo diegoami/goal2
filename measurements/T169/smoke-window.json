@@ -1,0 +1,25 @@
+{
+ "ui_python": "CPython 3.13.18",
+ "ui_executable": "/home/user/goal2/.cache/venv/bin/python",
+ "goal2": "/home/user/goal2/goal2/__init__.py",
+ "steps": {
+  "s01_import_then_s02": {
+   "pass": true,
+   "first": "ImportScreen",
+   "imported": true,
+   "then": "StartScreen",
+   "data": [
+    "GOAL.DAT"
+   ]
+  },
+  "match": {
+   "pass": true,
+   "worker": "/root/.local/bin/pypy3.11",
+   "match_wall_s": 147.0,
+   "revision": 1,
+   "phase": "closed",
+   "then": "NativeDeskScreen"
+  }
+ },
+ "pass": true
+}

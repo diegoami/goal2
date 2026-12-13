@@ -3,14 +3,14 @@ name: Package
 # [designed: owner, 2026-11-02, T147] The portable Windows ZIP (docs/packaging.md): tools/build_portable.py builds
 # goal2-<version>-win64/ (the embeddable CPython 3.13 with goal2 and its extras, PyPy 3.11 for the match workers,
 # the launcher, the player's README) from pinned, hash-checked downloads; the ZIP's file list is checked for
-# original-game files and for the development launcher goal2-new.cmd, which v0.1's release ZIP does not ship (T225),
+# original-game files and for the development launcher goal2-desktop.cmd (the superseded desktop's), which a release ZIP does not ship (T225),
 # and kept as evidence; then the packaged smoke runs from the ZIP unpacked in a folder with spaces, with no Python or
-# Git on PATH (tools/portable/smoke.py; since T225 the player's path, offscreen: the first start's import of GOAL.EXE
-# and GOAL.DAT, a new career booted from that GOAL.EXE, one watched match to full time), and the ZIP is uploaded as a
+# Git on PATH (tools/portable/smoke.py; since T169 the player's path is the new window, offscreen: S01's import of
+# GOAL.DAT, a native new career, its first round with the match watched to full time), and the ZIP is uploaded as a
 # run artifact. No release, tag or publication: v0.1.0's is the main session's, after merge (docs/tasks/T225.md).
 # Nothing of the original game leaves the runner: the original files the smoke's matches need are pulled into .cache/
-# (outside the folder that gets zipped) as in windows.yml (among them GOAL.EXE and GOAL.DAT, which the smoke offers
-# to the first start's import as a player's goal install), the ZIP is refused if it holds one, and the upload refuses
+# (outside the folder that gets zipped) as in windows.yml (among them GOAL.DAT, which the smoke offers to the first
+# start's import as a player's goal install), the ZIP is refused if it holds one, and the upload refuses
 # original-game extensions. On PRs that touch packaging (drafts included: this is the task's own check), on main, on
 # dispatch.
 on:
@@ -27,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       development:
-        description: Include the redesigned-window launcher for the owner playtest
+        description: Include goal2-desktop.cmd, the superseded desktop's launcher (not for players)
         type: boolean
         default: false
 
@@ -109,7 +109,7 @@ jobs:
           echo "the ZIP's top folder:"
           grep -E '^ *[0-9]+ [^/]+/[^/]+$' "$RUNNER_TEMP/zip-files.txt"
           echo "$(wc -l < "$RUNNER_TEMP/zip-files.txt") files"
-      - name: Packaged smoke (the launcher, the bundled PyPy, the player's path from GOAL.EXE), from the ZIP unpacked in a folder with spaces, no Python or Git on PATH
+      - name: Packaged smoke (the launcher, the bundled PyPy, the player's path in the new window), from the ZIP unpacked in a folder with spaces, no Python or Git on PATH
         if: steps.originals.outputs.present == 'true'
         shell: pwsh
         run: |

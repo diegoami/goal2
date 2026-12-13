@@ -11,17 +11,17 @@ its Wbem (no Python, no Git; checked), no PYTHONPATH, and its working directory 
 3. One watched match (smoke_match.py) played by the bundled CPython with the launcher's environment, its worker under
    the bundled PyPy, equals the same match played from the source tree (--source on PYTHONPATH, --reference-python with
    --reference-engine as its worker); it uses the original files in --cache, outside the build.
-4. [designed: owner, 2026-11-13, #705; T225] The player's path (smoke_core.py), offscreen under the bundled CPython
-   with the launcher's environment, on a fresh per-user folder: the first start's import dialog answered with a
-   stand-in for the player's goal install (GOAL.EXE and GOAL.DAT copied from --cache into the work folder, outside the
-   build), a new career on Launch booted from the imported GOAL.EXE, and one watched match in the pitch window (the
-   bundled pygame-ce, SDL's dummy driver) to full time and back to the manager menu.
-Only when the build is a development one (it has goal2-new.cmd; v0.1's release ZIP has not, T225):
-5. [designed: owner, 2026-11-03, T169] `goal2-new.cmd --help` (through cmd.exe) exits 0.
-6. The new window (smoke_window.py), offscreen under the bundled CPython with the launcher's environment, on a fresh
-   per-user folder: S01 first, a stand-in data folder (GOAL.DAT and the template copied from --cache into the work
-   folder, outside the build) imported through S01, then S02; then a new career's first friendly played on S17 to full
-   time, its worker the bundled PyPy.
+4. [designed: T169, 2026-12-13] The player's path, the new window (smoke_window.py), offscreen under the bundled CPython
+   with the launcher's environment, on a fresh per-user folder: S01 first, a stand-in data folder (GOAL.DAT alone,
+   copied from --cache into the work folder, outside the build) imported through S01, then S02 Start; then a native
+   new career (Holland, 1992) plays its first round, the match watched to full time through the pitch's stops, its
+   worker the bundled PyPy, and the round is published back on the desk.
+Only when the build is a development one (it has goal2-desktop.cmd, the superseded desktop's launcher, T225):
+5. `goal2-desktop.cmd --help` (through cmd.exe) exits 0.
+6. The superseded desktop's player path (smoke_core.py, [designed: owner, 2026-11-13, #705; T225]), offscreen under the
+   bundled CPython with the launcher's environment: the first start's import answered with GOAL.EXE and GOAL.DAT copied
+   from --cache, a new career booted from GOAL.EXE, and one watched match in the pitch window (the bundled pygame-ce,
+   SDL's dummy driver) to full time and back to the manager menu.
 Also recorded, not checked: whether a worker started from pythonw.exe (as the desktop starts it) gets a console window,
 under pypy.exe and under pypyw.exe. The result (every check and timing) goes to --out; the exit status is 1 when a
 check fails.
@@ -97,7 +97,7 @@ def main(argv=None) -> int:
     comspec = env.get("COMSPEC", r"C:\Windows\System32\cmd.exe")
     r, s = run(f'"{comspec}" /d /s /c ""{root / "goal2.cmd"}" --help"', cwd=work, env=env)
     checks["launcher_help"] = {"pass": r.returncode == 0, "exit": r.returncode, "s": s,
-                               "help_text_seen": "goal2 desktop" in r.stdout, "stderr": r.stderr[-2000:]}
+                               "help_text_seen": "new window" in r.stdout, "stderr": r.stderr[-2000:]}
 
     # 2. the bundled PyPy
     pypy = root / "pypy" / "pypy.exe"
@@ -127,39 +127,43 @@ def main(argv=None) -> int:
                        "packaged_s": s, "reference_s": fs,
                        "stderr": (r.stderr[-2000:] if a is None else "") + (f.stderr[-2000:] if b is None else "")}
 
-    # 4. the player's path (T225): the first start's import from GOAL.EXE and GOAL.DAT, a new career, a watched match
-    core = work / "smoke_core.py"            # a copy, as smoke_match.py's
-    shutil.copy2(HERE / "smoke_core.py", core)
-    played = work / "core.json"
+    # 4. the player's path (T169): the new window, S01's import of GOAL.DAT, a native new career, its first round
+    window = work / "smoke_window.py"        # a copy, as smoke_match.py's
+    shutil.copy2(HERE / "smoke_window.py", window)
+    shown = work / "window.json"
     try:
-        r, s = run([str(root / "python" / "python.exe"), str(core), "--cache", str(args.cache.resolve()),
-                    "--at", str(work / "core"), "--out", str(played), "--expect-root", str(root)],
-                   cwd=work, env=dict(launched, QT_QPA_PLATFORM="offscreen", SDL_VIDEODRIVER="dummy",
-                                      SDL_AUDIODRIVER="dummy"), timeout=3000)
-        exit_, stderr = r.returncode, r.stderr[-3000:]
-    except subprocess.TimeoutExpired as exc:
-        exit_, s, stderr = "timeout", exc.timeout, str(exc.stderr or "")[-3000:]
-    c = json.loads(played.read_text()) if played.is_file() else None
-    checks["core_route"] = {"pass": exit_ == 0 and bool(c and c.get("pass")), "exit": exit_, "s": s,
-                            "seen": c, "stderr": stderr}
-
-    result["development"] = (root / "goal2-new.cmd").is_file()
-    if result["development"]:
-        # 5. the new window's launcher, as goal2.cmd's (T169)
-        r, s = run(f'"{comspec}" /d /s /c ""{root / "goal2-new.cmd"}" --help"', cwd=work, env=env)
-        checks["new_window_help"] = {"pass": r.returncode == 0, "exit": r.returncode, "s": s,
-                                     "help_text_seen": "new window" in r.stdout, "stderr": r.stderr[-2000:]}
-
-        # 6. the new window offscreen: S01's import, S02, and a friendly on S17 under the bundled PyPy (T169)
-        window = work / "smoke_window.py"        # a copy, as smoke_match.py's
-        shutil.copy2(HERE / "smoke_window.py", window)
-        shown = work / "window.json"
         r, s = run([str(root / "python" / "python.exe"), str(window), "--cache", str(args.cache.resolve()),
                     "--at", str(work / "window"), "--out", str(shown), "--expect-root", str(root)],
                    cwd=work, env=dict(launched, QT_QPA_PLATFORM="offscreen"), timeout=2400)
-        w = json.loads(shown.read_text()) if shown.is_file() else None
-        checks["new_window"] = {"pass": r.returncode == 0 and bool(w and w.get("pass")), "exit": r.returncode,
-                                "s": s, "seen": w, "stderr": r.stderr[-2000:]}
+        exit_, stderr = r.returncode, r.stderr[-3000:]
+    except subprocess.TimeoutExpired as exc:
+        exit_, s, stderr = "timeout", exc.timeout, str(exc.stderr or "")[-3000:]
+    w = json.loads(shown.read_text()) if shown.is_file() else None
+    checks["new_window"] = {"pass": exit_ == 0 and bool(w and w.get("pass")), "exit": exit_, "s": s,
+                            "seen": w, "stderr": stderr}
+
+    result["development"] = (root / "goal2-desktop.cmd").is_file()
+    if result["development"]:
+        # 5. the superseded desktop's launcher, with goal2.cmd's environment
+        r, s = run(f'"{comspec}" /d /s /c ""{root / "goal2-desktop.cmd"}" --help"', cwd=work, env=env)
+        checks["desktop_help"] = {"pass": r.returncode == 0, "exit": r.returncode, "s": s,
+                                  "help_text_seen": "goal2 desktop" in r.stdout, "stderr": r.stderr[-2000:]}
+
+        # 6. the superseded desktop's player path (T225): import from GOAL.EXE and GOAL.DAT, a new career, a match
+        core = work / "smoke_core.py"        # a copy, as smoke_match.py's
+        shutil.copy2(HERE / "smoke_core.py", core)
+        played = work / "core.json"
+        try:
+            r, s = run([str(root / "python" / "python.exe"), str(core), "--cache", str(args.cache.resolve()),
+                        "--at", str(work / "core"), "--out", str(played), "--expect-root", str(root)],
+                       cwd=work, env=dict(launched, QT_QPA_PLATFORM="offscreen", SDL_VIDEODRIVER="dummy",
+                                          SDL_AUDIODRIVER="dummy"), timeout=3000)
+            exit_, stderr = r.returncode, r.stderr[-3000:]
+        except subprocess.TimeoutExpired as exc:
+            exit_, s, stderr = "timeout", exc.timeout, str(exc.stderr or "")[-3000:]
+        c = json.loads(played.read_text()) if played.is_file() else None
+        checks["core_route"] = {"pass": exit_ == 0 and bool(c and c.get("pass")), "exit": exit_, "s": s,
+                                "seen": c, "stderr": stderr}
 
     # recorded only: does a worker started from pythonw.exe get a console window?
     probe = work / "console"

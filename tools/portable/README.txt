@@ -4,59 +4,60 @@ goal2 0.1.0 for Windows
 What goal2 is
 -------------
 goal2 plays goal (version 2), the international football management game New Era
-Software published in 1993, in a modern window. In version 0.1 the original game
-itself runs inside goal2, emulated, and goal2 shows its screens, its match and its
-choices in its own window: the management pages, the pitch window for a watched
-match, the bench and the tactics during a match.
+Software published in 1993, in a modern window. goal2 runs its own engine: a career
+starts, plays its rounds and its matches and rolls over its seasons in goal2 itself,
+and you watch a match on the pitch, make changes at half-time and on the bench, and
+choose the tactics.
 
 goal2 is an independent project. It has no connection with New Era Software.
 
-The files goal2 needs, and where they come from
------------------------------------------------
-goal2 contains no file of the original game. It needs two files of your own copy of
+The file goal2 needs, and where it comes from
+---------------------------------------------
+goal2 contains no file of the original game. It needs one file of your own copy of
 goal (version 2), from the folder you installed it in:
 
-  GOAL.EXE   the game's program; goal2 starts the original from it
-  GOAL.DAT   the game's data
+  GOAL.DAT   the game's data: the countries, the players, the competitions
 
-GOAL.HLP, the original's help file, is taken too when the folder has it; it is not
-required. goal2 checks each file against the released game's own file and tells you,
-file by file, which is missing or is not the right one. Nothing is copied from a
-folder it refuses.
+Two more are taken too when the folder has them; neither is required:
+
+  GOAL.HLP   the original's help file (the F1 screen)
+  GOAL.EXE   the game's program; goal2 reads the title tune from it, and F9 mutes it
+
+goal2 checks each file against the released game's own file and tells you which is
+missing or is not the right one. Nothing is copied from a folder it refuses.
 
 How to start
 ------------
 1. Unzip this folder anywhere (a path with spaces is fine). Nothing is installed.
 2. Double-click goal2.cmd.
 3. The first time, goal2 asks for the folder of your goal (version 2): choose the
-   folder that holds GOAL.EXE and GOAL.DAT. goal2 checks them and copies them to its
-   data folder (below). It does not ask again.
+   folder that holds GOAL.DAT. goal2 checks it and copies it to its data folder
+   (below). It does not ask again.
 4. On the start window choose New career: the start year, a country, your manager's
-   name, then Start. The original's new game runs, with its bulletins, and the
-   management window opens.
-5. "play next game" plays the next match. Kick off and watch to see it in the pitch
-   window, or take the original's quick result.
+   name, then Start. The management window opens on your first fixture.
+5. "play next game" plays the next round. Kick off and watch to see your match on
+   the pitch, or take the quick result.
 
 Python is not needed: goal2 brings its own. goal2.cmd is the only file to start.
 
 Where your files are
 --------------------
-  %LOCALAPPDATA%\goal2\data    the copies of GOAL.EXE and GOAL.DAT (and GOAL.HLP)
-  %LOCALAPPDATA%\goal2\saves   your career: desktop.g2core
+  %LOCALAPPDATA%\goal2\data    the copies of GOAL.DAT (and GOAL.HLP, GOAL.EXE)
+  %LOCALAPPDATA%\goal2\saves   your careers, one .g2game file each
 
-Paste %LOCALAPPDATA%\goal2 into the Explorer address bar to open it. Your career is
-saved when you save it in the management window (Ctrl+S); the next start offers to
-resume it. Importing the original's files again never touches your saves. To remove
-goal2, delete this folder and %LOCALAPPDATA%\goal2.
+Paste %LOCALAPPDATA%\goal2 into the Explorer address bar to open it. Save a career
+with F7 in the management window; the start window lists your saves and opens one.
+Importing the original's files again never touches your saves. To remove goal2,
+delete this folder and %LOCALAPPDATA%\goal2.
 
-Known limits of version 0.1
----------------------------
-- No sound. Where the original plays a sound (a whistle, a tune), the window waits for
-  as long as the sound lasts and says which sound it is.
+Known limits
+------------
+- No sound in a match: the pitch is silent. The title tune plays when GOAL.EXE is
+  there (F9 mutes it).
+- Squads have twenty places; the optional larger squad is not offered yet.
+- Careers made by an earlier version of goal2 (which ran the original inside it) are
+  not carried over; start a new career.
 - Windows only, 64-bit.
-- This is the first version for players: please report what goes wrong at
-  https://github.com/diegoami/goal2/issues
-- goal2 later replaces the emulated original with its own engine; careers of version
-  0.1 may not carry over to it.
+- Please report what goes wrong at https://github.com/diegoami/goal2/issues
 
 goal2's source: https://github.com/diegoami/goal2
