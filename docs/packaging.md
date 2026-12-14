@@ -67,8 +67,9 @@ switch to the new window, built on 2026-12-14:
   imports them. `goal2/tests/test_package_trim_t340.py` derives the set instead of listing it: every `PySide6.QtX`
   the shipped code imports must come from a wheel in the release set, and a PySide6 wheel in it that ships none is
   refused. [designed: T340] **PySide6 Addons stays** (40.5 MB): the title tune (#1057, T319) plays through
-  `PySide6.QtMultimedia`, which only Addons ships. The 2026-11-03 design planned Essentials alone, before the tune;
-  the cost of the tune's audio output is open for the owner (#1104). `check-zip` refuses a release ZIP that holds pygame-ce,
+  `PySide6.QtMultimedia`, which only Addons ships. The 2026-11-03 design planned Essentials alone, before the tune.
+  [designed: owner, 2026-12-14, #1104] Kept for now; pruning Addons to `QtMultimedia` and its ffmpeg DLLs (about 26 MB less,
+  a hand-kept file list) or dropping the tune stays open. `check-zip` refuses a release ZIP that holds pygame-ce,
   QtWebEngine or QtPdf, and any ZIP that holds QtWebEngine or QtPdf, by the wheels' own distribution folders and files
   (not by name: Essentials ships `plugins/designer/qwebengineview.dll` and Addons `plugins/webview/qtwebview_webengine.dll`).
 - **The workers run under `pypyw.exe`**, PyPy's windowless build. [measured: Package run 49287427789 on `main`,
@@ -76,6 +77,9 @@ switch to the new window, built on 2026-12-14:
   `pypyw.exe` does not (False). Every worker is started with explicit pipes on stdin, stdout and stderr, which a
   program without a console needs, and the packaged smoke asks `pypyw.exe` for exactly that from `pythonw.exe`
   (`pypyw_pipes`).
+- [measured: Package runs 49308428429 and 49320575772, `measurements/T340/`] The release ZIP went from 336,628,650 to
+  194,718,894 bytes; a development ZIP is 205,559,988 (pygame-ce and `goal2-desktop.cmd`), and its smoke, the superseded
+  desktop's player path with the workers on `pypyw.exe`, passes.
 
 The new window's first start shows S01, which imports GOAL.DAT (and GOAL.HLP and, for the title tune, a GOAL.EXE of the
 registered build, when the folder has them) into the per-user data folder below.

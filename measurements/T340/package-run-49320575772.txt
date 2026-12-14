@@ -1,0 +1,18 @@
+T340: the manual development=true Package run on 66f9b5f9 (main after #1113), 2026-12-14, https://github.com/diegoami/goal2/actions/runs/49320575772. A development build adds pygame-ce and goal2-desktop.cmd. Lines of its job log.
+
+built D:\a\_temp\portable\goal2-0.1.0-win64 and D:\a\_temp\portable\goal2-0.1.0-win64.zip (205559988 bytes, 61.9 s)
+-rw-r--r-- 1 runneradmin 197121 205559988 Dec 14 15:25 D:\a\_temp/portable/goal2-0.1.0-win64.zip
+PASS goal2-0.1.0-win64.zip: {"entries": 10593, "build": "development", "top_level": ["README.txt", "goal2-desktop.cmd", "goal2.cmd", "goal2_launch.py"], "originals_compared": 119, "forbidden_type_entries": 33}
+PASS no_python_or_git_on_path: {"found": {"python": null, "python3": null, "py": null, "pyw": null, "pypy": null, "git": null}}
+PASS launcher_help: {"exit": 0, "s": 0.2, "help_text_seen": true, "stderr": ""}
+PASS pypy: {"answers": "PyPy 3 11", "goal2": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\pypy\\Lib\\site-packages\\goal2\\__init__.py", "pyside6_import_exit": 1, "stderr": ""}
+PASS qt_multimedia: {"exit": 0, "stderr": ""}
+PASS match: {"packaged": {"ui_python": "CPython 3.13.17", "ui_executable": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\python\\python.exe", "goal2": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\python\\Lib\\site-packages\\goal2\\__init__.py", "worker": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\pypy\\pypyw.exe", "match_wall_s": 111.3, "outcome_sha256": "fbea9cfdf5df43c514dc90de9bacdd697cad0c0a9efebb19290f541a4f5be673", "events_sha256": "75885886aefd64785d90b60dfa64c1f22abe212343e3d0437086a9e02ed3cc9d", "events": 1079, "result_sha256": "0b28ecbf932dc6f299e098886e61
+PASS new_window: {"exit": 0, "s": 135.1, "seen": {"ui_python": "CPython 3.13.17", "ui_executable": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\python\\python.exe", "goal2": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\python\\Lib\\site-packages\\goal2\\__init__.py", "steps": {"from_the_build": {"pass": true, "engine_python": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\pypy\\pypyw.exe"}, "s01_import_then_s02": {"pass": true, "first": "ImportScreen", "imported": true, "then": "StartScreen", "data": ["GOAL.DAT"]}, "match": {"pass": true, "worker": "D:\\a\\_temp\\goal2
+PASS desktop_help: {"exit": 0, "s": 0.1, "help_text_seen": true, "stderr": ""}
+PASS core_route: {"exit": 0, "s": 109.2, "seen": {"ui_python": "CPython 3.13.17", "ui_executable": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\python\\python.exe", "goal2": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\python\\Lib\\site-packages\\goal2\\__init__.py", "steps": {"from_the_build": {"pass": true}, "first_run_import": {"pass": true, "complete_before": false, "dialogs": 1, "data": ["GOAL.DAT", "GOAL.EXE"], "core_boot": "D:\\a\\_temp\\goal2 smoke \u00e4\\work ku3bampi\\core\\user home \u00e4\\goal2\\data\\GOAL.EXE", "save": "D:\\a\\_temp\\goal2 smoke \u00e4\\work ku
+PASS pypyw_pipes: {"seen": {"pypy.exe": {"exit": 0, "stdout": "got ping\n", "stderr": "note"}, "pypyw.exe": {"exit": 0, "stdout": "got ping\n", "stderr": "note"}}}
+worker console window from pythonw.exe: {'pypy.exe': True, 'pypyw.exe': False}
+worker pipes from pythonw.exe: {'pypy.exe': {'exit': 0, 'stdout': 'got ping\n', 'stderr': 'note'}, 'pypyw.exe': {'exit': 0, 'stdout': 'got ping\n', 'stderr': 'note'}}
+Artifact package-evidence has been successfully uploaded! Final size is 111767 bytes. Artifact ID is 16772832152
+Artifact goal2-win64-zip has been successfully uploaded! Final size is 205560144 bytes. Artifact ID is 16773137537

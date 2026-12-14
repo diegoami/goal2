@@ -1,0 +1,13 @@
+T340 baseline: the hosted Windows Package run on main before the trim (e9988cf9, release build), 2026-12-14, https://github.com/diegoami/goal2/actions/runs/49287427789. Lines of its job log.
+
+built D:\a\_temp\portable\goal2-0.1.0-win64 and D:\a\_temp\portable\goal2-0.1.0-win64.zip (336628650 bytes, 119.2 s)
+-rw-r--r-- 1 runneradmin 197121 336628650 Dec 14 12:42 D:\a\_temp/portable/goal2-0.1.0-win64.zip
+PASS goal2-0.1.0-win64.zip: {"entries": 10734, "build": "release", "top_level": ["README.txt", "goal2.cmd", "goal2_launch.py"], "originals_compared": 119, "forbidden_type_entries": 34}
+PASS no_python_or_git_on_path: {"found": {"python": null, "python3": null, "py": null, "pyw": null, "pypy": null, "git": null}}
+PASS launcher_help: {"exit": 0, "s": 0.1, "help_text_seen": true, "stderr": ""}
+PASS pypy: {"answers": "PyPy 3 11", "goal2": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\pypy\\Lib\\site-packages\\goal2\\__init__.py", "pyside6_import_exit": 1, "stderr": ""}
+PASS match: {"packaged": {"ui_python": "CPython 3.13.17", "ui_executable": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\python\\python.exe", "goal2": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\python\\Lib\\site-packages\\goal2\\__init__.py", "worker": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\pypy\\pypy.exe", "match_wall_s": 68.8, "outcome_sha256": "fbea9cfdf5df43c514dc90de9bacdd697cad0c0a9efebb19290f541a4f5be673", "events_sha256": "75885886aefd64785d90b60dfa64c1f22abe212343e3d0437086a9e02ed3cc9d", "events": 1079, "result_sha256": "0b28ecbf932dc6f299e098886e61e6
+PASS new_window: {"exit": 0, "s": 99.1, "seen": {"ui_python": "CPython 3.13.17", "ui_executable": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\python\\python.exe", "goal2": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\python\\Lib\\site-packages\\goal2\\__init__.py", "steps": {"from_the_build": {"pass": true, "engine_python": "D:\\a\\_temp\\goal2 smoke \u00e4\\goal2-0.1.0-win64\\pypy\\pypy.exe"}, "s01_import_then_s02": {"pass": true, "first": "ImportScreen", "imported": true, "then": "StartScreen", "data": ["GOAL.DAT"]}, "match": {"pass": true, "worker": "D:\\a\\_temp\\goal2 s
+worker console window from pythonw.exe: {'pypy.exe': True, 'pypyw.exe': False}
+Artifact package-evidence has been successfully uploaded! Final size is 112620 bytes. Artifact ID is 16752283356
+Artifact goal2-win64-zip has been successfully uploaded! Final size is 336628806 bytes. Artifact ID is 16752581849
