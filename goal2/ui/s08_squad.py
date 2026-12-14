@@ -716,8 +716,12 @@ class SquadScreen(Screen):
         self.editing = True
         self.hint.hide()
         self.browse_hint.hide()
-        self.card.edit_name(True, self.model.goaldat.player_names[word])
+        self.card.edit_name(True, self.edit_name_text(word))
         self._refresh_hint()
+
+    def edit_name_text(self, word):
+        """The text F2's name line opens with, all selected so the first key replaces it [confirmed: docs/play-guide.md C30b]."""
+        return self.model.goaldat.player_names[word]
 
     def give_name(self):
         word = self.current()

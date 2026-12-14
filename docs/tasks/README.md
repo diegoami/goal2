@@ -551,3 +551,4 @@ operational status.
 - [T339](T339.md): the T312 engine-side marking proof had never run (its PyPy child skipped on the test module's PySide6 requirement); the function moves to a Qt-free module and a static guard covers every PyPy-child target (#1059).
 - [T340](T340.md): the portable ZIP's trim: no pygame-ce, QtWebEngine or QtPdf in the release ZIP (pygame-ce stays in a development build), the workers under `pypyw.exe`, checked by the package smoke (#1104).
 - [T341](T341.md): native player rename (F2), slice 1: the original's own 1771:4859 run as the oracle on a private state, served by the worker, checked by the host and the campaign (`player-name`: only that name and the flag may differ) (#1103).
+- [T342](T342.md): native player rename (F2), slice 2: F2 on the native squad screen opens the card's name line; Enter runs T341's original-F2 job and publishes `player-name`; a squad or pool player (#1103).

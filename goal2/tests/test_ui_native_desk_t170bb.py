@@ -167,9 +167,14 @@ class Journey(unittest.TestCase):
             self.key(Qt.Key.Key_Left)
             self.assertEqual(page.current(), roster[1]['player'])
             self.key(Qt.Key.Key_F2)
+            # [designed: T342] F2 opens the name line on him (T328 answered "unavailable"); no worker starts before Enter,
+            # which the patched EngineProcess above would refuse
             self.assertIs(self.window.current(), page)
-            self.assertIn('unavailable', page.note.text())
+            self.assertTrue(page.editing)
             self.assertIsNone(page.picked)
+            self.key(Qt.Key.Key_Escape)                  # closes the line and stays on the squad
+            self.assertFalse(page.editing)
+            self.assertIs(self.window.current(), page)
             self.key(Qt.Key.Key_Escape)
             self.assertIs(self.window.current(), desk)
             self.click(next(option for option in desk.options if option.enter == 'Select squad'))
