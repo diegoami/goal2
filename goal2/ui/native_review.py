@@ -9,6 +9,7 @@ from goal2.core.views import Memory
 from goal2.engine.original_match.image import Image
 from goal2.game.country_card import card as country_card
 from goal2.game.player_card import card as player_card
+from goal2.game import selected_bench
 from goal2.game.roles import role
 from goal2.ui.cell_parts import GridStrip
 from goal2.ui.cells import CellPara, Cells
@@ -53,9 +54,12 @@ class NativeReviewScreen(Screen):
             button.clicked.connect(action)
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             body.put(button, column, 17, 23, 2)
-        self.roster = GridStrip(cols=33)
+        # [designed: T337] A 22-place squad's selected extras follow the twenty on the managed side: the strip has their
+        # rows, and its frame their height (the body has the 25 rows it needs). Without extras it is what it was.
+        extras = getattr(self, '_extra_count', 0)
+        self.roster = GridStrip(cols=33, count=20 + extras)
         self.roster.chosen.connect(self.select_player)
-        body.put(self.roster, 57, 1, 33, 22)
+        body.put(self.roster, 57, 1, 33, 22 + extras)
         self.roster.hide()
         self.set_navigation(False)
         self.bind((Qt.Key.Key_Left, Qt.Key.Key_Right), 'Switch team', self.switch_team,
@@ -145,7 +149,7 @@ class NativeReviewScreen(Screen):
     def show_team(self):
         country = self.snapshot.sides[self.side]
         team = country_card(self.state, country, self.data, performance_context=self.snapshot.team_context)
-        self.players = tuple(team['players'])
+        self.players = tuple(team['players']) + self.extra_players(country)
         self.team.setText(f"{team['name']}   Formation {team['formation']}")
         rows = [
             (*role(self.state, self.state.players[word][6]), self.data.player_names[word])
@@ -155,6 +159,14 @@ class NativeReviewScreen(Screen):
         self.roster.show_rows(team['name'], rows, self.row)
         self.roster.show()
         self.show_player()
+
+    def extra_players(self, country):
+        """[designed: T337] The managed side's selected extras, after the twenty (the engine lists them after the
+        nine on its bench), as many as the strip has rows for."""
+        data = getattr(self.snapshot.snapshot, 'data', None)
+        if country != self.snapshot.managed_country or not isinstance(data, dict):
+            return ()
+        return tuple(selected_bench.split(data)[2])[:self.roster.count - 20]
 
     def show_player(self):
         word = self.players[self.row]
