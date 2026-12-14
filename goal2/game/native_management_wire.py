@@ -4,6 +4,7 @@ from goal2.engine.original_match import Image
 from goal2.engine.original_match.image import COUNTRY_SIZE, PLAYER_SIZE
 from goal2.game import engine_tables
 from goal2.game.native_own_tactic import next_tactics, tactic_context
+from goal2.game.native_player_name import rename_context, verify_name_edit
 from goal2.game.native_position import position_codes, position_goal
 from goal2.game.native_roster_move import move_context, pool_pick_context
 from goal2.game.native_squad_menu import manager_roster
@@ -102,5 +103,28 @@ def team_tactic_check(source, country, element):
             raise ValueError('the team tactic manager or row differs')
         if edited.memory[country_at:country_at + COUNTRY_SIZE] != expected_record:
             raise ValueError('the saved country record differs from the expected toggle')
+
+    return verify
+
+
+def player_name_check(source, player, text):
+    """[designed: T341] The original's F2 left exactly the name its rule gives for the typed text, and nothing but that
+    player's name entry and the flag differs (`verify_name_edit`)."""
+    tables = engine_tables.load()
+    image = Image.from_state(source, tables)
+    roster, words, _, expected = rename_context(image, player, text)
+
+    def verify(state, fields):
+        if set(fields) != {'name'} or fields['name'] != expected:
+            raise ValueError('the new name differs from the original\'s rule')
+        edited = Image.from_state(state, tables)
+        if manager_roster(edited) != roster:
+            raise ValueError('the name manager context differs')
+        if roster.words(lambda at, size: edited.memory[at:at + size]) != words:
+            raise ValueError('the manager squad or pool differs')
+        from goal2.core.views import Memory
+        if Memory(edited).raw_player_name(player) != expected:
+            raise ValueError('the saved name differs')
+        verify_name_edit(image, edited, player)
 
     return verify

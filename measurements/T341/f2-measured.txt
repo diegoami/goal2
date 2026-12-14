@@ -1,0 +1,28 @@
+T341, 2026-12-14. The original's F2 (1771:4859 and its editor 214B:1086, the vendored port) on the reference native state, PyPy 3.11.
+Script: f2_experiment.py <typed text> (the first squad player, 'P Schmeichel'); a text typed, then Enter, through the editor's key site 214B:112B.
+
+[X Zorro]        -> after 'X Zorro'
+[q jones]        -> after 'Q Jones'
+[Pele]           -> after 'P Ele'
+[Z]              -> after 'Z Schmeichel'
+[q]              -> after 'Q Schmeichel'
+[ab cd]          -> after 'A B Cd'
+[X ZORRO]        -> after 'X ZORRO'
+[x  Zorro]       -> after 'X  Zorro'
+[A B C D]        -> after 'A B C D'
+[1 23]           -> after '1 23'
+[X Abcdefghij]   -> after 'X Abcdefghij'
+[XAbcdefghijk]   -> after 'X Abcdefghij'
+[z-y]            -> after 'Z -y'
+[p ele]          -> after 'P Ele'
+
+== which career tables the port changes (which_table.py, typed 'X Zorro'): the countries table, 4 bytes (squad words 123/124 and 139/140 swapped by the squad screen's preparation 1771:52CC); the players table and the game block: 0 bytes
+players 0x4e5bd 61220 diff bytes: 0 []
+countries 0x4857e 24639 diff bytes: 4 [('0x53d', 123, 124), ('0x53f', 124, 123), ('0x55d', 139, 140), ('0x55f', 140, 139)]
+game 0x5d676 270 diff bytes: 0 []
+player record offset 0x974 word 121
+
+== the producer (check_producer.py): 8 texts x (a squad player, a pool player), each candidate through verify_player_name_edit
+renamed 16 in 7.0 s; bad: []
+121 P Schmeichel
+2564 B Gathergood

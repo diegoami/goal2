@@ -267,7 +267,7 @@ class Server:
                     self._season_assistant(header, payload)
                 elif op == "assistant":
                     self._assistant(header, payload)
-                elif op in ("position", "roster_move", "pool_pick", "own_tactic", "team_tactic"):
+                elif op in ("position", "roster_move", "pool_pick", "own_tactic", "team_tactic", "player_name"):
                     self._management(op, header, payload)
                 elif op == "open":
                     self._open(payload)
@@ -393,8 +393,9 @@ class Server:
             raise WindowGone from exc
 
     def _management(self, operation, header, payload):
-        """[designed: T170bg/T170bj/T170bm/T170bp] Compute a detached standalone result."""
+        """[designed: T170bg/T170bj/T170bm/T170bp/T341] Compute a detached standalone result."""
         from goal2.game.native_own_tactic import cycle_own_tactic
+        from goal2.game.native_player_name import rename_player
         from goal2.game.native_position import edit_position
         from goal2.game.native_roster_move import check_pool_pick, move_player
         from goal2.game.native_team_tactic import toggle_team_tactic
@@ -403,7 +404,8 @@ class Server:
         number = header.get('request')
         try:
             arguments = {'position': ('player', 'key'), 'roster_move': ('players',), 'pool_pick': ('player',),
-                         'own_tactic': ('player', 'element'), 'team_tactic': ('country', 'element')}
+                         'own_tactic': ('player', 'element'), 'team_tactic': ('country', 'element'),
+                         'player_name': ('player', 'text')}
             fields = ('request', 'revision', 'input_hash', *arguments[operation])
             if (set(header) != {*fields, 'op', 'size'} or type(number) is not int or number < 1
                     or type(header['revision']) is not int or header['revision'] < 0):
@@ -420,6 +422,8 @@ class Server:
                 result = check_pool_pick(state, header['player'])
             elif operation == 'own_tactic':
                 result = cycle_own_tactic(state, header['player'], header['element'])
+            elif operation == 'player_name':
+                result = rename_player(state, header['player'], header['text'])
             elif operation == 'team_tactic':
                 if type(header['country']) is not int:
                     raise ValueError('Select the current native manager country.')

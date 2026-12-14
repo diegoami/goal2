@@ -33,7 +33,8 @@ OLD_BOUNDARY = ('This career was saved at the end of a season, before goal2 play
 _COMPARED = ('call_number', 'status', 'input_hash', 'output_hash', 'rng_words')
 _INSTALLING = object()
 _DIGEST = re.compile(r'[0-9a-f]{64}')
-_MANAGEMENT_ACTIONS = ('select-twenty', 'player-position', 'squad-move', 'player-tactic', 'team-tactic', 'manager-name')
+_MANAGEMENT_ACTIONS = ('select-twenty', 'player-position', 'squad-move', 'player-tactic', 'team-tactic', 'manager-name',
+                       'player-name')
 
 
 @dataclass(frozen=True)
@@ -202,6 +203,9 @@ class SeasonCampaign:
         if action == 'manager-name':
             from goal2.game.native_manager_name import verify_manager_name_edit
             verify_manager_name_edit(original, edited)
+        elif action == 'player-name':
+            from goal2.game.native_player_name import verify_player_name_edit
+            verify_player_name_edit(original, edited)
         if input_hash == output_hash:
             return None
         record = PublishedManagementEdit(action, input_hash, output_hash)

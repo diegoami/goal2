@@ -1,0 +1,24 @@
+origin/main 71bf65ae81586308e01bea047cdfc03748f5d8b5; only goal2/tests/test_native_player_name_t341.py copied in
+E
+======================================================================
+ERROR: test_native_player_name_t341 (unittest.loader._FailedTest.test_native_player_name_t341)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_native_player_name_t341
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/unittest/loader.py", line 141, in loadTestsFromName
+    module = __import__(module_name)
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_native_player_name_t341.py", line 18, in <module>
+    from goal2.game import engine_tables, native_player_name as names, native_season_save
+ImportError: cannot import name 'native_player_name' from 'goal2.game' (/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/game/__init__.py)
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)
+
+== the behaviour on main, probed directly (the module above does not exist there, so the test file fails at its import)
+EngineProcess has rename_player: False
+'player-name' in the campaign's management actions: False
+'player_name' in the squad job's operations: False
+publish_management(action='player-name') -> unsupported native management action
