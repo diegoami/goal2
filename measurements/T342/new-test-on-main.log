@@ -1,0 +1,79 @@
+the T341 head 1f18de518deef6a98fcd3df6dd88a7dd86f4e147 (main plus T341); only goal2/tests/test_ui_native_rename_t342.py copied in
+This plugin does not support propagateSizeHints()
+FThis plugin does not support propagateSizeHints()
+FThis plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+FThis plugin does not support propagateSizeHints()
+FThis plugin does not support propagateSizeHints()
+FThis plugin does not support propagateSizeHints()
+F
+======================================================================
+FAIL: test_a_pool_player_is_renamed_as_a_squad_player_is (goal2.tests.test_ui_native_rename_t342.Rename.test_a_pool_player_is_renamed_as_a_squad_player_is)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/t342-base/goal2/tests/test_ui_native_rename_t342.py", line 124, in test_a_pool_player_is_renamed_as_a_squad_player_is
+    self.rename(word, 'x zorro', side='pool')
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/t342-base/goal2/tests/test_ui_native_rename_t342.py", line 78, in rename
+    self.assertTrue(screen.editing)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_a_typed_name_is_the_originals_and_installs_as_one_edit (goal2.tests.test_ui_native_rename_t342.Rename.test_a_typed_name_is_the_originals_and_installs_as_one_edit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/t342-base/goal2/tests/test_ui_native_rename_t342.py", line 100, in test_a_typed_name_is_the_originals_and_installs_as_one_edit
+    self.rename(word, 'q jones')
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/t342-base/goal2/tests/test_ui_native_rename_t342.py", line 78, in rename
+    self.assertTrue(screen.editing)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_f2_is_on_the_key_bar_and_ignored_while_another_edit_is_pending (goal2.tests.test_ui_native_rename_t342.Rename.test_f2_is_on_the_key_bar_and_ignored_while_another_edit_is_pending)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/t342-base/goal2/tests/test_ui_native_rename_t342.py", line 162, in test_f2_is_on_the_key_bar_and_ignored_while_another_edit_is_pending
+    self.assertTrue(f2 and all(binding.shown for binding in f2), 'F2 is shown on the native squad')
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : F2 is shown on the native squad
+
+======================================================================
+FAIL: test_f2_opens_the_name_line_with_his_whole_name_selected (goal2.tests.test_ui_native_rename_t342.Rename.test_f2_opens_the_name_line_with_his_whole_name_selected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/t342-base/goal2/tests/test_ui_native_rename_t342.py", line 89, in test_f2_opens_the_name_line_with_his_whole_name_selected
+    self.assertTrue(screen.editing)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_his_own_name_and_text_the_editor_cannot_take_change_nothing_and_say_why (goal2.tests.test_ui_native_rename_t342.Rename.test_his_own_name_and_text_the_editor_cannot_take_change_nothing_and_say_why)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/t342-base/goal2/tests/test_ui_native_rename_t342.py", line 145, in test_his_own_name_and_text_the_editor_cannot_take_change_nothing_and_say_why
+    self.rename(word, before.lower())                          # capitals are the editor's: the same name
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/t342-base/goal2/tests/test_ui_native_rename_t342.py", line 78, in rename
+    self.assertTrue(screen.editing)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_the_original_s_quirks_are_kept (goal2.tests.test_ui_native_rename_t342.Rename.test_the_original_s_quirks_are_kept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/t342-base/goal2/tests/test_ui_native_rename_t342.py", line 115, in test_the_original_s_quirks_are_kept
+    self.rename(word, 'Pele')
+    ~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/t342-base/goal2/tests/test_ui_native_rename_t342.py", line 78, in rename
+    self.assertTrue(screen.editing)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 7 tests in 8.210s
+
+FAILED (failures=6)

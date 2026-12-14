@@ -13,9 +13,9 @@ from goal2.ui.s08_squad import SquadScreen
 
 
 _WAIT = {'position': 'Changing position…', 'pool_pick': 'Checking pool selection…',
-         'roster_move': 'Moving players…'}
+         'roster_move': 'Moving players…', 'player_name': 'Renaming…'}
 _REFUSALS = {'finals': 'Cannot alter squad during finals.', 'tour': 'Cannot alter squad whilst on tour.'}
-_ACTIONS = {'position': 'player-position', 'roster_move': 'squad-move'}
+_ACTIONS = {'position': 'player-position', 'roster_move': 'squad-move', 'player_name': 'player-name'}
 
 
 def _row(source):
@@ -95,9 +95,6 @@ class NativeSquadScreen(SquadScreen):
         self.squad_timer = QTimer(self)
         self.squad_timer.setInterval(20)
         self.squad_timer.timeout.connect(self._poll_squad)
-        for binding in self.bindings:
-            if Qt.Key.Key_F2 in binding.keys:
-                binding.shown = False
         self._refresh_bar()
 
     def refresh(self):
@@ -117,7 +114,30 @@ class NativeSquadScreen(SquadScreen):
     def _unavailable(self, *_):
         self.say('This squad action is unavailable.')
 
-    new_name = _unavailable
+    def new_name(self):
+        """[designed: T342; owner, 2026-12-14, #1103] F2 on a squad or pool player: the card's name line, then the original's own
+        F2 (T341) in the engine worker. [confirmed: docs/play-guide.md C30] The text is his name, initial and surname."""
+        if self._edit_ready():
+            super().new_name()
+
+    def edit_name_text(self, word):
+        from goal2.ui.squad_card import full_name
+        return full_name(self.model, word)
+
+    def give_name(self):
+        from goal2.game.native_player_name import validate_text
+        word = self.current()
+        text = self.card.name_line.edit.text()
+        if word is None:
+            return self.close_name()
+        try:
+            validate_text(text)
+        except ValueError as exc:   # the line stays open to correct
+            self.message = str(exc)
+            self.note.setText(self.message)
+            return
+        self.close_name()
+        self._submit('player_name', player=word, text=text)
 
     def assistant(self):
         # [confirmed: E031 C28–C29i] The recommendation starts on the squad pane.
@@ -317,7 +337,7 @@ class NativeSquadScreen(SquadScreen):
         if kind == 'roster_move':
             self.picked = None
         self.reload_committed()
-        self.say('')
+        self.say(f"Renamed to {reply['name']}." if kind == 'player_name' else '')
 
     def _stale(self):
         self.picked = None

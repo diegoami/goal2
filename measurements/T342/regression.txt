@@ -1,0 +1,14 @@
+T342 regression, 2026-12-14, main 873ac680 (T341 merged) + the T342 changes; each module run alone (python -m unittest goal2.tests.<module>)
+test_ui_native_rename_t342: Ran 7 tests in 15.092s  OK 
+test_ui_native_extras_t336: Ran 7 tests in 11.339s  OK 
+test_ui_native_extended_t334: Ran 3 tests in 3.815s  OK 
+test_ui_squad_t165: Ran 14 tests in 128.842s  OK 
+test_s08_click_while_renaming: Ran 1 test in 1.746s  OK 
+test_ui_bench_rename_t318: Ran 7 tests in 10.995s  OK 
+test_ui_native_desk_t170bb: Ran 41 tests in 164.790s  OK 
+test_ui_key_rows_t311: Ran 13 tests in 92.201s  OK 
+test_native_assistant_extras_t338: Ran 5 tests in 13.438s  OK 
+test_ui_assistant_t183c: Ran 10 tests in 46.574s  OK 
+test_ui_selected_squad_t239: Ran 4 tests in 18.084s  OK (skipped=1) 
+test_identities: Ran 9 tests in 31.058s  OK 
+FINISHED
