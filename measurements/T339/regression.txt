@@ -1,0 +1,6 @@
+T339 regression, 2026-12-14, base 18c3bb38 (main after T338), job reg339
+python -m unittest -v goal2.tests.test_prematch_marks_t312 goal2.tests.test_pypy_child_targets_t339
+Ran 20 tests in 251.620s
+OK
+test_the_pre_match_stop_holds_the_picks_the_game_itself_rebuilds (goal2.tests.test_prematch_marks_t312.Stops.test_the_pre_match_stop_holds_the_picks_the_game_itself_rebuilds)
+No skips: the Stops test ran (the line before the OK summary of the previous run said skipped=1).

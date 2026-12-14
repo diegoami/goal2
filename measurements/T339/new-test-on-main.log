@@ -1,0 +1,33 @@
+origin/main 18c3bb38ef43af0c8f55eaf30a96f18d76e9f9ee, only goal2/tests/test_pypy_child_targets_t339.py added
+test_no_pypy_child_target_lives_in_a_module_that_needs_pyside6 (goal2.tests.test_pypy_child_targets_t339.ChildTargets.test_no_pypy_child_target_lives_in_a_module_that_needs_pyside6) ... FAIL
+test_the_scan_sees_a_target_that_needs_pyside6 (goal2.tests.test_pypy_child_targets_t339.ChildTargets.test_the_scan_sees_a_target_that_needs_pyside6)
+The detector itself: a module with a module-level require of PySide6 is flagged; one without is not. ... ok
+
+======================================================================
+FAIL: test_no_pypy_child_target_lives_in_a_module_that_needs_pyside6 (goal2.tests.test_pypy_child_targets_t339.ChildTargets.test_no_pypy_child_target_lives_in_a_module_that_needs_pyside6)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_pypy_child_targets_t339.py", line 89, in test_no_pypy_child_target_lives_in_a_module_that_needs_pyside6
+    self.assertEqual(bad, [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^
+AssertionError: Lists differ: ['test_prematch_marks_t312.py runs __name_[144 chars]ns)'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'test_prematch_marks_t312.py runs __name__ (this module) in the PyPy child, but test_prematch_marks_t312.py needs PySide6 at import (the child has none: the test is skipped and never runs)'
+
++ []
+- ['test_prematch_marks_t312.py runs __name__ (this module) in the PyPy child, '
+-  'but test_prematch_marks_t312.py needs PySide6 at import (the child has none: '
+-  'the test is skipped and never runs)']
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.670s
+
+FAILED (failures=1)
+[confirmed: goal2-archaeology docs/engine-study/marking.md, 1771:3EF8 and the final writer] The words at the ... skipped "optional dependency PySide6 absent: pip install -e '.[desktop]'"
+
+----------------------------------------------------------------------
+Ran 1 test in 0.276s
+
+OK (skipped=1)
