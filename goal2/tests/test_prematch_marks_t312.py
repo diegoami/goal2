@@ -22,52 +22,12 @@ from goal2.ui.s09_player_tactics import LINES, MARK  # noqa: E402
 from goal2.ui.squad_card import full_name  # noqa: E402
 
 
-def words_at_the_stops(raw):
-    """Under PyPy: the managed side's marking words at the `pre_match` decision, after the team editor's element-8 row
-    turned off and on again, and at the next stop after play."""
-    from goal2.engine.original_match import screens as S
-    from goal2.engine.original_match.image import Image
-    from goal2.game import engine_tables
-    from goal2.game.prematch_seam import PrematchSeam
-    from goal2.game.season import SeasonSession
-    tables = engine_tables.load()
-    session = SeasonSession(Image.from_bytes(raw).state(tables))
-    assert session.advance().status == "match"
-    m = session.pending_match
-    seam = PrematchSeam(m)   # as the window: configured before any event runs
-    side = m.side
-    squad = {slot: word for slot, word in enumerate(m._squad(side), 1) if word}
-
-    def words():
-        return {slot: m.m.rd(S.MARKING - 2 + 40 * side + 2 * slot, 2) for slot in squad}
-
-    def decision():
-        for event in m.events():
-            if event.kind == "decision":
-                return event.data
-        raise AssertionError("no decision")
-
-    data = decision()
-    found = words()
-    seam.set_team_tactic(8, False)
-    decision()
-    off = words()
-    seam.set_team_tactic(8, True)
-    decision()
-    rebuilt = words()
-    seam.play()
-    data = decision()
-    return dict(context=data.get("context"), tactics=data["tactics"], found=found, off=off, rebuilt=rebuilt,
-                later=words(), roles={slot: m._player(word, 6) for slot, word in squad.items()},
-                protected={slot: bool(m._player(word, 16) & 0x40) for slot, word in squad.items()})
-
-
 class Stops(unittest.TestCase):
     def test_the_pre_match_stop_holds_the_picks_the_game_itself_rebuilds(self):
         """[confirmed: goal2-archaeology docs/engine-study/marking.md, 1771:3EF8 and the final writer] The words at the
         stop are what the team editor's element-8 row rebuilds; with element 8 off the writer clears them; the keeper
         and the sweeper mark nobody; each opponent is marked once."""
-        result = pypy_engine.call(__name__ + ":words_at_the_stops", reference_raw())
+        result = pypy_engine.call("goal2.tests.prematch_marks_words_t312:words_at_the_stops", reference_raw())
         found, off, rebuilt = result["found"], result["off"], result["rebuilt"]
         self.assertEqual(result["context"], "half_time", "the match played on to its next stop")
         self.assertEqual(result["tactics"] & 0x80, 0x80, "the fixture's managed team marks man to man")
