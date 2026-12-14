@@ -157,10 +157,15 @@ class NativeSquadScreen(SquadScreen):
             # [designed: T183l] Only a verified commit can prepare this page.
             self._prepared_assistant = self.owner.campaign, self.revision
             count = len(reply['selection']['recruited'])
+            extras = reply['selection'].get('extra_squad')
+            more = ''
+            if extras is not None:   # [designed: T338] a 22-place squad: the extra places the assistant filled
+                filled = len([word for word in extras if word is not None])
+                more = f'\nFilled {filled} of {len(extras)} extra places.'
             if count:
-                return self.say(f"Recruited {count} player{'s' if count != 1 else ''}.\n"
+                return self.say(f"Recruited {count} player{'s' if count != 1 else ''}.{more}\n"
                                 'Review your twenty before playing.')
-            return self.say('No stronger players found.\nYour twenty is ready to review.')
+            return self.say(f'No stronger players found.{more}\nYour twenty is ready to review.')
         if kind == 'refused':
             return self.say(_REFUSALS[reply['refusal']])
         if kind == 'cancelled':

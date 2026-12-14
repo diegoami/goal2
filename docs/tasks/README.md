@@ -547,3 +547,4 @@ operational status.
 - [T335](T335.md): native 22-place squads, slice 2a: a filled extra place (checked against the made pool, repaired after a round, in the `.g2game`) reaches the held match as `extra_players` (#1103).
 - [T336](T336.md): native 22-place squads, slice 2b: fill, replace and exchange the extra places on the native squad screen; the held match's snapshots take the engine's eleven-man bench; the match day passes the places (#1103).
 - [T337](T337.md): native 22-place squads, slice 2c: the half-time and substitution screens list the selected extras after the twenty and an extra can be chosen as the incoming substitute (#1103, #1109).
+- [T338](T338.md): native 22-place squads, slice 3: the assistant's request on a 22-place career also fills the two extra places (the original's strength scores, balanced across the lines), published with the twenty (#1103).
