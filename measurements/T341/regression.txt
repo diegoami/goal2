@@ -1,0 +1,14 @@
+T341 regression, 2026-12-14, base 71bf65ae + the T341 changes; each module run alone (python -m unittest goal2.tests.<module>)
+test_native_position_worker_t170bg: Ran 5 tests in 13.565s  OK 
+test_native_own_tactic_worker_t170bm: Ran 6 tests in 22.183s  OK 
+test_native_roster_worker_t170bj: Ran 8 tests in 15.478s  OK (skipped=1) 
+test_native_team_tactic_worker_t170bp: Ran 5 tests in 22.872s  OK 
+test_native_management_t170be: Ran 6 tests in 9.976s  OK 
+test_native_manager_name_t170ca: Ran 6 tests in 10.692s  OK 
+test_season_publication_t170c2: Ran 21 tests in 1.116s  OK 
+test_native_season_save_t170ay: Ran 8 tests in 16.077s  OK 
+test_engine_pipe_t159: Ran 17 tests in 2.028s  OK (skipped=8) 
+test_native_season_t170aa: Ran 15 tests in 25.123s  OK 
+test_native_player_name_t341: Ran 14 tests in 23.842s  OK 
+test_pypy_child_targets_t339: Ran 2 tests in 1.915s  OK 
+FINISHED

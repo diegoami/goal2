@@ -40,7 +40,7 @@ QUIT_WAIT = 2.0
 STDERR_TAIL = 4096
 _MANAGEMENT_REPLIES = ('position', 'position_error', 'roster_move', 'roster_move_error',
                        'pool_pick', 'pool_pick_error', 'own_tactic', 'own_tactic_error',
-                       'team_tactic', 'team_tactic_error')
+                       'team_tactic', 'team_tactic_error', 'player_name', 'player_name_error')
 _SEASON_ASSISTANT_REPLIES = ('season_assistant', 'season_assistant_error', 'season_assistant_cancelled')
 
 
@@ -180,6 +180,16 @@ class EngineProcess:
                                         lambda source: team_tactic_check(source, country, element),
                                         country=country, element=element)
 
+    def rename_player(self, state, *, revision, player, text):
+        """[designed: T341] Ask the original's F2 to type `text` over one native squad or pool player's name."""
+        from goal2.game.native_management_wire import player_name_check
+        from goal2.game.native_player_name import validate_selection
+
+        validate_selection(player, text)
+        return self._request_management('player_name', state, revision,
+                                        lambda source: player_name_check(source, player, text),
+                                        player=player, text=text)
+
     def _request_management(self, operation, state, revision, prepare, **fields):
         import json
         from goal2.game.season import canonical_hash
@@ -223,6 +233,10 @@ class EngineProcess:
     def cancel_team_tactic(self, number):
         """Fence the pending team tactic through terminal delivery."""
         return self._cancel_management('team_tactic', number)
+
+    def cancel_player_name(self, number):
+        """Fence the pending rename through terminal delivery."""
+        return self._cancel_management('player_name', number)
 
     def _cancel_management(self, operation, number):
         with self._lock:

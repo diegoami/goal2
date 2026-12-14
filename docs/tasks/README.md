@@ -550,3 +550,4 @@ operational status.
 - [T338](T338.md): native 22-place squads, slice 3: the assistant's request on a 22-place career also fills the two extra places (the original's strength scores, balanced across the lines), published with the twenty (#1103).
 - [T339](T339.md): the T312 engine-side marking proof had never run (its PyPy child skipped on the test module's PySide6 requirement); the function moves to a Qt-free module and a static guard covers every PyPy-child target (#1059).
 - [T340](T340.md): the portable ZIP's trim: no pygame-ce, QtWebEngine or QtPdf in the release ZIP (pygame-ce stays in a development build), the workers under `pypyw.exe`, checked by the package smoke (#1104).
+- [T341](T341.md): native player rename (F2), slice 1: the original's own 1771:4859 run as the oracle on a private state, served by the worker, checked by the host and the campaign (`player-name`: only that name and the flag may differ) (#1103).
