@@ -22,9 +22,12 @@ Only when the build is a development one (it has goal2-desktop.cmd, the supersed
    bundled CPython with the launcher's environment: the first start's import answered with GOAL.EXE and GOAL.DAT copied
    from --cache, a new career booted from GOAL.EXE, and one watched match in the pitch window (the bundled pygame-ce,
    SDL's dummy driver) to full time and back to the manager menu.
-Also recorded, not checked: whether a worker started from pythonw.exe (as the desktop starts it) gets a console window,
-under pypy.exe and under pypyw.exe. The result (every check and timing) goes to --out; the exit status is 1 when a
-check fails.
+Also, from the bundled CPython's pythonw.exe (as the window starts its workers): [designed: T340, #1104] the worker's own
+interpreter `pypy\\pypyw.exe` answers through stdin, stdout and stderr pipes, as every worker is started (`pypyw_pipes`,
+checked), and `pypy.exe` is asked the same for comparison; and the bundled CPython imports `PySide6.QtMultimedia`, which
+the title tune plays through and only the Addons wheel ships (`qt_multimedia`, checked). Recorded, not checked: whether a
+worker started from pythonw.exe gets a console window, under pypy.exe and under pypyw.exe (the reason the workers run
+under pypyw.exe). The result (every check and timing) goes to --out; the exit status is 1 when a check fails.
 """
 import argparse
 import json
@@ -46,14 +49,23 @@ KEPT = ("SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "USERPROFIL
         "HOMEDRIVE", "HOMEPATH", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS", "SYSTEMDRIVE",
         "PROGRAMDATA", "PUBLIC", "USERNAME", "COMPUTERNAME")
 CONSOLE_PROBE = r"""
-import subprocess, sys, pathlib
+import json, subprocess, sys, pathlib
 out = pathlib.Path(sys.argv[1])
 child = "import ctypes,sys;open(sys.argv[1],'w').write(str(ctypes.windll.kernel32.GetConsoleWindow()))"
+# [designed: T340] the worker protocol's shape: binary pipes on all three streams (goal2/game/engine_process.py), a line
+# in on stdin, an answer out on stdout and a note on stderr
+echo = "import sys;line=sys.stdin.buffer.readline();sys.stdout.buffer.write(b'got '+line);sys.stdout.buffer.flush();sys.stderr.write('note');sys.stderr.flush()"
 for exe in sys.argv[2:]:
     name = pathlib.Path(exe).name
     with open(out / (name + '.err'), 'wb') as err:
         subprocess.run([exe, '-c', child, str(out / (name + '.hwnd'))], stdin=subprocess.DEVNULL,
                        stdout=subprocess.DEVNULL, stderr=err, timeout=120)
+    try:
+        r = subprocess.run([exe, '-c', echo], input=b'ping\n', capture_output=True, timeout=120)
+        seen = {'exit': r.returncode, 'stdout': r.stdout.decode('utf-8', 'replace'), 'stderr': r.stderr.decode('utf-8', 'replace')[-500:]}
+    except Exception as exc:
+        seen = {'error': repr(exc)}
+    (out / (name + '.pipes')).write_text(json.dumps(seen))
 """
 
 
@@ -110,6 +122,14 @@ def main(argv=None) -> int:
                       and root / "pypy" / "Lib" / "site-packages" in goal2_at.parents and q.returncode != 0,
                       "answers": r.stdout.strip(), "goal2": str(goal2_at), "pyside6_import_exit": q.returncode,
                       "stderr": (r.stderr + g.stderr)[-2000:]}
+
+    # 2b. [designed: T340, #1104] the title tune's audio output imports from the package: PySide6.QtMultimedia is only in the
+    # Addons wheel, which the trim keeps for it; a trim that lost it would silence the tune and no other check would see
+    m, _ = run([str(root / "python" / "python.exe"), "-c",
+                "from PySide6.QtMultimedia import QAudioFormat, QAudioSink, QMediaDevices;print('QtMultimedia ok')"],
+               cwd=work, env=dict(launched, QT_QPA_PLATFORM="offscreen"))
+    checks["qt_multimedia"] = {"pass": m.returncode == 0 and "QtMultimedia ok" in m.stdout, "exit": m.returncode,
+                               "stderr": m.stderr[-2000:]}
 
     # 3. one watched match, packaged and from the source tree
     match = work / "smoke_match.py"          # a copy: nothing of the source tree beside the packaged run's script
@@ -177,12 +197,21 @@ def main(argv=None) -> int:
         hwnd = probe / (exe + ".hwnd")
         console[exe] = (int(hwnd.read_text()) != 0) if hwnd.is_file() else f"no answer: {(probe / (exe + '.err')).read_text(errors='replace')[-500:] if (probe / (exe + '.err')).is_file() else ''}"
     result["worker_console_window"] = console
+    # [designed: T340] the worker's interpreter, started from pythonw.exe with pipes on all three streams, answers
+    pipes = {}
+    for exe in ("pypy.exe", "pypyw.exe"):
+        f = probe / (exe + ".pipes")
+        pipes[exe] = json.loads(f.read_text()) if f.is_file() else "no answer"
+    result["worker_pipes_from_pythonw"] = pipes
+    checks["pypyw_pipes"] = {"pass": isinstance(pipes["pypyw.exe"], dict) and pipes["pypyw.exe"].get("exit") == 0
+                             and pipes["pypyw.exe"].get("stdout") == "got ping\n", "seen": pipes}
 
     result["pass"] = all(c["pass"] for c in checks.values())
     args.out.write_text(json.dumps(result, indent=1) + "\n")
     for name, c in checks.items():
         print(f"{'PASS' if c['pass'] else 'FAIL'} {name}: {json.dumps({k: v for k, v in c.items() if k != 'pass'})[:1500]}")
     print(f"worker console window from pythonw.exe: {console}")
+    print(f"worker pipes from pythonw.exe: {pipes}")
     return 0 if result["pass"] else 1
 
 

@@ -49,8 +49,8 @@ def main(argv=None) -> int:
         root = args.expect_root.resolve()
         if root / "python" not in where.parents:
             raise SystemExit(f"goal2 came from {where}, not from {root / 'python'}")
-        if Path(engine_python()).resolve() != root / "pypy" / "pypy.exe":
-            raise SystemExit(f"the worker interpreter is {engine_python()}, not {root / 'pypy' / 'pypy.exe'}")
+        if Path(engine_python()).resolve() != root / "pypy" / "pypyw.exe":
+            raise SystemExit(f"the worker interpreter is {engine_python()}, not {root / 'pypy' / 'pypyw.exe'}")
     raw = reference_image(args.cache)
     state = from_savestate(raw)
     state.captain = 0                                   # as test_watched_adapter's state()

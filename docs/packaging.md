@@ -20,10 +20,10 @@ the run's commit, after `check-zip` again; it refuses any other run and an exist
 |---|---|---|
 | `python/` | the embeddable CPython 3.13 | the UI (PySide6) |
 | `python/python313._pth` | its entries, plus `Lib\site-packages` and `import site` | the embeddable distribution reaches nothing outside its folder otherwise |
-| `python/Lib/site-packages/` | the `desktop`, `watched` and `match-view` extras (`tools/portable/requirements-win64.txt`, with every dependency) and goal2 from its wheel | |
+| `python/Lib/site-packages/` | the wheels of `tools/portable/requirements-win64.txt` (PySide6's Essentials and Addons with shiboken6, and Unicorn) and goal2 from its wheel; a development build also pygame-ce (`requirements-win64-development.txt`) | [designed: T340, #1104] only what the new window imports: below |
 | `pypy/` | the PyPy 3.11 Windows release | the match workers, about four times CPython's speed [confirmed: goal2-archaeology #620, CLAUDE.md 2026-10-29] |
 | `pypy/Lib/site-packages/goal2/` | goal2 from the same wheel, nothing else | the workers import only goal2's pure-Python modules; PyPy never sees the UI's packages |
-| `pypy/vcruntime140*.dll` | copied from the CPython | [derived: T147, the pinned archive's file list and `pypy.exe`'s import table] `pypy.exe` imports `VCRUNTIME140.dll` but PyPy does not ship it; without it a machine without the Visual C++ runtime cannot start a match |
+| `pypy/vcruntime140*.dll` | copied from the CPython | [derived: T147, the pinned archive's file list and `pypy.exe`'s import table] `pypy.exe` (and `pypyw.exe`, which the workers run under) imports `VCRUNTIME140.dll` but PyPy does not ship it; without it a machine without the Visual C++ runtime cannot start a match |
 | `goal2.cmd`, `goal2_launch.py` | the launcher: the new window, `goal2.ui` (GOAL.DAT alone) | below |
 | `goal2-desktop.cmd` | a development build's only (`--development`): the superseded desktop's launcher | below |
 | `README.txt` | the player's README (`tools/portable/README.txt`, with Windows line ends): what goal2 is, the files needed and where they come from, how to start, where saves live, v0.1's limits | [designed: T225] |
@@ -53,8 +53,29 @@ the standalone friendly (T332), so no build plays less than the one before it. T
 the UI the bundled CPython, as before. `goal2-desktop.cmd` is `goal2.cmd` with `--window desktop` before the player's
 arguments: the same `goal2_launch.py`, so the same environment, then `goal2.desktop` instead of `goal2.ui`. A release
 build does not ship it (it needs GOAL.EXE and runs the emulated original); `check-zip` refuses it in a release ZIP.
-[designed: T169] The trim that goes with the switch (PySide6 Essentials only, no pygame-ce, the engine under
-`pypyw.exe`) is not part of it: it changes the wheels' pins and is a follow-up (#1104).
+
+## The trim
+
+[designed: owner, 2026-11-03 (design README §6 item 17; technology-2026-11 §4); T340, #1104] The trim that goes with the
+switch to the new window, built on 2026-12-14:
+
+- **No pygame-ce in a release ZIP.** It draws the superseded desktop's pitch window; the new window's pitch is Qt (S17)
+  and imports pygame's constants only (`goal2/desktop/pygame_viewer.py` imports pygame inside its functions). A
+  development build (`build --development`, which has `goal2-desktop.cmd`) installs it after the release set, from
+  `requirements-win64-development.txt`; the manifest names the file.
+- **No QtWebEngine and no QtPdf** (`pyside6-webengine`, 131.7 MB, and `pyside6-pdf`, 3.0 MB, deflated): nothing
+  imports them. `goal2/tests/test_package_trim_t340.py` derives the set instead of listing it: every `PySide6.QtX`
+  the shipped code imports must come from a wheel in the release set, and a PySide6 wheel in it that ships none is
+  refused. [designed: T340] **PySide6 Addons stays** (40.5 MB): the title tune (#1057, T319) plays through
+  `PySide6.QtMultimedia`, which only Addons ships. The 2026-11-03 design planned Essentials alone, before the tune;
+  the cost of the tune's audio output is open for the owner (#1104). `check-zip` refuses a release ZIP that holds pygame-ce,
+  QtWebEngine or QtPdf, and any ZIP that holds QtWebEngine or QtPdf, by the wheels' own distribution folders and files
+  (not by name: Essentials ships `plugins/designer/qwebengineview.dll` and Addons `plugins/webview/qtwebview_webengine.dll`).
+- **The workers run under `pypyw.exe`**, PyPy's windowless build. [measured: Package run 49287427789 on `main`,
+  `worker_console_window`] a worker started by `pypy.exe` from the UI's `pythonw.exe` opens a console window (True);
+  `pypyw.exe` does not (False). Every worker is started with explicit pipes on stdin, stdout and stderr, which a
+  program without a console needs, and the packaged smoke asks `pypyw.exe` for exactly that from `pythonw.exe`
+  (`pypyw_pipes`).
 
 The new window's first start shows S01, which imports GOAL.DAT (and GOAL.HLP and, for the title tune, a GOAL.EXE of the
 registered build, when the folder has them) into the per-user data folder below.
@@ -63,7 +84,7 @@ registered build, when the folder has them) into the per-user data folder below.
 from any working directory and from a path with spaces or non-ASCII letters, and returns the desktop's exit status.
 `goal2_launch.py` sets, for itself and every worker it starts:
 
-- `GOAL2_ENGINE_PYTHON` to the bundled `pypy\pypy.exe`, which `engine_python()` takes as given;
+- `GOAL2_ENGINE_PYTHON` to the bundled `pypy\pypyw.exe` (T340: PyPy's windowless build, below), which `engine_python()` takes as given;
 - `PYTHONSAFEPATH=1`: a worker starts with `-m` in the CPython's site-packages (its working directory), which would
   otherwise come first on PyPy's `sys.path` and give PyPy the UI's packages;
 - no `PYTHONPATH`, `PYTHONHOME` or `PYTHONSTARTUP` of the player's machine, and `PYTHONNOUSERSITE=1`;
@@ -100,6 +121,11 @@ release ZIP) and writes its file list, kept in the run's evidence. The smoke:
    stops to full time, its worker the bundled PyPy, and the round published back on the desk (the first revision). An
    exception in a Qt slot fails it. The match is not paced;
 
+   [designed: T340, #1104] Also: `qt_multimedia`, the bundled CPython imports `PySide6.QtMultimedia` (the title tune's
+   output, which only the kept Addons wheel ships); and `pypyw_pipes`, `pypyw.exe` started from `pythonw.exe` with pipes on
+   all three streams answers a line (the shape of the worker protocol). The workers in 3 and 4 are `pypyw.exe`; the smoke
+   compares the worker's interpreter with it;
+
 and, for a development build only (it has `goal2-desktop.cmd`):
 
 5. `goal2-desktop.cmd --help` exits 0;
@@ -108,7 +134,7 @@ and, for a development build only (it has `goal2-desktop.cmd`):
    GOAL.EXE and GOAL.DAT copied from `.cache/`, a new career booted from the imported GOAL.EXE, then *play next game*
    and the match in the pitch window (the bundled pygame-ce, SDL's dummy driver) to full time, back to the manager menu.
 
-It also records whether a worker started from `pythonw.exe` gets a console window. The ZIP is uploaded as the run
+It also records whether a worker started from `pythonw.exe` gets a console window, under `pypy.exe` and under `pypyw.exe`. The ZIP is uploaded as the run
 artifact `goal2-win64-zip`; the measurements (ZIP size, build time, the packaged matches' times) and the ZIP's file
 list as `package-evidence`, kept in `measurements/T147/`. `python3 -m unittest goal2.tests.test_package_t147`'s
 `CorePath` runs `smoke_core.py` from the source tree (`GOAL2_SLOW=1`, GOAL.EXE and GOAL.DAT in `.cache/`).
@@ -122,7 +148,7 @@ python -m pip wheel --no-deps -w dist/wheel .
 python tools/build_portable.py build --wheel dist/wheel/goal2-<version>-py3-none-any.whl
 ```
 
-The folder and the ZIP land in `dist/`. `--development` adds `goal2-desktop.cmd`. [designed: T215] For an owner
+The folder and the ZIP land in `dist/`. `--development` adds `goal2-desktop.cmd` and pygame-ce. [designed: T215] For an owner
 playtest from a pinned development branch, manually dispatch `package.yml` with `development=true`.
 Only that explicit dispatch adds the superseded launcher; PR and main builds keep the release default.
 The artifact is not a published release. Import the owner's `WINDOW_MANIFEST` file (GOAL.DAT) through

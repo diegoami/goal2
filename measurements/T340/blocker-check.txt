@@ -1,0 +1,10 @@
+T340, 2026-12-14. The source-tree smoke (tools/portable/smoke_window.py, measurements/T340/smoke-window-blocked.json, pass: true)
+ran with PYTHONPATH holding a sitecustomize.py that makes pygame, PySide6.QtWebEngine* and PySide6.QtPdf* unimportable.
+In that interpreter:
+  pygame blocked: pygame is not in the release ZIP (T340's blocker)
+  PySide6.QtWebEngineCore blocked: ...
+  PySide6.QtPdf blocked: ...
+  PySide6.QtMultimedia imports (kept: the title tune's output, Addons wheel)
+Without the blocker: pygame 2.5.8 imports. The blocker is this, run from the scratchpad (not kept in the tree):
+  BLOCKED = ("pygame", "PySide6.QtWebEngine", "PySide6.QtPdf"); a meta_path finder raising ImportError for any name that is
+  "pygame", starts with "pygame.", or starts with the other two.
