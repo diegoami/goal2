@@ -99,7 +99,7 @@ def main(argv=None) -> int:
     if args.expect_root is not None:
         root = args.expect_root.resolve()
         steps["from_the_build"] = {"pass": root / "python" in where.parents
-                                   and Path(engine_python()).resolve() == root / "pypy" / "pypy.exe",
+                                   and Path(engine_python()).resolve() == root / "pypy" / "pypyw.exe",
                                    "engine_python": engine_python()}
         if not steps["from_the_build"]["pass"]:
             return done(1)
@@ -203,7 +203,7 @@ def main(argv=None) -> int:
     worker = engine_python()
     steps["match"] = {"pass": window.current() is desk and day.phase != "failed" and desk.model.campaign.revision == revision + 1
                       and (args.expect_root is None
-                           or Path(worker).resolve() == args.expect_root.resolve() / "pypy" / "pypy.exe"),
+                           or Path(worker).resolve() == args.expect_root.resolve() / "pypy" / "pypyw.exe"),
                       "worker": worker, "match_wall_s": wall, "revision": desk.model.campaign.revision,
                       "phase": day.phase, "then": type(window.current()).__name__}
     window.leave()

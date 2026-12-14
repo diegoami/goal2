@@ -7,7 +7,8 @@ GOAL.DAT alone (T329) and plays a whole season (T170, T330). goal2-desktop.cmd, 
 
 The folder it sits in is the build's root (`python/`, `pypy/`, `goal2.cmd`, this file), whatever the working directory.
 The environment it sets is inherited by every worker:
-- GOAL2_ENGINE_PYTHON: the bundled `pypy\\pypy.exe` (goal2/game/engine_python.py takes it as given).
+- GOAL2_ENGINE_PYTHON: the bundled `pypy\\pypyw.exe`, PyPy's windowless build (T340; goal2/game/engine_python.py takes it
+  as given).
 - PYTHONSAFEPATH=1: a worker starts with `-m` in the CPython's site-packages (goal2/game/watched_jobs.py's cwd), which
   `-m` would put first on PyPy's sys.path; without it PyPy would import goal2 from the UI's site-packages instead of
   its own copy [designed: T147, hazard "PyPy picking up the UI's site-packages"]. The embeddable CPython ignores it
@@ -22,7 +23,11 @@ import runpy
 import sys
 from pathlib import Path
 
-ENGINE = ("pypy", "pypy.exe")
+# [designed: owner, 2026-11-03 (design README section 6 item 17); T340, #1104] pypyw.exe, PyPy's windowless build: a worker
+# started from the UI's pythonw.exe by pypy.exe opens a console window per match [measured: Package run 49287427789,
+# worker_console_window: pypy.exe True, pypyw.exe False]. Every worker is started with explicit pipes for stdin, stdout and
+# stderr (goal2/game/engine_process.py, watched_jobs.py, native_new_game.py), which pypyw.exe, having no console, needs.
+ENGINE = ("pypy", "pypyw.exe")
 DROPPED = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP")
 WINDOWS = {"desktop": "goal2.desktop", "new": "goal2.ui"}
 MODULE = WINDOWS["new"]

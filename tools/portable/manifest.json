@@ -14,6 +14,7 @@
   },
   "wheels": {
     "requirements": "requirements-win64.txt",
+    "development_requirements": "requirements-win64-development.txt",
     "platform": "win_amd64",
     "python_version": "3.13",
     "implementation": "cp",

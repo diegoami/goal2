@@ -5,11 +5,13 @@
 
 The folder (docs/packaging.md):
 - `python/`: the official embeddable CPython 3.13, its `._pth` file listing `Lib\\site-packages` and running
-  `import site`, with the desktop, watched and match-view extras (tools/portable/requirements-win64.txt) and goal2
-  from its wheel installed there.
+  `import site`, with the wheels of tools/portable/requirements-win64.txt and goal2 from its wheel installed there.
+  [designed: T340, #1104] That set is what the new window imports (no pygame-ce, QtWebEngine or QtPdf); a development
+  build also installs pygame-ce (requirements-win64-development.txt) for the superseded desktop's pitch window, and
+  check-zip refuses the trimmed wheels in a ZIP that does not ship them.
 - `pypy/`: the PyPy 3.11 Windows release, with goal2 from the same wheel in its own `Lib\\site-packages` (the match
-  workers import only goal2's pure-Python modules) and the CPython's `vcruntime140*.dll` beside `pypy.exe`, which
-  imports `VCRUNTIME140.dll` but does not ship it (a DLL missing only on a clean machine, T147's hazard).
+  workers import only goal2's pure-Python modules) and the CPython's `vcruntime140*.dll` beside `pypy.exe` (and
+  `pypyw.exe`, which the workers run under, T340), which import `VCRUNTIME140.dll` but PyPy does not ship it (a DLL missing only on a clean machine, T147's hazard).
 - `goal2.cmd` and `goal2_launch.py` (tools/portable/): the launcher, the new window (goal2.ui, GOAL.DAT alone).
   [designed: owner, T169, 2026-12-13] A development build (`--development`) also has `goal2-desktop.cmd`, the
   superseded desktop window's launcher, which needs GOAL.EXE and runs the emulated original; the release build (the
@@ -52,6 +54,19 @@ README = "README.txt"          # [designed: T225] the player's README, tools/por
 RECORD = "portable-files.json"
 THIRD_PARTY = {"cpython", "pypy", "wheels"}
 VCRUNTIME = ("vcruntime140.dll", "vcruntime140_1.dll")
+# [designed: T340, #1104] What the release ZIP leaves out, as the files that only that wheel ships (a name pattern would
+# hit Qt's designer and webview plugins, `qwebengineview.dll` and `qtwebview_webengine.dll`, which Essentials and Addons
+# ship): its distribution folder and files that only that wheel ships. pygame-ce is a development build's, for the
+# superseded desktop's pitch window; QtWebEngine and QtPdf are in neither (nothing the new window imports uses them).
+SITE = "python/Lib/site-packages/"
+TRIMMED = {
+    "pygame-ce": (SITE + "pygame_ce-", (SITE + "pygame/__init__.py",)),
+    "pyside6-webengine": (SITE + "pyside6_webengine-", (SITE + "PySide6/Qt6WebEngineCore.dll",
+                                                        SITE + "PySide6/QtWebEngineCore.pyd",
+                                                        SITE + "PySide6/QtWebEngineProcess.exe")),
+    "pyside6-pdf": (SITE + "pyside6_pdf-", (SITE + "PySide6/Qt6Pdf.dll", SITE + "PySide6/QtPdf.pyd")),
+}
+DEVELOPMENT_ONLY = {"pygame-ce"}
 sys.path.insert(0, str(ROOT / "tools"))
 from check_premerge import FORBIDDEN  # noqa: E402
 
@@ -206,6 +221,11 @@ def build(out: Path, wheel: Path, downloads: Path, manifest_path: Path = MANIFES
         if r.returncode != 0:
             raise BuildError(f"pip failed ({r.returncode}): {' '.join(argv)}")
     step("wheels", lambda: pip(pip_wheels(python, site, requirements, manifest["wheels"], same)))
+    if development:
+        # [designed: T340] pygame-ce, the superseded desktop's pitch window: a development build's only
+        development_requirements = manifest_path.parent / manifest["wheels"]["development_requirements"]
+        requirements_hashed(development_requirements)
+        step("wheels", lambda: pip(pip_wheels(python, site, development_requirements, manifest["wheels"], same)))
     step("goal2", lambda: pip(pip_goal2(python, site, wheel, same)))
     step("goal2", lambda: pip(pip_goal2(python, pypy_site, wheel, False)))
     for target in (site, pypy_site):
@@ -225,7 +245,8 @@ def build(out: Path, wheel: Path, downloads: Path, manifest_path: Path = MANIFES
              lambda t=text, n=launcher: (folder / n).write_bytes(t.encode("utf-8")))
     record = {"name": name, "build": "development" if development else "release",
               "cpython": manifest["cpython"], "pypy": manifest["pypy"],
-              "requirements": requirements_hashed(requirements), "goal2_wheel": wheel.name,
+              "requirements": requirements_hashed(requirements)
+              + (requirements_hashed(development_requirements) if development else []), "goal2_wheel": wheel.name,
               "files": dict(sorted(sources.items()))}
     (folder / RECORD).write_text(json.dumps(record, indent=1) + "\n")
     check_folder(folder)
@@ -268,6 +289,12 @@ def check_zip(archive: Path, originals: Path | None = None) -> dict:
         stray = sorted(set(DEVELOPMENT_LAUNCHER) & inside) if kind != "development" else []
         if stray:
             raise BuildError(f"{archive.name}: the release ZIP holds the development launcher {', '.join(stray)}")
+        # [designed: T340] the trimmed wheels: QtWebEngine and QtPdf in no ZIP, pygame-ce in a release ZIP
+        for wheel, (folder, markers) in TRIMMED.items():
+            if kind != "development" or wheel not in DEVELOPMENT_ONLY:
+                held = sorted(r for r in inside if r in markers or r.startswith(folder))
+                if held:
+                    raise BuildError(f"{archive.name}: the {kind} ZIP holds {wheel}, which it does not ship: {', '.join(held[:3])}")
         compared = 0
         if originals is not None:
             known = originals_in(originals)

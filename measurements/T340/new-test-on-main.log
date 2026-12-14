@@ -1,0 +1,244 @@
+origin/main e9988cf9c9e011d28d4c336100b11838f566e5de; only goal2/tests/test_package_t147.py (edited) and goal2/tests/test_package_trim_t340.py (new) copied in
+F.FFFFFEF.FFFFFFFFF.s....F.F.F.....F....PASS goal2-0.1.0-win64.zip: {"entries": 27, "build": "release", "top_level": ["README.txt", "goal2.cmd", "goal2_launch.py"], "originals_compared": 0, "forbidden_type_entries": 6}
+...
+======================================================================
+ERROR: test_the_development_set_adds_pygame_ce_and_is_pinned (goal2.tests.test_package_trim_t340.Requirements.test_the_development_set_adds_pygame_ce_and_is_pinned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 87, in test_the_development_set_adds_pygame_ce_and_is_pinned
+    lines = bp.requirements_hashed(PORTABLE / manifest["wheels"]["development_requirements"])
+                                              ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'development_requirements'
+
+======================================================================
+FAIL: test_a_development_build_adds_the_development_set_after_the_release_set (goal2.tests.test_package_trim_t340.Build.test_a_development_build_adds_the_development_set_after_the_release_set)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 112, in test_a_development_build_adds_the_development_set_after_the_release_set
+    self.assertEqual(self.requirements_calls(inputs),
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     [str(inputs.requirements), str(inputs.development_requirements)])
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['/tm[44 chars].txt'] != ['/tm[44 chars].txt', '/tmp/goal2 t340 e1gadapu/src/requireme[22 chars]txt']
+
+Second list contains 1 additional elements.
+First extra element 1:
+'/tmp/goal2 t340 e1gadapu/src/requirements-win64-development.txt'
+
+- ['/tmp/goal2 t340 e1gadapu/src/requirements-win64.txt']
+?                                                       ^
+
++ ['/tmp/goal2 t340 e1gadapu/src/requirements-win64.txt',
+?                                                       ^
+
++  '/tmp/goal2 t340 e1gadapu/src/requirements-win64-development.txt']
+
+======================================================================
+FAIL: test_an_unpinned_development_requirement_is_refused_too (goal2.tests.test_package_trim_t340.Build.test_an_unpinned_development_requirement_is_refused_too)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 126, in test_an_unpinned_development_requirement_is_refused_too
+    with self.assertRaisesRegex(bp.BuildError, "not pinned by version and SHA-256"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BuildError not raised
+
+======================================================================
+FAIL: test_the_launcher_gives_the_workers_pypyw_exe (goal2.tests.test_package_trim_t340.Engine.test_the_launcher_gives_the_workers_pypyw_exe)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 196, in test_the_launcher_gives_the_workers_pypyw_exe
+    self.assertEqual(goal2_launch.ENGINE, ("pypy", "pypyw.exe"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('pypy', 'pypy.exe') != ('pypy', 'pypyw.exe')
+
+First differing element 1:
+'pypy.exe'
+'pypyw.exe'
+
+- ('pypy', 'pypy.exe')
++ ('pypy', 'pypyw.exe')
+?               +
+
+
+======================================================================
+FAIL: test_the_smoke_asks_pypyw_exe_over_pipes_and_imports_qtmultimedia_from_the_package (goal2.tests.test_package_trim_t340.Engine.test_the_smoke_asks_pypyw_exe_over_pipes_and_imports_qtmultimedia_from_the_package)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 209, in test_the_smoke_asks_pypyw_exe_over_pipes_and_imports_qtmultimedia_from_the_package
+    self.assertIn(needle, text)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: '"pypyw_answers"' not found in '"""[designed: owner, 2026-11-02, T147] The packaged smoke, on Windows, of a build unpacked from its ZIP (docs/packaging.md).\n\n    python smoke.py --zip ZIP --at DIR --cache DIR --source DIR --reference-python PY --reference-engine PYPY --out FILE\n\nThe ZIP is unpacked into --at (the workflow names a folder with spaces and a non-ASCII letter) and its one top folder\nis the build\'s root. Every child of the packaged runtime runs with a bare environment: PATH holds only System32 and\nits Wbem (no Python, no Git; checked), no PYTHONPATH, and its working directory is outside the source tree. The checks:\n1. `goal2.cmd --help` (through cmd.exe) exits 0.\n2. The bundled `pypy\\\\pypy.exe` answers as PyPy 3.11; with the launcher\'s environment, started (as a worker is) in the\n   CPython\'s site-packages, it imports goal2 from its own site-packages and cannot import PySide6.\n3. One watched match (smoke_match.py) played by the bundled CPython with the launcher\'s environment, its worker under\n   the bundled PyPy, equals the same match played from the source tree (--source on PYTHONPATH, --reference-python with\n   --reference-engine as its worker); it uses the original files in --cache, outside the build.\n4. [designed: T169, 2026-12-13] The player\'s path, the new window (smoke_window.py), offscreen under the bundled CPython\n   with the launcher\'s environment, on a fresh per-user folder: S01 first, a stand-in data folder (GOAL.DAT alone,\n   copied from --cache into the work folder, outside the build) imported through S01, then S02 Start; then a native\n   new career (Holland, 1992) plays its first round, the match watched to full time through the pitch\'s stops, its\n   worker the bundled PyPy, and the round is published back on the desk.\nOnly when the build is a development one (it has goal2-desktop.cmd, the superseded desktop\'s launcher, T225):\n5. `goal2-desktop.cmd --help` (through cmd.exe) exits 0.\n6. The superseded desktop\'s player path (smoke_core.py, [designed: owner, 2026-11-13, #705; T225]), offscreen under the\n   bundled CPython with the launcher\'s environment: the first start\'s import answered with GOAL.EXE and GOAL.DAT copied\n   from --cache, a new career booted from GOAL.EXE, and one watched match in the pitch window (the bundled pygame-ce,\n   SDL\'s dummy driver) to full time and back to the manager menu.\nAlso recorded, not checked: whether a worker started from pythonw.exe (as the desktop starts it) gets a console window,\nunder pypy.exe and under pypyw.exe. The result (every check and timing) goes to --out; the exit status is 1 when a\ncheck fails.\n"""\nimport argparse\nimport json\nimport os\nimport shutil\nimport subprocess\nimport sys\nimport tempfile\nimport time\nimport zipfile\nfrom pathlib import Path\n\nHERE = Path(__file__).resolve().parent\nsys.path.insert(0, str(HERE))\nimport goal2_launch  # noqa: E402\n\nPROBE = "import platform,sys;print(platform.python_implementation(),*sys.version_info[:2])"\nKEPT = ("SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "USERPROFILE", "APPDATA", "LOCALAPPDATA",\n        "HOMEDRIVE", "HOMEPATH", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS", "SYSTEMDRIVE",\n        "PROGRAMDATA", "PUBLIC", "USERNAME", "COMPUTERNAME")\nCONSOLE_PROBE = r"""\nimport subprocess, sys, pathlib\nout = pathlib.Path(sys.argv[1])\nchild = "import ctypes,sys;open(sys.argv[1],\'w\').write(str(ctypes.windll.kernel32.GetConsoleWindow()))"\nfor exe in sys.argv[2:]:\n    name = pathlib.Path(exe).name\n    with open(out / (name + \'.err\'), \'wb\') as err:\n        subprocess.run([exe, \'-c\', child, str(out / (name + \'.hwnd\'))], stdin=subprocess.DEVNULL,\n                       stdout=subprocess.DEVNULL, stderr=err, timeout=120)\n"""\n\n\ndef bare_environment() -> dict:\n    system = os.environ.get("SYSTEMROOT", r"C:\\Windows")\n    env = {k: os.environ[k] for k in os.environ if k.upper() in KEPT}\n    # Not the Windows folder itself: the Python launcher (py.exe) installs there (run 41363382627 found it).\n    env["PATH"] = os.pathsep.join([str(Path(system) / "System32"), str(Path(system) / "System32" / "Wbem")])\n    env["PYTHONUTF8"] = "1"\n    return env\n\n\ndef run(argv, **kw):\n    started = time.monotonic()\n    r = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)\n    return r, round(time.monotonic() - started, 1)\n\n\ndef main(argv=None) -> int:\n    p = argparse.ArgumentParser()\n    for name in ("--zip", "--at", "--cache", "--source", "--reference-python", "--reference-engine", "--out"):\n        p.add_argument(name, type=Path, required=True)\n    args = p.parse_args(argv)\n    at = args.at.resolve()\n    with zipfile.ZipFile(args.zip) as zf:\n        tops = {n.split("/", 1)[0] for n in zf.namelist()}\n        if len(tops) != 1:\n            raise SystemExit(f"{args.zip}: expected one top folder, found {sorted(tops)}")\n        zf.extractall(at)\n    root = at / tops.pop()\n    env = bare_environment()\n    launched = goal2_launch.environment(root, env)\n    work = Path(tempfile.mkdtemp(prefix="work ", dir=at))\n    result = {"root": str(root), "work": str(work), "checks": {}}\n    checks = result["checks"]\n    found = {tool: shutil.which(tool, path=env["PATH"]) for tool in ("python", "python3", "py", "pyw", "pypy", "git")}\n    result["path"] = env["PATH"]\n    checks["no_python_or_git_on_path"] = {"pass": not any(found.values()), "found": found}\n\n    # 1. the launcher\'s --help, through cmd.exe as a player\'s double-click or console would start it\n    comspec = env.get("COMSPEC", r"C:\\Windows\\System32\\cmd.exe")\n    r, s = run(f\'"{comspec}" /d /s /c ""{root / "goal2.cmd"}" --help"\', cwd=work, env=env)\n    checks["launcher_help"] = {"pass": r.returncode == 0, "exit": r.returncode, "s": s,\n                               "help_text_seen": "new window" in r.stdout, "stderr": r.stderr[-2000:]}\n\n    # 2. the bundled PyPy\n    pypy = root / "pypy" / "pypy.exe"\n    r, _ = run([str(pypy), "-c", PROBE], cwd=work, env=env)\n    site = root / "python" / "Lib" / "site-packages"\n    g, _ = run([str(pypy), "-c", "import goal2;print(goal2.__file__)"], cwd=site, env=launched)\n    q, _ = run([str(pypy), "-c", "import PySide6"], cwd=site, env=launched)\n    goal2_at = Path(g.stdout.strip()).resolve() if g.returncode == 0 else None\n    checks["pypy"] = {"pass": r.stdout.strip() == "PyPy 3 11" and goal2_at is not None\n                      and root / "pypy" / "Lib" / "site-packages" in goal2_at.parents and q.returncode != 0,\n                      "answers": r.stdout.strip(), "goal2": str(goal2_at), "pyside6_import_exit": q.returncode,\n                      "stderr": (r.stderr + g.stderr)[-2000:]}\n\n    # 3. one watched match, packaged and from the source tree\n    match = work / "smoke_match.py"          # a copy: nothing of the source tree beside the packaged run\'s script\n    shutil.copy2(HERE / "smoke_match.py", match)\n    packaged, reference = work / "packaged.json", work / "reference.json"\n    r, s = run([str(root / "python" / "python.exe"), str(match), "--cache", str(args.cache.resolve()),\n                "--out", str(packaged), "--expect-root", str(root)], cwd=work, env=launched)\n    ref_env = dict(os.environ, PYTHONPATH=str(args.source.resolve()), GOAL2_ENGINE_PYTHON=str(args.reference_engine))\n    f, fs = run([str(args.reference_python), str(match), "--cache", str(args.cache.resolve()), "--out", str(reference)],\n                cwd=args.source, env=ref_env)\n    a = json.loads(packaged.read_text()) if r.returncode == 0 and packaged.is_file() else None\n    b = json.loads(reference.read_text()) if f.returncode == 0 and reference.is_file() else None\n    keys = ("outcome_sha256", "events_sha256", "result_sha256", "score", "seeds", "engine_year", "events")\n    checks["match"] = {"pass": bool(a and b) and all(a[k] == b[k] for k in keys), "packaged": a, "reference": b,\n                       "packaged_s": s, "reference_s": fs,\n                       "stderr": (r.stderr[-2000:] if a is None else "") + (f.stderr[-2000:] if b is None else "")}\n\n    # 4. the player\'s path (T169): the new window, S01\'s import of GOAL.DAT, a native new career, its first round\n    window = work / "smoke_window.py"        # a copy, as smoke_match.py\'s\n    shutil.copy2(HERE / "smoke_window.py", window)\n    shown = work / "window.json"\n    try:\n        r, s = run([str(root / "python" / "python.exe"), str(window), "--cache", str(args.cache.resolve()),\n                    "--at", str(work / "window"), "--out", str(shown), "--expect-root", str(root)],\n                   cwd=work, env=dict(launched, QT_QPA_PLATFORM="offscreen"), timeout=2400)\n        exit_, stderr = r.returncode, r.stderr[-3000:]\n    except subprocess.TimeoutExpired as exc:\n        exit_, s, stderr = "timeout", exc.timeout, str(exc.stderr or "")[-3000:]\n    w = json.loads(shown.read_text()) if shown.is_file() else None\n    checks["new_window"] = {"pass": exit_ == 0 and bool(w and w.get("pass")), "exit": exit_, "s": s,\n                            "seen": w, "stderr": stderr}\n\n    result["development"] = (root / "goal2-desktop.cmd").is_file()\n    if result["development"]:\n        # 5. the superseded desktop\'s launcher, with goal2.cmd\'s environment\n        r, s = run(f\'"{comspec}" /d /s /c ""{root / "goal2-desktop.cmd"}" --help"\', cwd=work, env=env)\n        checks["desktop_help"] = {"pass": r.returncode == 0, "exit": r.returncode, "s": s,\n                                  "help_text_seen": "goal2 desktop" in r.stdout, "stderr": r.stderr[-2000:]}\n\n        # 6. the superseded desktop\'s player path (T225): import from GOAL.EXE and GOAL.DAT, a new career, a match\n        core = work / "smoke_core.py"        # a copy, as smoke_match.py\'s\n        shutil.copy2(HERE / "smoke_core.py", core)\n        played = work / "core.json"\n        try:\n            r, s = run([str(root / "python" / "python.exe"), str(core), "--cache", str(args.cache.resolve()),\n                        "--at", str(work / "core"), "--out", str(played), "--expect-root", str(root)],\n                       cwd=work, env=dict(launched, QT_QPA_PLATFORM="offscreen", SDL_VIDEODRIVER="dummy",\n                                          SDL_AUDIODRIVER="dummy"), timeout=3000)\n            exit_, stderr = r.returncode, r.stderr[-3000:]\n        except subprocess.TimeoutExpired as exc:\n            exit_, s, stderr = "timeout", exc.timeout, str(exc.stderr or "")[-3000:]\n        c = json.loads(played.read_text()) if played.is_file() else None\n        checks["core_route"] = {"pass": exit_ == 0 and bool(c and c.get("pass")), "exit": exit_, "s": s,\n                                "seen": c, "stderr": stderr}\n\n    # recorded only: does a worker started from pythonw.exe get a console window?\n    probe = work / "console"\n    probe.mkdir()\n    script = work / "console_probe.py"\n    script.write_text(CONSOLE_PROBE)\n    run([str(root / "python" / "pythonw.exe"), str(script), str(probe), str(pypy), str(root / "pypy" / "pypyw.exe")],\n        cwd=work, env=launched, timeout=300)\n    console = {}\n    for exe in ("pypy.exe", "pypyw.exe"):\n        hwnd = probe / (exe + ".hwnd")\n        console[exe] = (int(hwnd.read_text()) != 0) if hwnd.is_file() else f"no answer: {(probe / (exe + \'.err\')).read_text(errors=\'replace\')[-500:] if (probe / (exe + \'.err\')).is_file() else \'\'}"\n    result["worker_console_window"] = console\n\n    result["pass"] = all(c["pass"] for c in checks.values())\n    args.out.write_text(json.dumps(result, indent=1) + "\\n")\n    for name, c in checks.items():\n        print(f"{\'PASS\' if c[\'pass\'] else \'FAIL\'} {name}: {json.dumps({k: v for k, v in c.items() if k != \'pass\'})[:1500]}")\n    print(f"worker console window from pythonw.exe: {console}")\n    return 0 if result["pass"] else 1\n\n\nif __name__ == "__main__":\n    sys.exit(main())\n'
+
+======================================================================
+FAIL: test_the_smoke_expects_the_worker_to_be_pypyw_exe (goal2.tests.test_package_trim_t340.Engine.test_the_smoke_expects_the_worker_to_be_pypyw_exe)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 203, in test_the_smoke_expects_the_worker_to_be_pypyw_exe
+    self.assertIn('"pypyw.exe"', text, name)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '"pypyw.exe"' not found in '"""[designed: owner, 2026-11-02, T147] One watched match through goal2\'s own job route, for the packaged smoke\n(tools/portable/smoke.py): this interpreter is the UI\'s side (WatchedJobs), the worker runs under GOAL2_ENGINE_PYTHON.\nThe match is test_pypy_worker_t152\'s watched one: the reference savestate, Fixture(7, 19, 21), seed 257, delay 0,\ndraws recorded. It writes what the two runs are compared on (the repr digests of the outcome, its events and its\nresult, the score, the seeds) and where goal2 and the worker came from.\n\n    python smoke_match.py --cache DIR --out FILE [--expect-root DIR]\n\nWith --expect-root, goal2 must be imported from DIR\'s `python/` and the worker must be DIR\'s PyPy: the packaged run\nmay not reach the source tree.\n"""\nimport argparse\nimport hashlib\nimport json\nimport platform\nimport sys\nimport time\nfrom pathlib import Path\n\n\nclass Owner:\n    """What WatchedJobs needs of the active game (as goal2.tests.test_watched_publication.Owner)."""\n    def __init__(self, state, template):\n        self.state = state\n        self.template_bytes = template\n\n    def view(self, state):\n        return state.last_match\n\n\ndef digest(value) -> str:\n    return hashlib.sha256(repr(value).encode()).hexdigest()\n\n\ndef main(argv=None) -> int:\n    parser = argparse.ArgumentParser()\n    parser.add_argument("--cache", type=Path, required=True)\n    parser.add_argument("--out", type=Path, required=True)\n    parser.add_argument("--expect-root", type=Path)\n    args = parser.parse_args(argv)\n    import goal2\n    from goal2.engine.original_match import Fixture\n    from goal2.engine.original_match.assets import reference_image\n    from goal2.game.state import from_savestate\n    from goal2.game.watched_jobs import WatchedJobs\n    from goal2.game.engine_python import engine_python\n    where = Path(goal2.__file__).resolve()\n    if args.expect_root is not None:\n        root = args.expect_root.resolve()\n        if root / "python" not in where.parents:\n            raise SystemExit(f"goal2 came from {where}, not from {root / \'python\'}")\n        if Path(engine_python()).resolve() != root / "pypy" / "pypy.exe":\n            raise SystemExit(f"the worker interpreter is {engine_python()}, not {root / \'pypy\' / \'pypy.exe\'}")\n    raw = reference_image(args.cache)\n    state = from_savestate(raw)\n    state.captain = 0                                   # as test_watched_adapter\'s state()\n    jobs = WatchedJobs(Owner(state, raw))\n    try:\n        started = time.monotonic()\n        token = jobs.start(Fixture(7, 19, 21), reference_seed=257, delay_byte=0, record_draws=True)\n        events = []\n        while jobs.busy:\n            if time.monotonic() - started > 1800:\n                raise SystemExit("the worker did not finish in 30 minutes")\n            events.extend(jobs.poll(token))\n            time.sleep(.01)\n        wall = time.monotonic() - started\n        outcome = jobs.outcome\n    finally:\n        jobs.close()\n    if outcome is None:\n        raise SystemExit("the job ended without an outcome")\n    if tuple(events) != outcome.events:\n        raise SystemExit("the polled events differ from the outcome\'s")\n    args.out.write_text(json.dumps({\n        "ui_python": f"{platform.python_implementation()} {platform.python_version()}", "ui_executable": sys.executable,\n        "goal2": str(where), "worker": jobs.interpreter, "match_wall_s": round(wall, 1),\n        "outcome_sha256": digest(outcome), "events_sha256": digest(outcome.events), "events": len(outcome.events),\n        "result_sha256": digest(outcome.result), "score": outcome.result.get("score"), "seeds": list(outcome.seeds), "engine_year": outcome.engine_year,\n    }, indent=1) + "\\n")\n    return 0\n\n\nif __name__ == "__main__":\n    sys.exit(main())\n' : smoke_match.py
+
+======================================================================
+FAIL: test_every_pyside6_module_the_code_imports_has_its_wheel_and_every_pyside6_wheel_is_needed (goal2.tests.test_package_trim_t340.Requirements.test_every_pyside6_module_the_code_imports_has_its_wheel_and_every_pyside6_wheel_is_needed)
+The set is derived, not listed: a module the shipped code imports must come from a wheel in the release
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 83, in test_every_pyside6_module_the_code_imports_has_its_wheel_and_every_pyside6_wheel_is_needed
+    self.assertEqual(sorted(content - needed), [], "a PySide6 wheel in the release set that nothing imports")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['pyside6-pdf', 'pyside6-webengine'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'pyside6-pdf'
+
+- ['pyside6-pdf', 'pyside6-webengine']
++ [] : a PySide6 wheel in the release set that nothing imports
+
+======================================================================
+FAIL: test_the_release_set_has_no_pygame_ce_no_webengine_and_no_pdf (goal2.tests.test_package_trim_t340.Requirements.test_the_release_set_has_no_pygame_ce_no_webengine_and_no_pdf)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 71, in test_the_release_set_has_no_pygame_ce_no_webengine_and_no_pdf
+    self.assertNotIn(gone, names)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: 'pygame-ce' unexpectedly found in {'pyside6-webengine', 'pyside6-addons', 'pygame-ce', 'shiboken6', 'pyside6-essentials', 'pyside6', 'unicorn', 'pyside6-pdf'}
+
+======================================================================
+FAIL: test_a_development_zip_may_hold_pygame_ce_but_still_not_webengine_or_pdf (goal2.tests.test_package_trim_t340.ZipCheck.test_a_development_zip_may_hold_pygame_ce_but_still_not_webengine_or_pdf) (file='python/Lib/site-packages/PySide6/Qt6WebEngineCore.dll')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 190, in test_a_development_zip_may_hold_pygame_ce_but_still_not_webengine_or_pdf
+    with self.assertRaisesRegex(bp.BuildError, r"ZIP holds .*" + re.escape(rel)):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BuildError not raised
+
+======================================================================
+FAIL: test_a_development_zip_may_hold_pygame_ce_but_still_not_webengine_or_pdf (goal2.tests.test_package_trim_t340.ZipCheck.test_a_development_zip_may_hold_pygame_ce_but_still_not_webengine_or_pdf) (file='python/Lib/site-packages/PySide6/Qt6Pdf.dll')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 190, in test_a_development_zip_may_hold_pygame_ce_but_still_not_webengine_or_pdf
+    with self.assertRaisesRegex(bp.BuildError, r"ZIP holds .*" + re.escape(rel)):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BuildError not raised
+
+======================================================================
+FAIL: test_a_release_zip_with_a_trimmed_wheel_is_refused (goal2.tests.test_package_trim_t340.ZipCheck.test_a_release_zip_with_a_trimmed_wheel_is_refused) (file='python/Lib/site-packages/pygame/__init__.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 174, in test_a_release_zip_with_a_trimmed_wheel_is_refused
+    with self.assertRaisesRegex(bp.BuildError, r"release ZIP holds .*" + re.escape(rel)):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BuildError not raised
+
+======================================================================
+FAIL: test_a_release_zip_with_a_trimmed_wheel_is_refused (goal2.tests.test_package_trim_t340.ZipCheck.test_a_release_zip_with_a_trimmed_wheel_is_refused) (file='python/Lib/site-packages/pygame_ce-2.5.8.dist-info/METADATA')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 174, in test_a_release_zip_with_a_trimmed_wheel_is_refused
+    with self.assertRaisesRegex(bp.BuildError, r"release ZIP holds .*" + re.escape(rel)):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BuildError not raised
+
+======================================================================
+FAIL: test_a_release_zip_with_a_trimmed_wheel_is_refused (goal2.tests.test_package_trim_t340.ZipCheck.test_a_release_zip_with_a_trimmed_wheel_is_refused) (file='python/Lib/site-packages/PySide6/Qt6WebEngineCore.dll')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 174, in test_a_release_zip_with_a_trimmed_wheel_is_refused
+    with self.assertRaisesRegex(bp.BuildError, r"release ZIP holds .*" + re.escape(rel)):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BuildError not raised
+
+======================================================================
+FAIL: test_a_release_zip_with_a_trimmed_wheel_is_refused (goal2.tests.test_package_trim_t340.ZipCheck.test_a_release_zip_with_a_trimmed_wheel_is_refused) (file='python/Lib/site-packages/PySide6/QtWebEngineProcess.exe')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 174, in test_a_release_zip_with_a_trimmed_wheel_is_refused
+    with self.assertRaisesRegex(bp.BuildError, r"release ZIP holds .*" + re.escape(rel)):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BuildError not raised
+
+======================================================================
+FAIL: test_a_release_zip_with_a_trimmed_wheel_is_refused (goal2.tests.test_package_trim_t340.ZipCheck.test_a_release_zip_with_a_trimmed_wheel_is_refused) (file='python/Lib/site-packages/pyside6_webengine-6.12.0.140.dist-info/METADATA')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 174, in test_a_release_zip_with_a_trimmed_wheel_is_refused
+    with self.assertRaisesRegex(bp.BuildError, r"release ZIP holds .*" + re.escape(rel)):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BuildError not raised
+
+======================================================================
+FAIL: test_a_release_zip_with_a_trimmed_wheel_is_refused (goal2.tests.test_package_trim_t340.ZipCheck.test_a_release_zip_with_a_trimmed_wheel_is_refused) (file='python/Lib/site-packages/PySide6/Qt6Pdf.dll')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 174, in test_a_release_zip_with_a_trimmed_wheel_is_refused
+    with self.assertRaisesRegex(bp.BuildError, r"release ZIP holds .*" + re.escape(rel)):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BuildError not raised
+
+======================================================================
+FAIL: test_a_release_zip_with_a_trimmed_wheel_is_refused (goal2.tests.test_package_trim_t340.ZipCheck.test_a_release_zip_with_a_trimmed_wheel_is_refused) (file='python/Lib/site-packages/pyside6_pdf-6.12.0.140.dist-info/METADATA')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_trim_t340.py", line 174, in test_a_release_zip_with_a_trimmed_wheel_is_refused
+    with self.assertRaisesRegex(bp.BuildError, r"release ZIP holds .*" + re.escape(rel)):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BuildError not raised
+
+======================================================================
+FAIL: test_its_environment_is_goal2_cmd_s (goal2.tests.test_package_t147.DesktopLauncher.test_its_environment_is_goal2_cmd_s)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_t147.py", line 330, in test_its_environment_is_goal2_cmd_s
+    self.assertEqual(new["GOAL2_ENGINE_PYTHON"],
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     str(Path(tempfile.gettempdir()) / "goal2 portable ä" / "pypy" / "pypyw.exe"))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '/tmp/goal2 portable ä/pypy/pypy.exe' != '/tmp/goal2 portable ä/pypy/pypyw.exe'
+- /tmp/goal2 portable ä/pypy/pypy.exe
++ /tmp/goal2 portable ä/pypy/pypyw.exe
+?                                +
+
+
+======================================================================
+FAIL: test_it_gives_the_workers_the_bundled_pypy_and_passes_its_arguments_through (goal2.tests.test_package_t147.Launcher.test_it_gives_the_workers_the_bundled_pypy_and_passes_its_arguments_through)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_t147.py", line 262, in test_it_gives_the_workers_the_bundled_pypy_and_passes_its_arguments_through
+    self.assertEqual(env["GOAL2_ENGINE_PYTHON"], str(root / "pypy" / "pypyw.exe"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '/tmp/goal2 portable ä/pypy/pypy.exe' != '/tmp/goal2 portable ä/pypy/pypyw.exe'
+- /tmp/goal2 portable ä/pypy/pypy.exe
++ /tmp/goal2 portable ä/pypy/pypyw.exe
+?                                +
+
+
+======================================================================
+FAIL: test_its_own_folder_is_the_root (goal2.tests.test_package_t147.Launcher.test_its_own_folder_is_the_root)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_t147.py", line 271, in test_its_own_folder_is_the_root
+    self.assertEqual(seen, {"env": str(Path(goal2_launch.__file__).resolve().parent / "pypy" / "pypyw.exe"),
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                            "argv": ["--x"]})
+                            ^^^^^^^^^^^^^^^^^
+AssertionError: {'env[42 chars]d/main-scratch/tools/portable/pypy/pypy.exe', 'argv': ['--x']} != {'env[42 chars]d/main-scratch/tools/portable/pypy/pypyw.exe', 'argv': ['--x']}
+  {'argv': ['--x'],
+-  'env': '/tmp/claude-0/s/264861861930/scratchpad/main-scratch/tools/portable/pypy/pypy.exe'}
++  'env': '/tmp/claude-0/s/264861861930/scratchpad/main-scratch/tools/portable/pypy/pypyw.exe'}
+?                                                                                       +
+
+
+======================================================================
+FAIL: test_the_real_manifest_pins_every_download (goal2.tests.test_package_t147.Layout.test_the_real_manifest_pins_every_download)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_package_t147.py", line 207, in test_the_real_manifest_pins_every_download
+    self.assertNotIn("pygame-ce", names)          # [designed: T340] a development build's only
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'pygame-ce' unexpectedly found in {'pyside6-webengine', 'pyside6-addons', 'pygame-ce', 'shiboken6', 'pyside6-essentials', 'pyside6', 'unicorn', 'pyside6-pdf'}
+
+----------------------------------------------------------------------
+Ran 36 tests in 4.079s
+
+FAILED (failures=20, errors=1, skipped=1)

@@ -1,0 +1,19 @@
+T340: pip download --no-deps --only-binary :all: --platform win_amd64 --python-version 3.13 --implementation cp --abi cp313 --require-hashes -r <file>, 2026-12-14 (every pinned SHA-256 verified by pip)
+
+== tools/portable/requirements-win64.txt (the release set)
+578958 pyside6-6.12.0-cp310-abi3-win_amd64.whl
+40522402 pyside6_addons-6.12.0-cp310-abi3-win_amd64.whl
+82153795 pyside6_essentials-6.12.0-cp310-abi3-win_amd64.whl
+1265476 shiboken6-6.12.0-cp310-abi3-win_amd64.whl
+15943079 unicorn-2.1.4-cp37-abi3-win_amd64.whl
+total bytes: 140463710
+
+== tools/portable/requirements-win64-development.txt (added by --development)
+9668342 pygame_ce-2.5.8-cp313-cp313-win_amd64.whl
+
+== dropped from the release set (PyPI sizes, 2026-12-14; deflated wheel bytes)
+131.7 MB pyside6_webengine-6.12.0.140 (win_amd64)
+  3.0 MB pyside6_pdf-6.12.0.140
+  9.6 MB pygame_ce-2.5.8 (cp313)
+
+== baseline: Package run 49287427789 on main (e9988cf9): zip 336628650 bytes, 10734 entries

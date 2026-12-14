@@ -1,0 +1,5 @@
+# [designed: T340, #1104] What a development build (`build --development`) installs after
+# requirements-win64.txt: pygame-ce 2.5.8, the superseded desktop's pitch window (goal2.desktop, goal2-desktop.cmd). The
+# release ZIP does not carry it: the new window draws its pitch in Qt (S17). Pinned by version and SHA-256 like the others.
+# match-view: pygame-ce==2.5.8
+pygame-ce==2.5.8 --hash=sha256:f495b0eb7a5c54c59da58e964bc7f68073c3f43cf307729fd48309104a04c190

@@ -82,11 +82,14 @@ class Inputs:
         self.wheel = write_zip(tmp / "goal2-0.1.0-py3-none-any.whl", members)
         self.requirements = src / "requirements-win64.txt"
         self.requirements.write_text("# pinned\nshiboken6==6.12.0 --hash=sha256:" + "a" * 64 + "\n")
+        self.development_requirements = src / "requirements-win64-development.txt"       # [designed: T340]
+        self.development_requirements.write_text("# a development build's\npygame-ce==2.5.8 --hash=sha256:" + "b" * 64 + "\n")
         manifest = {"cpython": {"version": "3.13.17", "url": cpython.as_uri(), "strip": "",
                                 "sha256": hashlib.sha256(cpython.read_bytes()).hexdigest()},
                     "pypy": {"version": "7.3.23", "url": pypy.as_uri(), "strip": PREFIX,
                              "sha256": hashlib.sha256(pypy.read_bytes()).hexdigest()},
-                    "wheels": {"requirements": self.requirements.name, "platform": "win_amd64",
+                    "wheels": {"requirements": self.requirements.name,
+                               "development_requirements": self.development_requirements.name, "platform": "win_amd64",
                                "python_version": "3.13", "implementation": "cp", "abi": "cp313"}}
         if tamper:
             manifest[tamper]["sha256"] = "0" * 64
@@ -200,7 +203,10 @@ class Layout(unittest.TestCase):
         self.assertIn("pypy3.11-", manifest["pypy"]["url"])
         lines = bp.requirements_hashed(bp.PORTABLE / manifest["wheels"]["requirements"])
         names = {l.split("==")[0] for l in lines}
-        self.assertLessEqual({"pyside6", "unicorn", "pygame-ce"}, names)
+        self.assertLessEqual({"pyside6", "unicorn"}, names)
+        self.assertNotIn("pygame-ce", names)          # [designed: T340] a development build's only
+        development = bp.requirements_hashed(bp.PORTABLE / manifest["wheels"]["development_requirements"])
+        self.assertEqual({l.split("==")[0] for l in development}, {"pygame-ce"})
 
 
 class Originals(unittest.TestCase):
@@ -253,7 +259,7 @@ class Launcher(unittest.TestCase):
         self.assertEqual((seen["module"], seen["run_name"]), ("goal2.ui", "__main__"))
         self.assertEqual(seen["argv"][1:], ["--data", "my data/GOAL.DAT", "--help"])
         env = seen["env"]
-        self.assertEqual(env["GOAL2_ENGINE_PYTHON"], str(root / "pypy" / "pypy.exe"))
+        self.assertEqual(env["GOAL2_ENGINE_PYTHON"], str(root / "pypy" / "pypyw.exe"))
         self.assertEqual((env["PYTHONSAFEPATH"], env["PYTHONNOUSERSITE"], env["KEEP"]), ("1", "1", "1"))
         self.assertNotIn("PYTHONPATH", env)
         self.assertNotIn("PYTHONHOME", env)
@@ -262,7 +268,7 @@ class Launcher(unittest.TestCase):
         seen = {}
         with patch.dict(os.environ, {}), patch.object(sys, "argv", ["goal2_launch.py", "--x"]):
             goal2_launch.main(run=lambda *a, **k: seen.update(env=os.environ["GOAL2_ENGINE_PYTHON"], argv=sys.argv[1:]))
-        self.assertEqual(seen, {"env": str(Path(goal2_launch.__file__).resolve().parent / "pypy" / "pypy.exe"),
+        self.assertEqual(seen, {"env": str(Path(goal2_launch.__file__).resolve().parent / "pypy" / "pypyw.exe"),
                                 "argv": ["--x"]})
 
     def test_it_runs_the_new_window_with_the_arguments(self):
@@ -322,7 +328,7 @@ class DesktopLauncher(unittest.TestCase):
         old, new = (self.launch(cmd_arguments(cmd), outside)["env"] for cmd in ("goal2-desktop.cmd", "goal2.cmd"))
         self.assertEqual(new, old)
         self.assertEqual(new["GOAL2_ENGINE_PYTHON"],
-                         str(Path(tempfile.gettempdir()) / "goal2 portable ä" / "pypy" / "pypy.exe"))
+                         str(Path(tempfile.gettempdir()) / "goal2 portable ä" / "pypy" / "pypyw.exe"))
         self.assertEqual((new["PYTHONSAFEPATH"], new["PYTHONNOUSERSITE"], new["KEEP"]), ("1", "1", "1"))
         for dropped in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP"):
             self.assertNotIn(dropped, new)
