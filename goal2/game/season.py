@@ -114,14 +114,17 @@ class SeasonSession:
         if self._staged_twenty is not None:
             raise ValueError('commit or abort the staged assistant proposal first')
 
-    def prepare_twenty(self, check_cancel=None, *, prepared_page=False):
-        """[designed: T183f] Return a detached candidate and leave the live boundary intact."""
+    def prepare_twenty(self, check_cancel=None, *, prepared_page=False, extra_places=0):
+        """[designed: T183f] Return a detached candidate and leave the live boundary intact. [designed: T338] With
+        `extra_places` 2 the selection also names the two extra places of a 22-place squad."""
         if type(prepared_page) is not bool:
             raise ValueError('prepared page must be boolean')
+        if type(extra_places) is not int or extra_places not in (0, 2):
+            raise ValueError('additional assistant places must be 0 or 2')
         with self._mutating():
-            return self._prepare_twenty(check_cancel, prepared_page=prepared_page)
+            return self._prepare_twenty(check_cancel, prepared_page=prepared_page, extra_places=extra_places)
 
-    def _prepare_twenty(self, check_cancel, *, prepared_page=False):
+    def _prepare_twenty(self, check_cancel, *, prepared_page=False, extra_places=0):
         self._require_no_proposal()
         if (self._status not in ('ready','complete') or self._pending is not None
                 or self._continuation is not None):
@@ -134,6 +137,8 @@ class SeasonSession:
             options['check_cancel'] = check_cancel
         if prepared_page:
             options['prepared_page'] = True
+        if extra_places:
+            options['extra_places'] = extra_places
         answer = recommend(deepcopy(self._state), **options)
         allowed=answer['allowed']
         if type(allowed) is not bool:
@@ -142,6 +147,8 @@ class SeasonSession:
                                 country=answer['country'],manager=answer['manager'],
                                 changed=answer['changed'] if allowed else False,
                                 recruited=answer['recruited'] if allowed else []))
+        if extra_places:   # [designed: T338] the original's strength scores over the pool the new twenty leaves
+            selection['extra_squad']=list(answer['extra_squad']) if allowed else [None]*extra_places
         if not allowed:
             if check_cancel is not None:
                 check_cancel()

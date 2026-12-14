@@ -1,0 +1,8 @@
+ERROR: test_a_choice_the_player_made_before_is_replaced_wholesale (goal2.tests.test_native_assistant_extras_t338.Extras.test_a_choice_the_player_made_before_is_replaced_wholesale)
+KeyError: 'extra_squad'
+ERROR: test_a_twenty_two_place_career_gets_two_balanced_outfield_extras_with_its_twenty (goal2.tests.test_native_assistant_extras_t338.Extras.test_a_twenty_two_place_career_gets_two_balanced_outfield_
+KeyError: 'extra_squad'
+FAIL: test_the_squad_screen_says_how_many_places_the_assistant_filled_and_shows_them (goal2.tests.test_native_assistant_extras_t338.Screen.test_the_squad_screen_says_how_many_places_the_assistant_fill
+AssertionError: 'Filled 2 of 2 extra places' not found in 'Recruited 9 players.\nReview your twenty before playing.'
+Ran 5 tests in 8.611s
+FAILED (failures=1, errors=2)

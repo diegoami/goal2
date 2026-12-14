@@ -4,7 +4,7 @@ from queue import Empty, Queue
 from threading import Event, Thread, current_thread
 
 from goal2.engine.original_match.image import Image
-from goal2.game import engine_tables
+from goal2.game import engine_tables, native_extended
 from goal2.game.native_season import NativeSeasonOwner
 from goal2.game.native_squad_menu import active_manager
 from goal2.game.season import canonical_hash
@@ -21,6 +21,9 @@ class NativeAssistantJob:
         self._campaign = owner.campaign
         self._revision = revision
         self._prepared_page = prepared_page
+        # [designed: T338] A 22-place squad asks for its two extra places too: the original's strength scores over the
+        # pool the new twenty leaves, balanced across the lines (extended_squad.balanced_extras).
+        self._places = self._campaign.squad_capacity - 20
         self._state, _ = self._campaign.committed_snapshot()
         self._input_hash = canonical_hash(self._state)
         if not self._current():
@@ -35,6 +38,7 @@ class NativeAssistantJob:
 
     def _current(self):
         return (self._owner.campaign is self._campaign and type(self._revision) is int
+                and self._campaign.squad_capacity - 20 == self._places
                 and self._campaign.revision == self._revision
                 and self._campaign.canonical_hash == self._input_hash)
 
@@ -70,10 +74,16 @@ class NativeAssistantJob:
             return kind, reply
         if not self._current():
             return 'error', 'The squad recommendation is stale.'
+        extras = reply['selection'].get('extra_squad') if self._places else None
         try:
+            if extras is not None:
+                # the places are checked against the state they will hold, before anything is published
+                native_extended.validate(self._campaign.squad_capacity, extras, reply['state'])
             record = self._campaign.publish_management(
                 reply['state'], action='select-twenty', revision=self._revision, input_hash=self._input_hash,
                 output_hash=reply['observation']['output_hash'])
+            if extras is not None:
+                self._campaign.set_extra_squad(extras)
         except (RuntimeError, ValueError) as exc:
             return 'error', str(exc)
         return 'committed', dict(action='select-twenty', record=record, selection=reply['selection'])
@@ -102,7 +112,8 @@ class NativeAssistantJob:
         if native.status != 'boundary':
             raise ValueError(native.message or 'The native career could not be opened for the assistant.')
         engine = native.shared.engine
-        number = engine.prepare_season_assistant(self._input_hash, prepared_page=self._prepared_page)
+        number = engine.prepare_season_assistant(self._input_hash, prepared_page=self._prepared_page,
+                                                 extra_places=self._places)
         kind, reply = self._receive(native, number, 'prepare')
         if kind != 'prepared':
             return kind, reply

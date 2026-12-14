@@ -23,7 +23,11 @@ bench (`goal2/game/selected_bench.py`). The in-match stop screens still list the
 [designed: T337] **Slice 2c:** the half-time and substitution screens draw a 22-row strip when the decision has extras (the managed
 side's twenty, then the extras); an extra is chosen as the incoming substitute like any bench player and the engine plays
 him [measured: T337]. His position and personal tactics are not editable until he is in the twenty (no squad slot). The
-original's own refusals stand: a goalkeeper into an eleven that has one is refused ("too many goalkeepers"). A loaded career keeps its saved capacity. All selected players are intended to be
+original's own refusals stand: a goalkeeper into an eleven that has one is refused ("too many goalkeepers").
+[designed: T338] **Slice 3:** on a native 22-place career the assistant's request also asks for the two extra places
+(`recommend(extra_places=2)`, the original's strength call over the pool the new twenty leaves, `balanced_extras`); they
+are published with the twenty, checked against the new state, kept in the `.g2game`, and replace a choice the player made.
+A twenty-place career's request and selection are as they were. A loaded career keeps its saved capacity. All selected players are intended to be
 match-day eligible: eleven starters plus eleven substitutes.
 
 [designed: owner, 2026-11-27, #862/T240] Twenty-four places are withdrawn: 22 is

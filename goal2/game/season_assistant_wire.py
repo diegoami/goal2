@@ -23,6 +23,9 @@ def check_observation(observation, output_hash):
 
 def check_selection(selection):
     fields = {'allowed', 'refusal', 'changed', 'recruited', 'country', 'manager'}
+    # [designed: T338] a 22-place squad's request also gets its two extra places (words, None for a vacancy)
+    if isinstance(selection, dict) and 'extra_squad' in selection:
+        fields = fields | {'extra_squad'}
     if (not isinstance(selection, dict) or set(selection) != fields
             or type(selection['allowed']) is not bool or type(selection['changed']) is not bool
             or type(selection['country']) is not int or not 1 <= selection['country'] <= 128
@@ -33,6 +36,13 @@ def check_selection(selection):
             or any(type(word) is not int or not 1 <= word <= 3060 for word in recruited)
             or len(set(recruited)) != len(recruited) or (recruited and not selection['changed'])):
         raise ProtocolError('invalid native assistant recruits')
+    extras = selection.get('extra_squad')
+    if 'extra_squad' in selection:
+        filled = [word for word in extras if word is not None] if isinstance(extras, list) else None
+        if (filled is None or len(extras) != 2 or len(set(filled)) != len(filled)
+                or any(type(word) is not int or not 1 <= word <= 3060 for word in filled)
+                or (filled and not selection['allowed'])):
+            raise ProtocolError('invalid native assistant extra places')
     if selection['allowed']:
         if selection['refusal'] is not None:
             raise ProtocolError('allowed native assistant selection has a refusal')

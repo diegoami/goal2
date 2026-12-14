@@ -117,6 +117,10 @@ class SeasonCampaign:
         reading `squad_capacity`."""
         self._extended = native_extended.resized(*self._extended, capacity, self._held[0])
 
+    def set_extra_squad(self, slots):
+        """[designed: T338] All the extra places at once (the assistant's choice), checked against the current state."""
+        self._extended = native_extended.validate(self._extended[0], slots, self._held[0])
+
     def fill_extra(self, slot, word):
         """[designed: T335] A made-pool player into extra place `slot` (0-based), or None to empty it. Overlay only: the
         engine state, the ledger and the revision are untouched."""
