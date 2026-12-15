@@ -21,8 +21,10 @@ def recommend(state, *, check_cancel=None, extra_places=0, prepared_page=False):
     callers must not publish it on refusal. All registered calls are real ports,
     never draw stubs or a Unicorn fallback.
     """
-    if type(extra_places) is not int or extra_places not in (0,2,4):
-        raise ValueError('additional assistant places must be0,2or4')
+    # [designed: owner, 2026-12-13, docs/extended-squads.md] 24 places are withdrawn: two additional places at most, the
+    # domain balanced_extras enforces; refused here before the native pass, not after it (milestone review #1117, #1121)
+    if type(extra_places) is not int or extra_places not in (0,2):
+        raise ValueError('additional assistant places must be0or2')
     if type(prepared_page) is not bool:
         raise ValueError('prepared page must be boolean')
     if check_cancel is not None:

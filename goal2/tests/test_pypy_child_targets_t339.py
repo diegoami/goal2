@@ -33,22 +33,43 @@ def _string_start(node):
     return None
 
 
-def targets(path):
-    """The module files the child is asked to import from `path`: (the target text, the file)."""
+# [designed: T344, #1120; milestone review #1117] A call whose first argument is not a literal (a name, a call, an expression on
+# another module's function) cannot be read from the syntax. Each is resolved here by hand, to the modules the child imports for
+# it, keyed by the test file and the argument's source; a new one fails the guard until someone resolves it, and an entry whose
+# call is gone fails too. [derived: reading, 2026-12-15]
+BY_HAND = {
+    ("test_campaign_competitive_match.py", "target()"):
+        ("goal2.game.competitive_match", "goal2.game.watched_match"),         # the string `target()` returns, line 38
+    ("test_port_route_t151.py", "target"):
+        ("goal2.tests.pypy_engine", "goal2.game.competitive_match"),          # `self.both(...)`'s two callers
+    ("test_stopped_snapshot_t170ae.py", "direct.__module__ + ':direct'"):
+        ("goal2.tests.test_native_driver_actual_t170ac",),                    # `direct`, imported from there
+}
+
+
+def scan(path):
+    """What `path` asks the PyPy child to import: (the targets named by a literal or by `__name__`: (the text, the file); the
+    call sites that name no readable target: (the file's name, the first argument's source))."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
-    found = []
+    resolved, unresolved = [], []
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Call) and _is_pypy_engine_call(node) and node.args):
             continue
         first = node.args[0]
         if _mentions_dunder_name(first):
-            found.append(("__name__ (this module)", path))
+            resolved.append(("__name__ (this module)", path))
             continue
         text = _string_start(first)
         if text and ":" in text:
-            module = text.split(":", 1)[0]
-            found.append((text, ROOT / (module.replace(".", "/") + ".py")))
-    return found
+            resolved.append((text, ROOT / (text.split(":", 1)[0].replace(".", "/") + ".py")))
+        else:
+            unresolved.append((path.name, ast.unparse(first)))
+    return resolved, unresolved
+
+
+def targets(path):
+    """The readable targets of `path`: (the target text, the file)."""
+    return scan(path)[0]
 
 
 def _import_time_nodes(statements):
@@ -78,15 +99,43 @@ def needs_pyside6_at_import(path):
 
 class ChildTargets(unittest.TestCase):
     def test_no_pypy_child_target_lives_in_a_module_that_needs_pyside6(self):
-        checked, bad = 0, []
+        checked, bad, unreadable, seen = 0, [], [], set()
         for path in sorted(TESTS.glob("*.py")):
-            for text, file in targets(path):
+            resolved, unresolved = scan(path)
+            for text, file in resolved:
                 checked += 1
                 if file.exists() and needs_pyside6_at_import(file):
                     bad.append(f"{path.name} runs {text} in the PyPy child, but {file.name} needs PySide6 at import "
                                "(the child has none: the test is skipped and never runs)")
-        self.assertGreater(checked, 10, "the scan found the child targets")
+            for key in unresolved:
+                seen.add(key)
+                if key not in BY_HAND:
+                    unreadable.append(f"{key[0]}: pypy_engine.call/start({key[1]}, ...) names a target this guard cannot read; "
+                                      "resolve it in BY_HAND")
+                    continue
+                for module in BY_HAND[key]:
+                    checked += 1
+                    file = ROOT / (module.replace(".", "/") + ".py")
+                    self.assertTrue(file.exists(), f"BY_HAND names {module}, which is not a module")
+                    if needs_pyside6_at_import(file):
+                        bad.append(f"{key[0]} runs {module} in the PyPy child, but it needs PySide6 at import")
+        self.assertGreater(checked, 100, "the scan found the child targets")
+        self.assertEqual(unreadable, [], "a call site the guard cannot see is not a guarded one")
+        self.assertEqual(sorted(set(BY_HAND) - seen), [], "BY_HAND names a call that is no longer there")
         self.assertEqual(bad, [])
+
+    def test_a_target_the_scan_cannot_read_is_reported_not_skipped(self):
+        """The detector: a literal and `__name__` are read; a name, a call and an expression on another module are not."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "t.py"
+            path.write_text("pypy_engine.call('goal2.a.b:c', 1)\npypy_engine.start(__name__ + ':f')\n"
+                            "pypy_engine.call(target, 1)\npypy_engine.call(target(), 2)\n"
+                            "pypy_engine.call(direct.__module__ + ':direct')\npypy_engine.call(f'goal2.x:{n}')\n")
+            resolved, unresolved = scan(path)
+        self.assertEqual([text for text, _ in resolved],
+                         ["goal2.a.b:c", "__name__ (this module)", "goal2.x:"])
+        self.assertEqual([source for _, source in unresolved], ["target", "target()", "direct.__module__ + ':direct'"])
 
     def test_the_scan_sees_a_target_that_needs_pyside6(self):
         """The detector itself: a module with a module-level require of PySide6 is flagged; one without is not."""

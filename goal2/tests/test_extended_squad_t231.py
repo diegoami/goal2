@@ -171,3 +171,17 @@ class Saves(unittest.TestCase):
             self.assertEqual(loaded.mem,source.mem)
             self.assertEqual(loaded.countries,source.countries)
             self.assertEqual(len(loaded.managed_squad),20)
+
+
+class AssistantDomain(unittest.TestCase):
+    """[designed: owner, 2026-12-13, docs/extended-squads.md; milestone review #1117, #1121] Twenty-four places are withdrawn:
+    the assistant is asked for no additional place or for two, in `recommend` as in `balanced_extras` and the pipe client."""
+
+    def test_recommend_takes_no_or_two_additional_places_and_refuses_the_rest_before_its_native_pass(self):
+        from unittest.mock import patch
+        from goal2.game import best_twenty
+        with patch('goal2.game.best_twenty.engine_tables.load', side_effect=AssertionError('the native pass was entered')):
+            for places in (1, 3, 4, 5, True, '2', None):
+                with self.subTest(places=places), self.assertRaisesRegex(ValueError,
+                                                                         'additional assistant places must be0or2'):
+                    best_twenty.recommend({}, extra_places=places)
