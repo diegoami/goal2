@@ -15,10 +15,13 @@ class NativeSaveOwner:
         self.save_path = None
         self.saved = None
         self.saved_capacity = campaign.squad_capacity   # [designed: T334] a resize is a change to save
+        self.saved_extras = campaign.extra_squad        # [designed: T343, #1118] so is a filled or emptied extra place
 
     @property
     def unsaved(self):
-        return self.saved != self.campaign.revision or self.saved_capacity != self.campaign.squad_capacity
+        # the extra places and the capacity are an overlay beside the state (T334, T335): the revision does not move for them
+        return (self.saved != self.campaign.revision or self.saved_capacity != self.campaign.squad_capacity
+                or self.saved_extras != self.campaign.extra_squad)
 
     def desk_view(self) -> NativeDeskView:
         return read(self.campaign)

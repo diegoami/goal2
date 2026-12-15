@@ -1,0 +1,13 @@
+T343 regression, 2026-12-15, main 7c8b62a3 + the T343 changes; each module run alone (python -m unittest goal2.tests.<module>)
+test_ui_native_extended_t334: Ran 6 tests in 5.703s  OK 
+test_native_extended_t334: Ran 8 tests in 2.011s  OK 
+test_ui_native_saves_t170az: Ran 5 tests in 9.865s  OK 
+test_ui_save_t168: Ran 14 tests in 20.928s  OK 
+test_ui_native_extras_t336: Ran 7 tests in 8.242s  OK 
+test_ui_native_rename_t342: Ran 7 tests in 12.011s  OK 
+test_ui_native_new_career_t328: Ran 5 tests in 32.398s  OK 
+test_native_round_extras_t336: Ran 1 test in 0.000s  OK (skipped=1) 
+test_native_assistant_extras_t338: Ran 5 tests in 9.026s  OK 
+test_ui_start_t163: Ran 21 tests in 42.019s  OK 
+test_ui_desk_t164: Ran 16 tests in 55.426s  OK 
+FINISHED
