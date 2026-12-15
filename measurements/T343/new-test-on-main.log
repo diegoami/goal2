@@ -1,0 +1,39 @@
+the candidate and main, 7c8b62a3f5426ea58dce49812e1b4d95bf0bf47d; only goal2/tests/test_ui_native_extended_t334.py (three new tests) copied in
+This plugin does not support propagateSizeHints()
+FThis plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+FThis plugin does not support propagateSizeHints()
+FThis plugin does not support propagateSizeHints()
+.
+======================================================================
+FAIL: test_a_career_saved_with_its_extra_places_reloads_saved_and_keeps_them (goal2.tests.test_ui_native_extended_t334.Squad22.test_a_career_saved_with_its_extra_places_reloads_saved_and_keeps_them)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_ui_native_extended_t334.py", line 131, in test_a_career_saved_with_its_extra_places_reloads_saved_and_keeps_them
+    self.assertTrue(loaded.unsaved, 'emptying the place on a loaded career is a change to save')
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : emptying the place on a loaded career is a change to save
+
+======================================================================
+FAIL: test_filling_or_emptying_an_extra_place_is_a_change_to_save (goal2.tests.test_ui_native_extended_t334.Squad22.test_filling_or_emptying_an_extra_place_is_a_change_to_save)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_ui_native_extended_t334.py", line 104, in test_filling_or_emptying_an_extra_place_is_a_change_to_save
+    self.assertTrue(owner.unsaved, 'a filled place is a change to save')
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : a filled place is a change to save
+
+======================================================================
+FAIL: test_the_assistant_s_extra_places_are_a_change_to_save (goal2.tests.test_ui_native_extended_t334.Squad22.test_the_assistant_s_extra_places_are_a_change_to_save)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-scratch/goal2/tests/test_ui_native_extended_t334.py", line 119, in test_the_assistant_s_extra_places_are_a_change_to_save
+    self.assertTrue(owner.unsaved)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 6 tests in 6.214s
+
+FAILED (failures=3)

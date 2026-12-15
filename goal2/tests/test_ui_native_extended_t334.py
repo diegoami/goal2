@@ -86,6 +86,50 @@ class Squad22(unittest.TestCase):
                                  if e.name == 'Twenty two'), GOAL_DAT, native=True)
         self.assertFalse(loaded.unsaved)
 
+    def available_pool(self, count):
+        from goal2.game import eligibility
+        state = self.screen.model.state
+        return [row['id'] for row in self.screen.rows('pool')
+                if not eligibility.reasons(state.players[row['id']])][:count]
+
+    def test_filling_or_emptying_an_extra_place_is_a_change_to_save(self):
+        # [designed: T343, #1118; milestone review #1117] `unsaved` read only the revision and the capacity, so a selection
+        # (an overlay beside the state, T335) closed the window, started a new career or quit without asking.
+        owner, campaign = self.owner, self.owner.campaign
+        first, second = self.available_pool(2)
+        saves.write(owner, self.target.saves, 'Before')
+        self.assertFalse(owner.unsaved)
+        campaign.fill_extra(0, first)
+        self.assertEqual(campaign.revision, 0, 'an extra place is not a season call: only the overlay changed')
+        self.assertTrue(owner.unsaved, 'a filled place is a change to save')
+        saves.write(owner, self.target.saves, 'Filled')
+        self.assertFalse(owner.unsaved)
+        campaign.fill_extra(0, None)
+        self.assertTrue(owner.unsaved, 'an emptied place is a change to save')
+        campaign.fill_extra(0, second)
+        self.assertTrue(owner.unsaved, 'another player in the place is a change to save')
+        saves.write(owner, self.target.saves, 'Second')
+        self.assertFalse(owner.unsaved)
+
+    def test_the_assistant_s_extra_places_are_a_change_to_save(self):
+        owner, campaign = self.owner, self.owner.campaign
+        first, second = self.available_pool(2)
+        saves.write(owner, self.target.saves, 'Before')
+        campaign.set_extra_squad((first, second))
+        self.assertTrue(owner.unsaved)
+
+    def test_a_career_saved_with_its_extra_places_reloads_saved_and_keeps_them(self):
+        owner, campaign = self.owner, self.owner.campaign
+        first, = self.available_pool(1)
+        campaign.fill_extra(1, first)
+        saves.write(owner, self.target.saves, 'With extra')
+        loaded = saves.load(next(e.path for e in saves.entries(self.target.saves, GOAL_DAT, native=True)
+                                 if e.name == 'With extra'), GOAL_DAT, native=True)
+        self.assertEqual(loaded.campaign.extra_squad, (None, first))
+        self.assertFalse(loaded.unsaved, 'a freshly loaded career has nothing to save')
+        loaded.campaign.fill_extra(1, None)
+        self.assertTrue(loaded.unsaved, 'emptying the place on a loaded career is a change to save')
+
 
 if __name__ == '__main__':
     unittest.main()
