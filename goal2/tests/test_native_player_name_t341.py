@@ -71,6 +71,10 @@ class Model(unittest.TestCase):
         self.assertEqual(names.editor_text('ab cd ef'), 'Ab Cd Ef')
         self.assertEqual(names.editor_text('X ZORRO'), 'X ZORRO')
         self.assertEqual(names.editor_text('z-y'), 'Z-y')
+        # the temporaries behind the measured names `A B Cd` and `Z -y` (editor_text's docstring; milestone review #1119)
+        self.assertEqual(names.editor_text('ab cd'), 'Ab Cd')
+        self.assertEqual(names.renamed('X XXXX', 'ab cd'), 'A B Cd')
+        self.assertEqual(names.renamed('X XXXX', 'z-y'), 'Z -y')
 
     def test_text_the_editor_cannot_take_is_refused_before_any_port_runs(self):
         state, squad, _ = fixture()

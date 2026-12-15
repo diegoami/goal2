@@ -60,9 +60,11 @@ def _upper(char):
 
 
 def editor_text(text):
-    """[measured: T341, 214B:1086 under PyPy on the reference state: `q jones` -> `Q Jones`, `ab cd` -> `A B Cd`, `X ZORRO`
-    and `z-y` unchanged past the capitals] What the editor leaves in the temporary: the first character and each character
-    after a space capitalised, nothing lower-cased."""
+    """[derived: T341, from the names the original leaves, measured under PyPy on the reference state
+    (`measurements/T341/f2-measured.txt`); the temporary itself is not visible after the call] What the editor leaves in the
+    temporary: the first character and each character after a space capitalised, nothing lower-cased. The measured names
+    follow only from that: `q jones` -> `Q Jones`; `ab cd` -> `A B Cd`, from the temporary `Ab Cd` (the initial `A`, the surname
+    `b Cd` with its first character capitalised again by 1771:4859); `z-y` -> `Z -y`, from `Z-y`; `X ZORRO` stays as typed."""
     out, previous = [], ' '
     for char in text:
         out.append(_upper(char) if previous == ' ' else char)

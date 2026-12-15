@@ -1,0 +1,32 @@
+the candidate and main, 7c8b62a3f5426ea58dce49812e1b4d95bf0bf47d; the old guard measured as it is, then the new test files copied in
+OLD GUARD at main: 119 pypy_engine.call/start sites, 116 read, 3 skipped silently in ['test_campaign_competitive_match.py', 'test_port_route_t151.py', 'test_stopped_snapshot_t170ae.py']
+
+== `best_twenty.recommend` on main against the new test: 7 subtests fail: the value 4 enters the native pass ("the native pass was entered") and the message names 0, 2 or 4. (The guard's own new tests need the new guard; on main its blind spots are the three sites measured above.)
+FAIL: test_recommend_takes_no_or_two_additional_places_and_refuses_the_rest_before_its_native_pass (goal2.tests.test_extended_squad_t231.AssistantDomain.test_recommend_takes_no_or_two_additional_place
+ValueError: additional assistant places must be0,2or4
+    with self.subTest(places=places), self.assertRaisesRegex(ValueError,
+AssertionError: "additional assistant places must be0or2" does not match "additional assistant places must be0,2or4"
+FAIL: test_recommend_takes_no_or_two_additional_places_and_refuses_the_rest_before_its_native_pass (goal2.tests.test_extended_squad_t231.AssistantDomain.test_recommend_takes_no_or_two_additional_place
+ValueError: additional assistant places must be0,2or4
+    with self.subTest(places=places), self.assertRaisesRegex(ValueError,
+AssertionError: "additional assistant places must be0or2" does not match "additional assistant places must be0,2or4"
+FAIL: test_recommend_takes_no_or_two_additional_places_and_refuses_the_rest_before_its_native_pass (goal2.tests.test_extended_squad_t231.AssistantDomain.test_recommend_takes_no_or_two_additional_place
+AssertionError: the native pass was entered
+FAIL: test_recommend_takes_no_or_two_additional_places_and_refuses_the_rest_before_its_native_pass (goal2.tests.test_extended_squad_t231.AssistantDomain.test_recommend_takes_no_or_two_additional_place
+ValueError: additional assistant places must be0,2or4
+    with self.subTest(places=places), self.assertRaisesRegex(ValueError,
+AssertionError: "additional assistant places must be0or2" does not match "additional assistant places must be0,2or4"
+FAIL: test_recommend_takes_no_or_two_additional_places_and_refuses_the_rest_before_its_native_pass (goal2.tests.test_extended_squad_t231.AssistantDomain.test_recommend_takes_no_or_two_additional_place
+ValueError: additional assistant places must be0,2or4
+    with self.subTest(places=places), self.assertRaisesRegex(ValueError,
+AssertionError: "additional assistant places must be0or2" does not match "additional assistant places must be0,2or4"
+FAIL: test_recommend_takes_no_or_two_additional_places_and_refuses_the_rest_before_its_native_pass (goal2.tests.test_extended_squad_t231.AssistantDomain.test_recommend_takes_no_or_two_additional_place
+ValueError: additional assistant places must be0,2or4
+    with self.subTest(places=places), self.assertRaisesRegex(ValueError,
+AssertionError: "additional assistant places must be0or2" does not match "additional assistant places must be0,2or4"
+FAIL: test_recommend_takes_no_or_two_additional_places_and_refuses_the_rest_before_its_native_pass (goal2.tests.test_extended_squad_t231.AssistantDomain.test_recommend_takes_no_or_two_additional_place
+ValueError: additional assistant places must be0,2or4
+    with self.subTest(places=places), self.assertRaisesRegex(ValueError,
+AssertionError: "additional assistant places must be0or2" does not match "additional assistant places must be0,2or4"
+Ran 1 test in 0.006s
+FAILED (failures=7)
