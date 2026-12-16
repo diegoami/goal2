@@ -756,6 +756,15 @@ strict extended result/publication validation and the visible size/bench control
 require their own contracts before activation. Existing native season readers
 continue to require twenty members in their unextended path.
 
+## Rename at the held team menus (T350)
+
+[confirmed: archaeology T145/05cbc108, #750; designed: T350] The vendored kit's `Match.answer(edit_only=True, names={word: text})`
+presses the original's F2 on SELECT TEAM and types `text` into its own name editor (`1771:4859` over `214B:1086`): at the configured
+`pre_match` decision (squad or made pool), at `half_time`, `substitution`, `pause` and `extra_time`; every other decision, and a rename
+without `edit_only`, refuses naming the context and consumes nothing. The vendored `README.md` stays at upstream `0f9f87f4`
+(the link-complete one, T234; `tools/watched_evidence.py`'s `SOURCE_OVERRIDES`), so its chapter on F2 is upstream's
+`runtime/original_match/README.md` at `05cbc108`, not a file here. Root workers, the controller and the window do not pass `names` yet.
+
 ## Explicit selected-bench validation
 
 [designed: owner #777/T236; confirmed: accepted T138b/a492059d]

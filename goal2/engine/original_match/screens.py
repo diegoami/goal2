@@ -11,6 +11,11 @@ scan code adjusted (Left -1, Right -2, End..PgDn -3) plus 0x64."""
 ENTER, ESC = 0x0D, 0x1B
 UP, DOWN, LEFT, RIGHT = 0xAC, 0xB1, 0xAE, 0xAF
 KEY_R, KEY_T = ord("R"), ord("T")     # upcased by 23E4:19B2 before E44F compares them
+# [confirmed: named/seg_0791_13.c E44F `cVar3 == -0x60`, code/seg_0791_22.asm E6DC `cmp al, 0xa0`; 214B:08DD's code for an extended key is its scan code + 0x64
+# (F2 = 0x3C, so 0xA0 = -0x60)] F2 on SELECT TEAM edits the highlighted player's name (1771:4859 edit_player_name).
+KEY_F2 = 0xA0
+NAME_MAX = 12           # [confirmed: 1771:4859 passes the editor 214B:1086 the limit 0xC] characters typed, the initial included
+NAME_SURNAME = 10       # [confirmed: 1771:4859 stores the surname with sys_str_store_max(10)] the stored surname's longest length
 
 # The team menu ED8A (named seg_0791_12.c in_match_menu): ten items, 1-5 for team 1 (DS:9B36) and 6-10 for
 # team 0 (DS:9B34): `local_4 = local_9 < 6; local_7 = DS:9B34[local_4]`. Per side: +0 team tactics (1771:1981),
@@ -44,9 +49,11 @@ class MenuPlan:
     tactics and man-marking), then play.
 
     tactics: {element 1..8: bool}. subs: [(off, on)]. positions: {player: code 0..13}. marking: {player: opponent
-    player word or 0}. own: {player: {element 1..4: True, False or None (no override)}}."""
+    player word or 0}. own: {player: {element 1..4: True, False or None (no override)}}. names: {player: the text
+    typed into F2's editor (T145)}."""
 
-    def __init__(self, side, tactics=None, subs=None, positions=None, marking=None, own=None, request_substitution=None):
+    def __init__(self, side, tactics=None, subs=None, positions=None, marking=None, own=None, request_substitution=None,
+                 names=None):
         self.side = side
         self.tactics = {int(e): bool(v) for e, v in (tactics or {}).items()}   # keys may be JSON strings
         self.jobs = [("sub", int(a), int(b)) for a, b in (subs or [])]
@@ -55,6 +62,12 @@ class MenuPlan:
         for p in sorted(players):
             self.jobs.append(("own", p, {int(e): v for e, v in ((own or {}).get(p) or (own or {}).get(str(p)) or {}).items()},
                               (marking or {}).get(p, (marking or {}).get(str(p)))))
+        # [designed: T145] A rename is the last job of a visit: the editor changes no squad order, position or
+        # marking, so nothing else depends on when it is made.
+        self.jobs += [("name", int(p), str(t)) for p, t in (names or {}).items()]
+        self.in_name = False
+        self.name_keys = []               # the editor's keys still to be read (214B:112B), consumed by name_key()
+        self.name_entered = self.name_returned = False
         if request_substitution is not None and type(request_substitution) is not bool:
             raise ValueError("request_substitution: a desired boolean")
         self.request_goal = request_substitution
@@ -180,6 +193,14 @@ class MenuPlan:
                     self._next_job(f"position {job[2]} not reached")
                     continue
                 return self.act(KEY_R)
+            if kind == "name":
+                if self.in_name:                  # back from the editor
+                    self.end_name()
+                    self.done.append(job)
+                    self._next_job()
+                    continue
+                self.begin_name(job)
+                return self.act(KEY_F2)
             if kind == "own":
                 if self.in_own:                   # back from his own tactics
                     self.in_own = False
@@ -190,6 +211,44 @@ class MenuPlan:
                 self.in_own, self.own_failed, self.presses = True, False, 0
                 return self.act(KEY_T)
         return self.act(ESC)
+
+    # -- the name editor (1771:4859 over 214B:1086) -----------------------------------------------------------
+    def begin_name(self, job):
+        """F2 is about to be pressed for `job`: the editor then reads the typed characters and Enter."""
+        self.in_name = True
+        self.name_keys = [ord(c) for c in job[2]] + [ENTER]
+
+    def end_name(self):
+        """The visit is done only if the original's own routine was entered with this job and returned with every
+        key read (T145: the witnesses below, as T135's position visits)."""
+        if not (self.in_name and self.name_entered and self.name_returned):
+            raise ScreenError("the original's name editor was not visited for the requested rename")
+        self.in_name = self.name_entered = self.name_returned = False
+
+    def observe_name_entry(self, player, row, column, key):
+        """[confirmed: 1771:4859's far arguments (player, row, column) and E44F's call with (word, 8, 2)] The routine
+        is entered for this job's player, from F2."""
+        job = self.jobs[self.job] if self.job < len(self.jobs) else None
+        if (not self.in_name or self.name_entered or job is None or job[0] != "name"
+                or (player, row, column, key) != (job[1], 8, 2, KEY_F2)):
+            raise ScreenError("the original's name editor was entered for something other than the requested rename")
+        self.name_entered = True
+
+    def observe_name_return(self, player):
+        """E44F's return from 1771:4859 (the discarded player argument still on the stack): the editor took every
+        typed key, Enter last."""
+        job = self.jobs[self.job] if self.job < len(self.jobs) else None
+        if (not self.name_entered or self.name_returned or self.name_keys or job is None
+                or job[0] != "name" or player != job[1]):
+            raise ScreenError("the original's name editor returned before it read every typed key")
+        self.name_returned = True
+
+    def name_key(self):
+        """[confirmed: 214B:1086's one key read, 214B:112B; the editor takes 0x20..0x7E as text and Enter ends it
+        (named/seg_214B_02.c)] The editor's next key."""
+        if not self.in_name or not self.name_keys:
+            raise ScreenError("the name editor asked for a key the plan did not queue")
+        return self.name_keys.pop(0)
 
     # -- a player's own tactics (1771:4B61) ---------------------------------------------------------------
     def own_key(self, row, own_set, marking_word, team_set, can_mark):

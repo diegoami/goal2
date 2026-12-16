@@ -49,7 +49,7 @@ class PreMatchPlan(S.MenuPlan):
         self._mark_pending = False
         # [T135/#720] Preserve MenuPlan's sub/position/own order without
         # coercing the distinct native C action into a numeric R goal.
-        at = next((i for i, job in enumerate(self.jobs) if job[0] == "own"), len(self.jobs))
+        at = next((i for i, job in enumerate(self.jobs) if job[0] in ("own", "name")), len(self.jobs))
         self.jobs[at:at] = [("position", int(p), c) for p, c in (positions or {}).items()]
         if positions and "select" not in self.steps:
             self.steps.insert(-1, "select")
@@ -145,6 +145,36 @@ class PreMatchPlan(S.MenuPlan):
             elif not has or value != goal:
                 raise MatchError("original pre-match own value was not reached")
         self._own_returned = True
+
+    def _name_select_key(self, s, job):
+        """[confirmed: seg_0791_13.c E44F: F2 acts on the highlighted word of either pane, `select_team_word_pointer`] Reach
+        the player in his pane as for T, then press F2; the editor's keys come from name_key()."""
+        player = job[1]
+        if self.in_name:
+            self.end_name()
+            self.done.append(job)
+            self._next_job()
+            return self.select_key(s)
+        in_pool = player not in s["squad"]
+        if in_pool and player not in s.get("pool", ()):
+            raise MatchError("pre-match rename player left squad/pool")
+        if self.pool_pane != in_pool:
+            self.pool_pane = in_pool
+            return self.act(S.LEFT)
+        if in_pool:
+            here = s["pool_scroll"] + s["pool_cursor"]
+            target = s["pool"].index(player) + 2  # F011/T128
+            if here != target:
+                self.moves += 1
+                if self.moves > 2 * MAX_MOVES:
+                    raise ScreenError("pool cursor did not reach the rename player")
+                return S.DOWN if here < target else S.UP
+        else:
+            target = s["squad"].index(player) + 1
+            if s["cursor"] != target:
+                return self.move(s["cursor"], target)
+        self.begin_name(job)
+        return self.act(S.KEY_F2)
 
     def _own_select_key(self, s, job):
         player = job[1]
@@ -267,6 +297,8 @@ class PreMatchPlan(S.MenuPlan):
             return self._position_key(s, job)
         if job[0] == "own":
             return self._own_select_key(s, job)
+        if job[0] == "name":
+            return self._name_select_key(s, job)
         if job[2] not in s["squad"] and job[2] in s.get("pool", ()):
             return self._pool_key(s, job)
         # Mark the nonzero incoming player first: DEA6 refuses to mark an empty outgoing slot.
