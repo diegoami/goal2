@@ -51,6 +51,14 @@ pre-Play routines, the branch 000E:772A and `play_action()`, delivered as T140 i
 and goal2 adopts it by a re-vendor (T170ch) rather than waiting for another session. Both required seasons (1992/stage 2, 1994/stage 5)
 are proved press by press against the original from the opening to the terminal boundary (T170cj, T170f; receipts on #566).
 
+[designed: owner, 2026-12-16] **v0.2 is the first release of the m3 native route** (checklist and plan: #1129). Required for 0.2.0, beside the
+owner's playtest: watching another country's match (#570), cancelling or rearranging your own friendly (#571) and F2 at the held pre-match
+bench. Each needs upstream work in goal2-archaeology first, then one re-vendor.
+[designed: owner, 2026-12-16] **v0.3 is a web application that runs in the player's browser**, with no server for the game engine (poor
+performance accepted at first; [docs/web-app.md](docs/web-app.md), #1130). **GOAL.DAT is not a requirement for the player: the page fetches it
+at the start from a URL the deployment configures; the repository and its releases stay clean (rule 14 unchanged), and no session uploads the
+file.**
+
 ## Resuming authorised work
 
 [designed: owner handover, 2026-10-29] Continue in the owner's selected fresh Claude
