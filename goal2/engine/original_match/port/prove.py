@@ -151,7 +151,22 @@ class Prover:
     """The proof of every installed port's calls (port.install's Installed). armed() says whether a call is proved
     (Match: from a given draw on); where() describes the match's point for a message (the minute, the draw)."""
 
-    def __init__(self, machine, installed, armed=lambda: True, where=lambda: ""):
+    def __init__(self, machine, installed, armed=lambda: True, where=lambda: "", sites=None):
+        """sites [designed: owner, 2026-12-05, #738; T132]: None (every installed routine's calls are proved), or the
+        routines armed by site: a non-empty collection of installed entry addresses ('0791:DEA6'). Then only a call
+        of a declared routine made outside any proved call is proved; any other such call runs as its port, unproved
+        and counted `unarmed` (as `before` counts a call before armed()), and nothing of it is compared or replayed.
+        Inside an armed call everything is as without sites: its nested calls run as their ports and are proved as
+        part of it, and what a proof cannot replay (a port's own key read, match.py) is refused there as before."""
+        if sites is not None:
+            entries = {address for reg, _ in installed.loaded for address in reg.entries}
+            if (isinstance(sites, (str, bytes)) or not hasattr(sites, "__iter__")):
+                raise PortError("sites: a collection of installed routine entries")
+            sites = frozenset(sites)
+            unknown = sorted(str(a) for a in sites if a not in entries)
+            if not sites or unknown:
+                raise PortError("sites: a non-empty collection of installed routine entries; not installed: "
+                                f"{', '.join(unknown) or 'none given'}")
         if machine.muted_hook is not None:
             raise PortError("one proof per machine")
         taken = [n for n in ("site_tap", "write_tap", "io_tap", "listen_tap") if getattr(machine, n) is not None]
@@ -162,11 +177,12 @@ class Prover:
                             "shared buffer, a bound read kept for later, ...) were made on this machine: a proof "
                             "cannot order or replay them; prove a machine on which Machine.uc was never used")
         machine.proving = True                # from here on (construction included) Machine.uc denies by default
-        self.m, self.armed, self.where = machine, armed, where
+        self.m, self.armed, self.where, self.sites = machine, armed, where, sites
         self.state = None
         self._visit = None          # the kit site whose handlers run now, during a proved call's port run
         self.proved, self.nested, self.before, self.scratch, self.dead = {}, {}, {}, {}, {}
         self.listened = {}          # per routine: the kit's write listener calls compared in its proved calls
+        self.unarmed = {}           # per routine outside the declared sites: its calls run unproved (sites only)
         names = {}
         for reg, _ in installed.loaded:
             for address in reg.entries:
@@ -176,6 +192,7 @@ class Prover:
             lin = machine.lin(address)
             machine._ports[lin] = self._wrap(address, machine._ports[lin], installed.calls)
             self.proved[address] = self.nested[address] = self.before[address] = self.listened[address] = 0
+            self.unarmed[address] = 0
             self.scratch[address] = {r: 0 for r in REGS_SCRATCH}
             self.dead[address] = {}
         self._own_index = len(machine._writes)  # the kit's listeners before it run before it at a write, the rest after
@@ -281,6 +298,9 @@ class Prover:
                     if done is not None:
                         done(frame)
                 return runner(machine, nested_done)
+            if self.sites is not None and address not in self.sites:
+                self.unarmed[address] += 1      # outside the declared sites: its port runs, unproved (#738)
+                return runner(machine, done)
             if not self.armed():
                 self.before[address] += 1
                 return runner(machine, done)
@@ -597,7 +617,12 @@ class Prover:
         return f"linear 0x{linear:05X}{where}"
 
     def summary(self):
-        """{address: {"proved", "nested", "before": n, "dead": {register: n}, "scratch": {register: n}}}."""
-        return {a: {"proved": self.proved[a], "nested": self.nested[a], "before": self.before[a],
-                    "dead": dict(self.dead[a]), "scratch": {r: n for r, n in self.scratch[a].items() if n}}
-                for a in self.names}
+        """{address: {"proved", "nested", "before": n, "dead": {register: n}, "scratch": {register: n}}}, and
+        "unarmed": n when the proof is armed by site."""
+        out = {a: {"proved": self.proved[a], "nested": self.nested[a], "before": self.before[a],
+                   "dead": dict(self.dead[a]), "scratch": {r: n for r, n in self.scratch[a].items() if n}}
+               for a in self.names}
+        if self.sites is not None:
+            for a in out:
+                out[a]["unarmed"] = self.unarmed[a]
+        return out

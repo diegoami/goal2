@@ -48,8 +48,12 @@ SITE_MENU = "214B:157C"        # 214B:1560's read; its caller says which menu:
 MENU_TEAM, MENU_TACTICS = "0791:EE9F", "1771:1A24"     # ED8A (EE9A), 1771:1981 (1A1F)
 MENU_OWN = "1771:4C0A"         # 1771:4B61 a player's own tactics (4C05); 1560's [bp+6] is its row count, 5 with
 OWN_TACTICS, PLAYER_STATUS = 0x0F, 0x10   # the man-marking row; player +0xF own tactic set, +0x10 status (F010)
+SITE_NAME_KEY = "214B:112B"    # 214B:1086's key read (the call of 08DD at 1128): the name editor F2 opens (T145)
+KP_NAME = "214B:0DB9"          # 214B:0D90's poll of 0723 (the call at 0DB6) in that editor's wait for a key
+NAME_EDIT, NAME_RETURN = "1771:4859", "0791:E700"   # edit_player_name; E44F's F2 case (E6DC) calls it at E6FB and returns here
 SITE_MESSAGE = "214B:098A"     # 214B:0983, the message routines' read (04F8, 1765)
 MESSAGE_IF = "214B:1765"       # message_if_flag(text far pointer at [SP+4], flag at [SP+8]): shows text when flag
+INITIALS_PTR = 0x9B70          # far pointer to the players' initials, one byte a word (1771:4859's `DS:9B70 + player`)
 PLAYER_POSITION, PLAYER_ENERGY = 0x06, 0x0E   # player record: position code (0 the keeper), energy (0 injured; F018)
 KP_POLL, KP_WAIT, KP_PROMPT, KP_NOTICE = "0791:93C2", "0791:CC54", "0791:CEDE", "0791:8047"
 WAIT_FROM = {0xCED9: "prompt", 0x8042: "notice"}   # 0791:CC2E's callers: CC7B (CED6), 7FCF (803F)
@@ -58,6 +62,8 @@ MENU_CONTEXT = {"0791:F20A": "pre_match", "0791:F331": "post_match", "0791:9AE3"
                 "0791:8103": "substitution", "0791:945B": "pause", "0791:9B42": "extra_time",
                 "0791:9B70": "extra_time"}     # ED8A's callers: F207, F32E, 9A32 (9AE0), 8062 (8100), 9372, 9B0C, 9B5B
 DECIDED_AT_MENU = ("half_time", "pause", "extra_time")
+# [designed: T145; confirmed: named/seg_0791_13.c E44F, F2 is ungated] The decisions whose team menu (ED8A) opens SELECT TEAM
+NAME_CONTEXTS = ("pre_match", "half_time", "substitution", "pause", "extra_time")
 NOTICE, PROMPT, WAIT = "0791:7FCF", "0791:CC7B", "0791:CC2E"
 TICK, MATCH_PLAYED = "0791:970C", "0791:F2E3"       # the clock (E011 notes 4); F1F6 after play_match
 PLAY_MATCH = "0791:F098"       # play_match, called by F1F6 at F2E0 after the set-up and the team screen
@@ -322,7 +328,7 @@ class Match:
             self.st["national_roster"]=extended
         self._call(RUN_MATCH, RUN_MATCH_RETURN)
 
-    def _initialize_session(self, fixture, ports, prove):
+    def _initialize_session(self, fixture, ports, prove, prove_sites=None):
         """Shared Python bookkeeping only; caller owns all entry/setup effects."""
         self.st = fresh_state(self._players_now([fixture.first, fixture.second]))
         self._queue = []
@@ -331,20 +337,34 @@ class Match:
         self._names = None
         self._hooks()
         self._install_ports(ports)
-        self._install_proof(prove)
+        self._install_proof(prove, prove_sites)
 
     @classmethod
-    def from_route_entry(cls, image, fixture, context, *, managed=None, timeout_s=600):
+    def from_route_entry(cls, image, fixture, context, *, managed=None, timeout_s=600,
+                         engine='port', ports=None, prove=None, prove_sites=None):
         """Ordinary port Match at an already-prepared F1F6 entry, without setup.
 
         Validates the actual full CPU/far-call/fixture context before creating
         any mutable machine. Manager identities, all memory and RNG are kept.
         Defaults and setup of the normal constructor remain unchanged.
+        engine, ports, prove [T132 Done-when 2, #709]: the constructor's own
+        modes, with its own rules (engine='port' runs ['all'] plus `ports` and
+        refuses a proof; engine='original' runs the original's code under
+        Unicorn, with `ports` if given, and may prove them), so the same entry
+        can be driven on the original as the original-backed control.
+        prove_sites [designed: owner, 2026-12-05, #738]: with prove, the
+        routines armed by site (port/prove.py Prover's `sites`); None arms all.
         """
         from .machine import REGS
         from .port.engine import PortMachine
         if cls is not Match:
             raise ValueError('route entry creates an ordinary Match only')
+        if engine not in ('original', 'port'):
+            raise ValueError('engine: original or port')
+        if engine == 'port' and prove is not None:
+            raise ValueError('engine=port cannot run an inline original proof; compare backends externally')
+        if prove_sites is not None and prove is None:
+            raise ValueError('prove_sites: only with prove')
         if set(context) != set(REGS) or any(type(v) is not int for v in context.values()):
             raise ValueError('route entry requires the complete16-register context')
         if image.build_problems():
@@ -380,15 +400,20 @@ class Match:
         if type(managed) is not int or not 1<=managed<=128 or (humans and managed!=humans[0]):
             raise ValueError('route entry managed country does not match its existing manager')
         self=cls.__new__(cls)
-        self.engine='port';self.timeout_s=timeout_s;self.m=PortMachine(image.memory,image.load)
+        self.engine=engine;self.timeout_s=timeout_s
+        if engine=='port':
+            self.m=PortMachine(image.memory,image.load);ports=['all']+list(ports or ())
+        else:
+            self.m=Machine(image.memory,image.load)
         self.image_header=image.header;self.image_tail=bytes(image.memory[MEM_SIZE:]);self.image_sha256=image.sha256()
         self.tables=getattr(image,'tables',None);self.inputs=[]
         self.fixture_ptr=(segment,offset)
         self.opts={'first':fixture.first,'second':fixture.second,'index':index,'managed':managed,
                    'captain':None,'seed':None,'ticks':False,'record_draws':False,'delay_byte':None,
                    'kind':fixture.kind,'substitutions':None,'engine':'port','tail':False}
+        if engine!='port':del self.opts['engine']   # as the constructor: only the port engine is named
         self.side=(0 if managed==fixture.first else 1) if managed in (fixture.first,fixture.second) else None
-        self._initialize_session(fixture,['all'],None)
+        self._initialize_session(fixture,ports,prove,prove_sites)
         for name,value in regs.items():self.m.set_reg(name,value)
         self.end_lin=self.m.lin(RUN_MATCH_RETURN);self.st['fresh']=True
         if self.m.read(0,MEM_SIZE)!=bytes(data[:MEM_SIZE]) or any(self.m.reg(k)!=v for k,v in regs.items()):
@@ -452,10 +477,13 @@ class Match:
             self._install_draw_recorder()
         self._route_entry_configured = True
 
-    def _install_proof(self, prove):
-        """The proof mode (T59, port/prove.py): the ports' calls from the draw `prove` on, side by side."""
+    def _install_proof(self, prove, sites=None):
+        """The proof mode (T59, port/prove.py): the ports' calls from the draw `prove` on, side by side; `sites`
+        (#738): only the declared routines' calls (Prover's sites)."""
         self.prover = None
         if prove is None:
+            if sites is not None:
+                raise ValueError("prove_sites: only with prove")
             return
         if not self.ports:
             raise ValueError("prove: a proof needs ports")
@@ -465,7 +493,8 @@ class Match:
             raise ValueError("prove: from a draw > 0 needs record_draws")
         from .port.prove import Prover
         self.prover = Prover(self.m, self.ports, armed=lambda: len(self.st["draws"]) >= prove,
-                             where=lambda: f"minute {self.m.rd(MINUTE)}, after draw {len(self.st['draws'])}")
+                             where=lambda: f"minute {self.m.rd(MINUTE)}, after draw {len(self.st['draws'])}",
+                             sites=sites)
 
     def port_frames(self):
         """The port frames waiting on a call of the original's code now, outermost first (port/guest.py): a
@@ -689,7 +718,7 @@ class Match:
 
     def answer(self, substitutions=(), tactics=None, positions=None, marking=None, own_tactics=None, quick=False,
                speed=None, shootout_order=None, taker=None, edit_only=False,
-               request_substitution=None, opportunity=None, captain=_NO_CAPTAIN, post_match_exit=None):
+               request_substitution=None, opportunity=None, captain=_NO_CAPTAIN, post_match_exit=None, names=None):
         """goal2's answer to the waiting decision; nothing given plays on.
         edit_only: execute edits at a legal half-time/substitution menu, or team-tactics-only edits at an
           ordinary pause/extra-time menu, and yield a fresh decision before Play. An ordinary subsequent answer continues;
@@ -707,6 +736,17 @@ class Match:
         marking: {player: opponent player word, or 0} (1771:49B8). Configured pre-match
           edits also accept None for inherit; 0 is explicit protected zone, distinct from inherit.
         own_tactics: {player: {element 1..4: True, False or None for the team's}} (his own setting, 1771:4B61).
+        names: {player word: text} with edit_only (T145): F2 on SELECT TEAM (named/seg_0791_13.c E44F, 1771:4859
+          edit_player_name over the editor 214B:1086): the text is typed into the original's editor for the highlighted
+          player and Enter ends it, so the editor itself (its 12-character limit, the first key replacing the old name,
+          the capitalising) makes the name: the first character is the initial (DS:9B70 + word), the rest, without
+          one following space, the surname (DS:9B6C + 11 * word, up to 10 characters, the first capitalised), and
+          DS:0C1A is set. The player is of the managed squad or, at a configured pre_match decision, the made pool
+          (F2 is not gated by the pane or the budget); the text is 1..12 printable ASCII characters (0x20..0x7E),
+          the first not a space. Contexts: pre_match (configured), half_time, substitution, pause and extra_time
+          (the team menu's SELECT TEAM is open at each; F2 is ungated in it). Any other decision refuses it.
+          The names after the visit read back through 1771:2E93 player_name: later events and the post-match
+          state use them. It combines with the other edits of a visit (done last, after swaps and positions).
         quick: the rest as a quick result (the original's R key in play). speed: the original's speed byte 0..5
           (presentation only: it never changes the match, E033 notes).
         shootout_order: at the `shootout_order` decision only (and nothing else there): player words of the
@@ -718,6 +758,12 @@ class Match:
         # E44F Enter changes the request, and 7FCF accepts/dismisses a timed notice.
         # Validate all new inputs before consuming the waiting decision/replay.
         context = self.st["waiting"]["context"]
+        # [designed: T145] A rename is an edit of a stopped menu, never a field of Play: the context is named in the
+        # refusal. The named contexts are those whose team menu opens SELECT TEAM (E44F), where F2 is ungated.
+        if names and (not edit_only or context not in NAME_CONTEXTS
+                      or (context == "pre_match" and not self.opts.get("pre_match_edits"))):
+            raise ValueError(f"names (F2) need edit_only at a stopped team menu of {', '.join(NAME_CONTEXTS)} "
+                             f"(pre_match only when configured), not at {context}")
         if context == "post_match" or post_match_exit is not None:
             # [designed: T139] Explicit review Exit is replayable and leaves
             # the completed match's gameplay decision history intact.
@@ -725,7 +771,7 @@ class Match:
                     or substitutions or tactics is not None or positions or marking or own_tactics
                     or quick or speed is not None or shootout_order is not None or taker is not None
                     or edit_only or request_substitution is not None or opportunity is not None
-                    or captain is not _NO_CAPTAIN):
+                    or captain is not _NO_CAPTAIN or names):
                 raise ValueError("post-match review requires an explicit Exit by itself")
             self._replay_action("answer", {"post_match_exit": True})
             self.st["answer"] = {"post_match_exit": True}
@@ -740,7 +786,7 @@ class Match:
                     or edit_only or substitutions or (tactics is not None and tactics != {}) or positions
                     or marking or own_tactics or quick or speed is not None
                     or shootout_order is not None or taker is not None
-                    or request_substitution is not None or opportunity is not None):
+                    or request_substitution is not None or opportunity is not None or names):
                 raise ValueError("captain is a configured pre-match Play input only, without other changes")
             if captain is not None and (type(captain) is not int
                     or captain not in self._squad(self.opts["managed"])[:11]
@@ -752,7 +798,7 @@ class Match:
                     or type(opportunity) is not str or opportunity not in ("accept", "dismiss", "timeout")
                     or edit_only or request_substitution is not None or substitutions or tactics is not None
                     or positions or marking or own_tactics or quick or speed is not None
-                    or taker is not None or shootout_order is not None):
+                    or taker is not None or shootout_order is not None or names):
                 raise ValueError("opportunity needs accept/dismiss/timeout at its waiting opt-in notice only")
             value = {"opportunity": opportunity}
             self._replay_action("answer", value)
@@ -764,7 +810,7 @@ class Match:
             if (not controlled or type(request_substitution) is not bool or context != "pause"
                     or not edit_only or self.m.rd(S.SUBS_ALLOWED, 1) or substitutions or positions
                     or marking or own_tactics or quick or speed is not None or taker is not None
-                    or shootout_order is not None):
+                    or shootout_order is not None or names):
                 raise ValueError("request_substitution needs a desired boolean at an opt-in ordinary paused edit")
         # [designed: #663, goal2#599] An edit is a real stopped-menu visit without Play.
         # Default answers and the legacy in-play request API retain their existing behavior.
@@ -772,21 +818,23 @@ class Match:
             context = self.st["waiting"]["context"]
             # [designed: goal2#610, #679] The original team-tactics menu is available
             # during a pause even when SELECT TEAM cannot make substitutions.
-            paused_tactics = (context in ("pause", "extra_time") and tactics is not None
+            paused_tactics = (context in ("pause", "extra_time") and (tactics is not None or bool(names))
                               and not (substitutions or positions or marking or own_tactics))
-            legal_bench = context in ("half_time", "substitution") and self.m.rd(S.SUBS_ALLOWED, 1)
+            legal_bench = context in ("half_time", "substitution") and (
+                self.m.rd(S.SUBS_ALLOWED, 1)
+                or (bool(names) and not (substitutions or positions or marking or own_tactics)))
             # [T132, #709] A configured pre-match decision takes the team tactics and/or
             # swap pairs anywhere within the twenty or out of the made pool (the generic validation
             # below checks the squad-or-pool membership); DEA6's pre-play swaps have no
             # budget gate and are not deferred. T135 also drives R/C positions through4952.
             pre_match = (context == "pre_match" and self.opts.get("pre_match_edits")
-                         and (tactics is not None or substitutions or positions or own_tactics or marking))
+                         and (tactics is not None or substitutions or positions or own_tactics or marking or names))
             if (not (legal_bench or paused_tactics or pre_match or request_substitution is not None) or quick
                     or speed is not None or taker is not None or shootout_order is not None):
                 raise ValueError("edit_only needs a legal stopped bench, a tactics-only paused menu "
                                  "or a configured pre-match edit, without play-on inputs")
         if self.st["waiting"]["context"] == "set_piece":
-            if substitutions or tactics or positions or marking or own_tactics or quick or speed is not None or shootout_order is not None:
+            if names or substitutions or tactics or positions or marking or own_tactics or quick or speed is not None or shootout_order is not None:
                 raise ValueError("the set-piece prompt takes taker only")
             if taker is not None and (isinstance(taker, bool) or not isinstance(taker, int) or taker not in self.st["waiting"]["available"]):
                 raise ValueError("taker: an available player of the managed eleven")
@@ -798,7 +846,7 @@ class Match:
         if taker is not None:
             raise ValueError("taker answers the set-piece prompt only")
         if self.st["waiting"]["context"] == "shootout_order":
-            if substitutions or tactics or positions or marking or own_tactics or quick or speed is not None:
+            if names or substitutions or tactics or positions or marking or own_tactics or quick or speed is not None:
                 raise ValueError("the shoot-out order takes shootout_order only")
             order = [int(w) for w in (shootout_order or [])]
             avail = self.st["waiting"]["available"]
@@ -848,7 +896,7 @@ class Match:
                                  "on the bench or, at a pre-match edit, in the pool")
         # [T135/#720; F010 4952] R/C are pre-match edit inputs, never
         # ignored fields on Play. C is explicit even when its value is unchanged.
-        if context == "pre_match" and (positions or own_tactics or marking) and not pre_match_pairs:
+        if context == "pre_match" and (positions or own_tactics or marking or names) and not pre_match_pairs:
             raise ValueError("pre-match personal inputs need configured edit_only")
         if pre_match_pairs:
             if positions is not None and not isinstance(positions, dict):
@@ -926,7 +974,28 @@ class Match:
             own = {int(p): {int(e): (None if v is None else bool(v)) for e, v in d.items()} for p, d in (own_tactics or {}).items()}
             if any(p not in squad or any(not 1 <= e <= 4 for e in d) for p, d in own.items()):
                 raise ValueError("own_tactics: {player of the managed squad: {element 1..4: True, False or None}}")
+        # [designed: T145] Validate every rename before the decision is consumed. The typed text is what the original's
+        # editor can take: printable ASCII (214B:1086 stores 0x20..0x7E as text), at most NAME_MAX (1771:4859 passes the
+        # limit 0xC). The first character becomes the initial, so a space cannot lead.
+        if names is not None and not isinstance(names, dict):
+            raise ValueError("names needs a {player word: text} map")
+        renames = {}
+        for player, text in (names or {}).items():
+            if type(player) not in (int, str) or type(text) is not str:
+                raise ValueError("names: {player word: text}")
+            try:
+                player = int(player)
+            except ValueError as exc:
+                raise ValueError("names: the player must be a word") from exc
+            if (not player or player in renames or player not in (squad + pool if pre_match_pairs else squad)):
+                raise ValueError("names: a distinct player of the current managed squad (or, at a configured "
+                                 "pre-match edit, the made pool)")
+            if not 1 <= len(text) <= S.NAME_MAX or any(not 0x20 <= ord(c) <= 0x7E for c in text) or text[0] == " ":
+                raise ValueError(f"names: 1..{S.NAME_MAX} printable ASCII characters (0x20..0x7E), the first not a space")
+            renames[player] = text
         edit = {"edit_only": True} if edit_only else {}
+        if renames:
+            edit["names"] = renames
         if late_captain:
             edit["captain"] = captain
         if request_substitution is not None:
@@ -941,7 +1010,8 @@ class Match:
                                      "answer": {"substitutions": subs, "tactics": sorted(tactics.items()),
                                                 "positions": sorted(positions.items()), "marking": sorted(marking.items()),
                                                 "own_tactics": sorted((p, sorted(d.items())) for p, d in own.items()),
-                                                "quick": bool(quick), "speed": speed, **edit}})
+                                                "quick": bool(quick), "speed": speed, **edit,
+                                                **({"names": sorted(renames.items())} if renames else {})}})
         self.st["waiting"] = None
 
     def _on_pre_match_swap(self, replay):
@@ -958,6 +1028,21 @@ class Match:
                     raise MatchError('extended outside recruitment has no original pair witness')
                 changed[changed.index(job[1])]=job[2]
                 self.st['national_roster']=changed
+
+    def _on_name_entry(self, replay):
+        # [confirmed: code/seg_0791_22.asm E6DC `cmp al, 0xa0`, E6E7-E6FB: E44F pushes the word, 8 and 2, in that order, and calls
+        # 1771:4859, so the column is at SP+4, the row at SP+6 and the word at SP+8 at its first instruction]
+        # The witness that F2's own routine ran for the plan's job; never a guest write.
+        observe = getattr(self._menu, "observe_name_entry", None)
+        if not replay and observe is not None:
+            observe(self.m.stack_word(8), self.m.stack_word(6) & 255, self.m.stack_word(4) & 255, self.m.rd(KEY, 1))
+
+    def _on_name_return(self, replay):
+        # [confirmed: code/seg_0791_22.asm E6FB call far 1771:4859, E700 the return, `retf 6`] After the call the discarded word
+        # argument remains at stack-2.
+        observe = getattr(self._menu, "observe_name_return", None)
+        if not replay and observe is not None:
+            observe(self.m.stack_word(-2))
 
     def _on_pre_match_position_entry(self, replay):
         # [confirmed: F010; 4952 prologue] Far entry has player at stack+4.
@@ -1023,11 +1108,12 @@ class Match:
             # shared tactics step and Play for the menu itself; no budget gate, no requests.
             from .route_team import PreMatchPlan
             plan = PreMatchPlan(self.side, tactics=answer.get("tactics"), subs=answer.get("substitutions"),
-                                positions=answer.get("positions"), marking=answer.get("marking"), own=answer.get("own"))
+                                positions=answer.get("positions"), marking=answer.get("marking"), own=answer.get("own"),
+                                names=answer.get("names"))
         else:
             plan = S.MenuPlan(self.side, tactics=answer.get("tactics"), subs=answer.get("substitutions"),
                               positions=answer.get("positions"), marking=answer.get("marking"), own=answer.get("own"),
-                              request_substitution=answer.get("request_substitution"))
+                              request_substitution=answer.get("request_substitution"), names=answer.get("names"))
         plan.edit_only = bool(answer.get("edit_only"))
         return plan
 
@@ -1120,6 +1206,8 @@ class Match:
         m.at(WAIT, self._on_wait)
         m.at("0791:D010", self._on_taker_accepted)
         m.at("0791:DF29", self._on_pre_match_swap)
+        m.at(NAME_EDIT, self._on_name_entry)
+        m.at(NAME_RETURN, self._on_name_return)
         m.at("1771:4952", self._on_pre_match_position_entry)
         m.at("0791:E72A", self._on_pre_match_position)
         m.at("1771:4B61", self._on_pre_match_own_entry)
@@ -1210,6 +1298,8 @@ class Match:
             has = self._prompt_key("prompt") is not None
         elif site == KP_NOTICE:
             has = self._prompt_key("notice") is not None
+        elif site == KP_NAME:           # F2's editor (T145): a key waits while the plan has typed text left
+            has = bool(getattr(self._menu, "name_keys", None))
         else:
             has = False                # replays, save-goal and summary questions, walk-offs: no key (No)
         return has
@@ -1259,6 +1349,11 @@ class Match:
             key = st["prompt"]["key"] if self.opts.get("substitution_control") else S.ENTER
             st["prompt"] = None
             return key
+        if site == SITE_NAME_KEY:
+            # [designed: T145; confirmed: 214B:1086 reads every key at this site] F2's editor reads the typed text.
+            if self._menu is None or not hasattr(self._menu, "name_key"):
+                self._fail("the name editor read a key the kit did not ask for")
+            return self._menu.name_key()
         if site == SITE_MESSAGE:
             return S.ENTER
         if site == TABLE_KEY and st["full_time"]:
@@ -1442,6 +1537,10 @@ class Match:
             if job[0] == "position":
                 self._emit("position", player=job[1], name=name(job[1]),
                            position=self._player(job[1], PLAYER_POSITION) if job[2] == "club" else job[2])
+            elif job[0] == "name":
+                # [confirmed: 1771:4859 stores the initial at DS:9B70's array + word, the surname at DS:9B6C's + 11 * word]
+                initial = self.m.read(self.m.far(INITIALS_PTR) + job[1], 1)[0]
+                self._emit("player_name", player=job[1], initial=chr(initial), name=name(job[1]))
             elif job[0] == "own":
                 squad = self._squad(self.opts["managed"])
                 slot = squad.index(job[1]) + 1 if job[1] in squad else 0
@@ -1474,7 +1573,7 @@ class Match:
             return
         if st["answer"] is not None:
             answer, st["answer"] = st["answer"], None
-            changes = [answer.get(k) for k in ("substitutions", "tactics", "positions", "marking", "own")]
+            changes = [answer.get(k) for k in ("substitutions", "tactics", "positions", "marking", "own", "names")]
             if not any(changes) and st["pending_subs"]:
                 answer["substitutions"] = [list(s) for s in st["pending_subs"]]   # default: what was asked for
             self._extras(answer)
@@ -2087,6 +2186,8 @@ class Match:
             for key in ("tactics", "positions", "marking"):
                 if key in answer:
                     answer[key] = [tuple(pair) for pair in answer[key]]
+            if "names" in answer:
+                answer["names"] = [tuple(pair) for pair in answer["names"]]
             if "own_tactics" in answer:
                 answer["own_tactics"] = [(player, [tuple(pair) for pair in tactics])
                                          for player, tactics in answer["own_tactics"]]

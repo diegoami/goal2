@@ -1,0 +1,6 @@
+check_premerge --expected-head ff9f93f3da232ef96bf12e2e9aa26ea9079933cd --jobs 2 (code identical at 72d8040c)
+run 1 (18:33-19:14 UTC): all modules pass except test_ui_grid_screens_t212 (314 s, no traceback in the log; the module alone passes: 45 tests OK in 281 s); another session was running tests on the same machine's memory limit
+run 2 (19:20-19:59 UTC), exit 0:
+PASS goal2.tests.test_core_replay_t140 (24 s)
+game tests: 385/385 modules pass, 273 tests skipped (slow tests not run)
+PASS pre-merge validation at ff9f93f3da232ef96bf12e2e9aa26ea9079933cd

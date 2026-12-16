@@ -1,0 +1,88 @@
+EEE
+======================================================================
+ERROR: test_a_decision_without_a_team_menu_refuses_and_names_its_context (goal2.tests.test_vendor_names_t350.VendoredNames.test_a_decision_without_a_team_menu_refuses_and_names_its_context)
+----------------------------------------------------------------------
+goal2.tests.pypy_engine.ChildTraceback: Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/pypy_engine.py", line 198, in main
+    answer = ("ok", resolve(target)(*args, **kwargs), None)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/test_vendor_names_t350.py", line 97, in at_other_context
+    m.answer(edit_only=True, names={word: TEXT})
+      ^^^^^^
+TypeError: Match.answer() got an unexpected keyword argument 'names'
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/test_vendor_names_t350.py", line 128, in test_a_decision_without_a_team_menu_refuses_and_names_its_context
+    self.assertEqual(pypy_engine.call(__name__ + ':at_other_context', reference_raw()), 'post_match')
+                     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/pypy_engine.py", line 133, in call
+    return start(target, *args, **kwargs).result()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/pypy_engine.py", line 122, in result
+    raise value from ChildTraceback(text)
+TypeError: Match.answer() got an unexpected keyword argument 'names'
+
+======================================================================
+ERROR: test_the_kit_renames_at_half_time_without_spending_a_substitution (goal2.tests.test_vendor_names_t350.VendoredNames.test_the_kit_renames_at_half_time_without_spending_a_substitution)
+----------------------------------------------------------------------
+goal2.tests.pypy_engine.ChildTraceback: Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/pypy_engine.py", line 198, in main
+    answer = ("ok", resolve(target)(*args, **kwargs), None)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/test_vendor_names_t350.py", line 118, in at_half_time
+    d = renamed(m, stream, word, regions(m, word))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/test_vendor_names_t350.py", line 35, in renamed
+    m.answer(edit_only=True, names={word: TEXT})
+      ^^^^^^
+TypeError: Match.answer() got an unexpected keyword argument 'names'
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/test_vendor_names_t350.py", line 131, in test_the_kit_renames_at_half_time_without_spending_a_substitution
+    result = pypy_engine.call(__name__ + ':at_half_time', reference_raw())
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/pypy_engine.py", line 133, in call
+    return start(target, *args, **kwargs).result()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/pypy_engine.py", line 122, in result
+    raise value from ChildTraceback(text)
+TypeError: Match.answer() got an unexpected keyword argument 'names'
+
+======================================================================
+ERROR: test_the_kit_renames_at_the_configured_pre_match_decision (goal2.tests.test_vendor_names_t350.VendoredNames.test_the_kit_renames_at_the_configured_pre_match_decision)
+----------------------------------------------------------------------
+goal2.tests.pypy_engine.ChildTraceback: Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/pypy_engine.py", line 198, in main
+    answer = ("ok", resolve(target)(*args, **kwargs), None)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/test_vendor_names_t350.py", line 60, in at_pre_match
+    d = renamed(m, stream, word, regions(m, word))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/test_vendor_names_t350.py", line 35, in renamed
+    m.answer(edit_only=True, names={word: TEXT})
+      ^^^^^^
+TypeError: Match.answer() got an unexpected keyword argument 'names'
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/test_vendor_names_t350.py", line 125, in test_the_kit_renames_at_the_configured_pre_match_decision
+    self.assertEqual(pypy_engine.call(__name__ + ':at_pre_match', reference_raw()), dict(context='pre_match', initial='X'))
+                     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/pypy_engine.py", line 133, in call
+    return start(target, *args, **kwargs).result()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/tmp/claude-0/s/264861861930/scratchpad/main-tree/goal2/tests/pypy_engine.py", line 122, in result
+    raise value from ChildTraceback(text)
+TypeError: Match.answer() got an unexpected keyword argument 'names'
+
+----------------------------------------------------------------------
+Ran 3 tests in 62.765s
+
+FAILED (errors=3)
