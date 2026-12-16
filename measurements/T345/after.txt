@@ -1,0 +1,15 @@
+T345 after.txt - GOAL2_SLOW=1, base 72b8ec86 + the four edits, 2026-12-16
+== goal2.tests.test_commentary_pause_t185
+Ran 8 tests in 362.471s
+OK
+== goal2.tests.test_live_card_overlay_619
+Ran 11 tests in 407.284s
+OK
+== goal2.tests.test_selected_bench_matches_t238
+Ran 4 tests in 513.650s
+OK
+== goal2.tests.test_native_match_day_t170at (alone)
+Ran 3 tests in 118.978s
+OK
+
+Note: run together with three other jobs (load 7) t170at failed once: Window.until's 120 s wall limit ('Did not settle in playing, screen NativeHalfTimeScreen'). Alone it passes in 119 s, as in the slow workflows.

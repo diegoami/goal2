@@ -175,7 +175,9 @@ class ActualMatchPause(unittest.TestCase):
                 pump(lambda: time.monotonic() >= until, 5, 'reading pause')
                 self.assertEqual((controller.drawn, controller.released, controller.acked,
                                   controller.shown(), model.state.match_count), frozen)
-                self.assertIn('PAUSED', pitch.wait_head.text())
+                # [owner playtest, 2026-12-03, #1058; T306, T345] reading holds the match without a notice box over the pitch
+                self.assertTrue(pitch.pitch.enlarged)
+                self.assertFalse(pitch.wait_box.isVisible())
                 key(window, Qt.Key.Key_Space)
                 self.assertFalse(controller.commentary_paused)
             key(window, Qt.Key.Key_R)

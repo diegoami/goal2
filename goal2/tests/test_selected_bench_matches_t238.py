@@ -20,6 +20,11 @@ from goal2.tests.test_campaign_competitive_publication import campaign
 from goal2.tests import pypy_engine, requires
 
 
+def without_marks(events):
+    """[derived: T309, T345] The events with the decisions' additive `marks` key set aside."""
+    return tuple(replace(ev, data={k: v for k, v in ev.data.items() if k != 'marks'}) for ev in events)
+
+
 class SelectedBenchMatches(unittest.TestCase):
     def test_public_preparation_uses_current_pool_for_larger_squad(self):
         state, template, fixture = campaign(index=42, kind=1)
@@ -211,7 +216,11 @@ class ActualSelectedBenchMatches(unittest.TestCase):
                             worker_pid = jobs.shared.engine.pid
                         self.assertIsNotNone(worker_pid)
                         self.assertEqual(jobs.shared.engine.pid, worker_pid)
-                        self.assertEqual(outcome.events, direct.events)
+                        # [derived: T309, T345] the worker adds the decision's `marks` (watched_match.decision_marks); the
+                        # bare engine does not, so the comparison sets that one additive key aside and checks it is there
+                        self.assertEqual(without_marks(outcome.events), direct.events)
+                        self.assertTrue(all(ev.data['marks'] and all(len(m) == 3 for m in ev.data['marks'])
+                                            for ev in outcome.events if ev.kind == 'decision' and 'team_context' in ev.data))
                         self.assertEqual(outcome.result, direct.result)
                         self.assertTrue(outcome.memory == direct.memory)
                         self.assertEqual(outcome.seeds, direct.seeds)
