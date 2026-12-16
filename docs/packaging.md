@@ -20,7 +20,7 @@ the run's commit, after `check-zip` again; it refuses any other run and an exist
 |---|---|---|
 | `python/` | the embeddable CPython 3.13 | the UI (PySide6) |
 | `python/python313._pth` | its entries, plus `Lib\site-packages` and `import site` | the embeddable distribution reaches nothing outside its folder otherwise |
-| `python/Lib/site-packages/` | the wheels of `tools/portable/requirements-win64.txt` (PySide6's Essentials and Addons with shiboken6, and Unicorn) and goal2 from its wheel; a development build also pygame-ce (`requirements-win64-development.txt`) | [designed: T340, #1104] only what the new window imports: below |
+| `python/Lib/site-packages/` | the wheels of `tools/portable/requirements-win64.txt` (PySide6's Essentials and Addons with shiboken6) and goal2 from its wheel; a development build also pygame-ce and Unicorn (`requirements-win64-development.txt`; T347: the release no longer carries Unicorn, the new window and the sealed engine under PyPy do not use it) | [designed: T340, #1104] only what the new window imports: below |
 | `pypy/` | the PyPy 3.11 Windows release | the match workers, about four times CPython's speed [confirmed: goal2-archaeology #620, CLAUDE.md 2026-10-29] |
 | `pypy/Lib/site-packages/goal2/` | goal2 from the same wheel, nothing else | the workers import only goal2's pure-Python modules; PyPy never sees the UI's packages |
 | `pypy/vcruntime140*.dll` | copied from the CPython | [derived: T147, the pinned archive's file list and `pypy.exe`'s import table] `pypy.exe` (and `pypyw.exe`, which the workers run under) imports `VCRUNTIME140.dll` but PyPy does not ship it; without it a machine without the Visual C++ runtime cannot start a match |

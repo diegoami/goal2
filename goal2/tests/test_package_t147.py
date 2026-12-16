@@ -203,10 +203,11 @@ class Layout(unittest.TestCase):
         self.assertIn("pypy3.11-", manifest["pypy"]["url"])
         lines = bp.requirements_hashed(bp.PORTABLE / manifest["wheels"]["requirements"])
         names = {l.split("==")[0] for l in lines}
-        self.assertLessEqual({"pyside6", "unicorn"}, names)
+        self.assertLessEqual({"pyside6"}, names)
         self.assertNotIn("pygame-ce", names)          # [designed: T340] a development build's only
+        self.assertNotIn("unicorn", names)            # [designed: T347] likewise
         development = bp.requirements_hashed(bp.PORTABLE / manifest["wheels"]["development_requirements"])
-        self.assertEqual({l.split("==")[0] for l in development}, {"pygame-ce"})
+        self.assertEqual({l.split("==")[0] for l in development}, {"pygame-ce", "unicorn"})
 
 
 class Originals(unittest.TestCase):

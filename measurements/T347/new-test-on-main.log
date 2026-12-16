@@ -1,0 +1,7 @@
+FAIL: test_the_development_set_adds_pygame_ce_and_unicorn_and_is_pinned (goal2.tests.test_package_trim_t340.Requirements.test_the_development_set_adds_pygame_ce_and_unicorn_and_is_pinned)
+FAIL: test_the_release_set_has_no_pygame_ce_no_webengine_no_pdf_and_no_unicorn (goal2.tests.test_package_trim_t340.Requirements.test_the_release_set_has_no_pygame_ce_no_webengine_no_pdf_and_no_unicorn)
+FAIL: test_a_release_zip_with_a_trimmed_wheel_is_refused (goal2.tests.test_package_trim_t340.ZipCheck.test_a_release_zip_with_a_trimmed_wheel_is_refused) (file='python/Lib/site-packages/unicorn/__init__.py')
+FAIL: test_a_release_zip_with_a_trimmed_wheel_is_refused (goal2.tests.test_package_trim_t340.ZipCheck.test_a_release_zip_with_a_trimmed_wheel_is_refused) (file='python/Lib/site-packages/unicorn-2.1.4.dist-info/METADATA')
+FAIL: test_the_real_manifest_pins_every_download (goal2.tests.test_package_t147.Layout.test_the_real_manifest_pins_every_download)
+Ran 37 tests in 2.861s
+FAILED (failures=5, skipped=1)

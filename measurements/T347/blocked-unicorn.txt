@@ -1,0 +1,24 @@
+T347 blocked-unicorn.txt - 2026-12-16, base 10fe5feb + the T347 edits; PYTHONPATH puts an importable 'unicorn' package first that raises ImportError('unicorn is not in the release ZIP'), as the release ZIP lacks it
+
+== tools/portable/smoke_window.py (GOAL.DAT import, native new career, first round, in the new window): exit 0
+== tools/portable/smoke_match.py (one watched match over the PyPy worker): exit 0, outcome hash equal to the unblocked run (match.json / match-cpython.json)
+
+== goal2.tests.test_native_player_name_t341 test_ui_native_rename_t342 test_ui_native_desk_t170bb test_ui_native_extended_t334
+Ran 68 tests in 136.399s
+FAILED (errors=8)
+60 pass (T341: real PyPy workers; T342; T334). The 8 errors are one cause, all in test_ui_native_desk_t170bb:
+their fixture 'original.source()' (test_best_twenty_t183a -> test_core_team_t107.start) calls Core.start, the Unicorn core
+(goal2/core/runner.py:340 _need_unicorn): the TEST ORACLE the plan keeps (plan.md: 'the Core stays only as the test oracle').
+No error is raised by shipped code. Tests that start the Core stay in the test requirements, not the release ZIP's.
+ERROR: test_native_desk_championship_draws_partial_and_historical_brackets
+ERROR: test_native_desk_history_shows_committed_sections_from_keyboard_and_pointer
+ERROR: test_native_desk_tournament_opens_reached_finals_and_stored_scorers
+ERROR: test_native_desk_tournament_opens_reached_finals_and_stored_scorers
+ERROR: test_native_desk_tournament_opens_reached_finals_and_stored_scorers
+ERROR: test_native_desk_tournament_opens_reached_finals_and_stored_scorers
+ERROR: test_native_enter_finals_gate_refuses_before_pool_mark_or_swap
+ERROR: test_native_squad_assistant_key_saves_the_original_recommendation
+
+== unblocked, for the comparison: the same four modules pass in the pre-merge gate (check_premerge, 383/383 at 6cb46275)
+
+== Pyodide probe (not T347; issue #1130): the sealed engine in WebAssembly, bit-identical (memory sha e4f9f700b98282f5), 390.1 s vs PyPy 91.3 s.
