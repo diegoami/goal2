@@ -65,11 +65,11 @@ def providers():
 
 
 class Requirements(unittest.TestCase):
-    def test_the_release_set_has_no_pygame_ce_no_webengine_and_no_pdf(self):
+    def test_the_release_set_has_no_pygame_ce_no_webengine_no_pdf_and_no_unicorn(self):
         names = release_names()
-        for gone in ("pygame-ce", "pyside6-webengine", "pyside6-pdf"):
+        for gone in ("pygame-ce", "pyside6-webengine", "pyside6-pdf", "unicorn"):
             self.assertNotIn(gone, names)
-        self.assertLessEqual({"pyside6", "pyside6-essentials", "pyside6-addons", "shiboken6", "unicorn"}, names)
+        self.assertLessEqual({"pyside6", "pyside6-essentials", "pyside6-addons", "shiboken6"}, names)
 
     def test_every_pyside6_module_the_code_imports_has_its_wheel_and_every_pyside6_wheel_is_needed(self):
         """The set is derived, not listed: a module the shipped code imports must come from a wheel in the release
@@ -82,11 +82,11 @@ class Requirements(unittest.TestCase):
         content = {n for n in names if n.startswith("pyside6-")}
         self.assertEqual(sorted(content - needed), [], "a PySide6 wheel in the release set that nothing imports")
 
-    def test_the_development_set_adds_pygame_ce_and_is_pinned(self):
+    def test_the_development_set_adds_pygame_ce_and_unicorn_and_is_pinned(self):
         manifest = json.loads(bp.MANIFEST.read_text())
         lines = bp.requirements_hashed(PORTABLE / manifest["wheels"]["development_requirements"])
-        self.assertEqual([l.split("==")[0] for l in lines], ["pygame-ce"])
-        self.assertNotIn("pygame-ce", release_names())
+        self.assertEqual([l.split("==")[0] for l in lines], ["pygame-ce", "unicorn"])
+        self.assertFalse({"pygame-ce", "unicorn"} & release_names())
 
 
 class Build(unittest.TestCase):
@@ -168,7 +168,8 @@ class ZipCheck(unittest.TestCase):
         for rel in (SITE + "pygame/__init__.py", SITE + "pygame_ce-2.5.8.dist-info/METADATA",
                     SITE + "PySide6/Qt6WebEngineCore.dll", SITE + "PySide6/QtWebEngineProcess.exe",
                     SITE + "pyside6_webengine-6.12.0.140.dist-info/METADATA", SITE + "PySide6/Qt6Pdf.dll",
-                    SITE + "pyside6_pdf-6.12.0.140.dist-info/METADATA"):
+                    SITE + "pyside6_pdf-6.12.0.140.dist-info/METADATA",
+                    SITE + "unicorn/__init__.py", SITE + "unicorn-2.1.4.dist-info/METADATA"):    # [designed: T347]
             with self.subTest(file=rel):
                 tampered = zip_with(archive, {rel: b"x"}, self.tmp / "tampered.zip")
                 with self.assertRaisesRegex(bp.BuildError, r"release ZIP holds .*" + re.escape(rel)):
@@ -183,7 +184,8 @@ class ZipCheck(unittest.TestCase):
 
     def test_a_development_zip_may_hold_pygame_ce_but_still_not_webengine_or_pdf(self):
         archive = self.build(development=True)
-        pygame = {SITE + "pygame/__init__.py": b"x", SITE + "pygame_ce-2.5.8.dist-info/METADATA": b"x"}
+        pygame = {SITE + "pygame/__init__.py": b"x", SITE + "pygame_ce-2.5.8.dist-info/METADATA": b"x",
+                  SITE + "unicorn/__init__.py": b"x", SITE + "unicorn-2.1.4.dist-info/METADATA": b"x"}      # [designed: T347]
         self.assertEqual(bp.check_zip(zip_with(archive, pygame, self.tmp / "dev.zip"))["build"], "development")
         for rel in (SITE + "PySide6/Qt6WebEngineCore.dll", SITE + "PySide6/Qt6Pdf.dll"):
             with self.subTest(file=rel):
@@ -212,6 +214,40 @@ class Engine(unittest.TestCase):
 class ShippedCodeNeedsNoTrimmedWheel(unittest.TestCase):
     """A guard, not a before/after: every module of the new window and the game layer imports with pygame, QtWebEngine
     and QtPdf unavailable (a lazy import inside a function is the AST test's, above)."""
+
+    def test_the_new_window_and_the_game_layer_do_not_reach_for_unicorn_but_the_engines_guarded_import(self):
+        """[designed: T347] The release ZIP does not carry unicorn. Importing every module of `goal2.ui` and `goal2.game`
+        with it unavailable asks for it from one place only, `original_match/machine.py`, whose import is guarded (the kit
+        imports without it, a match needs it): an unguarded `import unicorn` anywhere else in them would fail here."""
+        code = textwrap.dedent("""
+            import importlib, pkgutil, sys
+            asked = set()
+            class Blocker:
+                def find_spec(self, name, path=None, target=None):
+                    if name == "unicorn" or name.startswith("unicorn."):
+                        frame = sys._getframe(1)       # the importer: the first frame outside the import machinery
+                        while frame.f_globals.get("__name__", "").startswith(("importlib", "_frozen_importlib")):
+                            frame = frame.f_back
+                        asked.add(frame.f_globals.get("__name__") or "?")
+                        raise ImportError(f"{name} is not in the release ZIP")
+            sys.meta_path.insert(0, Blocker())
+            done = 0
+            for root in ("goal2.ui", "goal2.game"):
+                package = importlib.import_module(root)
+                for info in pkgutil.walk_packages(package.__path__, root + "."):
+                    if info.name.rsplit(".", 1)[-1] == "__main__":
+                        continue
+                    importlib.import_module(info.name)
+                    done += 1
+            print("imported", done, "asked-by", sorted(asked))
+        """)
+        env = dict(os.environ, QT_QPA_PLATFORM="offscreen", PYTHONPATH=str(ROOT))
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=tempfile.gettempdir(),
+                           env=env, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        self.assertRegex(r.stdout, r"imported \d{2,}")
+        asked = r.stdout.split("asked-by", 1)[1].strip()
+        self.assertEqual(asked, "['goal2.engine.original_match.machine']")
 
     def test_the_new_window_and_the_game_layer_import_without_them(self):
         code = textwrap.dedent("""

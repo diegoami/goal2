@@ -7,7 +7,8 @@ The folder (docs/packaging.md):
 - `python/`: the official embeddable CPython 3.13, its `._pth` file listing `Lib\\site-packages` and running
   `import site`, with the wheels of tools/portable/requirements-win64.txt and goal2 from its wheel installed there.
   [designed: T340, #1104] That set is what the new window imports (no pygame-ce, QtWebEngine or QtPdf); a development
-  build also installs pygame-ce (requirements-win64-development.txt) for the superseded desktop's pitch window, and
+  build also installs pygame-ce and, T347, unicorn (requirements-win64-development.txt) for the superseded desktop's pitch
+  window and core route, and
   check-zip refuses the trimmed wheels in a ZIP that does not ship them.
 - `pypy/`: the PyPy 3.11 Windows release, with goal2 from the same wheel in its own `Lib\\site-packages` (the match
   workers import only goal2's pure-Python modules) and the CPython's `vcruntime140*.dll` beside `pypy.exe` (and
@@ -61,12 +62,13 @@ VCRUNTIME = ("vcruntime140.dll", "vcruntime140_1.dll")
 SITE = "python/Lib/site-packages/"
 TRIMMED = {
     "pygame-ce": (SITE + "pygame_ce-", (SITE + "pygame/__init__.py",)),
+    "unicorn": (SITE + "unicorn-", (SITE + "unicorn/__init__.py",)),
     "pyside6-webengine": (SITE + "pyside6_webengine-", (SITE + "PySide6/Qt6WebEngineCore.dll",
                                                         SITE + "PySide6/QtWebEngineCore.pyd",
                                                         SITE + "PySide6/QtWebEngineProcess.exe")),
     "pyside6-pdf": (SITE + "pyside6_pdf-", (SITE + "PySide6/Qt6Pdf.dll", SITE + "PySide6/QtPdf.pyd")),
 }
-DEVELOPMENT_ONLY = {"pygame-ce"}
+DEVELOPMENT_ONLY = {"pygame-ce", "unicorn"}
 sys.path.insert(0, str(ROOT / "tools"))
 from check_premerge import FORBIDDEN  # noqa: E402
 

@@ -556,3 +556,4 @@ operational status.
 - [T344](T344.md): the milestone review's four SHOULD findings: the `editor_text` evidence tag, the T339 guard reading every call site, `best_twenty.recommend` at 0 or 2 places, the `PROVENANCE.md` row for `port/preplay.py` (#1119-#1122).
 - [T345](T345.md): four stale slow-suite expectations (`session.press()` since T303, the decisions' `marks` since T309, no PAUSED notice since T306) so both slow suites can run green (#1126).
 - [T346](T346.md): the match-day wait in `test_native_match_day_t170at` gets a match's budget (600 s), not a screen's, so the slow suites' parallel load does not fail it (#1126).
+- [T347](T347.md): the release ZIP drops Unicorn (`requirements-win64-development.txt`, `check_zip` refuses it); the new window and the season route run without it (#509).
