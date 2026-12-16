@@ -1,0 +1,34 @@
+T350 regression, head 72d8040c (code unchanged after), 2026-12-16, PyPy 3.11 children, GOAL2_ARCHAEOLOGY=delivery clone
+Fast pass (default run; slow tests skipped by their own marker):
+=== test_provenance	Ran 6 tests in 0.189s	OK
+=== test_season_vendor_t170a	Ran 2 tests in 0.325s	OK
+=== test_watched_runtime	Ran 10 tests in 1.246s	OK (skipped=1)
+=== test_watched_competitive_runtime	Ran 12 tests in 37.133s	OK (skipped=9)
+=== test_extended_bench_kit_t234	Ran 4 tests in 38.187s	OK
+=== test_prematch_roster_t170q	Ran 3 tests in 37.221s	OK
+=== test_prematch_preview_t170s	Ran 5 tests in 22.124s	OK (skipped=1)
+=== test_prematch_positions_t170u	Ran 5 tests in 18.626s	OK
+=== test_prematch_own_t170v	Ran 5 tests in 31.318s	OK
+=== test_prematch_marking_t170w	Ran 5 tests in 26.035s	OK
+=== test_prematch_view_t170x	Ran 6 tests in 13.407s	OK
+=== test_prematch_controller_t170y	Ran 9 tests in 20.439s	OK
+=== test_prematch_marks_t312	Ran 18 tests in 189.783s	OK
+=== test_held_prematch_t170z	Ran 14 tests in 110.525s	OK
+=== test_held_names_t349	Ran 4 tests in 11.715s	OK
+=== test_native_player_name_t341	Ran 14 tests in 17.175s	OK
+=== test_pypy_worker_t152	Ran 9 tests in 0.160s	OK (skipped=2)
+=== test_season_worker_t170o	Ran 8 tests in 13.357s	OK
+=== test_ci_inputs_802	Ran 4 tests in 1.300s	OK
+=== test_vendor_names_t350	Ran 3 tests in 65.525s	OK
+
+Slow pass (GOAL2_SLOW=1; the skipped tests above run):
+=== test_pypy_worker_t152	Ran 9 tests in 374.817s	OK
+=== test_watched_runtime	Ran 10 tests in 22.711s	OK
+=== test_prematch_preview_t170s	Ran 5 tests in 256.227s	OK
+=== test_season_session_t170b	Ran 5 tests in 1.943s	OK
+=== test_season_press_t170ci	Ran 6 tests in 2.786s	OK
+=== test_season_press_pipe_t303	Ran 10 tests in 4.660s	OK
+=== test_season_oracle_t170d	Ran 22 tests in 164.915s	OK
+=== test_watched_competitive_runtime	Ran 12 tests in 173.969s	OK
+
+verify_vendor() -> 54; tools/check_provenance.py -> 69 file(s) OK; tools/check_links.py -> links and JSON ok
