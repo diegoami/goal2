@@ -22,7 +22,7 @@ class HeldModel:
 
     def __init__(self,flow,owner):
         self.flow,self.owner=flow,owner
-        self._last=flow.controller.view
+        self._last=flow.controller.view;self._named=None
 
     @property
     def snapshot(self):
@@ -33,7 +33,24 @@ class HeldModel:
     def state(self):return self.snapshot.display_state(self.owner.state)
 
     @property
-    def goaldat(self):return self.owner.goaldat
+    def goaldat(self):
+        """[designed: T349, #1133] The owner's GOAL.DAT with every player's name and initial read from the held view's
+        memory, so a rename of the native squad or pool screen (T341/T342) shows here: the screens format names through
+        `model.goaldat`. Country names and the rest stay the file's. Read once per snapshot object (an edit's reply is a
+        new one) and per owner GOAL.DAT. A rename the owner itself holds (`owner.state.player_renames`) is laid over."""
+        snapshot,base=self.snapshot,self.owner.goaldat
+        cached=self._named
+        if cached is None or cached[0] is not snapshot or cached[1] is not base:
+            from dataclasses import replace
+            from goal2.game.memory_names import overlay
+            value=overlay(base,snapshot.display_state().mem)
+            renames=getattr(self.owner.state,'player_renames',None)
+            if renames:
+                names=list(value.player_names)
+                for word,name in renames.items():names[word]=name
+                value=replace(value,player_names=names)
+            cached=self._named=(snapshot,base,value)
+        return cached[2]
 
     @property
     def held_block_reason(self):

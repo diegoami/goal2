@@ -1,0 +1,95 @@
+# goal2.tests.test_held_prematch_t170z, test_prematch_* (all nine), test_season_prematch_seam_t170k, test_native_season_window_t170aa and the new test_held_names_t349, one process, on the T349 change, 2026-12-16
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+test_all_edit_arms_and_captain_play_equal_direct_worker (goal2.tests.test_prematch_controller_t170y.Actual.test_all_edit_arms_and_captain_play_equal_direct_worker) ... T170Y_CONTROLLER {"all16": [160, 4, 0, 0, 31588, 160
+ok
+test_native_invalid_xi_play_returns_to_fresh_view (goal2.tests.test_prematch_controller_t170y.Actual.test_native_invalid_xi_play_returns_to_fresh_view) ... ok
+test_same_process_confirmed_edit_and_first_play_reply_handoff (goal2.tests.test_prematch_controller_t170y.Pipe.test_same_process_confirmed_edit_and_first_play_reply_handoff) ... ok
+test_helpers_and_captain_none_omission_are_exact_packets (goal2.tests.test_prematch_controller_t170y.Pure.test_helpers_and_captain_none_omission_are_exact_packets) ... ok
+test_loss_malformed_stale_send_failure_and_detach_do_not_replay (goal2.tests.test_prematch_controller_t170y.Pure.test_loss_malformed_stale_send_failure_and_detach_do_not_replay) ... ok
+test_malformed_decision_batches_cannot_play_or_advance_waiting_match (goal2.tests.test_prematch_controller_t170y.Pure.test_malformed_decision_batches_cannot_play_or_advance_waiting_match) ... ok
+test_pure_refusal_repairs_same_decision_and_native_play_refusal_refreshes (goal2.tests.test_prematch_controller_t170y.Pure.test_pure_refusal_repairs_same_decision_and_native_play_refusal_refreshes) ... ok
+test_single_flight_keeps_old_view_until_verified_preview (goal2.tests.test_prematch_controller_t170y.Pure.test_single_flight_keeps_old_view_until_verified_preview) ... ok
+test_wrong_thread_and_local_invalid_helpers_are_pure (goal2.tests.test_prematch_controller_t170y.Pure.test_wrong_thread_and_local_invalid_helpers_are_pure) ... ok
+test_invalid_packets_are_pure_and_repairable (goal2.tests.test_prematch_marking_t170w.Actual.test_invalid_packets_are_pure_and_repairable) ... T170W_GUARDS {"cases": 10, "input_sha256": "f4a6935a46f500435163e2f0a2f762d34
+ok
+test_seam_equals_direct_records_memory_registers_and_events (goal2.tests.test_prematch_marking_t170w.Actual.test_seam_equals_direct_records_memory_registers_and_events) ... T170W_MARK {"after_play_events_hash": "4fb17bcf
+ok
+test_backend_marking_failure_still_invalidates (goal2.tests.test_prematch_marking_t170w.FailureBoundary.test_backend_marking_failure_still_invalidates) ... ok
+test_inherit_zone_and_word_preserve_exact_types (goal2.tests.test_prematch_marking_t170w.Mapping.test_inherit_zone_and_word_preserve_exact_types) ... ok
+test_actual_pipe_preserves_goals_repair_and_current_previews (goal2.tests.test_prematch_marking_t170w.MarkingPipe.test_actual_pipe_preserves_goals_repair_and_current_previews) ... ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+[confirmed: goal2-archaeology docs/engine-study/marking.md, 1771:3EF8 and the final writer] The words at the ... ok
+test_invalid_packets_are_pure_and_repairable (goal2.tests.test_prematch_own_t170v.Actual.test_invalid_packets_are_pure_and_repairable) ... ok
+test_repeated_false_true_inherit_and_mixed_edits_equal_direct_answers (goal2.tests.test_prematch_own_t170v.Actual.test_repeated_false_true_inherit_and_mixed_edits_equal_direct_answers) ... T170V_OWN {"all16": [160, 4, 0,
+ok
+test_backend_own_failure_still_invalidates (goal2.tests.test_prematch_own_t170v.FailureBoundary.test_backend_own_failure_still_invalidates) ... ok
+test_exact_three_values_and_invalid_types (goal2.tests.test_prematch_own_t170v.Mapping.test_exact_three_values_and_invalid_types) ... ok
+test_actual_pipe_keeps_three_values_repair_and_current_previews (goal2.tests.test_prematch_own_t170v.OwnPipe.test_actual_pipe_keeps_three_values_repair_and_current_previews) ... ok
+test_all_invalid_position_packets_are_pure_and_repairable (goal2.tests.test_prematch_positions_t170u.Actual.test_all_invalid_position_packets_are_pure_and_repairable) ... ok
+test_seam_and_direct_answers_equal_full_memory_registers_and_events (goal2.tests.test_prematch_positions_t170u.Actual.test_seam_and_direct_answers_equal_full_memory_registers_and_events) ... T170U_POSITION {"all16": [160
+ok
+test_backend_failure_is_not_relabelled_as_pure_position_refusal (goal2.tests.test_prematch_positions_t170u.FailureBoundary.test_backend_failure_is_not_relabelled_as_pure_position_refusal) ... ok
+test_numeric_and_club_methods_keep_original_value_types (goal2.tests.test_prematch_positions_t170u.Mapping.test_numeric_and_club_methods_keep_original_value_types) ... ok
+test_actual_pipe_repairs_and_previews_each_xi_bench_pool_position_and_club (goal2.tests.test_prematch_positions_t170u.PositionPipe.test_actual_pipe_repairs_and_previews_each_xi_bench_pool_position_and_club) ... ok
+test_preview_over_real_pipe_and_repairable_stale_decision (goal2.tests.test_prematch_preview_t170s.PreviewPipe.test_preview_over_real_pipe_and_repairable_stale_decision) ... ok
+test_parent_validates_preview_identity_hash_and_busy_before_returning_it (goal2.tests.test_prematch_preview_t170s.PreviewWire.test_parent_validates_preview_identity_hash_and_busy_before_returning_it) ... ok
+test_actual_current_read_detaches_and_preserves_the_held_match (goal2.tests.test_prematch_preview_t170s.PreviewWorker.test_actual_current_read_detaches_and_preserves_the_held_match) ... ok
+test_actual_play_and_route_resume_are_identical_with_and_without_previews (goal2.tests.test_prematch_preview_t170s.PreviewWorker.test_actual_play_and_route_resume_are_identical_with_and_without_previews) ... skipped 'slo
+test_no_session_and_wrong_context_are_pure_guards (goal2.tests.test_prematch_preview_t170s.PreviewWorker.test_no_session_and_wrong_context_are_pure_guards) ... ok
+test_bench_pool_native_order_and_repair_cross_actual_pipe (goal2.tests.test_prematch_roster_t170q.RosterPipe.test_bench_pool_native_order_and_repair_cross_actual_pipe) ... T170O_ENTRY {"entry_equal": true, "post_play_sha
+ok
+test_starter_pair_and_pure_repair_cross_actual_pipe (goal2.tests.test_prematch_roster_t170q.RosterPipe.test_starter_pair_and_pure_repair_cross_actual_pipe) ... T170O_ENTRY {"entry_equal": true, "post_play_sha256": "e5f76
+ok
+test_supported_domains_and_native_order_equal_direct_answers (goal2.tests.test_prematch_roster_t170q.RosterSeam.test_supported_domains_and_native_order_equal_direct_answers) ... T170Q_ROSTER {"after": {"bench": [132, 133
+ok
+test_current_worker_edits_and_existing_decoders_are_pure (goal2.tests.test_prematch_view_t170x.Actual.test_current_worker_edits_and_existing_decoders_are_pure) ... T170X_VIEW {"boundary_hash": "019fcd67ab1e91b1a8ee8a2517
+ok
+test_parent_wire_preview_is_the_window_view_input (goal2.tests.test_prematch_view_t170x.Pipe.test_parent_wire_preview_is_the_window_view_input) ... ok
+test_detached_immutable_native_order_and_identity_only_display_state (goal2.tests.test_prematch_view_t170x.Pure.test_detached_immutable_native_order_and_identity_only_display_state) ... ok
+test_identity_hash_context_records_and_native_pool_refuse_mismatch (goal2.tests.test_prematch_view_t170x.Pure.test_identity_hash_context_records_and_native_pool_refuse_mismatch) ... ok
+test_native_marking_bench_pane_and_target_domains (goal2.tests.test_prematch_view_t170x.Pure.test_native_marking_bench_pane_and_target_domains) ... ok
+test_zero_word_is_not_inheritance_and_defaults_use_player_country (goal2.tests.test_prematch_view_t170x.Pure.test_zero_word_is_not_inheritance_and_defaults_use_player_country) ... ok
+test_late_pool_captain_after_all_edits_equals_direct_answers (goal2.tests.test_season_prematch_seam_t170k.ActualSeamSequence.test_late_pool_captain_after_all_edits_equals_direct_answers) ... T170P_LATE_CAPTAIN {"budget":
+ok
+test_the_windows_sequence_through_the_seam_equals_the_same_answers_direct (goal2.tests.test_season_prematch_seam_t170k.ActualSeamSequence.test_the_windows_sequence_through_the_seam_equals_the_same_answers_direct) ... T17
+ok
+test_configuration_is_once_and_exactly_the_seam_flags (goal2.tests.test_season_prematch_seam_t170k.SeamMapping.test_configuration_is_once_and_exactly_the_seam_flags) ... ok
+test_late_captain_play_preserves_word_default_and_omission (goal2.tests.test_season_prematch_seam_t170k.SeamMapping.test_late_captain_play_preserves_word_default_and_omission) ... ok
+test_the_window_actions_translate_to_one_answer_each (goal2.tests.test_season_prematch_seam_t170k.SeamMapping.test_the_window_actions_translate_to_one_answer_each) ... ok
+ok
+ok
+ok
+ok
+ok
+test_a_later_snapshot_rereads_the_names_and_the_owners_rename_is_laid_over (goal2.tests.test_held_names_t349.Snapshots.test_a_later_snapshot_rereads_the_names_and_the_owners_rename_is_laid_over) ... ok
+Ran 81 tests in 538.061s
+OK (skipped=1)
