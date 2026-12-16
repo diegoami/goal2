@@ -1,0 +1,6 @@
+T346 after.txt - GOAL2_SLOW=1 python3 -m unittest goal2.tests.test_native_match_day_t170at, 2026-12-16
+beside four CPU-busy processes (tools/jobs.py t346-load1..4, 400 s each), working tree = 406a14a6 + the T346 edit:
+Ran 3 tests in 332.317s
+OK
+Alone (T345, measurements/T345/after.txt): 3 tests in 119 s. On main (limit 120 s) the same module failed beside other load:
+local run 2026-12-16 03:07 (load 7) and slow runs 49717875612 (138 s) / 49717878517 (162 s): "Did not settle in playing".
