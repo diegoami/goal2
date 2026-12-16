@@ -21,7 +21,8 @@ def direct_match_day(raw):
     from goal2.game.watched_pitch import snapshot
 
     session = SeasonSession(Image.from_bytes(raw).state(engine_tables.load()))
-    entry = asdict(session.advance())
+    # [derived: T303] the window presses the Play action (bf35f24e); advance() stopped matching its memory
+    entry = asdict(session.press())
     match = session.pending_match
     PrematchSeam(match, frames=True, post_match_review=True)
     events, frames, visited = [], [], []

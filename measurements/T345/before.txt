@@ -1,0 +1,5 @@
+T345 before.txt - the failing side, on main 72b8ec86 (2026-12-15)
+- linux-slow run 49680509592 (goal2-IT13-linux): 379/383; failed test_commentary_pause_t185, live_card_assertions_619 (via test_live_card_overlay_619), test_native_match_day_t170at, test_selected_bench_matches_t238
+- windows-slow run 49680512959 (goal2-pc): 378/383; the same four and test_ui_bench_t180 (not in this task)
+- local: t185 `'PAUSED' not found in ''` (15 s); t170at final /memory differs in 6 bytes at 0x3c62d; t238 events differ by the decisions' `marks` key
+- git bisect (5611e2b0 good, 72b8ec86 bad): first bad bf35f24e (T303)

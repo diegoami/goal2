@@ -554,3 +554,4 @@ operational status.
 - [T342](T342.md): native player rename (F2), slice 2: F2 on the native squad screen opens the card's name line; Enter runs T341's original-F2 job and publishes `player-name`; a squad or pool player (#1103).
 - [T343](T343.md): an extra squad place (filled, emptied, the assistant's) is a change to save: `NativeSaveOwner.unsaved` and the saves record the extras beside the revision and the capacity (milestone review #1117, MUST-FIX #1118).
 - [T344](T344.md): the milestone review's four SHOULD findings: the `editor_text` evidence tag, the T339 guard reading every call site, `best_twenty.recommend` at 0 or 2 places, the `PROVENANCE.md` row for `port/preplay.py` (#1119-#1122).
+- [T345](T345.md): four stale slow-suite expectations (`session.press()` since T303, the decisions' `marks` since T309, no PAUSED notice since T306) so both slow suites can run green (#1126).

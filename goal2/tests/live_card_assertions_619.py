@@ -167,7 +167,10 @@ def verify_original_decisions(test, controller, fixture, template, receipts):
         context, value = choices.pop(0)
         test.assertEqual(context, event.data['context'])
         test.assertLess(len(seen), len(expected))
-        test.assertEqual(_digest(asdict(event)), _digest(asdict(expected[len(seen)])),
+        # [derived: T309, T345] the pipe's decisions carry the additive `marks` key; the original's do not
+        pipe = asdict(expected[len(seen)])
+        pipe['data'] = {k: v for k, v in pipe['data'].items() if k != 'marks'}
+        test.assertEqual(_digest(asdict(event)), _digest(pipe),
                          'whole original/PyPy decision including all20 records differs (hashes only)')
         test.assertEqual(len(event.data['player_records']), 20)
         seen.append(_digest(asdict(event)))
