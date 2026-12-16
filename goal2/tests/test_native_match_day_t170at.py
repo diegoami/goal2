@@ -288,7 +288,9 @@ class Window(unittest.TestCase):
                     self.assertEqual(self.day.phase, 'playing')
                 self.key(Qt.Key.Key_Return)
 
-        self.until(lambda: self.day.phase == 'complete', step=advance_visible_stop)
+        # [measured: T346; slow runs 49717875612 / 49717878517] a whole match takes 119 s alone and more beside the suite's eight
+        # parallel jobs; the wait only guards against a hang, so its budget is a match's, not a screen's
+        self.until(lambda: self.day.phase == 'complete', step=advance_visible_stop, limit=600)
         self.assertTrue(edited_half and visited_review)
         self.assertEqual(self.boundaries, [])
         self.assertEqual(pitch.enter_hint_text(), 'Resume round')
