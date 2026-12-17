@@ -38,7 +38,8 @@ def validate_request(header):
     if action == 'configure' and type(header.get('post_match_review', False)) is not bool:
         raise SeasonRequestError('post_match_review must be boolean')
     if action == 'configure' and 'extra_players' in header:
-        # [designed: T335] the selected extra places of a 22-place squad: up to four distinct player words
+        # [designed: T335] the selected extra places of a 22-place squad: the sealed engine takes up to four distinct player words; the host
+        # holds at most two (native_extended.CAPACITIES is 20 or 22), so the looser bound here is the engine's own, not a squad size
         extras = header['extra_players']
         if (type(extras) is not list or not 1 <= len(extras) <= 4 or len(set(extras)) != len(extras)
                 or any(type(word) is not int or not 1 <= word <= 3060 for word in extras)):
