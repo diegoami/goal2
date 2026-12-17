@@ -18,6 +18,7 @@ from goal2.game.native_fixture_watch import AUTO, WATCH, toggle_fixture_watch, v
 from goal2.game.native_management_wire import fixture_watch_check
 from goal2.game.season import canonical_hash
 from goal2.game.season_publication import PublishedManagementEdit, SeasonCampaign
+from goal2.tests import requires
 from goal2.tests.test_prematch_preview_t170s import reference_raw
 
 
@@ -189,6 +190,113 @@ class Worker(unittest.TestCase):
             self.assertTrue(worker.cancel_fixture_watch(request))
         self.assertEqual(self.reply(replies, 'fixture_watch_cancelled'), {'request': request})
         self.assertEqual(worker.generation, 1)
+
+
+def probe(state, ticks, default_keys=False):
+    """Under PyPy: a press from `state` with `ticks` ticked, every stop played with default answers; `default_keys` plays it with
+    the route's own default key policy (always N), as every session did before T355."""
+    import sys
+    assert sys.implementation.name == 'pypy'
+    from goal2.engine.original_match import route
+    from goal2.game.season import SeasonSession
+    marked = state
+    for number in ticks:
+        marked = toggle_fixture_watch(marked, number)['state']
+    session = SeasonSession(marked, keys=route.Keys(route.DEFAULT_KEYS) if default_keys else None)
+    stops = []
+    observation = session.press()
+    while observation.status == 'match':
+        match = session.pending_match
+        count = 0
+        for event in match.events():
+            count += 1
+            if event.kind == 'decision':
+                match.answer()
+        stops.append(dict(side=match.side, managed=match.opts.get('managed'), first=match.opts['first'],
+                          second=match.opts['second'], index=match.opts['index'], events=count))
+        observation = session.resume(match)
+        if len(stops) >= 6:
+            break
+    return dict(stops=stops, status=observation.status, output_hash=observation.output_hash,
+                rng=list(observation.rng_words))
+
+
+class Policy(unittest.TestCase):
+    """[designed: T355] The key policy of the watch question."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.state = second_round()
+
+    def keys(self, ticks):
+        from goal2.game.watch_keys import WatchKeys
+        state = self.state
+        for number in ticks:
+            state = toggle_fixture_watch(state, number)['state']
+        keys = WatchKeys()
+        keys.arm(state, engine_tables.load())
+        return keys
+
+    @staticmethod
+    def asked(keys, number):
+        from types import SimpleNamespace
+        from goal2.engine.original_match.image import GAME_PTR
+        machine = SimpleNamespace(far=lambda at: 0x1000, word_at=lambda at: number if at == 0x1000 + 0x26 else None)
+        assert GAME_PTR
+        return keys._ask(SimpleNamespace(m=machine), 'site')
+
+    def test_a_ticked_computer_fixture_is_answered_y_once_and_everything_else_n(self):
+        from goal2.engine.original_match import route
+        from goal2.game.watch_keys import KEY_Y
+        keys = self.keys([2, 4])
+        self.assertEqual(keys.ticked, frozenset({2, 4}))
+        self.assertEqual(self.asked(keys, 2), KEY_Y)
+        self.assertEqual(self.asked(keys, 2), route.KEY_N)       # asked again (a re-asked kind): the decision was made
+        self.assertEqual(self.asked(keys, 3), route.KEY_N)       # not ticked
+        self.assertEqual(self.asked(keys, 5), route.KEY_N)       # the managed slot is never a tick
+        self.assertEqual(self.asked(keys, 4), KEY_Y)
+
+    def test_nothing_ticked_is_the_default_policy_and_the_managed_slot_is_not_a_tick(self):
+        from goal2.engine.original_match import route
+        keys = self.keys([])
+        self.assertEqual(keys.ticked, frozenset())
+        for number in (2, 3, 4, 5):
+            self.assertEqual(self.asked(keys, number), route.KEY_N)
+        self.assertEqual({k: v for k, v in keys.policy.items() if k != '214B:157C<0791:E86E'},
+                         {k: v for k, v in route.DEFAULT_KEYS.items() if k != '214B:157C<0791:E86E'})
+
+    def test_a_press_arms_the_ticks_it_starts_from_and_an_explicit_policy_is_kept(self):
+        from goal2.engine.original_match import route
+        from goal2.game.season import SeasonSession
+        from goal2.game.watch_keys import WatchKeys
+        self.assertIsInstance(SeasonSession(self.state)._keys, WatchKeys)
+        explicit = SeasonSession(self.state, keys=route.DEFAULT_KEYS)
+        self.assertNotIsInstance(explicit._keys, WatchKeys)
+        self.assertIsNone(getattr(explicit._keys, 'arm', None))
+
+
+@requires.need(slow=True)
+class Real(unittest.TestCase):
+    """The real PyPy route (about 5 minutes in all): `GOAL2_SLOW=1`."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.state = second_round()
+
+    def test_a_ticked_fixture_is_played_with_no_managed_side_before_the_managed_match(self):
+        from goal2.tests.pypy_engine import call
+        ticked = call('goal2.tests.test_native_fixture_watch_t354:probe', self.state, [2])
+        self.assertEqual([(s['index'], s['side'], s['first'], s['second']) for s in ticked['stops']],
+                         [(2, None, 6, 32), (5, 0, 7, 5)])
+        self.assertEqual(ticked['stops'][0]['events'], 1002)         # [derived: T146's probe of #570] no decision in it
+        self.assertEqual(ticked['status'], 'complete')
+
+    def test_nothing_ticked_plays_exactly_as_the_default_policy_did(self):
+        from goal2.tests.pypy_engine import call
+        plain = call('goal2.tests.test_native_fixture_watch_t354:probe', self.state, [])
+        default = call('goal2.tests.test_native_fixture_watch_t354:probe', self.state, [], True)
+        self.assertEqual([(s['index'], s['side']) for s in plain['stops']], [(5, 0)])
+        self.assertEqual(plain, default)
 
 
 if __name__ == '__main__':

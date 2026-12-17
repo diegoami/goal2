@@ -69,7 +69,11 @@ class SeasonSession:
         Image.from_state(value,checked)  # Validate before retaining any state.
         self._tables=checked
         self._state=value
-        self._keys=keys if isinstance(keys,route.Keys) else route.Keys(route.DEFAULT_KEYS if keys is None else keys)
+        # [designed: T355, #570] with no key policy given, the watch question is answered from the player's ticks
+        if keys is None:
+            from goal2.game.watch_keys import WatchKeys
+            keys=WatchKeys()
+        self._keys=keys if isinstance(keys,route.Keys) else route.Keys(keys)
         self._pending=None
         self._continuation=None
         self._status='ready'
@@ -198,6 +202,10 @@ class SeasonSession:
                 return self._commit_twenty(prepared['proposal'])
             return dict(selection=prepared['selection'], observation=prepared['observation'])
 
+    def _arm(self,value):
+        arm=getattr(self._keys,'arm',None)
+        if arm is not None:arm(value,self._tables)
+
     def _accept(self,step,new_call=False,input_hash=None):
         # Upstream observations are shallow. Copy every nested published value.
         value=deepcopy(step.state)
@@ -223,6 +231,7 @@ class SeasonSession:
                 raise ValueError('complete the pending match and resume its original call first')
             value=deepcopy(self._state)
             input_hash=canonical_hash(value)
+            self._arm(value)
             step=route.play_round(value,self._tables,self._keys)
             return self._accept(step,new_call=True,input_hash=input_hash)
 
@@ -242,6 +251,7 @@ class SeasonSession:
                 raise ValueError('complete the pending match and resume its original call first')
             value=deepcopy(self._state)
             input_hash=canonical_hash(value)
+            self._arm(value)
             step=route.play_action(value,self._tables,self._keys)
             return self._accept(step,new_call=True,input_hash=input_hash)
 
