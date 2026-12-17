@@ -1,6 +1,6 @@
 [project]
 name = "goal2"
-version = "0.1.0"
+version = "0.2.0"
 description = "Faithful rebuild of goal (version 2), New Era Software 1993, and its World Cup bot"
 requires-python = ">=3.11"
 
