@@ -21,8 +21,12 @@ Gate fixes in the same PR: test doubles (`watched`, `Match.side`, a real goaldat
 - A full goal2-archaeology clone is needed at `/home/user/goal2-archaeology` (or `GOAL2_ARCHAEOLOGY`) for the provenance tests; `tools/cloud_setup.sh`
   skipped it because `.cache/goal2-archaeology` already existed. Export `GOAL2_ARCHAEOLOGY` before the gate.
 
+## Verified after the PR opened (head `89c81520` code; `f6ccea5a` adds only a comment and this file)
+`GOAL2_SLOW=1`: `test_native_watched_flow_t356`, `test_native_fixture_watch_t354`, `test_native_friendly_edit_t357` and the #1059 replay modules (`test_native_own_tactics_t170ar`,
+`test_prematch_own_t170v`, `test_prematch_marking_t170w`, `test_native_marking_t170as`, `test_prematch_marks_t312`): 68 tests OK in 1129 s. #1059 stays open for the owner's playtest.
+
 ## Not done
-1. **Both full slow suites** (Linux and Windows) on the release commit; this session ran only the new slow cases and the #1059 replay (result on the PR).
+1. **Both full slow suites** (Linux and Windows) on the release commit; this session ran only the new slow cases and the #1059 replay (above). The pre-merge gate was not rerun on `f6ccea5a`.
 2. **Release prep**: `pyproject.toml` 0.1.0 -> 0.2.0, ZIP name `goal2-0.2.0-win64`, `tools/portable/README.txt`, `docs/releases/v0.2.0.md`, the test fixtures that name
    `goal2-0.1.0-win64`, a hosted Package run on the release commit, the owner's playtest, the milestone review, the tag (the owner pushes it).
 3. **Untested path**: the window's match day after a *cancelled* friendly (the press completes with no match; session-level only), and a manager as the *second*
