@@ -37,7 +37,7 @@ class NativePitchController:
     """Presentation adapter; the native driver alone consumes its reply queue."""
 
     def __init__(self, model, native, connection=None):
-        watched = native.fixture is not None and native.fixture.watched
+        watched = getattr(native.fixture, 'watched', False)
         view = None if watched else native.controller.view
         if (not watched and view is None) or native.status not in ('prematch', 'handed_off'):
             raise ValueError('native pitch needs the verified pre-match handoff')
