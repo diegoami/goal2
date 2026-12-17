@@ -18,7 +18,7 @@ FIELDS = {'open': {'state', 'keys'}, 'advance': set(), 'press': set(), 'observe'
           'pause': set(), 'completed_preview': set(), 'resume': set(), 'discard': set()}
 ANSWER_FIELDS = {'substitutions', 'tactics', 'positions', 'marking', 'own_tactics',
                  'quick', 'speed', 'shootout_order', 'taker', 'edit_only',
-                 'request_substitution', 'opportunity', 'captain', 'post_match_exit'}
+                 'request_substitution', 'opportunity', 'captain', 'post_match_exit', 'names'}
 
 
 class SeasonRequestError(ValueError):
@@ -292,7 +292,7 @@ class SeasonWorker:
                         raise SeasonRequestError(str(exc)) from exc
                 answer = deepcopy(answer)
                 # [designed: packet JSON] JSON object keys are text, Match expects integer elements.
-                for field in ('tactics', 'positions', 'marking', 'own_tactics'):
+                for field in ('tactics', 'positions', 'marking', 'own_tactics', 'names'):
                     if field in answer and isinstance(answer[field], dict):
                         try:
                             answer[field] = {int(k): v for k, v in answer[field].items()}
@@ -304,7 +304,7 @@ class SeasonWorker:
                     # [confirmed: archaeology T133-T137/#715/#717/#720/#722/#724] These input
                     # validations precede guest/replay consumption. A bad roster
                     # pair, position, own/marking value or captain can repair the same decision.
-                    if ('captain' in answer or (('substitutions' in answer or 'positions' in answer
+                    if ('captain' in answer or (('substitutions' in answer or 'positions' in answer or 'names' in answer
                                                 or 'own_tactics' in answer or 'marking' in answer)
                                                and match.waiting is not None
                                                and match.waiting.get('context') == 'pre_match')):

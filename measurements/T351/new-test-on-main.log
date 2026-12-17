@@ -1,0 +1,98 @@
+E
+======================================================================
+ERROR: test_a_name_the_editor_would_not_leave_is_refused (goal2.tests.test_held_rename_t351.Check.test_a_name_the_editor_would_not_leave_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/main-wt/goal2/tests/test_held_rename_t351.py", line 46, in test_a_name_the_editor_would_not_leave_is_refused
+    from goal2.game.held_rename import check_rename
+ModuleNotFoundError: No module named 'goal2.game.held_rename'
+
+======================================================================
+ERROR: test_another_players_name_changing_is_refused (goal2.tests.test_held_rename_t351.Check.test_another_players_name_changing_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/main-wt/goal2/tests/test_held_rename_t351.py", line 52, in test_another_players_name_changing_is_refused
+    from goal2.game.held_rename import check_rename
+ModuleNotFoundError: No module named 'goal2.game.held_rename'
+
+======================================================================
+ERROR: test_text_the_editor_cannot_take_or_that_changes_nothing_is_refused_before_a_request (goal2.tests.test_held_rename_t351.Check.test_text_the_editor_cannot_take_or_that_changes_nothing_is_refused_before_a_request)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/main-wt/goal2/tests/test_held_rename_t351.py", line 63, in test_text_the_editor_cannot_take_or_that_changes_nothing_is_refused_before_a_request
+    from goal2.game.held_rename import expected_name
+ModuleNotFoundError: No module named 'goal2.game.held_rename'
+
+======================================================================
+ERROR: test_the_editor_name_in_the_name_arrays_only_is_accepted (goal2.tests.test_held_rename_t351.Check.test_the_editor_name_in_the_name_arrays_only_is_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/main-wt/goal2/tests/test_held_rename_t351.py", line 41, in test_the_editor_name_in_the_name_arrays_only_is_accepted
+    from goal2.game.held_rename import check_rename
+ModuleNotFoundError: No module named 'goal2.game.held_rename'
+
+======================================================================
+ERROR: test_a_reply_that_changes_another_name_loses_the_session (goal2.tests.test_held_rename_t351.HeldRenamePipe.test_a_reply_that_changes_another_name_loses_the_session)
+[designed: T351] The host's check is real: a reply whose name arrays differ in another player's entry is refused.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/main-wt/goal2/tests/test_held_rename_t351.py", line 179, in test_a_reply_that_changes_another_name_loses_the_session
+    with mock.patch('goal2.game.held_rename.read', side_effect=reading):
+         ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1487, in __enter__
+    self.target = self.getter()
+                  ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/pkgutil.py", line 528, in resolve_name
+    result = getattr(result, p)
+AttributeError: module 'goal2.game' has no attribute 'held_rename'
+
+======================================================================
+ERROR: test_a_squad_player_and_a_pool_player_are_renamed_by_the_original_editor (goal2.tests.test_held_rename_t351.HeldRenamePipe.test_a_squad_player_and_a_pool_player_are_renamed_by_the_original_editor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/main-wt/goal2/tests/test_held_rename_t351.py", line 89, in test_a_squad_player_and_a_pool_player_are_renamed_by_the_original_editor
+    self.c.rename_player(word, text)
+    ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'PrematchController' object has no attribute 'rename_player'
+
+======================================================================
+ERROR: test_f2_on_the_held_squad_screen_types_the_name_and_the_strip_shows_it (goal2.tests.test_held_rename_t351.HeldRenamePipe.test_f2_on_the_held_squad_screen_types_the_name_and_the_strip_shows_it)
+[designed: T351; confirmed: docs/play-guide.md C30b] F2 opens the name line, Enter asks the engine, the reply renames.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/main-wt/goal2/tests/test_held_rename_t351.py", line 129, in test_f2_on_the_held_squad_screen_types_the_name_and_the_strip_shows_it
+    self.assertEqual(self.sent[sent][1]['answer'], {'edit_only': True, 'names': {word: 'q zxqwv'}})
+                     ~~~~~~~~~^^^^^^
+IndexError: list index out of range
+
+======================================================================
+ERROR: test_the_same_name_again_sends_nothing (goal2.tests.test_held_rename_t351.HeldRenamePipe.test_the_same_name_again_sends_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/main-wt/goal2/tests/test_held_rename_t351.py", line 159, in test_the_same_name_again_sends_nothing
+    self.c.rename_player(word, 'q zxqwv')
+    ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'PrematchController' object has no attribute 'rename_player'
+
+======================================================================
+FAIL: test_a_refused_text_sends_nothing (goal2.tests.test_held_rename_t351.HeldRenamePipe.test_a_refused_text_sends_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/main-wt/goal2/tests/test_held_rename_t351.py", line 147, in test_a_refused_text_sends_nothing
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_the_model_asks_the_controller_and_the_screen_shows_the_new_name (goal2.tests.test_held_rename_t351.HeldRenamePipe.test_the_model_asks_the_controller_and_the_screen_shows_the_new_name)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/main-wt/goal2/tests/test_held_rename_t351.py", line 113, in test_the_model_asks_the_controller_and_the_screen_shows_the_new_name
+    self.assertTrue(self.c.pending)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 10 tests in 21.570s
+
+FAILED (failures=2, errors=8)

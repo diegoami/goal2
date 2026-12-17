@@ -10,7 +10,7 @@ import threading
 from goal2.game.prematch_view import PrematchView
 
 _OMITTED = object()
-_EDITS = {'tactics','substitutions','positions','own_tactics','marking'}
+_EDITS = {'tactics','substitutions','positions','own_tactics','marking','names'}
 
 
 class PrematchController:
@@ -21,6 +21,7 @@ class PrematchController:
         self._status='new';self._view=None;self._message=''
         self._expected=None;self._last_request=0;self._mode=None
         self._candidate=None;self._handoff=None;self._events=[];self._play_refused=False
+        self._rename=None
 
     @property
     def status(self):return self._status
@@ -63,6 +64,7 @@ class PrematchController:
     def edit(self, **fields):
         self._ready()
         if not fields or set(fields)-_EDITS:raise ValueError('unsupported pre-match edit fields')
+        if 'names' not in fields:self._rename=None
         self._mode='edit';self._status='answering';self._message='';self._play_refused=False
         self._request('answer',decision=self._view.decision,answer=dict(edit_only=True,**fields))
 
@@ -92,6 +94,19 @@ class PrematchController:
             raise ValueError('marking needs None/zone0/opponent word')
         self.edit(marking={word:target})
 
+    def rename_player(self,word,text):
+        """[designed: T351/G6; confirmed: archaeology T145] F2 at the held team menu: one player of the squad or the made pool,
+        typed into the original's own editor by the engine. The reply is checked by the name arrays only
+        (`held_rename.check_rename`)."""
+        from goal2.game.held_rename import expected_name
+        self._ready()
+        if word not in self._view.squad and word not in self._view.pool or not word:
+            raise ValueError('Select a player of the squad or the pool.')
+        expected_name(self._view._memory,word,text)   # ValueError: text the editor cannot take, or no change
+        self._rename=(word,text,self._view._memory)
+        try:self.edit(names={word:text})
+        except Exception:self._rename=None;raise
+
     def play(self, *, captain=_OMITTED):
         self._ready()
         self._mode='play';self._status='answering';self._message='';self._play_refused=False
@@ -100,7 +115,7 @@ class PrematchController:
 
     def _lose(self, message):
         self._status='lost';self._message=message;self._view=None
-        self._expected=self._candidate=self._handoff=None
+        self._expected=self._candidate=self._handoff=self._rename=None
         self._events=[]
 
     def detach(self):
@@ -135,7 +150,7 @@ class PrematchController:
                 raise ValueError('malformed refusal')
             if value['lost'] or self._expected!='answer':
                 self._lose(value['error']);return
-            self._message=value['error'];self._status='ready';self._expected=None
+            self._message=value['error'];self._status='ready';self._expected=None;self._rename=None
             return
         action=self._expected
         if value.get('action')!=action:raise ValueError('reply is for another operation')
@@ -158,7 +173,7 @@ class PrematchController:
             for event in events:
                 if event['kind']=='refused':
                     self._message=str(event.get('data',{}).get('reason','The original refused the action'))
-                    self._play_refused=True
+                    self._play_refused=True;self._rename=None
             if number is not None:
                 if type(number) is not int or number<=self._view.decision:raise ValueError('old decision')
                 if not decisions or not isinstance(decisions[-1],dict):raise ValueError('missing decision event')
@@ -180,5 +195,9 @@ class PrematchController:
         elif action=='preview':
             number,data=self._candidate
             view=PrematchView.from_preview(value,data,decision=number,managed_country=self.managed_country)
+            rename,self._rename=self._rename,None
+            if rename is not None:
+                from goal2.game.held_rename import check_rename
+                check_rename(rename[2],view._memory,rename[0],rename[1])
             self._view=view;self._candidate=None;self._status='ready'
         else:raise ValueError('unexpected operation')

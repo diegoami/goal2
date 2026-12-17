@@ -560,3 +560,4 @@ operational status.
 - [T348](T348.md): docs: the v0.2 must-haves (#570, #571, F2 at the held bench) and the v0.3 web-app decision, GOAL.DAT fetched from the deployment, the repository clean (#1129, #1130).
 - [T349](T349.md): the held pre-match screens name players from the held view's memory, so a rename of the squad or pool screen shows there (`HeldModel.goaldat`, #1133).
 - [T350](T350.md): re-vendor the kit at upstream T145 (`Match.answer(names=)`, F2 rename at the held team menus); `match.py` and `port/prove.py` leave their overrides, only the README stays (#1129).
+- [T351](T351.md): F2 at the held pre-match bench: `names` through the worker, the seam, the controller and the held model, the reply checked by the name arrays only (#1129, #1133).
