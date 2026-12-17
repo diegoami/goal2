@@ -174,8 +174,17 @@ class SeasonWorker:
             if match is None:
                 raise SeasonRequestError('no season match is pending')
             if action == 'configure':
-                if self.seam is not None:
+                if self.seam is not None or self.stream is not None:
                     raise SeasonRequestError('the held match is already configured')
+                if match.side is None:
+                    # [designed: T356, #570; confirmed: T146's probe of #570] A computer match the player asked to watch has no managed
+                    # side, no pre-match decision and no edits: only the tick stops (frames) can be declared.
+                    if set(header) - {'op', 'request', 'action', 'frames'}:
+                        raise SeasonRequestError('a watched computer match takes only the frames flag')
+                    match.configure_route_entry(ticks=header.get('frames', False))
+                    self.frames = header.get('frames', False)
+                    self.stream = iter(match.events())
+                    return deepcopy(dict(result, watched=True))
                 extras = header.get('extra_players')
                 if extras:
                     # [designed: T335] the Play pre-step (retirements, the finals squad) may have taken a selected extra
