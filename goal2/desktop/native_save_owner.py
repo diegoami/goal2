@@ -56,6 +56,36 @@ class NativeSaveOwner:
                                     input_hash=reply['input_hash'], output_hash=reply['output_hash'])
         return reply['watch']
 
+    def start_friendly_edit(self, number, opponent=None):
+        """[designed: T357, #571] Cancel (`opponent` None) or rearrange the manager's own friendly on the shared pipe; the reply is published by
+        `finish_friendly_edit`."""
+        from goal2.game.native_squad_job import NativeSquadJob
+        return NativeSquadJob(self, self.campaign.state, self.campaign.revision, 'friendly_edit', fixture=number, opponent=opponent)
+
+    def finish_friendly_edit(self, reply):
+        """Publish a verified reply; returns 'cancelled', 'rearranged' or 'refused' (the original keeps the friendly cancelled)."""
+        campaign = self.campaign
+        if reply['revision'] != campaign.revision or reply['input_hash'] != campaign.canonical_hash:
+            raise ValueError('The fixture list changed: open it again.')
+        if reply['refused']:
+            return 'refused'
+        action = 'friendly-cancel' if reply['opponent'] is None else 'friendly-rearrange'
+        campaign.publish_management(reply['state'], action=action, revision=reply['revision'],
+                                    input_hash=reply['input_hash'], output_hash=reply['output_hash'])
+        return 'cancelled' if reply['opponent'] is None else 'rearranged'
+
+    def friendly_opponents(self):
+        """[(number, name)] in the original picker's order (`native_friendly_edit.picker_order`), without the manager's own country."""
+        from goal2.core.views import Memory
+        from goal2.engine.original_match import Image
+        from goal2.game import engine_tables
+        from goal2.game.native_friendly_edit import picker_order
+
+        image = Image.from_state(self.campaign.committed_snapshot()[0], engine_tables.load())
+        country, = image.managed_countries()
+        memory = Memory(image)
+        return [(number, memory.country_name(number)) for number in picker_order(image)[1:] if number and number != country]
+
     def fixture_list(self, country=None):
         if country is not None:
             raise ValueError('Open country fixtures from Team info.')

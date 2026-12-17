@@ -21,7 +21,7 @@ def read(campaign):
         listing['round'] = None
         listing['empty_text'] = 'The manager has been dismissed.'
     else:
-        listing['rows'] = native_round_fixtures(image, country)
+        listing['rows'] = native_round_fixtures(image, country, include_cancelled=True)
         if not listing['rows']:
             listing['empty_text'] = 'No fixtures in this round.'
     return listing

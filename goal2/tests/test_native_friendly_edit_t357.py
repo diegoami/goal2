@@ -5,6 +5,8 @@ opponents' lists and refuses any other difference.
 """
 import unittest
 
+from goal2.tests import requires
+
 from goal2.engine.original_match import Image
 from goal2.engine.original_match.image import FIXTURE_SIZE, FIXTURES_PTR
 from goal2.game import engine_tables
@@ -33,6 +35,21 @@ def probe(state):
     image.memory[at:at + 2] = (1).to_bytes(2, 'little')
     refused = F.edit_friendly(image.state(tables), 1, 13)
     return dict(cancelled=cancelled, rearranged=rearranged, refused=refused, source_of_refusal=image.state(tables))
+
+
+def presses(cancelled, rearranged):
+    """Under PyPy: the next press of the Play action on the cancelled friendly and on the rearranged one."""
+    import sys
+    assert sys.implementation.name == 'pypy'
+    from goal2.game.season import SeasonSession
+    out = {}
+    for name, state in (('cancelled', cancelled), ('rearranged', rearranged)):
+        session = SeasonSession(state)
+        observation = session.press()
+        match = session.pending_match
+        out[name] = dict(status=observation.status,
+                         match=None if match is None else (match.opts['first'], match.opts['second'], match.opts['kind'], match.side))
+    return out
 
 
 class Op(unittest.TestCase):
@@ -66,6 +83,17 @@ class Op(unittest.TestCase):
     def test_the_originals_refusal_leaves_the_friendly_cancelled_and_returns_no_state(self):
         refused = self.result['refused']
         self.assertEqual((refused['refused'], refused['state'], refused['output_hash'], refused['kind']), (True, None, None, 0))
+
+    def test_the_next_press_is_a_preparation_for_the_cancelled_friendly_and_the_rearranged_one_is_played(self):
+        # [confirmed: T146, E044 `effects`: 0791:BB2F for a cancelled managed fixture, 0791:F1F6 with the new sides for a rearranged one]
+        from goal2.tests.pypy_engine import call
+        out = call('goal2.tests.test_native_friendly_edit_t357:presses', self.result['cancelled']['state'],
+                   self.result['rearranged']['state'])
+        self.assertEqual(out['cancelled']['match'], None)
+        self.assertNotEqual(out['cancelled']['status'], 'match')
+        self.assertEqual(out['rearranged']['status'], 'match')
+        self.assertEqual(out['rearranged']['match'][2:], (1, 1))      # kind 1, the managed side 1 as T146 records
+        self.assertEqual(sorted(out['rearranged']['match'][:2]), [7, OPPONENT])
 
     def test_the_host_check_accepts_the_real_replies(self):
         cancel = friendly_edit_check(self.state, 1)
@@ -169,6 +197,140 @@ class Pipe(unittest.TestCase):
             self.assertTrue(worker.cancel_friendly_edit(request))
         self.assertEqual(reply('friendly_edit_cancelled'), {'request': request})
         self.assertEqual(worker.generation, 1)
+
+
+class FakeJob:
+    def __init__(self, reply):
+        self.operation, self.reply, self.polls, self.cancelled = 'friendly_edit', reply, 0, False
+
+    def poll(self):
+        self.polls += 1
+        return None if self.polls < 3 else ('friendly_edit', self.reply)
+
+    def cancel(self):
+        self.cancelled = True
+
+
+class FakeModel:
+    """The three calls S11 uses on a native career for the manager's own friendly."""
+
+    def __init__(self, refuse=False):
+        self.kind, self.opponent, self.jobs, self.refuse = 1, 27, [], refuse
+
+    def fixture_list(self, country=None):
+        rows = [dict(fixture_id=1, own=True, watch=True, kind=self.kind, kind_name='friendly' if self.kind else 'cancelled',
+                     first_name='Holland', second_name={27: 'Wales', 12: 'Belgium'}[self.opponent])]
+        return dict(round=1, country=None, rows=rows)
+
+    def start_friendly_edit(self, number, opponent=None):
+        job = FakeJob(dict(fixture=number, opponent=opponent))
+        self.jobs.append((number, opponent, job))
+        return job
+
+    def finish_friendly_edit(self, reply):
+        if reply['opponent'] is None:
+            self.kind = 0
+            return 'cancelled'
+        if self.refuse:
+            return 'refused'
+        self.kind, self.opponent = 1, reply['opponent']
+        return 'rearranged'
+
+    def friendly_opponents(self):
+        return [(12, 'Belgium'), (27, 'Wales'), (33, 'Spain')]
+
+
+def window_harness():
+    from goal2.tests.test_native_match_day_t170at import Window
+    return Window
+
+
+@requires.need(modules=('PySide6',), files=('GOAL.DAT',))
+class S11(unittest.TestCase):
+    """[designed: T357, #571] Enter on your own friendly cancels it; Enter on the cancelled row picks the opponent."""
+
+    setUp, close_window, until, key = (window_harness().setUp, window_harness().close_window, window_harness().until,
+                                       window_harness().key)
+
+    def screen(self, model):
+        from goal2.ui.s11_fixtures import FixturesScreen
+        self.failures = []
+        self.day = None
+        return self.window.push(FixturesScreen(self.window, model))
+
+    def test_cancel_then_rearrange_through_the_picker_and_a_refusal_keeps_it_cancelled(self):
+        from PySide6.QtCore import Qt
+        from goal2.ui.s11_fixtures import FRIENDLY_SAID
+        from goal2.ui.s11_opponent import OpponentScreen
+        model = FakeModel()
+        screen = self.screen(model)
+        self.assertEqual((screen.shown_rows()[0][4:], screen.enter_text.text()), (('friendly', 'your match'), 'Cancel the friendly: Enter'))
+        self.key(Qt.Key.Key_Return)
+        self.assertEqual(model.jobs[0][:2], (1, None))
+        self.until(lambda: screen.job is None, check_failures=False)
+        self.assertEqual((screen.note.text(), screen.shown_rows()[0][4:]), (FRIENDLY_SAID['cancelled'], ('cancelled', 'cancelled')))
+        self.assertEqual(screen.enter_text.text(), 'Rearrange: Enter')
+        self.key(Qt.Key.Key_Return)                                  # the picker
+        picker = self.window.current()
+        self.assertIsInstance(picker, OpponentScreen)
+        self.assertEqual(picker.shown_rows(), [('12', 'Belgium'), ('27', 'Wales'), ('33', 'Spain')])
+        self.key(Qt.Key.Key_Down)
+        self.key(Qt.Key.Key_Up)
+        self.key(Qt.Key.Key_Escape)                                  # Esc leaves the friendly cancelled and sends nothing
+        self.assertIs(self.window.current(), screen)
+        self.assertEqual(len(model.jobs), 1)
+        self.key(Qt.Key.Key_Return)
+        self.key(Qt.Key.Key_Return)                                  # Belgium
+        self.assertIs(self.window.current(), screen)
+        self.assertEqual(model.jobs[1][:2], (1, 12))
+        self.until(lambda: screen.job is None, check_failures=False)
+        self.assertEqual(screen.note.text(), FRIENDLY_SAID['rearranged'])
+        self.assertEqual(screen.shown_rows()[0][3], 'Belgium')
+
+    def test_a_refused_country_says_so_and_leaves_the_list_as_it_was(self):
+        from PySide6.QtCore import Qt
+        from goal2.ui.s11_fixtures import FRIENDLY_SAID
+        model = FakeModel(refuse=True)
+        screen = self.screen(model)
+        self.key(Qt.Key.Key_Return)
+        self.until(lambda: screen.job is None, check_failures=False)
+        self.key(Qt.Key.Key_Return)
+        self.key(Qt.Key.Key_Return)
+        self.until(lambda: screen.job is None, check_failures=False)
+        self.assertEqual((screen.note.text(), model.kind), (FRIENDLY_SAID['refused'], 0))
+
+    def test_the_native_career_cancels_and_rearranges_through_the_real_worker(self):
+        from PySide6.QtCore import Qt
+        from goal2.desktop.native_save_owner import NativeSaveOwner
+        from goal2.game.season_publication import SeasonCampaign
+        owner = NativeSaveOwner(SeasonCampaign(reference_state()))
+        screen = self.screen(owner)
+        campaign = owner.campaign
+        self.assertEqual(screen.shown_rows()[0][4:], ('friendly', 'your match'))
+        self.key(Qt.Key.Key_Return)
+        self.until(lambda: screen.job is None, limit=120, check_failures=False)
+        self.assertEqual((campaign.revision, screen.shown_rows()[0][4:]), (1, ('cancelled', 'cancelled')))
+        self.key(Qt.Key.Key_Return)
+        picker = self.window.current()
+        countries = picker.countries
+        self.assertEqual(len(countries), 127)
+        self.assertNotIn(7, [number for number, _ in countries])
+        self.key(Qt.Key.Key_Down)
+        wanted = countries[1]
+        self.key(Qt.Key.Key_Return)
+        self.until(lambda: screen.job is None, limit=120, check_failures=False)
+        self.assertEqual(campaign.revision, 2, screen.note.text())
+        self.assertEqual((screen.shown_rows()[0][3], screen.shown_rows()[0][4]), (wanted[1], 'friendly'))
+        self.assertEqual([row.action for row in campaign.committed_snapshot()[1]], ['friendly-cancel', 'friendly-rearrange'])
+
+    def test_a_model_without_the_calls_keeps_the_later_answer(self):
+        from PySide6.QtCore import Qt
+        from goal2.ui.s11_fixtures import LATER_FRIENDLY
+        model = FakeModel()
+        model.start_friendly_edit = None
+        screen = self.screen(model)
+        self.key(Qt.Key.Key_Return)
+        self.assertEqual(screen.note.text(), LATER_FRIENDLY)
 
 
 if __name__ == '__main__':

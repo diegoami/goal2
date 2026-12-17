@@ -566,3 +566,4 @@ operational status.
 - [T354](T354.md): watching another country's match, host side: the fixture list's tick as a host-checked one-byte edit (`fixture-watch`), the real mark in `native_round_fixtures` (#570).
 - [T355](T355.md): the route's watch question answered from the player's ticks (`WatchKeys`, opt-in by `open` with `watch`); the flow of a watched computer match and S11's toggle are the next task (#570).
 - [T356](T356.md): the flow of a watched computer match (worker, owner, pitch, match day) and S11's tick for the native career
+- [T357](T357.md): cancel or rearrange your own friendly on the fixture list (host op, check, campaign actions, S11 and the opponent picker)

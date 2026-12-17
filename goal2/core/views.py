@@ -361,7 +361,7 @@ def country_fixtures(state, country):
     return rows
 
 
-def native_round_fixtures(state, country):
+def native_round_fixtures(state, country, include_cancelled=False):
     """[derived: F030, 000E:6CA7; T170bv] Visible fixtures in one native Play call."""
     mem = Memory(state)
     start, end = mem.game(0x26, 2), mem.game(0x28, 2)
@@ -375,7 +375,10 @@ def native_round_fixtures(state, country):
         # countries' watch questions. A marked managed slot ends the call,
         # including a cancelled slot that takes 0791:BB2F instead of a Match.
         managed_stop = fixture['mark'] == 0xFE and country in (first, second)
-        if fixture['kind'] and fixture['mark'] >= 0xFE:
+        if include_cancelled and managed_stop and fixture['kind'] == 0:
+            # [designed: T357, #571; confirmed: T146] the manager's own cancelled friendly stays in the list: it can be rearranged
+            rows.append(dict(_row(mem, fixture), kind_name='cancelled', fixture_id=number, own=True, watch=False))
+        elif fixture['kind'] and fixture['mark'] >= 0xFE:
             if first == second or not (1 <= first <= 128 and 1 <= second <= 128):
                 raise ValueError('The native round contains an invalid fixture.')
             # [confirmed: T146, F041 A] The mark byte is the player's choice: 0xFE is to be watched (the managed slot's too),
