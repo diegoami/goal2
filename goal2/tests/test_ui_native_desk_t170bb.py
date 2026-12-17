@@ -1,6 +1,7 @@
 """[designed: T170bb] The explicit native save opens the shared manager's Desk."""
 
 from pathlib import Path
+import time
 import shutil
 from tempfile import TemporaryDirectory
 import unittest
@@ -768,7 +769,7 @@ class Journey(unittest.TestCase):
         self.assertEqual(owner.campaign.committed_snapshot(), before)
 
     def test_native_desk_fixture_list_opens_the_coming_round_by_keyboard_and_pointer(self):
-        from goal2.ui.s11_fixtures import CHECK, FixturesScreen, LATER_WATCH, OWN_WATCHED
+        from goal2.ui.s11_fixtures import CHECK, FixturesScreen, OWN_WATCHED
 
         tables = engine_tables.load()
         image = Image.from_bytes(reference_raw())
@@ -792,8 +793,8 @@ class Journey(unittest.TestCase):
                     self.assertEqual(page.heading(), 'round 1')
                     self.assertEqual([row['fixture_id'] for row in page.items], [2, 3, 4, 5])
                     self.assertEqual([row[0] for row in page.shown_rows()], ['', '', '', CHECK])
-                    self.key(Qt.Key.Key_Return)
-                    self.assertEqual(page.note.text(), LATER_WATCH)
+                    # [designed: T356, #570] another country's match is ticked with Enter (below, with the worker)
+                    self.assertEqual(page.enter_hint_text(), 'Watch match: Enter')
                     self.key(Qt.Key.Key_Down)
                     self.assertEqual(page.index, 1)
                     self.click(page.rows[3])
@@ -802,6 +803,34 @@ class Journey(unittest.TestCase):
                     self.key(Qt.Key.Key_Escape)
                     self.assertIs(self.window.current(), desk)
         self.assertEqual(campaign.committed_snapshot(), before)
+
+    def test_native_desk_fixture_list_ticks_another_countrys_match_through_the_worker(self):
+        """[designed: T356, #570] Enter on a computer row publishes one `fixture-watch` edit and the list shows the tick."""
+        from PySide6.QtTest import QTest
+        from goal2.ui.s11_fixtures import CHECK, FixturesScreen
+
+        tables = engine_tables.load()
+        image = Image.from_bytes(reference_raw())
+        cursor = image.far(GAME_PTR) + 0x26
+        image.memory[cursor:cursor + 2] = (2).to_bytes(2, 'little')
+        self.owner = NativeSaveOwner(SeasonCampaign(image.state(tables)))
+        desk = self.window.open_career(self.owner)
+        campaign = self.owner.campaign
+        revision = campaign.revision
+        self.key(Qt.Key.Key_Down)
+        self.key(Qt.Key.Key_Return)
+        page = self.window.current()
+        self.assertIsInstance(page, FixturesScreen)
+        self.key(Qt.Key.Key_Return)                      # fixture 2: a computer match
+        deadline = time.monotonic() + 120
+        while page.job is not None and time.monotonic() < deadline:
+            QTest.qWait(20)
+        self.assertIsNone(page.job)
+        self.assertEqual(campaign.revision, revision + 1)
+        self.assertEqual([row[0] for row in page.shown_rows()], [CHECK, '', '', CHECK])
+        self.assertEqual(page.note.text(), 'You will watch this match.')
+        self.key(Qt.Key.Key_Escape)
+        self.assertIs(self.window.current(), desk)
 
     def test_native_desk_fixture_list_explains_dismissal(self):
         from goal2.ui.s11_fixtures import FixturesScreen
