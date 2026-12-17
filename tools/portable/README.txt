@@ -48,7 +48,7 @@ Where your files are
   %LOCALAPPDATA%\goal2\saves   your careers, one .g2game file each
 
 Paste %LOCALAPPDATA%\goal2 into the Explorer address bar to open it. Save a career
-with F7 in the management window; the start window lists your saves and opens one.
+with F7 in the management window; the start window lists and opens native saves.
 Importing the original's files again never touches your saves. To remove goal2,
 delete this folder and %LOCALAPPDATA%\goal2.
 
@@ -58,8 +58,8 @@ Known limits
   there (F9 mutes it).
 - Squads have twenty or twenty-two places; two to six managers in one
   game is not offered yet.
-- Careers made by an earlier version of goal2 (which ran the original inside it) are
-  not carried over; start a new career.
+- If you are upgrading from 0.1, start a new career. Your old save files stay in
+  the saves folder.
 - Windows only, 64-bit.
 - Please report what goes wrong at https://github.com/diegoami/goal2/issues
 
