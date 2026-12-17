@@ -23,19 +23,28 @@ class NativePitchController:
     """Presentation adapter; the native driver alone consumes its reply queue."""
 
     def __init__(self, model, native, connection=None):
-        view = native.controller.view
-        if view is None or native.status not in ('prematch', 'handed_off'):
+        watched = native.fixture is not None and native.fixture.watched
+        view = None if watched else native.controller.view
+        if (not watched and view is None) or native.status not in ('prematch', 'handed_off'):
             raise ValueError('native pitch needs the verified pre-match handoff')
         self.pending = native.fixture
-        state = view.display_state(model.state)
+        if watched:
+            # [designed: T356, #570] a watched computer match has no pre-match view: the identities come from the career's
+            # state, the kits from the route boundary's own memory, the sides from the pending fixture
+            from goal2.game import engine_tables
+            state = model.state
+            sides = (self.pending.side_a, self.pending.side_b)
+            image = Image.from_state(native.boundary_state, engine_tables.load())
+        else:
+            state = view.display_state(model.state)
+            sides = view.sides
+            image = Image.from_memory_component(state.mem)
         identity = pitch_identity(SimpleNamespace(state=state, goaldat=model.goaldat), self.pending)
         from goal2.desktop.model import kind_word
         identity['kind'] = kind_word(self.pending.kind, self.pending.stage)
-        from goal2.engine.original_match.image import Image
-        image = Image.from_memory_component(state.mem)
         self._kickoff_image = image
         self.goal_window = GoalWindow()
-        self.kits = compute(lambda off: image.rd(off, 1), *view.sides)
+        self.kits = compute(lambda off: image.rd(off, 1), *sides)
         self.display = Display('native-pitch')
         self.display.accept(['native-pitch', 0, 'start', identity])
         self.display.accept(['native-pitch', 1, 'pitch', {'rate': SPEEDS[3][1]}])

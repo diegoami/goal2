@@ -462,7 +462,7 @@ class Server:
                 if 'state' in header or 'keys' in header:
                     raise SeasonRequestError('season open uses its JSON payload')
                 value = json.loads(payload.decode('utf8'))
-                if not isinstance(value, dict) or set(value) != {'state', 'keys'}:
+                if not isinstance(value, dict) or set(value) not in ({'state', 'keys'}, {'state', 'keys', 'watch'}):
                     raise SeasonRequestError('invalid season open payload')
                 header.update(value)
             elif payload:

@@ -54,5 +54,55 @@ class Worker(unittest.TestCase):
         self.assertEqual(result['managed'], 0)
 
 
+@requires.need(slow=True)
+class Owner(unittest.TestCase):
+    """The season owner over the real child: the watched match is its own hand-off, then the managed match follows."""
+
+    def until(self, condition, step=None, limit=300):
+        import time
+        end = time.monotonic() + limit
+        while time.monotonic() < end:
+            if step:
+                step()
+            if condition():
+                return
+            time.sleep(.002)
+        self.fail('the native owner did not settle')
+
+    def test_a_ticked_fixture_is_a_watched_hand_off_then_the_managed_prematch(self):
+        from types import SimpleNamespace
+        from goal2.game.native_season import NativeSeasonOwner
+        state = toggle_fixture_watch(second_round(), 2)['state']
+        native = NativeSeasonOwner(SimpleNamespace(), state, frames=True, post_match_review=True, watch=True)
+
+        def cleanup():
+            native.close()
+            self.until(lambda: native.disposed, limit=30)
+        self.addCleanup(cleanup)
+        self.until(lambda: native.status in ('boundary', 'lost'), native.poll)
+        native.press()
+        self.until(lambda: native.status in ('watching', 'lost'), native.poll)
+        self.assertEqual(native.status, 'watching', native.message)
+        self.assertTrue(native.fixture.watched)
+        self.assertEqual((native.fixture.index, native.fixture.side_a, native.fixture.side_b), (2, 6, 32))
+        connection = native.handoff()
+        packet = connection.packet
+        self.assertIsNone(packet['decision'])
+        self.assertIn('frames', packet)
+        while not packet['exhausted']:
+            connection.send('next', count=32)
+            kind, packet = native.replies.get(timeout=300)
+            self.assertEqual(kind, 'season')
+            self.assertIsNone(packet['decision'])
+        connection.send('resume')
+        kind, value = native.replies.get(timeout=300)
+        self.assertEqual((kind, value['action']), ('season', 'resume'))
+        self.assertEqual(native.adopt_resume(value, connection), 'configuring')
+        self.until(lambda: native.status in ('prematch', 'lost'), native.poll)
+        self.assertEqual(native.status, 'prematch', native.message)
+        self.assertFalse(native.fixture.watched)
+        self.assertEqual((native.fixture.index, native.fixture.side_a, native.fixture.side_b), (5, 7, 5))
+
+
 if __name__ == '__main__':
     unittest.main()

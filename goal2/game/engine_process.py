@@ -451,10 +451,16 @@ class EngineProcess:
         self._season_pitch_sequence=0;self._season_pitch_watermark=0;self._season_pitch_events=0
         self._season_pitch_limit=32
 
-    def season_open(self, state, *, keys=None):
-        """Explicitly open state/2, never retained for replay after process death."""
+    def season_open(self, state, *, keys=None, watch=False):
+        """Explicitly open state/2, never retained for replay after process death. [designed: T356, #570] `watch` opens the session
+        with the player's ticks answering the route's watch question (`watch_keys.WatchKeys`)."""
         import json
-        payload = json.dumps({'state': state, 'keys': keys}, allow_nan=False,
+        body = {'state': state, 'keys': keys}
+        if watch is True:
+            body['watch'] = True
+        elif watch is not False:
+            raise ValueError('watch must be boolean')
+        payload = json.dumps(body, allow_nan=False,
                              separators=(',', ':')).encode('utf8')
         with self._lock:
             self._usable()
