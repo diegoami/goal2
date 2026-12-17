@@ -41,6 +41,21 @@ class NativeSaveOwner:
                                     input_hash=edit['input_hash'], output_hash=edit['output_hash'])
         return edit['name'].strip()
 
+    def start_fixture_watch(self, number):
+        """[designed: T356, #570] Tick or untick one computer fixture of the coming round on the shared pipe (T354): the job's reply is
+        published by `finish_fixture_watch`."""
+        from goal2.game.native_squad_job import NativeSquadJob
+        return NativeSquadJob(self, self.campaign.state, self.campaign.revision, 'fixture_watch', fixture=number)
+
+    def finish_fixture_watch(self, reply):
+        """Publish the one-byte edit of a verified reply and say whether the fixture is now watched."""
+        campaign = self.campaign
+        if reply['revision'] != campaign.revision or reply['input_hash'] != campaign.canonical_hash:
+            raise ValueError('The fixture list changed: open it again.')
+        campaign.publish_management(reply['state'], action='fixture-watch', revision=reply['revision'],
+                                    input_hash=reply['input_hash'], output_hash=reply['output_hash'])
+        return reply['watch']
+
     def fixture_list(self, country=None):
         if country is not None:
             raise ValueError('Open country fixtures from Team info.')

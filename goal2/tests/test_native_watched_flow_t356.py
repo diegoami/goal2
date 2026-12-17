@@ -185,5 +185,101 @@ class Day(unittest.TestCase):
         self.assertEqual(self.failures, [])
 
 
+class FakeJob:
+    operation = 'fixture_watch'
+
+    def __init__(self, reply):
+        self.reply, self.cancelled, self.polls = reply, False, 0
+
+    def poll(self):
+        self.polls += 1
+        return None if self.polls < 3 else ('fixture_watch', self.reply)
+
+    def cancel(self):
+        self.cancelled = True
+
+
+class FakeModel:
+    """The native career's three calls the fixture screen uses: the list, the start of a tick and the publication of its reply."""
+
+    def __init__(self):
+        self.marks = {2: False, 3: True}
+        self.jobs, self.published = [], []
+
+    def fixture_list(self, country=None):
+        names = {7: 'Holland', 5: 'Belgium', 6: 'Austria', 32: 'Denmark', 8: 'Germany', 9: 'France'}
+        sides = {1: (7, 5), 2: (6, 32), 3: (8, 9)}
+        rows = [dict(fixture_id=n, own=n == 1, watch=True if n == 1 else self.marks[n], kind=2, kind_name='qualifying',
+                     first_name=names[sides[n][0]], second_name=names[sides[n][1]]) for n in (1, 2, 3)]
+        return dict(round=1, country=None, rows=rows)
+
+    def start_fixture_watch(self, number):
+        job = FakeJob(dict(fixture=number, watch=not self.marks[number]))
+        self.jobs.append((number, job))
+        return job
+
+    def finish_fixture_watch(self, reply):
+        self.published.append(reply)
+        self.marks[reply['fixture']] = reply['watch']
+        return reply['watch']
+
+
+@requires.need(modules=('PySide6',), files=('GOAL.DAT',))
+class S11(unittest.TestCase):
+    """[designed: T356, #570] Enter on a computer row of the fixture list is the original's tick."""
+
+    from goal2.tests.test_native_match_day_t170at import Window as _Window
+    setUp, close_window, until, key = _Window.setUp, _Window.close_window, _Window.until, _Window.key
+    del _Window
+
+    def screen(self, model=None):
+        from goal2.ui.s11_fixtures import FixturesScreen
+        self.failures = []
+        return self.window.push(FixturesScreen(self.window, model or FakeModel()))
+
+    def test_enter_ticks_and_unticks_another_countrys_match_and_the_list_is_read_again(self):
+        from PySide6.QtCore import Qt
+        from goal2.ui.s11_fixtures import CHECK, OWN_WATCHED
+        model = FakeModel()
+        screen = self.screen(model)
+        self.assertEqual([row[0] for row in screen.shown_rows()], [CHECK, '', CHECK])
+        self.assertEqual([row[5] for row in screen.shown_rows()], ['your match', 'auto result', 'watch match'])
+        self.key(Qt.Key.Key_Return)                                      # the own match: nothing is sent
+        self.assertEqual((model.jobs, screen.note.text()), ([], OWN_WATCHED))
+        self.key(Qt.Key.Key_Down)
+        self.assertEqual(screen.enter_text.text(), 'Watch match: Enter')
+        self.key(Qt.Key.Key_Return)
+        self.assertEqual([number for number, _ in model.jobs], [2])
+        self.key(Qt.Key.Key_Return)                                      # a second Enter while the job runs sends nothing
+        self.assertEqual(len(model.jobs), 1)
+        self.until(lambda: screen.job is None, check_failures=False)
+        self.assertEqual(model.published, [dict(fixture=2, watch=True)])
+        self.assertEqual([row[0] for row in screen.shown_rows()], [CHECK, CHECK, CHECK])
+        self.assertEqual((screen.index, screen.note.text()), (1, 'You will watch this match.'))
+        self.assertEqual(screen.enter_text.text(), 'Auto result: Enter')
+        self.key(Qt.Key.Key_Return)                                      # untick
+        self.until(lambda: screen.job is None, check_failures=False)
+        self.assertEqual([row[0] for row in screen.shown_rows()], [CHECK, '', CHECK])
+        self.assertEqual(screen.note.text(), 'This match gets an automatic result.')
+
+    def test_escape_cancels_a_tick_in_flight_and_a_model_without_the_call_keeps_the_later_answer(self):
+        from PySide6.QtCore import Qt
+        from goal2.ui.s11_fixtures import LATER_WATCH
+        model = FakeModel()
+        screen = self.screen(model)
+        self.key(Qt.Key.Key_Down)
+        self.key(Qt.Key.Key_Return)
+        job = model.jobs[0][1]
+        self.key(Qt.Key.Key_Escape)
+        self.assertTrue(job.cancelled)
+        self.assertEqual(model.published, [])
+        legacy = FakeModel()
+        legacy.start_fixture_watch = None            # not callable: the legacy model has no tick
+        screen = self.screen(legacy)
+        self.key(Qt.Key.Key_Down)
+        self.key(Qt.Key.Key_Return)
+        self.assertEqual(screen.note.text(), LATER_WATCH)
+
+
 if __name__ == '__main__':
     unittest.main()

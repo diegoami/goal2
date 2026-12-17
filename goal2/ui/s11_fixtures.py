@@ -24,7 +24,7 @@ With a country (S07's Enter), the list is that country's coming fixtures instead
 """
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
@@ -48,17 +48,22 @@ LATER_WATCH = ("Watching another country's match comes later (#570): this route'
                "your own match watched.")
 LATER_FRIENDLY = ("Cancelling or rearranging your own friendly comes later (#571): this route has no "
                   "call for it yet.")
+TOGGLE_NOTE = ("✓ marks a match you will watch: your own, always, and the other countries' you tick with Enter. The right column "
+               "says what happens at kick-off.")
 OWN_WATCHED = "Your own matches are always watched: play next game on the desk kicks this one off."
 NOTE = ("✓ marks a match you will watch: your own, always. The right column says what happens at kick-off; the rest "
         "comes later.")
 
 
-def action(row):
+def action(row, toggles=False):
     """(what happens at kick-off, the Enter hint, Enter's answer) for one fixture row of the model.
 
     [confirmed: t156-224-fixture-list.png; M244-G1A-03 steps 4–5] The original prints what Enter will do for the
     highlighted row, and the wording follows the row. On this route your own match is started from the desk, so its
     caption says that rather than promising a watch this screen cannot perform."""
+    if toggles and not row["own"]:
+        # [designed: T356, #570; confirmed: T146, F030 section 3] the original's ✓ toggle: a ticked fixture is asked about and shown
+        return ("watch match", "Auto result: Enter", "") if row["watch"] else ("auto result", "Watch match: Enter", "")
     if row["own"]:
         if row["kind"] == 1:
             return "your match", "Cancel or rearrange: later", LATER_FRIENDLY
@@ -88,6 +93,9 @@ class FixturesScreen(Screen):
         if country is not None and country_name is None:
             country_name = model.goaldat.country_names[country]
         self.country_name = country_name
+        # [designed: T356, #570] A model that can tick a computer fixture (the native career) makes Enter the original's ✓ toggle.
+        self.toggles = country is None and callable(getattr(model, "start_fixture_watch", None))
+        self.job = None
         self.listing = model.fixture_list(country)
         self.items = self.listing["rows"] if self.listing else []
         self.index = 0
@@ -95,6 +103,9 @@ class FixturesScreen(Screen):
         self.message = ""
         if country is not None:
             self.name_label.setText(f"fixture list · {self.country_name}")
+        self.timer = QTimer(self)
+        self.timer.setInterval(20)
+        self.timer.timeout.connect(self.poll_job)
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move(-1), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), shown=False)
         self.bind((), "scroll", None, captions=("↑", "↓"))
@@ -141,7 +152,7 @@ class FixturesScreen(Screen):
         body.put(frame, 0, LIST_AT, BODY_COLS, VISIBLE + 2)
         self.empty = CellPara("", "sub", fit_width=True)   # the count, or why there is no list: 86 characters at most, a row
         body.put(self.empty, 0, LIST_AT + VISIBLE + 2, BODY_COLS)
-        body.put(CellPara(NOTE, "sub", fit_width=True), 0, LIST_AT + VISIBLE + 3, BODY_COLS, 2)
+        body.put(CellPara(TOGGLE_NOTE if self.toggles else NOTE, "sub", fit_width=True), 0, LIST_AT + VISIBLE + 3, BODY_COLS, 2)
 
     def heading(self):
         """The rule's lowercase label: the round, or whose fixtures these are. [designed: T247] The stencil title above
@@ -164,7 +175,7 @@ class FixturesScreen(Screen):
                 row.hide()
                 continue
             item = self.items[n]
-            happens = action(item)[0]
+            happens = action(item, self.toggles)[0]
             tone = theme.VALUE if item["own"] else theme.TEXT_BRIGHT
             row.set((CHECK if item["watch"] else "", item["first_name"], "v", item["second_name"], item["kind_name"],
                      happens), (tone, tone, theme.TEXT_NORMAL, tone, tone, tone))
@@ -182,7 +193,7 @@ class FixturesScreen(Screen):
             empty = f"{self.index + 1} of {len(self.items)}"
         self.empty.setText(empty)
         self.scroll_hint.setVisible(len(self.items) > 1)
-        caption = action(self.items[self.index])[1] if self.items else ""
+        caption = action(self.items[self.index], self.toggles)[1] if self.items else ""
         # [designed: #679, T276] This route explains the selected action when Enter is pressed.
         note = (self.message or f"Enter for details\n{caption}") if caption else ""
         self.note.setText(note)
@@ -214,5 +225,51 @@ class FixturesScreen(Screen):
         """What the highlighted row's action names; on this route each says what it does or when it comes."""
         if not self.items:
             return
-        self.message = action(self.items[self.index])[2]
+        row = self.items[self.index]
+        if self.toggles and not row["own"]:
+            return self.toggle(row)
+        self.message = action(row)[2]
         self.note.setText(self.message)
+
+    def toggle(self, row):
+        """[designed: T356, #570] One tick or untick on the shared pipe; the list is read again from the published career."""
+        if self.job is not None:
+            return
+        try:
+            self.job = self.model.start_fixture_watch(row["fixture_id"])
+        except (OSError, RuntimeError, ValueError) as exc:
+            self.message = str(exc)
+        else:
+            self.message = "…"
+            self.timer.start()
+        self.note.setText(self.message)
+
+    def poll_job(self):
+        result = self.job.poll() if self.job is not None else None
+        if result is None:
+            return
+        self.timer.stop()
+        job, self.job = self.job, None
+        kind, reply = result
+        if kind != job.operation:
+            error = reply.get("error") if reply is not None else None
+            self.message = error or "The tick was not completed."
+        else:
+            try:
+                watched = self.model.finish_fixture_watch(reply)
+            except (RuntimeError, ValueError) as exc:
+                self.message = str(exc)
+            else:
+                number = reply["fixture"]
+                self.listing = self.model.fixture_list(self.country)
+                self.items = self.listing["rows"] if self.listing else []
+                self.index = next((i for i, item in enumerate(self.items) if item["fixture_id"] == number), 0)
+                self.message = "You will watch this match." if watched else "This match gets an automatic result."
+        self._show()
+
+    def escape(self):
+        if self.job is not None:
+            self.job.cancel()
+            self.timer.stop()
+            self.job = None
+        return super().escape()
