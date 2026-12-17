@@ -10,7 +10,7 @@ from secrets import token_hex
 from goal2.game.season import SeasonSession, canonical_hash
 from goal2.game.prematch_seam import PrematchSeam
 
-FIELDS = {'open': {'state', 'keys'}, 'advance': set(), 'press': set(), 'observe': set(),
+FIELDS = {'open': {'state', 'keys', 'watch'}, 'advance': set(), 'press': set(), 'observe': set(),
           'configure': {'captain', 'substitutions','frames','post_match_review','extra_players'}, 'next': {'count'},
           'answer': {'decision', 'answer', 'half_time_edit', 'choice_answer', 'pause_edit', 'substitution_edit',
                      'extra_time_edit'},
@@ -145,7 +145,15 @@ class SeasonWorker:
             return result
         if action == 'open':
             # Construct/validate before replacing the current holding.
-            session = SeasonSession(header.get('state'), keys=header.get('keys'))
+            keys = header.get('keys')
+            if 'watch' in header:
+                # [designed: T355, #570] The player's ticks answer the watch question (`watch_keys.WatchKeys`): the host asks
+                # for it when it can show a computer match; an explicit key policy and the flag are not both given.
+                if header['watch'] is not True or keys is not None:
+                    raise SeasonRequestError('watch must be true and without a key policy')
+                from goal2.game.watch_keys import WatchKeys
+                keys = WatchKeys()
+            session = SeasonSession(header.get('state'), keys=keys)
             self.session = session
             self._reset_match()
         elif self.session is None:

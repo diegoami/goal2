@@ -25,11 +25,17 @@ class WatchKeys(route.Keys):
         """The fixtures the player ticked, from the state a press starts at: computer fixtures of the coming call's list whose
         mark is 0xFE (`views.native_round_fixtures`, the list the fixture screen shows)."""
         from goal2.core.views import native_round_fixtures
-        image = Image.from_state(state, tables)
-        country, = image.managed_countries()
-        self.ticked = frozenset(row['fixture_id'] for row in native_round_fixtures(image, country)
-                                if row['watch'] and not row['own'])
         self.answered = set()
+        self.ticked = frozenset()
+        image = Image.from_state(state, tables)
+        countries = image.managed_countries()
+        if len(countries) != 1:
+            return      # no one manager's list to tick (a state at no manager boundary): the route's own N, as before T355
+        try:
+            rows = native_round_fixtures(image, countries[0])
+        except ValueError:
+            return      # no valid fixture range (a boundary outside a calendar): nothing is ticked
+        self.ticked = frozenset(row['fixture_id'] for row in rows if row['watch'] and not row['own'])
 
     def _ask(self, a_route, site):
         number = a_route.m.word_at(a_route.m.far(GAME_PTR) + 0x26)          # [confirmed: T146] the fixture asked

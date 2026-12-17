@@ -69,11 +69,9 @@ class SeasonSession:
         Image.from_state(value,checked)  # Validate before retaining any state.
         self._tables=checked
         self._state=value
-        # [designed: T355, #570] with no key policy given, the watch question is answered from the player's ticks
-        if keys is None:
-            from goal2.game.watch_keys import WatchKeys
-            keys=WatchKeys()
-        self._keys=keys if isinstance(keys,route.Keys) else route.Keys(keys)
+        # [designed: T355, #570] A policy that answers the watch question from the player's ticks is the host's explicit
+        # choice (`watch_keys.WatchKeys`, the worker's `open` with `watch`); with none, the route's own default says N.
+        self._keys=keys if isinstance(keys,route.Keys) else route.Keys(route.DEFAULT_KEYS if keys is None else keys)
         self._pending=None
         self._continuation=None
         self._status='ready'

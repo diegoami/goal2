@@ -1,0 +1,17 @@
+E
+======================================================================
+ERROR: test_native_fixture_watch_t354 (unittest.loader._FailedTest.test_native_fixture_watch_t354)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_native_fixture_watch_t354
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/unittest/loader.py", line 141, in loadTestsFromName
+    module = __import__(module_name)
+  File "/tmp/prev-wt/goal2/tests/test_native_fixture_watch_t354.py", line 17, in <module>
+    from goal2.game.native_fixture_watch import AUTO, WATCH, toggle_fixture_watch, verify_fixture_watch_edit, watch_context
+ModuleNotFoundError: No module named 'goal2.game.native_fixture_watch'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

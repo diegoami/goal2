@@ -563,3 +563,5 @@ operational status.
 - [T351](T351.md): F2 at the held pre-match bench: `names` through the worker, the seam, the controller and the held model, the reply checked by the name arrays only (#1129, #1133).
 - [T352](T352.md): F2 at the in-match team menus, the game layer: guards at the four stops, the driver's checked reply, names read from the stopped match's memory (#1129, #1133).
 - [T353](T353.md): F2 at the in-match team menus, the screens: the name line on the pause, half-time, substitution and extra-time stops (#1129).
+- [T354](T354.md): watching another country's match, host side: the fixture list's tick as a host-checked one-byte edit (`fixture-watch`), the real mark in `native_round_fixtures` (#570).
+- [T355](T355.md): the route's watch question answered from the player's ticks (`WatchKeys`, opt-in by `open` with `watch`); the flow of a watched computer match and S11's toggle are the next task (#570).

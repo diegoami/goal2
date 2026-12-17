@@ -202,7 +202,8 @@ def probe(state, ticks, default_keys=False):
     marked = state
     for number in ticks:
         marked = toggle_fixture_watch(marked, number)['state']
-    session = SeasonSession(marked, keys=route.Keys(route.DEFAULT_KEYS) if default_keys else None)
+    from goal2.game.watch_keys import WatchKeys
+    session = SeasonSession(marked, keys=route.Keys(route.DEFAULT_KEYS) if default_keys else WatchKeys())
     stops = []
     observation = session.press()
     while observation.status == 'match':
@@ -265,14 +266,29 @@ class Policy(unittest.TestCase):
         self.assertEqual({k: v for k, v in keys.policy.items() if k != '214B:157C<0791:E86E'},
                          {k: v for k, v in route.DEFAULT_KEYS.items() if k != '214B:157C<0791:E86E'})
 
-    def test_a_press_arms_the_ticks_it_starts_from_and_an_explicit_policy_is_kept(self):
+    def test_a_session_answers_the_watch_question_from_ticks_only_when_the_host_asks(self):
+        # [designed: T355] a state of an original save may hold a tick of its own (a computer fixture at 0xFE): until a host can show
+        # a computer match it asks for nothing, and the route's own default (N) plays as before
         from goal2.engine.original_match import route
         from goal2.game.season import SeasonSession
         from goal2.game.watch_keys import WatchKeys
-        self.assertIsInstance(SeasonSession(self.state)._keys, WatchKeys)
-        explicit = SeasonSession(self.state, keys=route.DEFAULT_KEYS)
-        self.assertNotIsInstance(explicit._keys, WatchKeys)
-        self.assertIsNone(getattr(explicit._keys, 'arm', None))
+        self.assertNotIsInstance(SeasonSession(self.state)._keys, WatchKeys)
+        self.assertIsNone(getattr(SeasonSession(self.state)._keys, 'arm', None))
+        self.assertIsInstance(SeasonSession(self.state, keys=WatchKeys())._keys, WatchKeys)
+        self.assertNotIsInstance(SeasonSession(self.state, keys=route.DEFAULT_KEYS)._keys, WatchKeys)
+
+    def test_the_worker_opens_with_ticks_only_on_an_explicit_watch_flag(self):
+        from goal2.game.season_worker import SeasonRequestError, SeasonWorker
+        from goal2.game.watch_keys import WatchKeys
+        worker = SeasonWorker()
+        worker.dispatch(dict(op='season', request=1, action='open', state=self.state))
+        self.assertNotIsInstance(worker.session._keys, WatchKeys)
+        worker.dispatch(dict(op='season', request=2, action='open', state=self.state, watch=True))
+        self.assertIsInstance(worker.session._keys, WatchKeys)
+        for bad in (dict(watch=False), dict(watch=1), dict(watch=True, keys={})):
+            with self.subTest(bad=bad), self.assertRaises(SeasonRequestError):
+                worker.dispatch(dict(op='season', request=3, action='open', state=self.state, **bad))
+        self.assertIsInstance(worker.session._keys, WatchKeys)      # a refused open replaced nothing
 
 
 @requires.need(slow=True)
@@ -285,7 +301,7 @@ class Real(unittest.TestCase):
 
     def test_a_ticked_fixture_is_played_with_no_managed_side_before_the_managed_match(self):
         from goal2.tests.pypy_engine import call
-        ticked = call('goal2.tests.test_native_fixture_watch_t354:probe', self.state, [2])
+        ticked = call('goal2.tests.test_native_fixture_watch_t354:probe', self.state, [2])      # with WatchKeys
         self.assertEqual([(s['index'], s['side'], s['first'], s['second']) for s in ticked['stops']],
                          [(2, None, 6, 32), (5, 0, 7, 5)])
         self.assertEqual(ticked['stops'][0]['events'], 1002)         # [derived: T146's probe of #570] no decision in it
@@ -293,7 +309,7 @@ class Real(unittest.TestCase):
 
     def test_nothing_ticked_plays_exactly_as_the_default_policy_did(self):
         from goal2.tests.pypy_engine import call
-        plain = call('goal2.tests.test_native_fixture_watch_t354:probe', self.state, [])
+        plain = call('goal2.tests.test_native_fixture_watch_t354:probe', self.state, [])      # with WatchKeys
         default = call('goal2.tests.test_native_fixture_watch_t354:probe', self.state, [], True)
         self.assertEqual([(s['index'], s['side']) for s in plain['stops']], [(5, 0)])
         self.assertEqual(plain, default)
