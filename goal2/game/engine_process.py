@@ -41,7 +41,7 @@ STDERR_TAIL = 4096
 _MANAGEMENT_REPLIES = ('position', 'position_error', 'roster_move', 'roster_move_error',
                        'pool_pick', 'pool_pick_error', 'own_tactic', 'own_tactic_error',
                        'team_tactic', 'team_tactic_error', 'player_name', 'player_name_error',
-                       'fixture_watch', 'fixture_watch_error')
+                       'fixture_watch', 'fixture_watch_error', 'friendly_edit', 'friendly_edit_error')
 _SEASON_ASSISTANT_REPLIES = ('season_assistant', 'season_assistant_error', 'season_assistant_cancelled')
 
 
@@ -200,6 +200,16 @@ class EngineProcess:
         return self._request_management('fixture_watch', state, revision,
                                         lambda source: fixture_watch_check(source, fixture), fixture=fixture)
 
+    def edit_friendly(self, state, *, revision, fixture, opponent=None):
+        """[designed: T357, #571] Cancel (`opponent` None) or rearrange the manager's own friendly on the original's fixture list."""
+        from goal2.game.native_management_wire import friendly_edit_check
+
+        if type(fixture) is not int or fixture < 1 or (opponent is not None and (type(opponent) is not int or not 1 <= opponent <= 128)):
+            raise ValueError('Select a friendly of this round and a country.')
+        return self._request_management('friendly_edit', state, revision,
+                                        lambda source: friendly_edit_check(source, fixture, opponent),
+                                        fixture=fixture, opponent=opponent)
+
     def _request_management(self, operation, state, revision, prepare, **fields):
         import json
         from goal2.game.season import canonical_hash
@@ -251,6 +261,10 @@ class EngineProcess:
     def cancel_fixture_watch(self, number):
         """Fence the pending fixture tick through terminal delivery."""
         return self._cancel_management('fixture_watch', number)
+
+    def cancel_friendly_edit(self, number):
+        """Fence the pending friendly edit through terminal delivery."""
+        return self._cancel_management('friendly_edit', number)
 
     def _cancel_management(self, operation, number):
         with self._lock:

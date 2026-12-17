@@ -133,6 +133,30 @@ def fixture_watch_check(source, number):
     return verify
 
 
+def friendly_edit_check(source, number, opponent=None):
+    """[designed: T357, #571] A cancel or a rearrange of the manager's own friendly: the fixture's record and the two opponents' lists are exactly the
+    original fixture list's edit and nothing else of the lists or the fixtures differs (`native_friendly_edit.verify_edit`); a refused rearrange (the
+    original keeps the friendly cancelled) carries no state."""
+    from goal2.game.native_friendly_edit import expected_edit, verify_edit
+
+    tables = engine_tables.load()
+    image = Image.from_state(source, tables)
+    expected_edit(image, number, opponent)          # the request is refused before any pipe when it is not for an editable friendly
+
+    def verify(state, fields):
+        if (set(fields) != {'kind', 'refused'} or type(fields['kind']) is not int or type(fields['refused']) is not bool):
+            raise ValueError('invalid friendly edit result fields')
+        if fields['refused']:
+            if opponent is None or state is not None or fields['kind'] != 0:
+                raise ValueError('invalid friendly refusal')
+            return
+        if state is None or fields['kind'] != (0 if opponent is None else 1):
+            raise ValueError('the friendly edit outcome differs from the request')
+        verify_edit(image, Image.from_state(state, tables), number, opponent)
+
+    return verify
+
+
 def player_name_check(source, player, text):
     """[designed: T341] The original's F2 left exactly the name its rule gives for the typed text, and nothing but that
     player's name entry and the flag differs (`verify_name_edit`)."""

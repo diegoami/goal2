@@ -14,6 +14,7 @@ _OPERATIONS = {
     'team_tactic': ('toggle_team_tactic', 'cancel_team_tactic'),
     'player_name': ('rename_player', 'cancel_player_name'),
     'fixture_watch': ('toggle_fixture_watch', 'cancel_fixture_watch'),
+    'friendly_edit': ('edit_friendly', 'cancel_friendly_edit'),
 }
 
 
