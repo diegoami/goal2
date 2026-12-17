@@ -129,5 +129,47 @@ class Op(unittest.TestCase):
                 output_hash=rearranged['output_hash'])
 
 
+class Pipe(unittest.TestCase):
+    """The real PyPy child: the request, the checked reply, the publication and the cancel."""
+
+    def test_the_child_cancels_and_rearranges_publishes_each_once_and_a_cancel_fences_the_reply(self):
+        import queue
+        from goal2.game.engine_process import EngineProcess
+        from goal2.game.season_publication import SeasonCampaign
+        replies = queue.Queue()
+        worker = EngineProcess(lambda kind, value: replies.put((kind, value)))
+        self.addCleanup(worker.close)
+
+        def reply(kind):
+            actual, value = replies.get(timeout=120)
+            if actual == 'ready' and kind != 'ready':
+                actual, value = replies.get(timeout=120)
+            self.assertEqual(actual, kind, value)
+            return value
+
+        state = reference_state()
+        campaign = SeasonCampaign(state)
+        worker.edit_friendly(campaign.state, revision=campaign.revision, fixture=1)
+        cancelled = reply('friendly_edit')
+        self.assertEqual(worker.ready['implementation'], 'PyPy')
+        campaign.publish_management(cancelled['state'], action='friendly-cancel', revision=campaign.revision,
+                                    input_hash=cancelled['input_hash'], output_hash=cancelled['output_hash'])
+        worker.edit_friendly(campaign.state, revision=campaign.revision, fixture=1, opponent=OPPONENT)
+        rearranged = reply('friendly_edit')
+        self.assertEqual((rearranged['kind'], rearranged['refused']), (1, False))
+        campaign.publish_management(rearranged['state'], action='friendly-rearrange', revision=campaign.revision,
+                                    input_hash=rearranged['input_hash'], output_hash=rearranged['output_hash'])
+        # a refusal before the pipe keeps the child; a cancel fences the reply
+        with self.assertRaises(ValueError):
+            worker.edit_friendly(campaign.state, revision=campaign.revision, fixture=1, opponent=13)    # not cancelled
+        self.assertFalse(worker.busy)
+        with worker._lock:
+            request = worker.edit_friendly(campaign.state, revision=campaign.revision, fixture=1)
+            self.assertFalse(worker.cancel_friendly_edit(request + 1))
+            self.assertTrue(worker.cancel_friendly_edit(request))
+        self.assertEqual(reply('friendly_edit_cancelled'), {'request': request})
+        self.assertEqual(worker.generation, 1)
+
+
 if __name__ == '__main__':
     unittest.main()
