@@ -88,7 +88,7 @@ class NativeDeskScreen(DeskScreen):
             self.native_round = NativeMatchDay(
                 self.window_, identity, self.model.campaign.state,
                 campaign=self.model.campaign, engine_owner=self.model,
-                show_round_results=True, show_bulletins=True,
+                show_round_results=True, show_bulletins=True, watch_computer=True,
                 on_boundary=self._round_published, on_failure=self._return_from_round,
                 on_goal=self._goal, on_tournament=self._round_tournament, on_stats=self._round_stats,
             )

@@ -19,6 +19,20 @@ from goal2.ui.replays import GoalWindow
 from goal2.ui.s17_pitch import HANG_ON, REQUESTED, PitchScreen
 
 
+def watched_state(image, identities):
+    """[designed: T356, #570] Decoder-only state of a watched computer match: both squads and the roles come from the route
+    boundary's own memory, the names and renames from the career's identity (the pre-match view does this for a managed match)."""
+    from goal2.game.state import GameState
+    managed = image.managed_countries()[0]
+    squad = list(image.squad(managed))
+    countries = list(image.countries())
+    state = GameState(list(image.players()), countries, managed, squad, image.rd(0x7B62), image.rd(0x8336), {}, b'',
+                      image.memory_component(), starting_eleven=squad[:11], country_tactics=countries[managed][0x2D])
+    state.player_renames = deepcopy(identities.player_renames)
+    state.manager_name = identities.manager_name
+    return state
+
+
 class NativePitchController:
     """Presentation adapter; the native driver alone consumes its reply queue."""
 
@@ -32,9 +46,9 @@ class NativePitchController:
             # [designed: T356, #570] a watched computer match has no pre-match view: the identities come from the career's
             # state, the kits from the route boundary's own memory, the sides from the pending fixture
             from goal2.game import engine_tables
-            state = model.state
             sides = (self.pending.side_a, self.pending.side_b)
             image = Image.from_state(native.boundary_state, engine_tables.load())
+            state = watched_state(image, model.state)
         else:
             state = view.display_state(model.state)
             sides = view.sides
