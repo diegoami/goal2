@@ -40,7 +40,8 @@ QUIT_WAIT = 2.0
 STDERR_TAIL = 4096
 _MANAGEMENT_REPLIES = ('position', 'position_error', 'roster_move', 'roster_move_error',
                        'pool_pick', 'pool_pick_error', 'own_tactic', 'own_tactic_error',
-                       'team_tactic', 'team_tactic_error', 'player_name', 'player_name_error')
+                       'team_tactic', 'team_tactic_error', 'player_name', 'player_name_error',
+                       'fixture_watch', 'fixture_watch_error')
 _SEASON_ASSISTANT_REPLIES = ('season_assistant', 'season_assistant_error', 'season_assistant_cancelled')
 
 
@@ -190,6 +191,15 @@ class EngineProcess:
                                         lambda source: player_name_check(source, player, text),
                                         player=player, text=text)
 
+    def toggle_fixture_watch(self, state, *, revision, fixture):
+        """[designed: T354, #570] Tick or untick another country's coming match on the fixture list: one mark byte."""
+        from goal2.game.native_management_wire import fixture_watch_check
+
+        if type(fixture) is not int or fixture < 1:
+            raise ValueError('Select a fixture of this round.')
+        return self._request_management('fixture_watch', state, revision,
+                                        lambda source: fixture_watch_check(source, fixture), fixture=fixture)
+
     def _request_management(self, operation, state, revision, prepare, **fields):
         import json
         from goal2.game.season import canonical_hash
@@ -237,6 +247,10 @@ class EngineProcess:
     def cancel_player_name(self, number):
         """Fence the pending rename through terminal delivery."""
         return self._cancel_management('player_name', number)
+
+    def cancel_fixture_watch(self, number):
+        """Fence the pending fixture tick through terminal delivery."""
+        return self._cancel_management('fixture_watch', number)
 
     def _cancel_management(self, operation, number):
         with self._lock:

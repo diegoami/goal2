@@ -378,7 +378,9 @@ def native_round_fixtures(state, country):
         if fixture['kind'] and fixture['mark'] >= 0xFE:
             if first == second or not (1 <= first <= 128 and 1 <= second <= 128):
                 raise ValueError('The native round contains an invalid fixture.')
-            rows.append(dict(_row(mem, fixture), fixture_id=number, own=managed_stop, watch=managed_stop))
+            # [confirmed: T146, F041 A] The mark byte is the player's choice: 0xFE is to be watched (the managed slot's too),
+            # 0xFF an auto result. [designed: T354, #570] `watch` is the real mark; it was only the managed slot's before.
+            rows.append(dict(_row(mem, fixture), fixture_id=number, own=managed_stop, watch=fixture['mark'] == 0xFE))
         if managed_stop:
             break
     return rows

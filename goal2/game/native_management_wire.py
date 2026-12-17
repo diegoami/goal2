@@ -107,6 +107,32 @@ def team_tactic_check(source, country, element):
     return verify
 
 
+def fixture_watch_check(source, number):
+    """[designed: T354, #570] The tick is one byte: the fixture record's mark, 0xFF to 0xFE or back. Every other byte of the
+    career and its identity are the source's (the host recomputes the expected mark itself)."""
+    from goal2.game.native_fixture_watch import AUTO, WATCH, watch_context
+
+    tables = engine_tables.load()
+    image = Image.from_state(source, tables)
+    _, at, mark = watch_context(image, number)
+    expected = WATCH if mark == AUTO else AUTO
+
+    def verify(state, fields):
+        # the fixture is bound into the request (as a rename's player and text): the reply's own field is the new tick
+        if set(fields) != {'watch'} or fields['watch'] is not (expected == WATCH):
+            raise ValueError('the fixture tick differs from the expected toggle')
+        edited = Image.from_state(state, tables)
+        if edited.load != image.load or edited.header != image.header:
+            raise ValueError('the fixture tick changed the save identity')
+        if watch_context(edited, number)[1:] != (at, expected):
+            raise ValueError('the ticked fixture differs')
+        before, after = bytes(image.memory), bytes(edited.memory)
+        if before[:at] != after[:at] or before[at + 1:] != after[at + 1:] or after[at] != expected:
+            raise ValueError('the fixture tick changed other career bytes')
+
+    return verify
+
+
 def player_name_check(source, player, text):
     """[designed: T341] The original's F2 left exactly the name its rule gives for the typed text, and nothing but that
     player's name entry and the flag differs (`verify_name_edit`)."""
