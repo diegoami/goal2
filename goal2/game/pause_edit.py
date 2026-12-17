@@ -1,9 +1,14 @@
 """[designed: T170al/T170ap] Guard disjoint edits at an ordinary pause."""
 
-from goal2.game.half_time_edit import validate_tactic
+from goal2.game.half_time_edit import validate_names, validate_tactic
 
 
 def validate_pause_edit(data, answer):
+    if set(answer) == {'edit_only', 'names'}:
+        # [confirmed: goal2-archaeology T145] F2 is ungated in the pause menu's SELECT TEAM, whatever the substitution state
+        if data.get('context') != 'pause':
+            raise ValueError('A new name requires a current ordinary pause.')
+        return validate_names(data, answer)
     if set(answer) == {'edit_only', 'tactics'}:
         # [confirmed: #679/#680] The team menu is legal independently of SELECT TEAM.
         if data.get('context') != 'pause' or answer['edit_only'] is not True:

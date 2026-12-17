@@ -24,6 +24,8 @@ class NativeMatchDriver:
         self._stopped_view=None;self._completed_view=None
         self._stopped_answer = None
         self._choice_answer = False
+        self._rename = None          # [designed: T352] (word, text, the memory before) of a rename awaiting its checked reply
+        self.names_memory = None     # the memory component of the latest verified stopped view: where names are read
         self._over=self._exhausted=False;self._handled=-1;self._presented=-1;self._painted=-1
         self._visible=0;self._frame=None;self._due=0.;self.speed=3;self.quick=False;self.held=False
         self._pause_wanted=False;self._pause_latched=False;self.pause_requests=0;self.dropped_pauses=0
@@ -164,6 +166,7 @@ class NativeMatchDriver:
             if action == 'answer':
                 self._stopped_answer = None
                 self._choice_answer = False
+                self._rename = None
             return
         if value.get('action')!=action:raise ValueError('native driver reply action mismatch')
         if action=='next':
@@ -196,9 +199,14 @@ class NativeMatchDriver:
         elif action=='stopped_preview':
             from goal2.game.stopped_view import StoppedMatchView
             if self._decision is None:raise ValueError('native stopped read lost its decision')
-            self._stopped_view=StoppedMatchView.from_packet(value,request=self._request+1,
+            view=StoppedMatchView.from_packet(value,request=self._request+1,
                 decision=self._decision['decision'],managed_country=self.owner.managed_country,
                 data=self._decision['event']['data'])
+            rename,self._rename=self._rename,None
+            if rename is not None:
+                from goal2.game.held_rename import check_rename
+                check_rename(rename[2],view._memory,rename[0],rename[1])
+            self._stopped_view=view;self.names_memory=view._memory
             self._request=value['request']
         elif action=='answer':
             self._request=value['request'];self._decision=None
@@ -297,6 +305,20 @@ class NativeMatchDriver:
         if self.status!='decision':raise ValueError('native decision is not ready for an answer')
         if not isinstance(values,dict) or set(values)-ANSWER_FIELDS or 'captain' in values:
             raise ValueError('invalid in-match native answer')
+        rename = None
+        if 'names' in values:
+            # [designed: T352, #1129] F2 at a stopped team menu: only through a validated edit of a verified stop, and only
+            # for a name that would change; the reply is checked by the name arrays only (`held_rename.check_rename`).
+            view = self._stopped_view
+            if (view is None or not (half_time_edit or pause_edit or substitution_edit or extra_time_edit)
+                    or choice_answer):
+                raise ValueError('a new name needs a verified current stop')
+            from goal2.game.held_rename import expected_name
+            word, text = next(iter(values['names'].items()))
+            word = int(word)
+            expected_name(view._memory, word, text)
+            rename = (word, text, view._memory)
+        self._rename = rename
         self._stopped_view=None
         self.message='';self.choices.append((self._decision['event']['data'].get('context'),deepcopy(values)))
         options = {'half_time_edit': True} if half_time_edit else {}

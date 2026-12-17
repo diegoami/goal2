@@ -1,0 +1,180 @@
+EEEFEEEEEE
+======================================================================
+ERROR: test_a_refusal_of_the_engine_drops_the_pending_rename (goal2.tests.test_native_names_t352.Driver.test_a_refusal_of_the_engine_drops_the_pending_rename)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 171, in test_a_refusal_of_the_engine_drops_the_pending_rename
+    self.driver.answer_pause(3, {'edit_only': True, 'names': {self.word: 'q zxqwv'}})
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/native_driver.py", line 336, in answer_pause
+    self._answer_verified_stop(decision, values, 'pause', 'pause_edit', validate_pause_edit)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/native_driver.py", line 360, in _answer_verified_stop
+    validate(view.snapshot.data, values)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/pause_edit.py", line 12, in validate_pause_edit
+    validate_request_edit(data, answer)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/pause_edit.py", line 22, in validate_request_edit
+    raise ValueError('Send only a request or cancel at this pause.')
+ValueError: Send only a request or cancel at this pause.
+
+======================================================================
+ERROR: test_a_reply_that_changes_another_players_name_loses_the_match (goal2.tests.test_native_names_t352.Driver.test_a_reply_that_changes_another_players_name_loses_the_match)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 141, in test_a_reply_that_changes_another_players_name_loses_the_match
+    self.edit()
+    ~~~~~~~~~^^
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 115, in edit
+    self.driver.answer_pause(3, {'edit_only': True, 'names': {self.word: 'q zxqwv'}})
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/native_driver.py", line 336, in answer_pause
+    self._answer_verified_stop(decision, values, 'pause', 'pause_edit', validate_pause_edit)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/native_driver.py", line 360, in _answer_verified_stop
+    validate(view.snapshot.data, values)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/pause_edit.py", line 12, in validate_pause_edit
+    validate_request_edit(data, answer)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/pause_edit.py", line 22, in validate_request_edit
+    raise ValueError('Send only a request or cancel at this pause.')
+ValueError: Send only a request or cancel at this pause.
+
+======================================================================
+ERROR: test_a_reply_that_leaves_another_name_than_the_editor_does_loses_the_match (goal2.tests.test_native_names_t352.Driver.test_a_reply_that_leaves_another_name_than_the_editor_does_loses_the_match)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 149, in test_a_reply_that_leaves_another_name_than_the_editor_does_loses_the_match
+    self.edit()
+    ~~~~~~~~~^^
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 115, in edit
+    self.driver.answer_pause(3, {'edit_only': True, 'names': {self.word: 'q zxqwv'}})
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/native_driver.py", line 336, in answer_pause
+    self._answer_verified_stop(decision, values, 'pause', 'pause_edit', validate_pause_edit)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/native_driver.py", line 360, in _answer_verified_stop
+    validate(view.snapshot.data, values)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/pause_edit.py", line 12, in validate_pause_edit
+    validate_request_edit(data, answer)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/pause_edit.py", line 22, in validate_request_edit
+    raise ValueError('Send only a request or cancel at this pause.')
+ValueError: Send only a request or cancel at this pause.
+
+======================================================================
+ERROR: test_goal_scorers_read_the_latest_stopped_view (goal2.tests.test_native_names_t352.Driver.test_goal_scorers_read_the_latest_stopped_view)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 188, in test_goal_scorers_read_the_latest_stopped_view
+    self.driver.names_memory)).raw_player_name(self.word))
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NativeMatchDriver' object has no attribute 'names_memory'
+
+======================================================================
+ERROR: test_the_names_arrays_alone_changing_is_the_checked_reply (goal2.tests.test_native_names_t352.Driver.test_the_names_arrays_alone_changing_is_the_checked_reply)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 127, in test_the_names_arrays_alone_changing_is_the_checked_reply
+    self.edit()
+    ~~~~~~~~~^^
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 115, in edit
+    self.driver.answer_pause(3, {'edit_only': True, 'names': {self.word: 'q zxqwv'}})
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/native_driver.py", line 336, in answer_pause
+    self._answer_verified_stop(decision, values, 'pause', 'pause_edit', validate_pause_edit)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/native_driver.py", line 360, in _answer_verified_stop
+    validate(view.snapshot.data, values)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/pause_edit.py", line 12, in validate_pause_edit
+    validate_request_edit(data, answer)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/pause_edit.py", line 22, in validate_request_edit
+    raise ValueError('Send only a request or cancel at this pause.')
+ValueError: Send only a request or cancel at this pause.
+
+======================================================================
+ERROR: test_a_new_name_is_legal_at_each_team_menu_and_only_there (goal2.tests.test_native_names_t352.Guards.test_a_new_name_is_legal_at_each_team_menu_and_only_there)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 29, in test_a_new_name_is_legal_at_each_team_menu_and_only_there
+    validate_edit(stop('half_time'), self.NAME)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 11, in validate_edit
+    _validate_bench_edit(data, answer, mark_targets)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 76, in _validate_bench_edit
+    _validate_pair(data, answer)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 92, in _validate_pair
+    raise ValueError('Send only one substitution.')
+ValueError: Send only one substitution.
+
+======================================================================
+ERROR: test_one_current_managed_player_and_text_the_editor_can_take (goal2.tests.test_native_names_t352.Guards.test_one_current_managed_player_and_text_the_editor_can_take)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 49, in test_one_current_managed_player_and_text_the_editor_can_take
+    validate_edit(data, {'edit_only': True, 'names': {'125': 'x'}})      # JSON keys are text
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 11, in validate_edit
+    _validate_bench_edit(data, answer, mark_targets)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 76, in _validate_bench_edit
+    _validate_pair(data, answer)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 92, in _validate_pair
+    raise ValueError('Send only one substitution.')
+ValueError: Send only one substitution.
+
+======================================================================
+ERROR: test_the_half_time_and_substitution_stops_keep_their_gate_of_a_legal_substitution (goal2.tests.test_native_names_t352.Guards.test_the_half_time_and_substitution_stops_keep_their_gate_of_a_legal_substitution) (context='half_time')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 55, in test_the_half_time_and_substitution_stops_keep_their_gate_of_a_legal_substitution
+    check(stop(context, substitutions_now=True), self.NAME)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 11, in validate_edit
+    _validate_bench_edit(data, answer, mark_targets)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 76, in _validate_bench_edit
+    _validate_pair(data, answer)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 92, in _validate_pair
+    raise ValueError('Send only one substitution.')
+ValueError: Send only one substitution.
+
+======================================================================
+ERROR: test_the_half_time_and_substitution_stops_keep_their_gate_of_a_legal_substitution (goal2.tests.test_native_names_t352.Guards.test_the_half_time_and_substitution_stops_keep_their_gate_of_a_legal_substitution) (context='substitution')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 55, in test_the_half_time_and_substitution_stops_keep_their_gate_of_a_legal_substitution
+    check(stop(context, substitutions_now=True), self.NAME)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 45, in validate_substitution
+    _validate_bench_edit(data, answer, mark_targets)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 76, in _validate_bench_edit
+    _validate_pair(data, answer)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/game/half_time_edit.py", line 92, in _validate_pair
+    raise ValueError('Send only one substitution.')
+ValueError: Send only one substitution.
+
+======================================================================
+FAIL: test_an_unchanged_name_an_outsider_and_a_bare_answer_send_nothing (goal2.tests.test_native_names_t352.Driver.test_an_unchanged_name_an_outsider_and_a_bare_answer_send_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_names_t352.py", line 165, in test_an_unchanged_name_an_outsider_and_a_bare_answer_send_nothing
+    with self.assertRaises(ValueError):          # names are never a bare answer: the driver wants a verified edit
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.221s
+
+FAILED (failures=1, errors=9)

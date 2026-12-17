@@ -11,6 +11,22 @@ def validate_edit(data, answer, *, mark_targets=None):
     _validate_bench_edit(data, answer, mark_targets)
 
 
+def validate_names(data, answer):
+    """[designed: T352, #1129; confirmed: goal2-archaeology T145] F2 at a stopped team menu: one current managed player (the
+    eleven or the nine on the bench; a selected extra is in the engine's pool, which only the pre-match menu renames) and the
+    text the original's editor can take. The engine's own check follows before it consumes the decision."""
+    from goal2.game.native_player_name import validate_text
+    if set(answer) != {'edit_only', 'names'} or answer['edit_only'] is not True:
+        raise ValueError('Send only one new name.')
+    names = answer['names']
+    if not isinstance(names, dict) or len(names) != 1:
+        raise ValueError('Choose one current managed player and a new name.')
+    word, text = next(iter(names.items()))
+    if not _current_player(data, word):
+        raise ValueError('Choose one current managed player.')
+    validate_text(text)
+
+
 def extra_time_half(data):
     """[confirmed: Match._on_team_menu] The SDK publishes one of two stops."""
     half = data.get('half')
@@ -22,6 +38,8 @@ def extra_time_half(data):
 def validate_extra_time(data, answer):
     """[confirmed: #679/#680] One tactics-only edit at either verified half."""
     extra_time_half(data)
+    if set(answer) == {'edit_only', 'names'}:
+        return validate_names(data, answer)
     if set(answer) != {'edit_only', 'tactics'} or answer['edit_only'] is not True:
         raise ValueError('Send only one extra-time team tactic.')
     validate_tactic(answer['tactics'])
@@ -46,6 +64,8 @@ def validate_substitution(data, answer, *, mark_targets=None):
 
 
 def _validate_bench_edit(data, answer, mark_targets):
+    if set(answer) == {'edit_only', 'names'}:
+        return validate_names(data, answer)
     if set(answer) == {'edit_only', 'positions'} and answer['edit_only'] is True:
         positions = answer['positions']
         if isinstance(positions, dict) and len(positions) == 1:

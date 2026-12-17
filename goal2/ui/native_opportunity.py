@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
 
+from goal2.game.memory_names import overlay
 from goal2.ui.s18_stop import substitution_text
 
 
@@ -44,7 +45,8 @@ class NativeOpportunityFlow:
     def show(self, view):
         model = self.pitch.model
         data = view.snapshot.data
-        facade = SimpleNamespace(state=view.display_state(model.state), goaldat=model.goaldat)
+        state = view.display_state(model.state)
+        facade = SimpleNamespace(state=state, goaldat=overlay(model.goaldat, state.mem))   # [designed: T352, #1133] names of the match
         detail = substitution_text(facade, SimpleNamespace(data=data))
         self.pitch.stop_box.show_opportunity(data, self.respond, detail=detail)
         self.phase = 'open'

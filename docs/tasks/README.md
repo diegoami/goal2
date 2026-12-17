@@ -561,3 +561,5 @@ operational status.
 - [T349](T349.md): the held pre-match screens name players from the held view's memory, so a rename of the squad or pool screen shows there (`HeldModel.goaldat`, #1133).
 - [T350](T350.md): re-vendor the kit at upstream T145 (`Match.answer(names=)`, F2 rename at the held team menus); `match.py` and `port/prove.py` leave their overrides, only the README stays (#1129).
 - [T351](T351.md): F2 at the held pre-match bench: `names` through the worker, the seam, the controller and the held model, the reply checked by the name arrays only (#1129, #1133).
+- [T352](T352.md): F2 at the in-match team menus, the game layer: guards at the four stops, the driver's checked reply, names read from the stopped match's memory (#1129, #1133).
+- [T353](T353.md): F2 at the in-match team menus, the screens: the name line on the pause, half-time, substitution and extra-time stops (#1129).

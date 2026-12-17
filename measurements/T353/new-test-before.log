@@ -1,0 +1,94 @@
+E
+======================================================================
+ERROR: test_esc_closes_the_line_and_sends_nothing (goal2.tests.test_native_rename_screens_t353.Screens.test_esc_closes_the_line_and_sends_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_rename_screens_t353.py", line 139, in test_esc_closes_the_line_and_sends_nothing
+    page.name_line.edit.setText('cancelled')
+    ^^^^^^^^^^^^^^
+AttributeError: 'NativeHalfTimeScreen' object has no attribute 'name_line'. Did you mean: 'name_label'?
+
+======================================================================
+ERROR: test_f2_renames_a_bench_player_at_every_team_menu (goal2.tests.test_native_rename_screens_t353.Screens.test_f2_renames_a_bench_player_at_every_team_menu) (context='pause')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_rename_screens_t353.py", line 101, in test_f2_renames_a_bench_player_at_every_team_menu
+    self.assertTrue(page.editing)
+                    ^^^^^^^^^^^^
+AttributeError: 'NativePauseScreen' object has no attribute 'editing'
+
+======================================================================
+ERROR: test_f2_renames_a_bench_player_at_every_team_menu (goal2.tests.test_native_rename_screens_t353.Screens.test_f2_renames_a_bench_player_at_every_team_menu) (context='half_time')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_rename_screens_t353.py", line 101, in test_f2_renames_a_bench_player_at_every_team_menu
+    self.assertTrue(page.editing)
+                    ^^^^^^^^^^^^
+AttributeError: 'NativeHalfTimeScreen' object has no attribute 'editing'
+
+======================================================================
+ERROR: test_f2_renames_a_bench_player_at_every_team_menu (goal2.tests.test_native_rename_screens_t353.Screens.test_f2_renames_a_bench_player_at_every_team_menu) (context='substitution')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_rename_screens_t353.py", line 101, in test_f2_renames_a_bench_player_at_every_team_menu
+    self.assertTrue(page.editing)
+                    ^^^^^^^^^^^^
+AttributeError: 'NativeSubstitutionScreen' object has no attribute 'editing'
+
+======================================================================
+ERROR: test_f2_renames_a_bench_player_at_every_team_menu (goal2.tests.test_native_rename_screens_t353.Screens.test_f2_renames_a_bench_player_at_every_team_menu) (context='extra_time')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_rename_screens_t353.py", line 101, in test_f2_renames_a_bench_player_at_every_team_menu
+    self.assertTrue(page.editing)
+                    ^^^^^^^^^^^^
+AttributeError: 'NativeExtraTimeScreen' object has no attribute 'editing'
+
+======================================================================
+ERROR: test_text_the_editor_cannot_take_stays_on_the_line_and_sends_nothing (goal2.tests.test_native_rename_screens_t353.Screens.test_text_the_editor_cannot_take_stays_on_the_line_and_sends_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_rename_screens_t353.py", line 153, in test_text_the_editor_cannot_take_stays_on_the_line_and_sends_nothing
+    page.name_line.edit.setText(text)
+    ^^^^^^^^^^^^^^
+AttributeError: 'NativeHalfTimeScreen' object has no attribute 'name_line'. Did you mean: 'name_label'?
+
+======================================================================
+ERROR: test_the_other_side_and_the_post_match_review_have_no_f2 (goal2.tests.test_native_rename_screens_t353.Screens.test_the_other_side_and_the_post_match_review_have_no_f2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_rename_screens_t353.py", line 169, in test_the_other_side_and_the_post_match_review_have_no_f2
+    self.assertFalse(page.editing)
+                     ^^^^^^^^^^^^
+AttributeError: 'NativeHalfTimeScreen' object has no attribute 'editing'
+
+======================================================================
+ERROR: test_f2_at_half_time_renames_a_player_for_the_rest_of_the_round_and_the_career (goal2.tests.test_native_rename_round_t353.RenameRound.test_f2_at_half_time_renames_a_player_for_the_rest_of_the_round_and_the_career)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_rename_round_t353.py", line 73, in test_f2_at_half_time_renames_a_player_for_the_rest_of_the_round_and_the_career
+    self.until(lambda: day.phase == 'complete', step=drive_stops, limit=600)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prev-wt/goal2/tests/test_ui_native_desk_play_t170bc.py", line 61, in until
+    step()
+    ~~~~^^
+  File "/tmp/prev-wt/goal2/tests/test_native_rename_round_t353.py", line 61, in drive_stops
+    self.assertTrue(screen.editing)
+                    ^^^^^^^^^^^^^^
+AttributeError: 'NativeHalfTimeScreen' object has no attribute 'editing'
+
+======================================================================
+FAIL: test_f2_is_on_the_key_bar_of_the_team_menus_only (goal2.tests.test_native_rename_screens_t353.Screens.test_f2_is_on_the_key_bar_of_the_team_menus_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/prev-wt/goal2/tests/test_native_rename_screens_t353.py", line 177, in test_f2_is_on_the_key_bar_of_the_team_menus_only
+    self.assertTrue(any(Qt.Key.Key_F2 in binding.keys and binding.text == 'New name' for binding in page.bindings),
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    context)
+                    ^^^^^^^^
+AssertionError: False is not true : pause
+
+----------------------------------------------------------------------
+Ran 6 tests in 62.154s
+
+FAILED (failures=1, errors=8)

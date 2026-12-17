@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt
 from goal2.core.views import Memory
 from goal2.desktop.match_view import Display, SPEEDS
 from goal2.desktop.watched import pitch_identity
+from goal2.engine.original_match.image import Image
 from goal2.game.native_driver import NativeMatchDriver
 from goal2.ui.kits import compute
 from goal2.ui.replays import GoalWindow
@@ -115,7 +116,11 @@ class NativePitchController:
         self._hold()
 
     def goal_scorer(self, word):
-        return Memory(self._kickoff_image).raw_player_name(word)
+        # [designed: T352, #1133] the latest verified stopped view holds the names after a rename at a team menu
+        # (F2, T145); until a stop is read, the kickoff image is the match's memory
+        memory = self.driver.names_memory
+        image = self._kickoff_image if memory is None else Image.from_memory_component(memory)
+        return Memory(image).raw_player_name(word)
 
     def dismiss(self):
         self.notice = None; self._hold()
