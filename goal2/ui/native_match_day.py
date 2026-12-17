@@ -33,7 +33,7 @@ class NativeMatchDay(QObject):
 
     def __init__(self, window, model, state, *, on_boundary, on_failure, on_goal,
                  on_tournament, on_stats, watch=None, show_bulletins=False,
-                 show_round_results=False, round_number=None, campaign=None, engine_owner=None):
+                 show_round_results=False, round_number=None, campaign=None, engine_owner=None, watch_computer=False):
         super().__init__(window)
         if not all(callable(callback) for callback in
                    (on_boundary, on_failure, on_goal, on_tournament, on_stats)):
@@ -44,6 +44,8 @@ class NativeMatchDay(QObject):
             raise ValueError('The bulletin preference must be a boolean.')
         if type(show_round_results) is not bool:
             raise ValueError('The round results preference must be a boolean.')
+        if type(watch_computer) is not bool:
+            raise ValueError('The computer-match watch preference must be a boolean.')
         if round_number is not None and (type(round_number) is not int or round_number < 1):
             raise ValueError('The displayed round number must be a positive integer or None.')
         if campaign is not None and (not isinstance(campaign, SeasonCampaign)
@@ -77,7 +79,8 @@ class NativeMatchDay(QObject):
         owner = model if engine_owner is None else engine_owner
         # [designed: T335, T336] The campaign's filled extra places: the held match lists them on its bench.
         extras = [word for word in (campaign.extra_squad if campaign is not None else ()) if word is not None]
-        self.native = NativeSeasonOwner(owner, state, frames=True, post_match_review=True, extra_players=extras)
+        self.native = NativeSeasonOwner(owner, state, frames=True, post_match_review=True, extra_players=extras,
+                                        watch=watch_computer)
         if self.native.managed_country != country:
             self.native.close()
             raise ValueError('The identity model belongs to another native country.')
@@ -103,6 +106,8 @@ class NativeMatchDay(QObject):
                     # [designed: T303] The day presses the Play action, so its pre-step (the
                     # retirement scan, the finals-squad news, #693) runs before every round.
                     self.native.press()
+                elif status == 'watching':
+                    self.open_watched()
                 elif status == 'prematch':
                     if self.show_round_results and self.window.current() is not self.opening:
                         return
@@ -119,6 +124,12 @@ class NativeMatchDay(QObject):
                         self.deliver_boundary()
             elif self.phase == 'prematch' and self.native.status == 'lost':
                 self.fail(self.prematch.message)
+            elif self.phase == 'watching':
+                if self.pitch.controller.driver.status == 'complete':
+                    self.watched_completed(self.pitch)
+            elif self.phase == 'watch_resuming':
+                if self.pitch.controller.driver.status == 'resumed':
+                    self.leave_watched()
             elif self.phase == 'resuming':
                 driver = self.pitch.controller.driver
                 if driver.status == 'resumed':
@@ -127,6 +138,37 @@ class NativeMatchDay(QObject):
                     self.completed(self.pitch)
         except (KeyError, RuntimeError, TypeError, ValueError) as exc:
             self.fail(str(exc))
+
+    def open_watched(self):
+        """[designed: T356, #570] A computer match the player ticked: the pitch opens at once (no round results, no pre-match,
+        nothing to decide), and the managed match's own entry follows its resume."""
+        self.take_observation()
+        connection = self.native.handoff()
+        self.pitch = self.window.push(NativePitchScreen(
+            self.window, self.model, self.native, connection=connection,
+            on_decision=self.unexpected_stop, on_goal=self.on_goal,
+            on_complete=self.watched_completed, on_failure=lambda _, message: self.fail(message)))
+        self.phase = 'watching'
+
+    def watched_completed(self, screen):
+        if screen is not self.pitch or self.phase != 'watching':
+            return
+        self.phase = 'watched_complete'
+        screen.set_enter('Resume round', self.resume_watched)
+
+    def resume_watched(self):
+        if self.phase != 'watched_complete' or self.window.current() is not self.pitch:
+            return
+        self.pitch.resume_native()
+        self.phase = 'watch_resuming'
+        self.pitch.set_enter('', lambda: None)
+
+    def leave_watched(self):
+        pitch, self.pitch = self.pitch, None
+        if self.window.current() is pitch:
+            self.window.pop()
+        pitch.closing()
+        self.phase = 'advancing'
 
     def open_round_results(self):
         from goal2.game.native_round_view import NativeRoundResults

@@ -27,6 +27,13 @@ from goal2.ui.s22_help import HelpScreen
 from goal2.ui.window import Window
 
 
+def real_goaldat():
+    from dataclasses import replace
+    from goal2.data.goaldat import load
+    data = load((requires.CACHE / 'GOAL.DAT').read_bytes())
+    return replace(data, country_names=['Old name'] * 129)
+
+
 class Summary(unittest.TestCase):
     def setUp(self):
         self.app = QApplication.instance() or QApplication([])
@@ -65,7 +72,7 @@ class Summary(unittest.TestCase):
         controller = SimpleNamespace(driver=self.driver, quick=quick, display=SimpleNamespace(kind='FRIENDLY'),
                                      shown=lambda: self.events, kits=self.kits)
         pitch = SimpleNamespace(window_=self.window, controller=controller, answer_native=Mock(),
-                                model=SimpleNamespace(goaldat=SimpleNamespace(country_names=['Old name'] * 129),
+                                model=SimpleNamespace(goaldat=real_goaldat(),
                                                       state=object()))
         review = NativeReviewScreen(pitch, 7)
         review.statistics_phase = phase

@@ -10,6 +10,7 @@ from goal2.ui.native_review import NativeReviewScreen
 class NativeEditableStopScreen(NativeReviewScreen):
     GRID = True
     uses_substitutions = False
+    renames = True   # [designed: T353] F2: the half-time, substitution and extra-time team menus take a new name (T145)
 
     def __init__(self, pitch, waiting):
         self.controls = []
@@ -101,6 +102,13 @@ class NativeEditableStopScreen(NativeReviewScreen):
         target = record[7] if club else (record[6] + 1) % 14
         if self.apply_edit({'positions': {word: target}}):
             self._edited_player = word
+
+    def rename_submit(self, word, text):
+        """[designed: T353] F2's text goes to the engine through the driver's verified edit; the line stays open on a refusal."""
+        if self.apply_edit({'names': {word: text}}):
+            self._edited_player = word
+            return True
+        return False
 
     def switch_team(self):
         if self.available():

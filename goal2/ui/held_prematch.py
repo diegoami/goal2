@@ -159,7 +159,11 @@ class HeldModel:
         following=options[(options.index(current)+1)%len(options)] if current in options else None
         self.flow.controller.set_marking(w,following)
 
-    def rename_player(self,w,text):return self.owner.rename_player(w,text)
+    def rename_player(self,w,text):
+        """[designed: T351/G6, #1129] F2 at the held bench is the original's own: the engine types the text into its name
+        editor on the stopped team menu and the name arrays of the match memory change (checked by `held_rename`). The reply
+        is asynchronous, as every held edit: the snapshot, and so `goaldat`, changes when it arrives."""
+        self._ready();self.flow.controller.rename_player(w,text)
 
     def assistant_jobs(self):
         raise ValueError('Ask the assistant before starting this round. Held-match assistant support is pending.')

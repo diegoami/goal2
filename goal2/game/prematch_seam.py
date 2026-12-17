@@ -87,6 +87,12 @@ class PrematchSeam:
             raise ValueError('marking target must be None, integer0 or an opponent word')
         self.match.answer(edit_only=True, marking={player: target})
 
+    def rename(self, player, text):
+        """[designed: T351/G6; confirmed: goal2-archaeology T145, Match.answer `names=`, 1771:4859 on the stopped team menu]
+        F2 on SELECT TEAM: the text is typed into the original's editor for one player of the squad or the made pool; the
+        engine validates before it consumes the decision."""
+        self.match.answer(edit_only=True, names={int(player): text})
+
     def play(self, *, captain=_UNSET_CAPTAIN):
         """[T170p/T133] Play after edits: optional current-XI captain, or None for
         the original default. Omission retains the initial declared captain."""

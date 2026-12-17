@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
 
+from goal2.game.memory_names import overlay
 from goal2.ui.s16_choose import ChooseScreen
 from goal2.ui.s22_help import HelpScreen
 
@@ -56,7 +57,8 @@ class NativeChoiceFlow:
     def open(self, view):
         data = view.snapshot.data
         model = self.pitch.model
-        facade = SimpleNamespace(state=view.display_state(model.state), goaldat=model.goaldat)
+        state = view.display_state(model.state)
+        facade = SimpleNamespace(state=state, goaldat=overlay(model.goaldat, state.mem))   # [designed: T352, #1133] names of the match
         self.widget = NativeChooseScreen(
             self.window, facade, 'taker' if self.context == 'set_piece' else 'order',
             view.eleven, data.get('current'), self.submit, available=data['available'],

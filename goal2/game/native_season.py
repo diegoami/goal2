@@ -41,6 +41,7 @@ class NativeFixture:
     stage:int
     year:int
     state_hash:str
+    watched:bool=False   # [designed: T356, #570] a computer fixture the player asked to watch: no managed side
 
     @classmethod
     def from_boundary(cls,state,country):
@@ -54,10 +55,13 @@ class NativeFixture:
             raise ValueError('invalid pending native fixture span')
         raw=memory[at:at+FIXTURE_SIZE]
         a,b=(int.from_bytes(raw[off:off+2],'little') for off in (4,6))
-        if a==b or any(not 1<=c<=128 for c in (a,b)) or country not in (a,b):
-            raise ValueError('pending native fixture does not contain this manager')
+        if a==b or any(not 1<=c<=128 for c in (a,b)):
+            raise ValueError('invalid pending native fixture sides')
+        # [confirmed: goal2-archaeology T146, the probe of #570] a fixture of two other countries is held only when the
+        # player ticked it and the route's watch question was answered Y (`watch_keys.WatchKeys`): its Match has no managed side
+        watched=country not in (a,b)
         # [confirmed: upstream route.py, T144's stage_end 8208] game+3C is the native calendar stage.
-        return cls(index,a,b,raw[2],memory[game+0x3C],image.year(),canonical_hash(state))
+        return cls(index,a,b,raw[2],memory[game+0x3C],image.year(),canonical_hash(state),watched)
 
 
 @dataclass(frozen=True)
@@ -75,9 +79,10 @@ class NativeSeasonOwner:
     only that flow consumes replies until handoff/close. Observation packets are
     detached native boundaries, never a legacy career publication.
     """
-    def __init__(self,owner,state,*,frames=False,post_match_review=False,extra_players=()):
+    def __init__(self,owner,state,*,frames=False,post_match_review=False,extra_players=(),watch=False):
         if type(frames) is not bool:raise ValueError('frames must be boolean')
         if type(post_match_review) is not bool:raise ValueError('post_match_review must be boolean')
+        if type(watch) is not bool:raise ValueError('watch must be boolean')
         native,_,country=_native(state)
         self._frames=frames
         self._post_match_review=post_match_review
@@ -87,7 +92,7 @@ class NativeSeasonOwner:
         self._boundary=None;self._observations=[];self._entry_events=[]
         self._completed_packet=None;self._delivered_completion=None
         self._season_status=None
-        self.replies=queue.Queue();self.controller=None;self.fixture=None
+        self.replies=queue.Queue();self.controller=None;self.fixture=None;self._watch_packet=None
         self._phase='opening';self._expected='open';self._last_request=0
         self._call_number=0
         self._call_input_hash=self.input_hash
@@ -107,7 +112,7 @@ class NativeSeasonOwner:
         # [confirmed: EngineProcess._decode season/open] Native open clears the
         # pipe client's legacy game; its shared bridge must require a reopen too.
         self.shared.game=None
-        try:engine.season_open(native)
+        try:engine.season_open(native,watch=True) if watch else engine.season_open(native)
         except Exception as exc:
             self._never_started=process is None and engine.generation==generation
             self._lose(f'{type(exc).__name__}: {exc}',uncertain=True)
@@ -239,7 +244,7 @@ class NativeSeasonOwner:
 
     def poll(self):
         self._owner()
-        if self._closing or self._phase in ('lost','prematch','handed_off'):return self.status
+        if self._closing or self._phase in ('lost','prematch','watching','handed_off'):return self.status
         try:
             while True:
                 try:kind,value=self.replies.get_nowait()
@@ -270,7 +275,19 @@ class NativeSeasonOwner:
                         self._configure_match()
                     else:self._phase='boundary'
                 elif action=='configure':
-                    self._phase='preparing';self._request('next',count=32)
+                    self._phase='preparing'
+                    # [designed: T356, #570] the first packet of a watched match is its hand-off: there is no decision to wait for
+                    self._request('next',count=1 if self.fixture.watched else 32)
+                elif action=='next' and self.fixture.watched:
+                    # [designed: T356, #570; confirmed: T146's probe] a watched computer match has no pre-match: its first packet
+                    # (events and frames, no decision) is the hand-off to the pitch
+                    events=value.get('events')
+                    if (not isinstance(events,list) or value.get('decision') is not None or (self._frames and not isinstance(value.get('frames'),list))
+                            or any(not isinstance(e,dict) or not isinstance(e.get('kind'),str) for e in events)
+                            or any(e['kind']=='decision' for e in events)):
+                        raise ValueError('invalid watched match packet')
+                    self._watch_packet=deepcopy(value);self._phase='watching'
+                    break
                 elif action=='next':
                     events=value.get('events');number=value.get('decision')
                     if value.get('frames'):raise ValueError('native entry sampled before pre-match handoff')
@@ -309,6 +326,9 @@ class NativeSeasonOwner:
         if self._extra_players:
             options['extra_players'] = list(self._extra_players)
         self._phase = 'configuring'
+        if self.fixture.watched:
+            # [designed: T356, #570] a watched computer match has no pre-match, edits or review: only its frames
+            options = {'frames': True} if self._frames else {}
         self._request('configure', **options)
 
     def _send_prematch(self,action,**values):
@@ -318,12 +338,15 @@ class NativeSeasonOwner:
 
     def handoff(self):
         self._owner()
-        if self._closing or self._phase!='prematch' or self.controller.status!='handoff':
+        watching=self._phase=='watching'
+        if self._closing or not (watching or (self._phase=='prematch' and self.controller.status=='handoff')):
             raise ValueError('no native first-packet handoff is available')
         self._phase='handed_off'
         self._handoff_number+=1;number=self._handoff_number
+        packet=self._watch_packet if watching else self.controller.handoff
+        self._watch_packet=None
         self._connection=SeasonHandoff(lambda action,**values:self._send_handoff(number,action,**values),
-                                      self.replies,self.controller.handoff)
+                                      self.replies,packet)
         return self._connection
 
     def _send_handoff(self,number,action,**values):
@@ -342,7 +365,8 @@ class NativeSeasonOwner:
             raise ValueError('foreign or consumed native resume')
         status=self._accept_boundary(value)  # validate completely before changing ownership
         self._last_request=value['request'];self._handoff_number+=1;self._connection=None
-        self.controller.detach();self.controller=None;self._decision=self._decision_data=None
+        if self.controller is not None:self.controller.detach()
+        self.controller=None;self._decision=self._decision_data=None
         self._entry_events=[]
         if status=='match':
             self._configure_match()

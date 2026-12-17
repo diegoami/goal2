@@ -40,7 +40,8 @@ QUIT_WAIT = 2.0
 STDERR_TAIL = 4096
 _MANAGEMENT_REPLIES = ('position', 'position_error', 'roster_move', 'roster_move_error',
                        'pool_pick', 'pool_pick_error', 'own_tactic', 'own_tactic_error',
-                       'team_tactic', 'team_tactic_error', 'player_name', 'player_name_error')
+                       'team_tactic', 'team_tactic_error', 'player_name', 'player_name_error',
+                       'fixture_watch', 'fixture_watch_error', 'friendly_edit', 'friendly_edit_error')
 _SEASON_ASSISTANT_REPLIES = ('season_assistant', 'season_assistant_error', 'season_assistant_cancelled')
 
 
@@ -190,6 +191,25 @@ class EngineProcess:
                                         lambda source: player_name_check(source, player, text),
                                         player=player, text=text)
 
+    def toggle_fixture_watch(self, state, *, revision, fixture):
+        """[designed: T354, #570] Tick or untick another country's coming match on the fixture list: one mark byte."""
+        from goal2.game.native_management_wire import fixture_watch_check
+
+        if type(fixture) is not int or fixture < 1:
+            raise ValueError('Select a fixture of this round.')
+        return self._request_management('fixture_watch', state, revision,
+                                        lambda source: fixture_watch_check(source, fixture), fixture=fixture)
+
+    def edit_friendly(self, state, *, revision, fixture, opponent=None):
+        """[designed: T357, #571] Cancel (`opponent` None) or rearrange the manager's own friendly on the original's fixture list."""
+        from goal2.game.native_management_wire import friendly_edit_check
+
+        if type(fixture) is not int or fixture < 1 or (opponent is not None and (type(opponent) is not int or not 1 <= opponent <= 128)):
+            raise ValueError('Select a friendly of this round and a country.')
+        return self._request_management('friendly_edit', state, revision,
+                                        lambda source: friendly_edit_check(source, fixture, opponent),
+                                        fixture=fixture, opponent=opponent)
+
     def _request_management(self, operation, state, revision, prepare, **fields):
         import json
         from goal2.game.season import canonical_hash
@@ -237,6 +257,14 @@ class EngineProcess:
     def cancel_player_name(self, number):
         """Fence the pending rename through terminal delivery."""
         return self._cancel_management('player_name', number)
+
+    def cancel_fixture_watch(self, number):
+        """Fence the pending fixture tick through terminal delivery."""
+        return self._cancel_management('fixture_watch', number)
+
+    def cancel_friendly_edit(self, number):
+        """Fence the pending friendly edit through terminal delivery."""
+        return self._cancel_management('friendly_edit', number)
 
     def _cancel_management(self, operation, number):
         with self._lock:
@@ -437,10 +465,16 @@ class EngineProcess:
         self._season_pitch_sequence=0;self._season_pitch_watermark=0;self._season_pitch_events=0
         self._season_pitch_limit=32
 
-    def season_open(self, state, *, keys=None):
-        """Explicitly open state/2, never retained for replay after process death."""
+    def season_open(self, state, *, keys=None, watch=False):
+        """Explicitly open state/2, never retained for replay after process death. [designed: T356, #570] `watch` opens the session
+        with the player's ticks answering the route's watch question (`watch_keys.WatchKeys`)."""
         import json
-        payload = json.dumps({'state': state, 'keys': keys}, allow_nan=False,
+        body = {'state': state, 'keys': keys}
+        if watch is True:
+            body['watch'] = True
+        elif watch is not False:
+            raise ValueError('watch must be boolean')
+        payload = json.dumps(body, allow_nan=False,
                              separators=(',', ':')).encode('utf8')
         with self._lock:
             self._usable()

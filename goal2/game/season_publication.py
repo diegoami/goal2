@@ -34,7 +34,7 @@ _COMPARED = ('call_number', 'status', 'input_hash', 'output_hash', 'rng_words')
 _INSTALLING = object()
 _DIGEST = re.compile(r'[0-9a-f]{64}')
 _MANAGEMENT_ACTIONS = ('select-twenty', 'player-position', 'squad-move', 'player-tactic', 'team-tactic', 'manager-name',
-                       'player-name')
+                       'player-name', 'fixture-watch', 'friendly-cancel', 'friendly-rearrange')
 
 
 @dataclass(frozen=True)
@@ -206,6 +206,12 @@ class SeasonCampaign:
         elif action == 'player-name':
             from goal2.game.native_player_name import verify_player_name_edit
             verify_player_name_edit(original, edited)
+        elif action == 'fixture-watch':
+            from goal2.game.native_fixture_watch import verify_fixture_watch_edit
+            verify_fixture_watch_edit(original, edited)
+        elif action in ('friendly-cancel', 'friendly-rearrange'):
+            from goal2.game.native_friendly_edit import verify_published_edit
+            verify_published_edit(original, edited, rearranged=action == 'friendly-rearrange')
         if input_hash == output_hash:
             return None
         record = PublishedManagementEdit(action, input_hash, output_hash)

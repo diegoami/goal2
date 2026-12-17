@@ -8,10 +8,11 @@ from PySide6.QtWidgets import QPushButton
 from goal2.core.views import Memory
 from goal2.engine.original_match.image import Image
 from goal2.game.country_card import card as country_card
+from goal2.game.memory_names import overlay
 from goal2.game.player_card import card as player_card
 from goal2.game import selected_bench
 from goal2.game.roles import role
-from goal2.ui.cell_parts import GridStrip
+from goal2.ui.cell_parts import CellNameLine, GridStrip
 from goal2.ui.cells import CellPara, Cells
 from goal2.ui.s20_board import BoardScreen, board
 from goal2.ui.screen import Screen
@@ -23,6 +24,8 @@ class NativeReviewScreen(Screen):
     escape_text = None
     primary_label = 'Exit review'
     statistics_phase = 'full'
+    renames = False   # [designed: T353] True at a team-menu stop: F2 types a new name for a player of the squad (T145)
+    editing = False   # the name line is open
 
     def __init__(self, pitch, decision):
         super().__init__(pitch.window_)
@@ -36,7 +39,7 @@ class NativeReviewScreen(Screen):
         self.players = ()
         self.names = ()
         self._summary_offered = False
-        self.data = pitch.model.goaldat
+        self._file_data = self.data = pitch.model.goaldat
 
         body = self.body = Cells(90, 25, 'nativeReviewBody')
         self.body_layout.addWidget(body, 1)
@@ -67,7 +70,78 @@ class NativeReviewScreen(Screen):
         self.bind((Qt.Key.Key_Up,), 'Previous player', lambda: self.step_player(-1))
         self.bind((Qt.Key.Key_Down,), 'Next player', lambda: self.step_player(1))
         self.bind((Qt.Key.Key_S,), 'Statistics', self.show_statistics)
+        # [designed: T353, #1129] F2's name line takes the player's row (the original's editor: 12 characters, the first key
+        # replaces the name); a post-match review has no team menu and no F2
+        self.name_line = CellNameLine()
+        self.name_line.hide()
+        body.put(self.name_line, 0, 6, 34)
+        if self.renames:
+            self.bind((Qt.Key.Key_F2,), 'New name', self.new_name)
         self.request_read()
+
+    def can_rename(self, word):
+        """The engine renames a player of the managed squad at a team menu (`Match.answer(names=)`, T145): the twenty, not a
+        selected extra (the pool's) and not the other side."""
+        view = self.snapshot
+        return bool(self.renames and word and view is not None and view.sides[self.side] == view.managed_country
+                    and word in view.squad)
+
+    def new_name(self):
+        if self.editing or not self.available():
+            return
+        word = self.players[self.row]
+        if not self.can_rename(word):
+            self.status.setText('A player of your twenty can have a new name.')
+            return
+        self.editing = True
+        self.set_navigation(False)
+        self.player.hide()
+        self.name_line.show()
+        self.name_line.edit.setText(player_card(self.state, word, self.data)['full_name'])
+        self.name_line.edit.selectAll()
+        self.name_line.edit.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        self.status.clear()
+
+    def give_name(self):
+        word = self.players[self.row]
+        try:
+            if self.rename_submit(word, self.name_line.edit.text()) is False:
+                return
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        self.close_name()
+
+    def rename_submit(self, word, text):
+        raise NotImplementedError
+
+    def close_name(self, *, restore=False):
+        self.editing = False
+        self.name_line.hide()
+        self.player.show()
+        self.window_.setFocus()
+        if restore and self.phase == 'ready':
+            self.set_navigation(True)
+        if restore:
+            self.status.clear()
+
+    def handle_key(self, key):
+        if self.editing:
+            if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                self.give_name()
+                return True
+            if key == Qt.Key.Key_Escape:
+                self.close_name(restore=True)
+                return True
+            if key == Qt.Key.Key_F1:
+                return super().handle_key(key)
+            return True
+        return super().handle_key(key)
+
+    def press_enter(self):
+        if self.editing:
+            return self.give_name()
+        return super().press_enter()
 
     def set_navigation(self, enabled):
         self.team_button.setEnabled(enabled)
@@ -126,6 +200,9 @@ class NativeReviewScreen(Screen):
     def show_view(self, view):
         self.snapshot = view
         self.state = view.display_state(self.pitch.model.state)
+        # [designed: T352, #1133] the players' names are the stopped match's memory (a rename at an earlier stop is there),
+        # the rest the file's: every name this screen and its card print goes through `self.data`
+        self.data = overlay(self._file_data, self.state.mem)
         self.names = tuple(self.data.country_names[country] for country in view.sides)
         left, right = self.score_pair(view)
         self.score.setText(f'{self.names[0]} {left}–{right} {self.names[1]}')

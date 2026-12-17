@@ -107,7 +107,7 @@ class Pure(unittest.TestCase):
         p['state']['schema']='changed';self.assertEqual(n.initial_state,before)
         r=n.initial_state;r['schema']='caller';self.assertEqual(n.initial_state,before)
         fixture=NativeFixture.from_boundary(before,7)
-        self.assertEqual(asdict(fixture),dict(index=1,side_a=7,side_b=8,kind=1,stage=2,year=93,state_hash=canonical_hash(before)))
+        self.assertEqual(asdict(fixture),dict(index=1,side_a=7,side_b=8,kind=1,stage=2,year=93,state_hash=canonical_hash(before),watched=False))
         with self.assertRaises(ValueError):NativeFixture.from_boundary(before,8)
         for value in (None,{},SimpleNamespace(mem=b''),{'schema':'legacy'}):
             owner=SimpleNamespace()
@@ -276,7 +276,7 @@ def direct_entry(raw):
     native,_,_=initial_state(raw);session=SeasonSession(native);session.advance();match=session.pending_match
     image=Image.from_state(session.state,engine_tables.load())
     fixture=dict(index=match.opts['index'],side_a=match.opts['first'],side_b=match.opts['second'],kind=match.opts['kind'],
-                 stage=image.memory[image.far(GAME_PTR)+0x3C],year=image.year(),state_hash=canonical_hash(session.state))
+                 stage=image.memory[image.far(GAME_PTR)+0x3C],year=image.year(),state_hash=canonical_hash(session.state),watched=False)
     PrematchSeam(match)
     for event in match.events():
         if event.kind=='decision':break

@@ -12,29 +12,53 @@ from PySide6.QtCore import Qt
 from goal2.core.views import Memory
 from goal2.desktop.match_view import Display, SPEEDS
 from goal2.desktop.watched import pitch_identity
+from goal2.engine.original_match.image import Image
 from goal2.game.native_driver import NativeMatchDriver
 from goal2.ui.kits import compute
 from goal2.ui.replays import GoalWindow
 from goal2.ui.s17_pitch import HANG_ON, REQUESTED, PitchScreen
 
 
+def watched_state(image, identities):
+    """[designed: T356, #570] Decoder-only state of a watched computer match: both squads and the roles come from the route
+    boundary's own memory, the names and renames from the career's identity (the pre-match view does this for a managed match)."""
+    from goal2.game.state import GameState
+    managed = image.managed_countries()[0]
+    squad = list(image.squad(managed))
+    countries = list(image.countries())
+    state = GameState(list(image.players()), countries, managed, squad, image.rd(0x7B62), image.rd(0x8336), {}, b'',
+                      image.memory_component(), starting_eleven=squad[:11], country_tactics=countries[managed][0x2D])
+    state.player_renames = deepcopy(identities.player_renames)
+    state.manager_name = identities.manager_name
+    return state
+
+
 class NativePitchController:
     """Presentation adapter; the native driver alone consumes its reply queue."""
 
     def __init__(self, model, native, connection=None):
-        view = native.controller.view
-        if view is None or native.status not in ('prematch', 'handed_off'):
+        watched = getattr(native.fixture, 'watched', False)
+        view = None if watched else native.controller.view
+        if (not watched and view is None) or native.status not in ('prematch', 'handed_off'):
             raise ValueError('native pitch needs the verified pre-match handoff')
         self.pending = native.fixture
-        state = view.display_state(model.state)
+        if watched:
+            # [designed: T356, #570] a watched computer match has no pre-match view: the identities come from the career's
+            # state, the kits from the route boundary's own memory, the sides from the pending fixture
+            from goal2.game import engine_tables
+            sides = (self.pending.side_a, self.pending.side_b)
+            image = Image.from_state(native.boundary_state, engine_tables.load())
+            state = watched_state(image, model.state)
+        else:
+            state = view.display_state(model.state)
+            sides = view.sides
+            image = Image.from_memory_component(state.mem)
         identity = pitch_identity(SimpleNamespace(state=state, goaldat=model.goaldat), self.pending)
         from goal2.desktop.model import kind_word
         identity['kind'] = kind_word(self.pending.kind, self.pending.stage)
-        from goal2.engine.original_match.image import Image
-        image = Image.from_memory_component(state.mem)
         self._kickoff_image = image
         self.goal_window = GoalWindow()
-        self.kits = compute(lambda off: image.rd(off, 1), *view.sides)
+        self.kits = compute(lambda off: image.rd(off, 1), *sides)
         self.display = Display('native-pitch')
         self.display.accept(['native-pitch', 0, 'start', identity])
         self.display.accept(['native-pitch', 1, 'pitch', {'rate': SPEEDS[3][1]}])
@@ -115,7 +139,11 @@ class NativePitchController:
         self._hold()
 
     def goal_scorer(self, word):
-        return Memory(self._kickoff_image).raw_player_name(word)
+        # [designed: T352, #1133] the latest verified stopped view holds the names after a rename at a team menu
+        # (F2, T145); until a stop is read, the kickoff image is the match's memory
+        memory = self.driver.names_memory
+        image = self._kickoff_image if memory is None else Image.from_memory_component(memory)
+        return Memory(image).raw_player_name(word)
 
     def dismiss(self):
         self.notice = None; self._hold()

@@ -107,6 +107,56 @@ def team_tactic_check(source, country, element):
     return verify
 
 
+def fixture_watch_check(source, number):
+    """[designed: T354, #570] The tick is one byte: the fixture record's mark, 0xFF to 0xFE or back. Every other byte of the
+    career and its identity are the source's (the host recomputes the expected mark itself)."""
+    from goal2.game.native_fixture_watch import AUTO, WATCH, watch_context
+
+    tables = engine_tables.load()
+    image = Image.from_state(source, tables)
+    _, at, mark = watch_context(image, number)
+    expected = WATCH if mark == AUTO else AUTO
+
+    def verify(state, fields):
+        # the fixture is bound into the request (as a rename's player and text): the reply's own field is the new tick
+        if set(fields) != {'watch'} or fields['watch'] is not (expected == WATCH):
+            raise ValueError('the fixture tick differs from the expected toggle')
+        edited = Image.from_state(state, tables)
+        if edited.load != image.load or edited.header != image.header:
+            raise ValueError('the fixture tick changed the save identity')
+        if watch_context(edited, number)[1:] != (at, expected):
+            raise ValueError('the ticked fixture differs')
+        before, after = bytes(image.memory), bytes(edited.memory)
+        if before[:at] != after[:at] or before[at + 1:] != after[at + 1:] or after[at] != expected:
+            raise ValueError('the fixture tick changed other career bytes')
+
+    return verify
+
+
+def friendly_edit_check(source, number, opponent=None):
+    """[designed: T357, #571] A cancel or a rearrange of the manager's own friendly: the fixture's record and the two opponents' lists are exactly the
+    original fixture list's edit and nothing else of the lists or the fixtures differs (`native_friendly_edit.verify_edit`); a refused rearrange (the
+    original keeps the friendly cancelled) carries no state."""
+    from goal2.game.native_friendly_edit import expected_edit, verify_edit
+
+    tables = engine_tables.load()
+    image = Image.from_state(source, tables)
+    expected_edit(image, number, opponent)          # the request is refused before any pipe when it is not for an editable friendly
+
+    def verify(state, fields):
+        if (set(fields) != {'kind', 'refused'} or type(fields['kind']) is not int or type(fields['refused']) is not bool):
+            raise ValueError('invalid friendly edit result fields')
+        if fields['refused']:
+            if opponent is None or state is not None or fields['kind'] != 0:
+                raise ValueError('invalid friendly refusal')
+            return
+        if state is None or fields['kind'] != (0 if opponent is None else 1):
+            raise ValueError('the friendly edit outcome differs from the request')
+        verify_edit(image, Image.from_state(state, tables), number, opponent)
+
+    return verify
+
+
 def player_name_check(source, player, text):
     """[designed: T341] The original's F2 left exactly the name its rule gives for the typed text, and nothing but that
     player's name entry and the flag differs (`verify_name_edit`)."""

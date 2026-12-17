@@ -10,7 +10,7 @@ from secrets import token_hex
 from goal2.game.season import SeasonSession, canonical_hash
 from goal2.game.prematch_seam import PrematchSeam
 
-FIELDS = {'open': {'state', 'keys'}, 'advance': set(), 'press': set(), 'observe': set(),
+FIELDS = {'open': {'state', 'keys', 'watch'}, 'advance': set(), 'press': set(), 'observe': set(),
           'configure': {'captain', 'substitutions','frames','post_match_review','extra_players'}, 'next': {'count'},
           'answer': {'decision', 'answer', 'half_time_edit', 'choice_answer', 'pause_edit', 'substitution_edit',
                      'extra_time_edit'},
@@ -18,7 +18,7 @@ FIELDS = {'open': {'state', 'keys'}, 'advance': set(), 'press': set(), 'observe'
           'pause': set(), 'completed_preview': set(), 'resume': set(), 'discard': set()}
 ANSWER_FIELDS = {'substitutions', 'tactics', 'positions', 'marking', 'own_tactics',
                  'quick', 'speed', 'shootout_order', 'taker', 'edit_only',
-                 'request_substitution', 'opportunity', 'captain', 'post_match_exit'}
+                 'request_substitution', 'opportunity', 'captain', 'post_match_exit', 'names'}
 
 
 class SeasonRequestError(ValueError):
@@ -38,7 +38,8 @@ def validate_request(header):
     if action == 'configure' and type(header.get('post_match_review', False)) is not bool:
         raise SeasonRequestError('post_match_review must be boolean')
     if action == 'configure' and 'extra_players' in header:
-        # [designed: T335] the selected extra places of a 22-place squad: up to four distinct player words
+        # [designed: T335] the selected extra places of a 22-place squad: the sealed engine takes up to four distinct player words; the host
+        # holds at most two (native_extended.CAPACITIES is 20 or 22), so the looser bound here is the engine's own, not a squad size
         extras = header['extra_players']
         if (type(extras) is not list or not 1 <= len(extras) <= 4 or len(set(extras)) != len(extras)
                 or any(type(word) is not int or not 1 <= word <= 3060 for word in extras)):
@@ -145,7 +146,15 @@ class SeasonWorker:
             return result
         if action == 'open':
             # Construct/validate before replacing the current holding.
-            session = SeasonSession(header.get('state'), keys=header.get('keys'))
+            keys = header.get('keys')
+            if 'watch' in header:
+                # [designed: T355, #570] The player's ticks answer the watch question (`watch_keys.WatchKeys`): the host asks
+                # for it when it can show a computer match; an explicit key policy and the flag are not both given.
+                if header['watch'] is not True or keys is not None:
+                    raise SeasonRequestError('watch must be true and without a key policy')
+                from goal2.game.watch_keys import WatchKeys
+                keys = WatchKeys()
+            session = SeasonSession(header.get('state'), keys=keys)
             self.session = session
             self._reset_match()
         elif self.session is None:
@@ -166,8 +175,17 @@ class SeasonWorker:
             if match is None:
                 raise SeasonRequestError('no season match is pending')
             if action == 'configure':
-                if self.seam is not None:
+                if self.seam is not None or self.stream is not None:
                     raise SeasonRequestError('the held match is already configured')
+                if getattr(match, 'side', 0) is None:
+                    # [designed: T356, #570; confirmed: T146's probe of #570] A computer match the player asked to watch has no managed
+                    # side, no pre-match decision and no edits: only the tick stops (frames) can be declared.
+                    if set(header) - {'op', 'request', 'action', 'frames'}:
+                        raise SeasonRequestError('a watched computer match takes only the frames flag')
+                    match.configure_route_entry(ticks=header.get('frames', False))
+                    self.frames = header.get('frames', False)
+                    self.stream = iter(match.events())
+                    return deepcopy(dict(result, watched=True))
                 extras = header.get('extra_players')
                 if extras:
                     # [designed: T335] the Play pre-step (retirements, the finals squad) may have taken a selected extra
@@ -292,7 +310,7 @@ class SeasonWorker:
                         raise SeasonRequestError(str(exc)) from exc
                 answer = deepcopy(answer)
                 # [designed: packet JSON] JSON object keys are text, Match expects integer elements.
-                for field in ('tactics', 'positions', 'marking', 'own_tactics'):
+                for field in ('tactics', 'positions', 'marking', 'own_tactics', 'names'):
                     if field in answer and isinstance(answer[field], dict):
                         try:
                             answer[field] = {int(k): v for k, v in answer[field].items()}
@@ -304,7 +322,7 @@ class SeasonWorker:
                     # [confirmed: archaeology T133-T137/#715/#717/#720/#722/#724] These input
                     # validations precede guest/replay consumption. A bad roster
                     # pair, position, own/marking value or captain can repair the same decision.
-                    if ('captain' in answer or (('substitutions' in answer or 'positions' in answer
+                    if ('captain' in answer or (('substitutions' in answer or 'positions' in answer or 'names' in answer
                                                 or 'own_tactics' in answer or 'marking' in answer)
                                                and match.waiting is not None
                                                and match.waiting.get('context') == 'pre_match')):

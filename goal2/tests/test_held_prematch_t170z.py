@@ -132,16 +132,20 @@ class WindowPipe(unittest.TestCase):
         self.key(Qt.Key.Key_R,Qt.KeyboardModifier.ShiftModifier);self.settle()
         self.assertEqual(self.c.view.record(on)[6],position)
         self.key(Qt.Key.Key_C);self.settle();self.assertEqual(self.c.view.record(on)[6],self.c.view.record(on)[7])
+        # [designed: T351, #1129] F2 at the held bench is the original's own editor (the engine's `names=`): the first key typed is
+        # the initial, the name is in the held memory when the reply arrives, and the season state is the owner's untouched.
+        # [confirmed: T341, measured] the editor's quirk: `Renamed` leaves `R Enamed`.
         self.key(Qt.Key.Key_F2);self.assertTrue(s.editing)
-        s.card.name_line.edit.setText('Renamed');self.key(Qt.Key.Key_Return)
-        self.assertEqual(self.owner.state.player_renames[on],'Renamed')
-        self.key(Qt.Key.Key_F2);s.card.name_line.edit.setText('Ångström');self.key(Qt.Key.Key_Return)
-        self.assertEqual(self.owner.state.player_renames[on],'Ångström')
-        self.key(Qt.Key.Key_F2);s.card.name_line.edit.setText('😀');self.key(Qt.Key.Key_Return)
-        self.assertTrue(s.editing);self.assertEqual(self.owner.state.player_renames[on],'Ångström')
-        self.key(Qt.Key.Key_Escape)
+        s.card.name_line.edit.setText('Renamed');self.key(Qt.Key.Key_Return);self.settle()
+        self.assertEqual(self.flow.model.card(on)['full_name'],'R Enamed')
+        # text the original's editor cannot take is refused on the line and sends nothing
+        for text in ('Ångström','😀'):
+            sent=len(self.sent)
+            self.key(Qt.Key.Key_F2);s.card.name_line.edit.setText(text);self.key(Qt.Key.Key_Return)
+            self.assertTrue(s.editing);self.assertEqual(len(self.sent),sent);self.key(Qt.Key.Key_Escape)
         self.key(Qt.Key.Key_F2);s.card.name_line.edit.setText('Cancelled');self.key(Qt.Key.Key_Escape)
-        self.assertEqual(self.owner.state.player_renames[on],'Ångström')
+        self.assertEqual(self.flow.model.card(on)['full_name'],'R Enamed')
+        self.assertEqual(self.owner.state.player_renames,self.before.player_renames)
         self.key(Qt.Key.Key_A);self.assertIn('Held-match',s.message)
         self.key(Qt.Key.Key_F1);self.assertIsNot(self.win.current(),s)
         self.key(Qt.Key.Key_Escape);self.assertIs(self.win.current(),s)

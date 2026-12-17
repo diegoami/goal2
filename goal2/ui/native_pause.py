@@ -50,6 +50,7 @@ class NativePauseScreen(NativeReviewScreen):
     title = 'Match paused'
     primary_label = 'Play'
     statistics_phase = 'pause'
+    renames = True   # [designed: T353; confirmed: archaeology T145] F2 is ungated in the pause menu's SELECT TEAM
 
     def __init__(self, pitch, waiting):
         self._score = tuple(waiting['event']['score'])
@@ -118,6 +119,10 @@ class NativePauseScreen(NativeReviewScreen):
             self.submit({'edit_only': True, 'request_substitution': desired}, 'editing',
                         'Confirming substitution request…')
             self._desired = desired
+
+    def rename_submit(self, word, text):
+        self.submit({'edit_only': True, 'names': {word: text}}, 'editing', 'Confirming the new name…')
+        return True
 
     def submit(self, answer, phase, message):
         self.driver.answer_pause(self.decision, answer)
