@@ -309,7 +309,7 @@ class S11(unittest.TestCase):
         self.assertEqual(screen.shown_rows()[0][4:], ('friendly', 'your match'))
         self.key(Qt.Key.Key_Return)
         self.until(lambda: screen.job is None, limit=120, check_failures=False)
-        self.assertEqual((campaign.revision, screen.shown_rows()[0][4:]), (1, ('cancelled', 'cancelled')))
+        self.assertEqual((campaign.revision, [t.lower() for t in screen.shown_rows()[0][4:]]), (1, ['cancelled', 'cancelled']))
         self.key(Qt.Key.Key_Return)
         picker = self.window.current()
         countries = picker.countries

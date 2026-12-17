@@ -23,6 +23,7 @@ COLS, ROWS = theme.COLS, theme.ROWS - 2
 class OpponentScreen(Screen):
     GRID = True
     title = "opponent"
+    shows_title_bar = False   # [designed: T357] as the corner screens: the frame's own rule carries the heading
 
     def __init__(self, window, countries, chosen, *, heading="rearrange the friendly: pick the opponent"):
         """`countries`: [(number, name)] in the picker's order; `chosen(number)` is called on Enter, after the screen has left."""

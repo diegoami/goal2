@@ -36,7 +36,7 @@ def advance_fixture_prefix(state):
 @requires.need(files=(REFERENCE['asset'], 'GOAL.DAT'))
 class Preview(unittest.TestCase):
     def test_world_rows_end_at_the_same_managed_slot_as_actual_native_play(self):
-        for variant, expected in (('managed', [1]), ('automatic first', [2, 3, 4, 5]), ('cancelled', [])):
+        for variant, expected in (('managed', [1]), ('automatic first', [2, 3, 4, 5]), ('cancelled', [1])):
             with self.subTest(variant=variant):
                 image = Image.from_bytes(reference_raw())
                 memory = views.Memory(image)
@@ -59,13 +59,14 @@ class Preview(unittest.TestCase):
                     self.assertEqual({key: row[key] for key in original}, original)
 
                 status, played, held, state_after = call(__name__ + ':advance_fixture_prefix', state)
-                self.assertEqual(played + ([held] if held is not None else []), expected)
+                # [designed: T357] the cancelled own friendly is listed (to be rearranged) but is no match: the press only prepares it
+                self.assertEqual(played + ([held] if held is not None else []), [] if variant == 'cancelled' else expected)
                 self.assertEqual([r['fixture_id'] for r in listing['rows'] if r['watch']],
                                  [held] if held is not None else [])
                 if variant == 'cancelled':
                     self.assertEqual(status, 'complete')
                     self.assertEqual(Image.from_state(state_after, engine_tables.load()).fixture_index(), 2)
-                    self.assertIn('No fixtures', listing['empty_text'])
+                    self.assertEqual([r['kind'] for r in listing['rows']], [0])      # [designed: T357] it stays, to be rearranged
                 self.assertEqual(owner.campaign.committed_snapshot(), prior)
 
     def test_management_edit_and_named_reload_keep_the_calendars_round_number(self):

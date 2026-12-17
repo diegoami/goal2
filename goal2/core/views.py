@@ -377,7 +377,7 @@ def native_round_fixtures(state, country, include_cancelled=False):
         managed_stop = fixture['mark'] == 0xFE and country in (first, second)
         if include_cancelled and managed_stop and fixture['kind'] == 0:
             # [designed: T357, #571; confirmed: T146] the manager's own cancelled friendly stays in the list: it can be rearranged
-            rows.append(dict(_row(mem, fixture), kind_name='cancelled', fixture_id=number, own=True, watch=False))
+            rows.append(dict(_row(mem, fixture), fixture_id=number, own=True, watch=False))
         elif fixture['kind'] and fixture['mark'] >= 0xFE:
             if first == second or not (1 <= first <= 128 and 1 <= second <= 128):
                 raise ValueError('The native round contains an invalid fixture.')

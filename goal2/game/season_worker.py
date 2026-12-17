@@ -176,7 +176,7 @@ class SeasonWorker:
             if action == 'configure':
                 if self.seam is not None or self.stream is not None:
                     raise SeasonRequestError('the held match is already configured')
-                if match.side is None:
+                if getattr(match, 'side', 0) is None:
                     # [designed: T356, #570; confirmed: T146's probe of #570] A computer match the player asked to watch has no managed
                     # side, no pre-match decision and no edits: only the tick stops (frames) can be declared.
                     if set(header) - {'op', 'request', 'action', 'frames'}:
