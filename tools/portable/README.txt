@@ -1,4 +1,4 @@
-goal2 0.1.0 for Windows
+goal2 0.2.0 for Windows
 =======================
 
 What goal2 is
@@ -7,7 +7,9 @@ goal2 plays goal (version 2), the international football management game New Era
 Software published in 1993, in a modern window. goal2 runs its own engine: a career
 starts, plays its rounds and its matches and rolls over its seasons in goal2 itself,
 and you watch a match on the pitch, make changes at half-time and on the bench, and
-choose the tactics.
+choose the tactics. On the fixture list you can tick another country's match to watch
+it, and cancel or rearrange your own friendly. F2 renames a player, on the squad screens
+and at the bench and the match menus.
 
 goal2 is an independent project. It has no connection with New Era Software.
 
@@ -54,7 +56,8 @@ Known limits
 ------------
 - No sound in a match: the pitch is silent. The title tune plays when GOAL.EXE is
   there (F9 mutes it).
-- Squads have twenty places; the optional larger squad is not offered yet.
+- Squads have twenty or twenty-two places; two to six managers in one
+  game is not offered yet.
 - Careers made by an earlier version of goal2 (which ran the original inside it) are
   not carried over; start a new career.
 - Windows only, 64-bit.
