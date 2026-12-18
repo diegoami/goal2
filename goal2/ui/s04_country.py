@@ -697,7 +697,8 @@ class CountryScreen(Screen):
         the desk opens when it is ready."""
         from goal2.game import native_new_game
         self._note("Hang on a tick: starting the career…")
-        self.career_job = Job(self, lambda: native_new_game.new_game(self.target.goal_dat, self.clock, number, name),
+        self.career_job = Job(self, lambda: native_new_game.new_game_with_bulletins(
+            self.target.goal_dat, self.clock, number, name),
                               self._career_ready)
         return None
 
@@ -712,7 +713,13 @@ class CountryScreen(Screen):
             return None
         if self.window_.current() is not self:
             return None
-        return self.window_.open_career(NativeSaveOwner(SeasonCampaign.new_career(job.result)))
+        state, pages = job.result
+        career = NativeSaveOwner(SeasonCampaign.new_career(state))
+        if pages:
+            from goal2.ui.s05_bulletin import BulletinScreen
+
+            return self.window_.replace_home(BulletinScreen(self.window_, pages, lambda: self.window_.open_career(career)))
+        return self.window_.open_career(career)
 
     def wait(self):
         """[designed: T328] Wait for a native career being started (tests and a closing window)."""

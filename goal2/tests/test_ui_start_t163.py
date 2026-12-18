@@ -207,8 +207,11 @@ class NewGame(App):
         self.key(window, Qt.Key.Key_Return)
         screen.wait()   # [designed: T328] the native new game is made off the UI thread
         self.app.processEvents()
+        self.assertIsInstance(window.current(), BulletinScreen)
+        while isinstance(window.current(), BulletinScreen):
+            self.key(window, Qt.Key.Key_Return)
         home = window.current()
-        self.assertIsInstance(home, NativeDeskScreen, "no bulletin pages on the Python route: straight to the desk (#509)")
+        self.assertIsInstance(home, NativeDeskScreen)
         self.assertEqual(window.stack, [home])
         career = window.career
         self.assertIs(home.model, career)
