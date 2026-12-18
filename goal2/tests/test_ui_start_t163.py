@@ -14,6 +14,7 @@ import re
 import shutil
 import tempfile
 import unittest
+from threading import Event
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -101,6 +102,7 @@ class App(unittest.TestCase):
         self.key(window, Qt.Key.Key_N)
         self.assertIsInstance(window.current(), NewGameScreen)
         self.key(window, Qt.Key.Key_Return)
+        window.current().wait()
         screen = window.current()
         self.assertIsInstance(screen, CountryScreen)
         return screen
@@ -117,7 +119,7 @@ class NewGame(App):
         hint = screen.findChild(QLabel, "hint")
         self.assertIsNotNone(hint)
         self.assertTrue(hint.isVisibleTo(screen))
-        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.HEADING)
         self.assertIn("←→", hint.text())
         self.assertIn("Enter", hint.text())
         self.key(window, Qt.Key.Key_Tab)
@@ -135,8 +137,41 @@ class NewGame(App):
         self.assertIn("starts in 1992", screen.start_year_shown())
         self.fits(window)
         self.key(window, Qt.Key.Key_Return)
+        window.current().wait()
         self.assertIsInstance(window.current(), CountryScreen)
         self.assertEqual(window.current().start_year, 1992)
+
+    def test_country_preparation_shows_activity_while_the_screen_stays_open(self):
+        self.data()
+        window = self.window()
+        start = window.start()
+        self.assertIn(theme.TEXT_NORMAL, start.credits[0].text())
+        self.assertNotIn(theme.KEY_HINT, start.credits[0].text())
+        self.assertIn(theme.VALUE, start.key_bar.styleSheet())
+        self.key(window, Qt.Key.Key_N)
+        screen = window.current()
+        prepare = s04_country.prepare_country_browser
+        finish = Event()
+
+        def delayed(*args):
+            if not finish.wait(10):
+                raise TimeoutError('the country preparation test did not release its worker')
+            return prepare(*args)
+
+        with mock.patch.object(s04_country, 'prepare_country_browser', side_effect=delayed) as work:
+            self.key(window, Qt.Key.Key_Return)
+            try:
+                self.assertIs(window.current(), screen)
+                self.assertTrue(screen.progress.isVisible())
+                self.assertEqual((screen.progress.minimum(), screen.progress.maximum()), (0, 0))
+                self.key(window, Qt.Key.Key_Return)
+                self.assertEqual(work.call_count, 1)
+                self.fits(window)
+            finally:
+                finish.set()
+                screen.wait()
+        self.assertIsInstance(window.current(), CountryScreen)
+        self.assertFalse(screen.progress.isVisible())
 
     def test_through_new_game_the_career_is_the_models(self):
         self.data()
@@ -155,6 +190,7 @@ class NewGame(App):
         self.assertIsInstance(new_game, NewGameScreen)
         self.fits(window)
         self.key(window, Qt.Key.Key_Return)
+        window.current().wait()
         screen = window.current()
         self.assertIsInstance(screen, CountryScreen)
         self.assertEqual(screen.start_year, 2028, "the default year, 2026 on the clock, starts in 2028")
@@ -209,6 +245,7 @@ class NewGame(App):
         self.type(window, "1")
         self.fits(window)
         self.key(window, Qt.Key.Key_Return)
+        window.current().wait()
         country = window.current()
         self.assertIsInstance(country, CountryScreen)
         self.assertEqual(country.start_year, 1992, "NG-9: 1991 is 1992, stage 2")

@@ -142,13 +142,9 @@ def main(argv=None) -> int:
         window.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, k, Qt.KeyboardModifier.NoModifier, text))
         app.processEvents()
 
-    # a native new career (T328: Holland, 1992) plays its first round from the desk's *play next game* (T170bc): the opening
-    # screen, the round's results (the engine's worker, under GOAL2_ENGINE_PYTHON), then the boards back to the desk with
-    # the round published. [designed: T333, replacing T167's template career]
-    from goal2.desktop.native_save_owner import NativeSaveOwner
-    from goal2.game import native_new_game
-    from goal2.game.season_publication import SeasonCampaign
-    from goal2.ui import s03_new_game
+    # [designed: #1145] Start Holland's career through the packaged window, including the country preparation.
+    from goal2.ui.s03_new_game import NewGameScreen
+    from goal2.ui.s04_country import CountryScreen
     from goal2.ui.native_desk import NativeDeskScreen
     from goal2.ui.native_match_day import NativeMatchOpening
     from goal2.ui.s05_bulletin import BulletinScreen
@@ -157,10 +153,38 @@ def main(argv=None) -> int:
     from goal2.ui.s14_round import RoundScreen
     from goal2.ui.s15_match_menu import MenuScreen
     from goal2.ui.s16_choose import ChooseScreen
-    clock = native_new_game.clock(s03_new_game.start_year(1992))
-    state = native_new_game.new_game(target.goal_dat, clock, 20, "K Ees")
-    window.open_career(NativeSaveOwner(SeasonCampaign(state)))
+    key(Qt.Key.Key_N, "n")
+    setup = window.current()
+    if not isinstance(setup, NewGameScreen):
+        steps["new_career"] = {"pass": False, "screen": type(setup).__name__}
+        return done(1)
+    key(Qt.Key.Key_Tab)
+    for digit in "1992":
+        key(ord(digit), digit)
+    key(Qt.Key.Key_Tab)
+    key(Qt.Key.Key_Return)
+    showing_progress = setup.progress.isVisible()
+    setup.wait()
+    country = window.current()
+    if not isinstance(country, CountryScreen):
+        steps["new_career"] = {"pass": False, "screen": type(country).__name__, "progress": showing_progress}
+        return done(1)
+    key(Qt.Key.Key_Down)
+    key(Qt.Key.Key_Down)
+    if country.chosen() != (20, "Holland"):
+        steps["new_career"] = {"pass": False, "country": country.chosen(), "progress": showing_progress}
+        return done(1)
+    key(Qt.Key.Key_Return)
+    for letter in "K Ees":
+        key(ord(letter.upper()), letter)
+    key(Qt.Key.Key_Return)
+    country.wait()
     desk = window.current()
+    capacity = desk.model.campaign.squad_capacity if isinstance(desk, NativeDeskScreen) else None
+    steps["new_career"] = {"pass": showing_progress and capacity == 22,
+                           "progress": showing_progress, "squad_capacity": capacity}
+    if not steps["new_career"]["pass"]:
+        return done(1)
     if not isinstance(desk, NativeDeskScreen):
         steps["match"] = {"pass": False, "not_started": type(desk).__name__}
         return done(1)

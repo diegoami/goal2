@@ -199,6 +199,7 @@ class App(unittest.TestCase):
         window.start()
         self.key(window, Qt.Key.Key_N)
         self.key(window, Qt.Key.Key_Return)
+        window.current().wait()
         screen = window.current()
         self.assertIsInstance(screen, CountryScreen)
         return screen

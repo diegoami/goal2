@@ -133,6 +133,7 @@ def screenshots(out: Path, data_root=None) -> list[Path]:
             key(Qt.Key.Key_N, "n")
             shot("s03-new-game.png")
             key(Qt.Key.Key_Return)
+            window.current().wait()
             screen = window.current()
             for _ in range(2):   # Denmark, Germany, Holland: the capture t156-005 [T164, #559]
                 key(Qt.Key.Key_Down)

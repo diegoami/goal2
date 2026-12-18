@@ -81,6 +81,7 @@ class StartScreen(Screen):
         self.bindings.remove(self.esc)
         self.bindings.append(self.esc)
         self._refresh_bar()
+        self.key_bar.setStyleSheet(f"#keyLabel {{ color: {theme.VALUE}; }}")
         self._build()
         self.read()
 

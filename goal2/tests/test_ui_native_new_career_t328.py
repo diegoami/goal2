@@ -116,6 +116,7 @@ class App(unittest.TestCase):
         self.key(window, Qt.Key.Key_N)
         self.assertIsInstance(window.current(), NewGameScreen)
         self.key(window, Qt.Key.Key_Return)
+        window.current().wait()
         screen = window.current()
         self.assertIsInstance(screen, CountryScreen)
         return screen
