@@ -58,7 +58,8 @@ class Window(unittest.TestCase):
         from goal2.tests.test_native_pitch_t170ad import WindowControls
         from goal2.tests.test_stopped_view_t170af import respond
         from goal2.tests.ui_assertions import assert_fits
-        from goal2.ui.native_half_time import NativeSubstitutionScreen
+        from goal2.ui.native_half_time import NativeSubstitutionScreen, SubstitutionPlayerCard
+        from goal2.ui.native_pause import NativePauseTacticsScreen
         from goal2.ui.s22_help import HelpScreen
 
         WindowControls.setUpClass()
@@ -104,7 +105,20 @@ class Window(unittest.TestCase):
         self.assertEqual(page.budget.text(), 'Substitutions left: 2')
         self.assertEqual(page.players, tuple(starters + bench))
         assert_fits(self, case.win)
+        case.key(Qt.Key.Key_P)
+        card = case.win.current()
+        self.assertIsInstance(card, SubstitutionPlayerCard)
+        self.assertEqual(card.card.card['full_name'], page.player.text())
+        assert_fits(self, case.win)
+        case.key(Qt.Key.Key_Escape)
+        self.assertIs(case.win.current(), page)
+        case.key(Qt.Key.Key_G)
+        self.assertIsInstance(case.win.current(), NativePauseTacticsScreen)
+        assert_fits(self, case.win)
+        case.key(Qt.Key.Key_Escape)
+        self.assertIs(case.win.current(), page)
         case.key(Qt.Key.Key_Right)
+        self.assertFalse(page.tactics_button.isEnabled())
         self.assertFalse(page.substitute.isEnabled())
         case.key(Qt.Key.Key_Left)
         answer = {'edit_only': True, 'substitutions': [[outgoing, incoming]]}
@@ -167,6 +181,34 @@ class Window(unittest.TestCase):
         case.tick()
         self.assertEqual(retry.status.text(), data['refused'])
 
+        case.key(Qt.Key.Key_G)
+        editor = case.win.current()
+        self.assertIsInstance(editor, NativePauseTacticsScreen)
+        element = 5  # first team tactic, defence system
+        mask = 1 << (element - 1)
+        desired = not bool(data['tactics'] & mask)
+        case.key(Qt.Key.Key_Return)
+        self.assertTrue(editor.pending)
+        self.assertEqual(case.owner.sent[-1], ('answer', {
+            'decision': 5, 'answer': {'edit_only': True, 'tactics': {element: desired}},
+            'substitution_edit': True,
+        }))
+        case.owner.reply('answer')
+        case.tick()
+        data.pop('refused')
+        data.update(tactics=data['tactics'] ^ mask, edited=True)
+        image.memory[roster + 0x2D] = data['tactics']
+        refresh(6)
+        case.owner.batch(events=[event('decision', data)], decision=6, total=7)
+        case.tick()
+        respond(case.owner, packet)
+        case.tick()
+        self.assertIs(case.win.current(), editor)
+        self.assertFalse(editor.pending)
+        self.assertEqual(retry.budget.text(), 'Substitutions left: 1')
+        case.key(Qt.Key.Key_Escape)
+        self.assertIs(case.win.current(), retry)
+
 
 def actual_substitution(raw):
     from dataclasses import asdict
@@ -192,6 +234,17 @@ def actual_substitution(raw):
         return StoppedMatchSnapshot.from_packet(packet, request=packet['request'], decision=decision,
                                                 managed_country=match.opts['managed'], data=expected)
 
+    # [designed: owner playtest] One team tactic must keep the legal bench and its substitution budget.
+    current_tactics = data['tactics']
+    ask('answer', decision=number, answer={'edit_only': True, 'tactics': {1: not bool(current_tactics & 1)}},
+        substitution_edit=True)
+    changed = ask('next', count=32)
+    assert changed['decision'] > number and not changed['frames']
+    updated = changed['events'][-1]['data']
+    assert updated['context'] == 'substitution' and updated['tactics'] == current_tactics ^ 1
+    assert updated['substitutions_left'] == data['substitutions_left']
+    assert updated['eleven'] == data['eleven'] and updated['bench'] == data['bench']
+    number, data = changed['decision'], updated
     before = read(number, data)
     saved = match.save()
     records = {word: bytes.fromhex(record) for word, record in data['player_records']}

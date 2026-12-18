@@ -13,12 +13,12 @@ from goal2.ui.s19_bench import BenchAnswer
 class NativePauseTacticsScreen(TeamTacticsScreen):
     GRID = True
 
-    def __init__(self, pause):
+    def __init__(self, pause, *, back='pause'):
         self.pause = pause
         model = SimpleNamespace(state=pause.state, goaldat=pause.data)
         decision = SimpleNamespace(data=pause.snapshot.snapshot.data, minute=pause.minute, score=pause._score)
         super().__init__(pause.window_, model, answer=BenchAnswer(model, decision),
-                         apply=pause.apply_tactic, back='pause')
+                         apply=pause.apply_tactic, back=back)
 
     def change(self):
         pause = self.pause

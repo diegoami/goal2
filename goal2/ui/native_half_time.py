@@ -4,7 +4,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPushButton
 
 from goal2.game.country_card import PLAYER_DEFAULTS, TEAM_TACTICS, card
+from goal2.game.player_card import card as player_card
+from goal2.ui.cell_parts import GridCard
+from goal2.ui.cells import Cells
+from goal2.ui.native_pause import NativePauseTacticsScreen
 from goal2.ui.native_review import NativeReviewScreen
+from goal2.ui.screen import Screen
 
 
 class NativeEditableStopScreen(NativeReviewScreen):
@@ -240,6 +245,22 @@ class NativeHalfTimeScreen(NativeTacticStopScreen):
         self.driver.answer_half_time(answer)
 
 
+class SubstitutionPlayerCard(Screen):
+    """[designed: owner playtest] The full card of the selected player at a retained substitution stop."""
+
+    GRID = True
+    title = 'Player card'
+    escape_text = 'substitutions'
+
+    def __init__(self, bench, word):
+        super().__init__(bench.window_)
+        body = Cells(90, 25, 'substitutionPlayerBody')
+        self.body_layout.addWidget(body, 1)
+        self.card = GridCard(segmented_bars=True)
+        self.card.set_card(player_card(bench.state, word, bench.data))
+        body.put(self.card, 0, 0, GridCard.COLS, GridCard.ROWS)
+
+
 class NativeSubstitutionScreen(NativeEditableStopScreen):
     GRID = True
     uses_substitutions = True
@@ -248,6 +269,50 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
     statistics_phase = 'stop'
     edit_message = 'Confirming the substitution…'
     play_message = 'Continuing the match…'
+
+    def __init__(self, pitch, waiting):
+        self.minute = waiting['event']['minute']
+        self.tactics_editor = None
+        super().__init__(pitch, waiting)
+        self.card_button = self.add_action('Player card', 24, 15, 13, Qt.Key.Key_P, self.open_player_card)
+        self.tactics_button = self.add_action('Team tactics', 38, 15, 16, Qt.Key.Key_G, self.open_tactics)
+        self.set_navigation(False)
+
+    def refresh_controls(self):
+        super().refresh_controls()
+        self.card_button.setEnabled(bool(self.players[self.row]))
+        data = self.snapshot.snapshot.data
+        managed = self.snapshot.sides[self.side] == self.snapshot.managed_country
+        self.tactics_button.setEnabled(managed and data['substitutions_now'] is True)
+
+    def open_player_card(self):
+        if self.available() and self.card_button.isEnabled():
+            return self.window_.push(SubstitutionPlayerCard(self, self.players[self.row]))
+
+    def open_tactics(self):
+        if self.available() and self.tactics_button.isEnabled():
+            self.tactics_editor = NativePauseTacticsScreen(self, back='substitutions')
+            return self.window_.push(self.tactics_editor)
+
+    def apply_tactic(self, editor, element, desired):
+        if editor is self.tactics_editor and self.apply_edit({'tactics': {element: desired}}):
+            return
+        editor.reject(self.status.text() or 'The current bench can no longer edit team tactics.')
+
+    def show_view(self, view):
+        super().show_view(view)
+        if self.tactics_editor is not None and self.tactics_editor.pending:
+            self.tactics_editor.accept_view(self.status.text())
+
+    def retry(self, message):
+        super().retry(message)
+        if self.tactics_editor is not None and self.tactics_editor.pending:
+            self.tactics_editor.reject(self.status.text())
+
+    def failed(self, message):
+        super().failed(message)
+        if self.tactics_editor is not None and self.tactics_editor.pending:
+            self.tactics_editor.reject(message)
 
     def submit(self, answer):
         self.driver.answer_substitution(self.decision, answer)
