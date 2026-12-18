@@ -301,24 +301,23 @@ class StartAndBusy(App):
         self.key(window, Qt.Key.Key_Escape)
         self.assertFalse(window.isVisible(), "Esc on the title quits")
 
-    def test_s03_shows_its_busy_line_while_the_game_is_prepared(self):
+    def test_s03_reports_a_preparation_error_and_can_retry(self):
         self.data()
         window = self.window()
         window.start()
         self.key(window, Qt.Key.Key_N)
         new_game = window.current()
-        seen = []
-        real = s04_country.CountryScreen
-
-        def prepare(*args, **kwargs):
-            seen.append((new_game.note_text(), new_game.note_box.isVisible()))
-            return real(*args, **kwargs)
-
-        with mock.patch.object(s04_country, "CountryScreen", side_effect=prepare):
+        with mock.patch.object(s04_country, 'prepare_country_browser',
+                               side_effect=ValueError('Cannot prepare the countries: test refusal')):
             self.key(window, Qt.Key.Key_Return)
-        self.assertEqual(seen, [("Hang on a tick: preparing the 128 countries…", True)])
-        self.assertIsInstance(window.current(), real)
-        self.assertFalse(new_game.note_box.isVisible(), "the busy line goes once the game is prepared")
+            new_game.wait()
+        self.assertIs(window.current(), new_game)
+        self.assertIn('test refusal', new_game.note_text())
+        self.assertFalse(new_game.progress.isVisible())
+        self.key(window, Qt.Key.Key_Return)
+        new_game.wait()
+        self.assertIsInstance(window.current(), CountryScreen)
+        self.assertFalse(new_game.note_box.isVisible())
 
 
 @CAREER
