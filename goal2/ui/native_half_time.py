@@ -1,7 +1,6 @@
 """[designed: T170aj/T170an] Immediate guarded edits at a retained bench stop."""
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QPushButton
 
 from goal2.game.country_card import PLAYER_DEFAULTS, TEAM_TACTICS, card
 from goal2.game.player_card import card as player_card
@@ -9,7 +8,7 @@ from goal2.ui.cell_parts import GridCard
 from goal2.ui.cells import Cells
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.native_pause import NativePauseTacticsScreen
-from goal2.ui.native_review import NativeReviewScreen
+from goal2.ui.native_review import NativeReviewScreen, ReviewButton
 from goal2.ui.screen import Screen
 
 
@@ -43,9 +42,8 @@ class NativeEditableStopScreen(NativeReviewScreen):
         self.set_navigation(False)
 
     def add_action(self, label, col, row, width, key, action):
-        button = QPushButton(label)
+        button = ReviewButton(label)
         button.clicked.connect(action)
-        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.body.put(button, col, row, width, 2)
         self.bind((key,), label, action)
         self.controls.append(button)
@@ -257,6 +255,8 @@ class SubstitutionPlayerCard(Screen):
     def __init__(self, bench, word):
         super().__init__(bench.window_)
         body = Cells(90, 25, 'substitutionPlayerBody')
+        body.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        body.setStyleSheet('#substitutionPlayerBody { background: #0b111c; }')
         self.body_layout.addWidget(body, 1)
         body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
         body.text(self.title, 'h1', CornerBlock.COLS + 1, 0, 32)
@@ -280,6 +280,8 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
         self.tactics_editor = None
         self._show_managed_first = True
         super().__init__(pitch, waiting)
+        self.body.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self.body.setStyleSheet('#nativeReviewBody { background: #0b111c; }')
         self.card_button = self.add_action('Player card', 24, 15, 13, Qt.Key.Key_P, self.open_player_card)
         self.tactics_button = self.add_action('Team tactics', 38, 15, 16, Qt.Key.Key_G, self.open_tactics)
         # [designed: owner playtest] Enter changes the selected player. Play has its own button and key.

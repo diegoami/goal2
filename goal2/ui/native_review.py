@@ -12,10 +12,25 @@ from goal2.game.memory_names import overlay
 from goal2.game.player_card import card as player_card
 from goal2.game import selected_bench
 from goal2.game.roles import role
+from goal2.ui import theme
 from goal2.ui.cell_parts import CellNameLine, GridStrip
 from goal2.ui.cells import CellPara, Cells
 from goal2.ui.s20_board import BoardScreen, board
 from goal2.ui.screen import Screen
+
+
+class ReviewButton(QPushButton):
+    """[designed: #1139] Legible stopped-match actions on both light and dark Qt themes."""
+
+    def __init__(self, label):
+        super().__init__(label)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setStyleSheet(
+            f"QPushButton {{ color: {theme.TEXT_BRIGHT}; background: {theme.FRAME_DARK}; "
+            f"border: 1px solid {theme.FRAME}; padding: 0; }} "
+            f"QPushButton:disabled {{ color: {theme.TEXT_NORMAL}; background: {theme.GROUND}; "
+            f"border-color: {theme.FRAME_DARK}; }} "
+            f"QPushButton:hover:enabled {{ color: {theme.GROUND}; background: {theme.HIGHLIGHT}; }}")
 
 
 class NativeReviewScreen(Screen):
@@ -50,12 +65,11 @@ class NativeReviewScreen(Screen):
         body.put(self.details, 0, 8, 54, 10)
         self.status = CellPara('', 'sub')
         body.put(self.status, 0, 20, 54, 3)
-        self.team_button = QPushButton('Switch team')
-        self.stats_button = QPushButton('Statistics')
+        self.team_button = ReviewButton('Switch team')
+        self.stats_button = ReviewButton('Statistics')
         for button, action, column in ((self.team_button, self.switch_team, 0),
                                        (self.stats_button, self.show_statistics, 25)):
             button.clicked.connect(action)
-            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             body.put(button, column, 17, 23, 2)
         # [designed: T337] A 22-place squad's selected extras follow the twenty on the managed side: the strip has their
         # rows, and its frame their height (the body has the 25 rows it needs). Without extras it is what it was.
