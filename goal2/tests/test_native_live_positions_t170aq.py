@@ -102,7 +102,11 @@ class Window(unittest.TestCase):
         respond(case.owner, packet)
         case.tick()
         self.assertEqual(case.failures, [])
-        self.assertIn('Club position:', page.details.text())
+        if context == 'substitution':
+            self.assertTrue(page.card.positions.labels['club position'].isVisibleTo(page))
+            self.assertTrue(page.card.positions.values['club position'].text())
+        else:
+            self.assertIn('Club position:', page.details.text())
         assert_fits(self, case.win)
         case.key(Qt.Key.Key_Right)
         self.assertFalse(page.next_position.isEnabled())
@@ -144,7 +148,7 @@ class Window(unittest.TestCase):
         case.tick()
         self.assertEqual(page.players[page.row], word)
         self.assertEqual(page.state.players[word][6], 6)
-        case.key(Qt.Key.Key_Return)
+        case.key(Qt.Key.Key_Space if context == 'substitution' else Qt.Key.Key_Return)
         self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 5, 'answer': {}}))
         case.owner.reply('answer')
         case.tick()

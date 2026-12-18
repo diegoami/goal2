@@ -58,7 +58,7 @@ class Window(unittest.TestCase):
         from goal2.tests.test_native_pitch_t170ad import WindowControls
         from goal2.tests.test_stopped_view_t170af import respond
         from goal2.tests.ui_assertions import assert_fits
-        from goal2.ui.native_half_time import NativeSubstitutionScreen, SubstitutionPlayerCard
+        from goal2.ui.native_half_time import NativeSubstitutionScreen
         from goal2.ui.native_pause import NativePauseTacticsScreen
         from goal2.ui.s22_help import HelpScreen
 
@@ -109,13 +109,12 @@ class Window(unittest.TestCase):
         self.assertEqual(page.side, 1, 'open on the managed side even when it is away')
         self.assertEqual(page.players, tuple(starters + bench))
         assert_fits(self, case.win)
-        case.key(Qt.Key.Key_P)
-        card = case.win.current()
-        self.assertIsInstance(card, SubstitutionPlayerCard)
-        self.assertEqual(card.card.card['full_name'], page.player.text())
+        self.assertTrue(page.card.isVisible())
+        self.assertEqual(page.card.card['id'], starters[0])
+        self.assertTrue(page.roster.headers[0].isVisible())
+        self.assertTrue(page.roster.headers[1].isVisible())
+        self.assertIn('INJURED', page.roster.rows[11 + bench.index(injured)].accessibleName())
         assert_fits(self, case.win)
-        case.key(Qt.Key.Key_Escape)
-        self.assertIs(case.win.current(), page)
         case.key(Qt.Key.Key_G)
         self.assertIsInstance(case.win.current(), NativePauseTacticsScreen)
         assert_fits(self, case.win)
@@ -134,6 +133,7 @@ class Window(unittest.TestCase):
         case.key(Qt.Key.Key_Escape)
         case.key(Qt.Key.Key_Return)
         self.assertEqual(page.outgoing, outgoing)
+        self.assertIn('marked', page.roster.rows[1].accessibleName())
         QTest.mouseClick(page.roster.rows[11 + bench.index(injured)], Qt.MouseButton.LeftButton)
         case.key(Qt.Key.Key_Return)
         self.assertIn('unavailable', page.status.text())

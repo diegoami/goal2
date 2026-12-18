@@ -22,12 +22,12 @@ from goal2.ui.screen import Screen
 class ReviewButton(QPushButton):
     """[designed: #1139] Legible stopped-match actions on both light and dark Qt themes."""
 
-    def __init__(self, label):
+    def __init__(self, label, *, accent=None):
         super().__init__(label)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setStyleSheet(
-            f"QPushButton {{ color: {theme.TEXT_BRIGHT}; background: {theme.FRAME_DARK}; "
-            f"border: 1px solid {theme.FRAME}; padding: 0; }} "
+            f"QPushButton {{ color: {accent or theme.TEXT_BRIGHT}; background: {theme.GROUND}; "
+            f"border: 1px solid {accent or theme.FRAME_DARK}; padding: 0; }} "
             f"QPushButton:disabled {{ color: {theme.TEXT_NORMAL}; background: {theme.GROUND}; "
             f"border-color: {theme.FRAME_DARK}; }} "
             f"QPushButton:hover:enabled {{ color: {theme.GROUND}; background: {theme.HIGHLIGHT}; }}")
@@ -56,6 +56,18 @@ class NativeReviewScreen(Screen):
         self._summary_offered = False
         self._file_data = self.data = pitch.model.goaldat
 
+        self.build_review()
+        self.set_navigation(False)
+        self.bind((Qt.Key.Key_Left, Qt.Key.Key_Right), 'Switch team', self.switch_team,
+                  captions=('←', '→'))
+        self.bind((Qt.Key.Key_Up,), 'Previous player', lambda: self.step_player(-1))
+        self.bind((Qt.Key.Key_Down,), 'Next player', lambda: self.step_player(1))
+        self.bind((Qt.Key.Key_S,), 'Statistics', self.show_statistics)
+        if self.renames:
+            self.bind((Qt.Key.Key_F2,), 'New name', self.new_name)
+        self.request_read()
+
+    def build_review(self):
         body = self.body = Cells(90, 25, 'nativeReviewBody')
         self.body_layout.addWidget(body, 1)
         self.score = body.text('', 'h1', 0, 0, 90)
@@ -78,20 +90,11 @@ class NativeReviewScreen(Screen):
         self.roster.chosen.connect(self.select_player)
         body.put(self.roster, 57, 1, 33, 22 + extras)
         self.roster.hide()
-        self.set_navigation(False)
-        self.bind((Qt.Key.Key_Left, Qt.Key.Key_Right), 'Switch team', self.switch_team,
-                  captions=('←', '→'))
-        self.bind((Qt.Key.Key_Up,), 'Previous player', lambda: self.step_player(-1))
-        self.bind((Qt.Key.Key_Down,), 'Next player', lambda: self.step_player(1))
-        self.bind((Qt.Key.Key_S,), 'Statistics', self.show_statistics)
         # [designed: T353, #1129] F2's name line takes the player's row (the original's editor: 12 characters, the first key
         # replaces the name); a post-match review has no team menu and no F2
         self.name_line = CellNameLine()
         self.name_line.hide()
         body.put(self.name_line, 0, 6, 34)
-        if self.renames:
-            self.bind((Qt.Key.Key_F2,), 'New name', self.new_name)
-        self.request_read()
 
     def can_rename(self, word):
         """The engine renames a player of the managed squad at a team menu (`Match.answer(names=)`, T145): the twenty, not a
@@ -242,14 +245,19 @@ class NativeReviewScreen(Screen):
         team = country_card(self.state, country, self.data, performance_context=self.snapshot.team_context)
         self.players = tuple(team['players']) + self.extra_players(country)
         self.team.setText(f"{team['name']}   Formation {team['formation']}")
-        rows = [
+        self.show_roster(team['name'])
+        self.show_player()
+
+    def roster_rows(self):
+        return [
             (*role(self.state, self.state.players[word][6]), self.data.player_names[word])
             if word else ('', None, 'Vacant')
             for word in self.players
         ]
-        self.roster.show_rows(team['name'], rows, self.row)
+
+    def show_roster(self, heading):
+        self.roster.show_rows(heading, self.roster_rows(), self.row)
         self.roster.show()
-        self.show_player()
 
     def extra_players(self, country):
         """[designed: T337] The managed side's selected extras, after the twenty (the engine lists them after the
