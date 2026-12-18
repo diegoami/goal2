@@ -2,7 +2,8 @@
 
 from dataclasses import dataclass
 
-from goal2.core.views import desk
+from goal2.core.views import desk, display_player_names
+from goal2.desktop.core_names import resolver_for
 from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
 from goal2.game.season import canonical_hash
@@ -66,13 +67,14 @@ class NativeDeskView:
         return self.squad[11:]
 
 
-def read(campaign):
+def read(campaign, *, data_path=None):
     """[derived: Core Desk reader, 000E:724A and 1771:5AC4] Read the original manager boundary."""
     state, ledger = campaign.committed_snapshot()
     try:
         image = Image.from_state(state, engine_tables.load())
         managed, = image.managed_countries()
-        view = desk(image)
+        with display_player_names(resolver_for(image, data_path)):
+            view = desk(image)
         if view['team']['country'] != managed:
             raise ValueError('The current manager differs from the saved country.')
         fixture = (DeskFixture(view['fixture'], DeskCountry(**view['opponent']), view['fixture_kind'])

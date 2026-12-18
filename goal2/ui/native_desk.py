@@ -32,7 +32,7 @@ class NativeDeskScreen(DeskScreen):
         super().__init__(window, model)
 
     def refresh(self):
-        view = self.model.desk_view()
+        view = self.model.desk_view(data_path=self.window_.target.goal_dat)
         if view.stage in PHASES:
             name = (WORLD_CUP if view.stage >= 5
                     else _CONTINENT_CHAMPIONSHIPS.get(view.team.continent.casefold(), STAGES[view.stage]))
