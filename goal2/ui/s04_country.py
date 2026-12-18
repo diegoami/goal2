@@ -29,7 +29,8 @@ from __future__ import annotations
 import threading
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QHBoxLayout
+from PySide6.QtGui import QColor, QPainter
+from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from goal2.game.country_card import NOT_DECODED, card as country_card
 from goal2.game.identities import MANAGER_MAX
@@ -39,6 +40,7 @@ from goal2.ui.cells import CellLabel, CellPara, Cells, FittedCellLabel
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import (CardRule, CellCharacteristics, CellFactsLine, CellLineBars, CellStripGlyphs,
                                      card_lines, decoded, framed)
+from goal2.ui.kits import DOS, TABLE
 from goal2.ui.screen import Screen
 from goal2.ui.start_look import coloured_codes, refresh
 
@@ -399,18 +401,58 @@ class RuledCountryCard(CountryCard):
                 value.setText("?")
 
 
+def prepare_country_browser(goal_dat, start_year):
+    """[designed: #1145] Prepare the two preview worlds without creating any widgets."""
+    from goal2.game import engine_tables, native_new_game
+
+    tables = engine_tables.load()
+    clock = native_new_game.clock(start_year)
+    try:
+        worlds = native_new_game.worlds(goal_dat, clock, tables)
+    except (OSError, RuntimeError) as exc:
+        raise ValueError(f"Cannot prepare the countries: {exc}") from exc
+    return tables, clock, worlds
+
+
+class ShirtSwatch(QWidget):
+    """[designed: #1140] The country's primary shirt colour beside the list name."""
+
+    def __init__(self):
+        super().__init__()
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.colour = QColor()
+
+    def set_colour(self, palette_index):
+        self.colour = QColor(DOS[palette_index]) if 0 <= palette_index < len(DOS) else QColor()
+        self.update()
+
+    def paintEvent(self, event):
+        if self.colour.isValid():
+            painter = QPainter(self)
+            size = max(3, min(self.width(), self.height()) // 2)
+            x, y = (self.width() - size) // 2, (self.height() - size) // 2
+            painter.fillRect(x, y, size, size, QColor(theme.TEXT_NORMAL))
+            painter.fillRect(x + 1, y + 1, size - 2, size - 2, self.colour)
+            painter.end()
+
+
 class CountryScreen(Screen):
     GRID = True   # [designed: T211b] laid out on the 16 x 32 grid, no card
     title = "new game · step 2 of 3 · country and name"
     pre_game = True
     shows_title_bar = False   # [designed: owner, 2026-11-28, #673; T251] the corner block names the screen
 
-    def __init__(self, window, start_year):
+    def __init__(self, window, start_year, *, prepared=None):
         super().__init__(window)
         self.start_year = start_year
         self.target = window.target
         self.career_job = None
-        self._open_native()   # [designed: T328, T333] S04 starts a native career; it reads no template
+        if prepared is None:
+            prepared = prepare_country_browser(self.target.goal_dat, start_year)
+        self.tables, self.clock, self.worlds = prepared
+        self.countries = native_countries(self.worlds[0])
+        self.primary_shirts = {number: self.worlds[0].rd(TABLE + 3 * number, 1)
+                               for number, *_ in self.countries}
         self.continental = True   # [confirmed: T156-R1 steps 3-5] the browser opens on continental, at Denmark
         self.order = ordered(self.countries, self.continental)
         self.index = 0
@@ -440,18 +482,6 @@ class CountryScreen(Screen):
         self.preview()
         self._show()
 
-    def _open_native(self):
-        """[designed: T328] The clock, read once, and the browser's two worlds, made in one engine worker while S03's
-        "preparing the 128 countries" line is up."""
-        from goal2.game import engine_tables, native_new_game
-        self.tables = engine_tables.load()
-        self.clock = native_new_game.clock(self.start_year)
-        try:
-            self.worlds = native_new_game.worlds(self.target.goal_dat, self.clock, self.tables)
-        except (OSError, RuntimeError) as exc:
-            raise ValueError(f"Cannot prepare the countries: {exc}") from exc
-        self.countries = native_countries(self.worlds[0])
-
     def native_world(self, number):
         """The world whose card of `number` is its card before the choice."""
         from goal2.game import native_new_game
@@ -472,8 +502,9 @@ class CountryScreen(Screen):
         body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
         # The prompt grows to `Player 1 · type your manager's name` (35 cells) once a country is chosen.
         self.prompt = body.text("Player 1 · choose your country", "sub", 13, 0, 35)
-        body.text("level of difficulty", "sub", 48, 0)
-        body.put(CellLabel(NOT_DECODED, "undecoded"), 68, 0, len(NOT_DECODED))
+        shirt_hint = body.text("Primary shirt colour", "sub", LIST_AT, 0, LIST_COLS)
+        shirt_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+        shirt_hint.setStyleSheet(f"color: {theme.HEADING};")
         self.first = body.text("", "sub", 13, 1, BODY_COLS - 13)
         # [designed: #679, T271] The browse cue fits above the card without moving the name field or list.
         self.browse_hint = FittedCellLabel(BROWSE_HINT, "hint")
@@ -494,11 +525,16 @@ class CountryScreen(Screen):
         self.countries_frame, inner = framed("continental rank", LIST_COLS, GROUP + 1)
         self.list_heading = self.countries_frame.rule
         self.rows = []
+        self.shirt_swatches = []
         for i in range(GROUP):
-            row = CellTableRow(i, (LIST_COLS - RANK_COLS, RANK_COLS), (None, Qt.AlignmentFlag.AlignRight))
+            row = CellTableRow(i, (LIST_COLS - RANK_COLS - 2, RANK_COLS),
+                               (None, Qt.AlignmentFlag.AlignRight), gaps=(2, 0))
+            swatch = ShirtSwatch()
+            row.area.put(swatch, 0, 0, 2)
             row.chosen.connect(self.click_row)
             inner.put(row, 0, i, LIST_COLS)
             self.rows.append(row)
+            self.shirt_swatches.append(swatch)
         self.group_note = CellPara("", "sub")   # "16 of 128 · ←→ next group": 25 characters, a row
         inner.put(self.group_note, 0, GROUP, LIST_COLS)
         list_at, list_rows = 3, GROUP + 2
@@ -519,6 +555,7 @@ class CountryScreen(Screen):
         for i, row in enumerate(self.rows):
             n, country_name, w, _, inside = self.order[start + i]
             row.set_cells([country_name, str(inside if self.continental else w)])
+            self.shirt_swatches[i].set_colour(self.primary_shirts[n])
             row.set_on(start + i == self.index)
         self.group_note.setText(f"{start + GROUP} of {len(self.order)} · ←→ next group")
         self._show_card()

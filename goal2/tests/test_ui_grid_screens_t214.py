@@ -196,7 +196,7 @@ class StartOnTheGrid(Base):
 
     def test_new_game_asks_on_the_original_title_page(self):
         """[confirmed: title-player-count.png; designed: owner, 2026-12-02, #1035; T294] The number is asked on the
-        title page: the question and the six numbers in the first band, the credits kept, the magenta cue on the last
+        title page: the question and the six numbers in the first band, the credits kept, the cyan cue on the last
         row; the step, the year and the message in the gap under the corner."""
         self.kind = NewGameScreen
         window, screen = self.canonical(self.make)
@@ -217,7 +217,7 @@ class StartOnTheGrid(Base):
         self.assertTrue(frame.isAncestorOf(screen.year_field))
         hint = screen.navigation_hint
         self.assertIs(hint, screen.page.prompt)
-        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.HEADING)
         self.assertLess(screen.page.prompt.parentWidget().height() - (hint.y() + hint.height()), hint.height())
         self.key_bar_is_two_rows(window, screen)
         self.on_the_grid(window, 20)

@@ -179,6 +179,17 @@ class CountryOnTheGrid(Base):
         self.assertLessEqual(card_top + screen.card_view.height(), window.page.height() - screen.key_bar.height(),
                              "the card inside the page")
 
+    def test_the_country_list_shows_the_primary_shirt_in_both_ranking_modes(self):
+        window, screen = self.canonical(self.make)
+        for _ in range(2):
+            screen.index = next(i for i, country in enumerate(screen.order) if country[1] == 'Italy')
+            screen._show()
+            row = screen.visible_names().index('Italy')
+            self.assertIn(screen.shirt_swatches[row].colour.name(), ('#0000aa', '#5555ff'))
+            self.assertFalse(any(label.text() == 'level of difficulty' for label in screen.findChildren(QLabel)))
+            ui_assertions.assert_fits(self, window)
+            screen.toggle_rank()
+
     def test_the_browse_hint_stays_above_the_card_and_follows_name_entry(self):
         from PySide6.QtTest import QTest
 
