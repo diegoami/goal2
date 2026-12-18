@@ -428,6 +428,7 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
             self.tactics_editor.reject(message)
 
 class NativeSubstitutionScreen(NativeBenchStopScreen):
+    GRID = True
     def submit(self, answer):
         self.driver.answer_substitution(self.decision, answer)
 
@@ -492,6 +493,7 @@ class _SubstitutionMenuDay:
 class NativeTacticStopScreen(NativeBenchStopScreen):
     """[designed: S19, T170aj/T170ao] Use the approved bench at intervals, with Team tactics in S15."""
 
+    GRID = True
     team_tactics_key = None
     next_tactic_key = Qt.Key.Key_Y
 
@@ -525,6 +527,7 @@ class NativeTacticStopScreen(NativeBenchStopScreen):
 
 
 class NativeHalfTimeScreen(NativeTacticStopScreen):
+    GRID = True
     title = 'Half-time'
     primary_label = 'Play second half'
     statistics_phase = 'half'

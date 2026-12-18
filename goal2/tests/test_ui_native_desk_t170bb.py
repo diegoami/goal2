@@ -153,7 +153,11 @@ class Journey(unittest.TestCase):
             self.assertEqual(page.current(), roster[1]['player'])
             self.key(Qt.Key.Key_Right)
             self.assertEqual([row['id'] for row in page.rows()], [row['player'] for row in native_pool])
-            self.assertEqual(page.card.card['full_name'], native_pool[0]['name'])
+            from goal2.desktop.core_names import resolver_for
+
+            resolve = resolver_for(image, self.target.goal_dat, desk.model.campaign.name_intent)
+            first = native_pool[0]
+            self.assertEqual(page.card.card['full_name'], resolve(first['player'], first['name']))
             self.click(page.strip.rows[1])
             self.assertEqual(page.current(), native_pool[1]['player'])
             self.key(Qt.Key.Key_P)
@@ -525,7 +529,7 @@ class Journey(unittest.TestCase):
                 desk = self.window.open_career(owner)
                 campaign = owner.campaign
                 before = campaign.committed_snapshot()
-                expect = read(campaign)
+                expect = read(campaign, data_path=self.target.goal_dat)
                 with patch('goal2.game.engine_process.EngineProcess.__init__',
                            side_effect=AssertionError('History is a committed read')):
                     if pointer:

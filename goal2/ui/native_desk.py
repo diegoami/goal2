@@ -136,7 +136,7 @@ class NativeDeskScreen(DeskScreen):
             from goal2.desktop.core_names import resolver_for
 
             image = Image.from_memory_component(flow.model.state.mem)
-            with display_player_names(resolver_for(image, self.window_.target.goal_dat, flow.name_intent)):
+            with display_player_names(resolver_for(image, flow.window.target.goal_dat, flow.name_intent)):
                 view = read_image(image)
         except (IndexError, KeyError, TypeError, ValueError) as exc:
             return flow.window.current().say(f'Cannot read the native tournament: {exc}')
