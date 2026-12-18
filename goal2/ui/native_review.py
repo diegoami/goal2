@@ -22,12 +22,12 @@ from goal2.ui.screen import Screen
 class ReviewButton(QPushButton):
     """[designed: #1139] Legible stopped-match actions on both light and dark Qt themes."""
 
-    def __init__(self, label, *, accent=None):
+    def __init__(self, label):
         super().__init__(label)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setStyleSheet(
-            f"QPushButton {{ color: {accent or theme.TEXT_BRIGHT}; background: {theme.GROUND}; "
-            f"border: 1px solid {accent or theme.FRAME_DARK}; padding: 0; }} "
+            f"QPushButton {{ color: {theme.TEXT_BRIGHT}; background: {theme.FRAME_DARK}; "
+            f"border: 1px solid {theme.FRAME}; padding: 0; }} "
             f"QPushButton:disabled {{ color: {theme.TEXT_NORMAL}; background: {theme.GROUND}; "
             f"border-color: {theme.FRAME_DARK}; }} "
             f"QPushButton:hover:enabled {{ color: {theme.GROUND}; background: {theme.HIGHLIGHT}; }}")
@@ -221,13 +221,16 @@ class NativeReviewScreen(Screen):
         # the rest the file's: every name this screen and its card print goes through `self.data`
         self.data = overlay(self._file_data, self.state.mem)
         self.names = tuple(self.data.country_names[country] for country in view.sides)
-        left, right = self.score_pair(view)
-        self.score.setText(f'{self.names[0]} {left}–{right} {self.names[1]}')
+        self.show_score(view)
         self.phase = 'ready'
         self.set_navigation(True)
         self.status.clear()
         self.set_enter(self.primary_label, self.exit_review)
         self.show_team()
+
+    def show_score(self, view):
+        left, right = self.score_pair(view)
+        self.score.setText(f'{self.names[0]} {left}–{right} {self.names[1]}')
 
     def score_pair(self, view):
         return view.snapshot.data['board']['final_score']
@@ -244,9 +247,12 @@ class NativeReviewScreen(Screen):
         country = self.snapshot.sides[self.side]
         team = country_card(self.state, country, self.data, performance_context=self.snapshot.team_context)
         self.players = tuple(team['players']) + self.extra_players(country)
-        self.team.setText(f"{team['name']}   Formation {team['formation']}")
+        self.show_team_heading(team)
         self.show_roster(team['name'])
         self.show_player()
+
+    def show_team_heading(self, team):
+        self.team.setText(f"{team['name']}   Formation {team['formation']}")
 
     def roster_rows(self):
         return [

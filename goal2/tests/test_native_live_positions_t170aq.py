@@ -138,7 +138,10 @@ class Window(unittest.TestCase):
         self.assertEqual(page.state.players[word][6], 0)
         case.key(Qt.Key.Key_Escape)
 
-        QTest.mouseClick(page.club_position, Qt.MouseButton.LeftButton)
+        if context == 'substitution':
+            case.key(Qt.Key.Key_C)
+        else:
+            QTest.mouseClick(page.club_position, Qt.MouseButton.LeftButton)
         self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 4, flag: True,
                              'answer': {'edit_only': True, 'positions': {word: 6}}}))
         case.owner.reply('answer')
