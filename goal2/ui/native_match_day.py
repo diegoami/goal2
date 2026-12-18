@@ -223,7 +223,7 @@ class NativeMatchDay(QObject):
                 on_complete=self.completed, on_failure=lambda _, message: self.fail(message),
                 half_time_controls=True, choice_controls=True, pause_controls=True,
                 opportunity_controls=True, substitution_controls=True, extra_time_controls=True,
-                replay_auto=preferences['replay_auto'], recorded_menu=recorded_menu,
+                replay_auto=preferences['replay_auto'], recorded_menu=recorded_menu, name_intent=flow.name_intent,
             )
             if preferences['watch'] is False:
                 pitch.quick_result()
@@ -358,6 +358,8 @@ class NativeMatchDay(QObject):
                 if self.publication.campaign.revision != self.campaign_revision:
                     raise ValueError('The campaign changed while the native round was open.')
                 self.publication.complete_native(self.native, observation)
+                if self.pitch is not None:
+                    self.publication.campaign.remember_explicit_names(self.pitch.controller.driver.name_intent)
             self.phase = 'finished'
             self.on_boundary(self, observation)
         except (KeyError, RuntimeError, TypeError, ValueError) as exc:

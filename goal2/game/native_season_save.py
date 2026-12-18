@@ -9,7 +9,7 @@ import zlib
 from goal2.engine.original_match.image import Image, MEM_BASE, STATE_SCHEMA
 from goal2.engine.original_match.machine import MEM_SIZE
 from goal2.engine.original_match.port.tables import MODULE_SIZE
-from goal2.game import engine_tables, native_extended
+from goal2.game import engine_tables, name_intent, native_extended
 from goal2.game.save_file import write_atomic
 from goal2.game.season import canonical_hash
 from goal2.game.season_publication import PublishedCall, PublishedManagementEdit, SeasonCampaign
@@ -20,6 +20,7 @@ VERSION = 1
 MANAGEMENT_VERSION = 2
 _STATE_FIELDS = {'schema', 'load', 'header', 'tables_sha256', 'initialised', 'code_data', 'memory'}
 _DOCUMENT_FIELDS = {'format', 'version', 'state', 'sha256'}
+_NAME_INTENT = 'display_name_intent'
 _EXTENDED = 'squad'   # [designed: T334] present only when the capacity is not twenty
 _HISTORY_TYPES = {'round': PublishedCall, 'management': PublishedManagementEdit}
 # [designed: T170ay] Retain the T111 image tail (17,055,744 bytes with memory).
@@ -79,7 +80,7 @@ def decode(raw, *, view=None):
             raise ValueError('unsupported native save format or version')
         version = document['version']
         records_key = 'published' if version == VERSION else 'history'
-        if set(document) - {_EXTENDED} != _DOCUMENT_FIELDS | {records_key}:
+        if set(document) - {_EXTENDED, _NAME_INTENT} != _DOCUMENT_FIELDS | {records_key}:
             raise ValueError('invalid native save fields')
         digest = document.pop('sha256')
         if digest != canonical_hash(document):
@@ -97,7 +98,10 @@ def decode(raw, *, view=None):
         if _EXTENDED in document:
             capacity, slots = native_extended.from_data(document[_EXTENDED], state)
             extended = {'capacity': capacity, 'extra_squad': slots}
-        return SeasonCampaign.from_committed(state, records, view, **extended)
+        campaign = SeasonCampaign.from_committed(state, records, view, **extended)
+        if _NAME_INTENT in document:
+            campaign.remember_explicit_names(name_intent.from_data(document[_NAME_INTENT]))
+        return campaign
     except (ValueError, TypeError, RecursionError) as exc:
         raise NativeSeasonSaveError(f'cannot read native save: {exc}') from exc
 
@@ -115,6 +119,8 @@ def encode(campaign):
     squad = native_extended.to_data(campaign.squad_capacity, campaign.extra_squad, state)
     if squad is not None:
         document[_EXTENDED] = squad
+    if campaign.name_intent:
+        document[_NAME_INTENT] = {str(word): digest for word, digest in campaign.name_intent.items()}
     try:
         document['sha256'] = canonical_hash(document)
         raw = json.dumps(document, ensure_ascii=True, allow_nan=False, separators=(',', ':')).encode('ascii')

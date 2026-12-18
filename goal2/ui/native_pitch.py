@@ -33,10 +33,59 @@ def watched_state(image, identities):
     return state
 
 
+class NativeEventNames:
+    """[designed: #1144] Rename only the presentation copy of a native match event."""
+
+    def __init__(self, image, goaldat, driver):
+        from goal2.desktop.core_names import NamesPolicy
+        from goal2.engine.original_match.image import names_and_templates
+
+        self.driver = driver
+        self.kickoff = Memory(image)
+        self.policy = NamesPolicy(goaldat) if goaldat is not None else None
+        self.templates = () if self.policy is None else names_and_templates(
+            self.kickoff.read_bytes, image.DS, image.far)[1]
+        self._memory = self._resolver = None
+
+    def names(self, word):
+        memory = self.driver.names_memory
+        if self._resolver is None or self._memory is not memory:
+            self._memory = memory
+            self._view = self.kickoff if memory is None else Memory(Image.from_memory_component(memory))
+            if self.policy is not None:
+                self._resolver = self.policy.resolver(self._view, self.driver.name_intent)
+        original = self._view.raw_player_name(word)
+        return original, original if self._resolver is None else self._resolver(word, original)
+
+    def event(self, event):
+        from goal2.engine.original_match.image import N_PLAYERS
+        from goal2.game.pool_names import FIRST
+
+        rendered = deepcopy(event)
+        data = rendered['data']
+        if event['kind'] == 'commentary':
+            players, template = data.get('players'), data.get('template')
+            if (isinstance(players, (list, tuple)) and len(players) == 2
+                    and all(type(word) is int and 0 <= word < N_PLAYERS for word in players)
+                    and any(word >= FIRST for word in players)
+                    and type(template) is int and 0 <= template < len(self.templates)):
+                surnames = [self.names(word)[1].partition(' ')[2] if word else '' for word in players]
+                text = self.templates[template].replace('\x01', f' {surnames[0]} ').replace('\x02', f' {surnames[1]} ')
+                data['text'] = ' '.join(text.split())
+        else:
+            for id_field, name_field in (('player', 'name'), ('off', 'off_name'), ('on', 'on_name')):
+                word = data.get(id_field)
+                if type(word) is int and FIRST <= word < N_PLAYERS and name_field in data:
+                    original, shown = self.names(word)
+                    if data[name_field] == original.partition(' ')[2]:
+                        data[name_field] = shown.partition(' ')[2]
+        return rendered
+
+
 class NativePitchController:
     """Presentation adapter; the native driver alone consumes its reply queue."""
 
-    def __init__(self, model, native, connection=None):
+    def __init__(self, model, native, connection=None, *, name_intent=None):
         watched = getattr(native.fixture, 'watched', False)
         view = None if watched else native.controller.view
         if (not watched and view is None) or native.status not in ('prematch', 'handed_off'):
@@ -63,6 +112,9 @@ class NativePitchController:
         self.display.accept(['native-pitch', 0, 'start', identity])
         self.display.accept(['native-pitch', 1, 'pitch', {'rate': SPEEDS[3][1]}])
         self.driver = NativeMatchDriver(native, connection)
+        inherited = getattr(model, "name_intent", {}) if name_intent is None else name_intent
+        self.driver.name_intent = inherited | self.driver.name_intent
+        self._event_names = NativeEventNames(image, model.goaldat, self.driver)
         self.note = ''; self.error = None; self.finished = False
         self.goal = self.notice = None
         self._events = []; self._goal_seen = 0; self._notice_seen = 0
@@ -97,7 +149,7 @@ class NativePitchController:
         events = self.driver.events_since(len(self._events))
         self._events.extend(events)
         for event in events:
-            rendered = deepcopy(event)
+            rendered = self._event_names.event(event)
             rendered['score'] = list(rendered['score'])
             self.display.accept(['native-pitch', self.display.sequence, 'event', rendered])
         shown = self.shown()
@@ -105,7 +157,7 @@ class NativePitchController:
             event = shown[self._notice_seen]; self._notice_seen += 1
             if (not self.quick and event['kind'] == 'substitution'
                     and event['data'].get('team') == 1 - self.display.managed):
-                self.notice = deepcopy(event)
+                self.notice = self._event_names.event(event)
         if self.driver.dropped_pauses > self._dropped:
             self._dropped = self.driver.dropped_pauses
             self._bench_requested = False
@@ -143,7 +195,11 @@ class NativePitchController:
         # (F2, T145); until a stop is read, the kickoff image is the match's memory
         memory = self.driver.names_memory
         image = self._kickoff_image if memory is None else Image.from_memory_component(memory)
-        return Memory(image).raw_player_name(word)
+        from goal2.game.pool_names import FIRST
+
+        if word < FIRST:
+            return Memory(image).raw_player_name(word)
+        return self._event_names.names(word)[1]
 
     def dismiss(self):
         self.notice = None; self._hold()
@@ -189,7 +245,7 @@ class NativePitchScreen(PitchScreen):
                  on_complete, on_failure, connection=None, half_time_controls=False,
                  choice_controls=False, pause_controls=False, opportunity_controls=False,
                  substitution_controls=False, extra_time_controls=False,
-                 replay_auto=False, recorded_menu=None):
+                 replay_auto=False, recorded_menu=None, name_intent=None):
         callbacks = (on_decision, on_goal, on_complete, on_failure)
         if not all(callable(c) for c in callbacks):
             raise ValueError('native pitch requires every owner callback')
@@ -219,7 +275,7 @@ class NativePitchScreen(PitchScreen):
         self.review = None
         self.choice = None
         self.opportunity = None
-        controller = NativePitchController(model, native, connection)
+        controller = NativePitchController(model, native, connection, name_intent=name_intent)
         try: super().__init__(window, model, controller)
         except Exception:
             controller.cancel(); raise

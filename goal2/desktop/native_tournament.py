@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from copy import deepcopy
 
 from goal2.core import views
+from goal2.desktop.core_names import resolver_for
 from goal2.desktop.model import CHAMPIONSHIPS, WORLD_CUP
 from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
@@ -59,9 +60,11 @@ def _groups(source, continent, managed):
                'managed': any(row['country'] == managed for row in rows), 'matches': group['fixtures']}
 
 
-def read(campaign):
+def read(campaign, *, data_path=None):
     state, _ = campaign.committed_snapshot()
-    return read_image(Image.from_state(state, engine_tables.load()))
+    image = Image.from_state(state, engine_tables.load())
+    with views.display_player_names(resolver_for(image, data_path, campaign.name_intent)):
+        return read_image(image)
 
 
 def read_image(image):

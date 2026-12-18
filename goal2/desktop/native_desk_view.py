@@ -73,7 +73,7 @@ def read(campaign, *, data_path=None):
     try:
         image = Image.from_state(state, engine_tables.load())
         managed, = image.managed_countries()
-        with display_player_names(resolver_for(image, data_path)):
+        with display_player_names(resolver_for(image, data_path, campaign.name_intent)):
             view = desk(image)
         if view['team']['country'] != managed:
             raise ValueError('The current manager differs from the saved country.')

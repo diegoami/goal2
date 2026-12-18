@@ -37,7 +37,7 @@ class _NativeSquadModel:
         roster = squad(memory, managed)
         words = tuple(row['player'] for row in roster)
         # [designed: #1144] The existing country profile follows a player into the squad after recruitment.
-        self.state, self.goaldat = read_player_data(image, managed, words, display_name=resolver_for(image, data_path))
+        self.state, self.goaldat = read_player_data(image, managed, words, display_name=resolver_for(image, data_path, campaign.name_intent))
         self._country_name = memory.country_name(managed)
         self._squad = tuple(roster)
         # [designed: T334] The 22-place overlay beside the engine state, in the shape S08's size control reads.

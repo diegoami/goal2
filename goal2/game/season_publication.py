@@ -98,6 +98,7 @@ class SeasonCampaign:
         self._held = (value, (), 0)  # state, ledger, revision: replaced as one unit, never edited in place.
         # [designed: T334] The optional 22-place overlay (goal2/game/native_extended.py): beside the state, not in it.
         self._extended = native_extended.validate(capacity, (None,) * max(0, capacity - 20) if type(capacity) is int else ())
+        self._name_intent = {}
 
     @classmethod
     def new_career(cls, state, view=None):
@@ -111,6 +112,21 @@ class SeasonCampaign:
     @property
     def extra_squad(self):
         return self._extended[1]
+
+    @property
+    def name_intent(self):
+        return dict(self._name_intent)
+
+    def remember_explicit_names(self, intents):
+        """[designed: #1144] Retain only renames still present in the committed career."""
+        from goal2.game.name_intent import name_fingerprint, validate
+
+        candidates = self._name_intent | validate(intents)
+        if not candidates:
+            return
+        memory = Memory(Image.from_state(self._held[0], engine_tables.load()))
+        self._name_intent = {word: digest for word, digest in candidates.items()
+                             if digest == name_fingerprint(memory.raw_player_name(word))}
 
     def resize_squad(self, capacity):
         """[designed: T334] Twenty or twenty-two places. The engine state, the ledger and the revision are untouched
@@ -200,12 +216,13 @@ class SeasonCampaign:
         edited = Image.from_state(value, tables)
         if _management_boundary(original) != _management_boundary(edited):
             raise ValueError('native management edit changed the manager or calendar')
+        renamed = None
         if action == 'manager-name':
             from goal2.game.native_manager_name import verify_manager_name_edit
             verify_manager_name_edit(original, edited)
         elif action == 'player-name':
             from goal2.game.native_player_name import verify_player_name_edit
-            verify_player_name_edit(original, edited)
+            renamed = verify_player_name_edit(original, edited)
         elif action == 'fixture-watch':
             from goal2.game.native_fixture_watch import verify_fixture_watch_edit
             verify_fixture_watch_edit(original, edited)
@@ -220,6 +237,12 @@ class SeasonCampaign:
         if self._held is not held:
             raise ValueError('native management edit is stale; the campaign changed')
         self._install(candidate)
+        if renamed is not None:
+            from goal2.game.name_intent import name_fingerprint
+            from goal2.game.pool_names import FIRST
+
+            if renamed >= FIRST:
+                self._name_intent[renamed] = name_fingerprint(Memory(edited).raw_player_name(renamed))
         return record
 
     def _view_candidate(self, candidate):
