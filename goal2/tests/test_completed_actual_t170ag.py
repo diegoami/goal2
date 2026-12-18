@@ -321,20 +321,19 @@ class Window(unittest.TestCase):
                 helper.until(lambda: screen.review is not None and screen.review.phase == 'ready', tick)
                 page = screen.review
                 assert_fits(self, win)
-                self.assertEqual(page.enter_hint_text(), 'Play second half')
+                self.assertEqual(page.enter_hint_text(), 'Take off this player')
+                self.assertTrue(page.card.isVisible())
                 self.assertEqual(page.statistics_phase, 'half')
                 start = page.snapshot
                 outgoing, incoming = half_time_pair(start.snapshot.data)
-                if start.sides[0] != start.managed_country:
-                    self.assertFalse(page.substitute.isEnabled())
-                    QTest.mouseClick(page.team_button, Qt.MouseButton.LeftButton)
+                self.assertEqual(start.sides[page.side], start.managed_country)
                 self.assertEqual(page.players, start.squad)
                 frames = len(d.frames)
                 QTest.mouseClick(page.roster.rows[page.players.index(outgoing)], Qt.MouseButton.LeftButton)
                 QTest.keyClick(win, Qt.Key.Key_X)
                 self.assertEqual(page.outgoing, outgoing)
                 QTest.mouseClick(page.roster.rows[page.players.index(incoming)], Qt.MouseButton.LeftButton)
-                QTest.mouseClick(page.substitute, Qt.MouseButton.LeftButton)
+                QTest.keyClick(win, Qt.Key.Key_Return)
                 QTest.keyClick(win, Qt.Key.Key_X)
                 QTest.keyClick(win, Qt.Key.Key_F1)
                 from goal2.ui.s22_help import HelpScreen
@@ -353,8 +352,7 @@ class Window(unittest.TestCase):
                 self.assertEqual(page.snapshot.snapshot.data['tactics'], latest.snapshot.data['tactics'] ^ 1)
                 self.assertEqual(len(d.frames), frames)
                 self.assertEqual(completed, [])
-                QTest.mouseClick(page.enter_hint, Qt.MouseButton.LeftButton)
-                QTest.keyClick(win, Qt.Key.Key_Return)
+                QTest.keyClick(win, Qt.Key.Key_Space)
                 helper.until(lambda: screen.review is None, tick)
                 answers = [value for context, value in d.choices if context == 'half_time']
                 self.assertEqual(len(answers), 3)

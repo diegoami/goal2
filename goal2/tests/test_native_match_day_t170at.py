@@ -222,7 +222,7 @@ class Window(unittest.TestCase):
         from goal2.game.bulletin_view import native_bulletins
         from goal2.game import engine_tables
         from goal2.game.season_publication import PublishedCall, SeasonCampaign
-        from goal2.ui.native_half_time import NativeHalfTimeScreen
+        from goal2.ui.native_half_time import NativeBenchStopScreen, NativeHalfTimeScreen
         from goal2.ui.native_pause import NativePauseScreen
         from goal2.ui.native_review import NativeReviewScreen
         from goal2.ui.s16_choose import ChooseScreen
@@ -280,7 +280,9 @@ class Window(unittest.TestCase):
                     self.key(Qt.Key.Key_G)
                     edited_half = True
                 else:
-                    self.key(Qt.Key.Key_Return)
+                    self.key(Qt.Key.Key_Space)
+            elif isinstance(current, NativeBenchStopScreen) and current.phase == 'ready':
+                self.key(Qt.Key.Key_Space)
             elif isinstance(current, NativeReviewScreen) and current.phase == 'ready':
                 if current.title == 'Post-match review':
                     visited_review = True

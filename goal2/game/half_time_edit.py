@@ -60,6 +60,8 @@ def validate_substitution(data, answer, *, mark_targets=None):
     """[confirmed: Match.answer/#695] One legal in-match edit without Play."""
     if data.get('context') != 'substitution' or data.get('substitutions_now') is not True:
         raise ValueError('A substitution is unavailable at this stop.')
+    if set(answer) == {'edit_only', 'tactics'} and answer['edit_only'] is True:
+        return validate_tactic(answer['tactics'])
     _validate_bench_edit(data, answer, mark_targets)
 
 
