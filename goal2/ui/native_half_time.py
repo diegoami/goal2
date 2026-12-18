@@ -468,13 +468,18 @@ class _SubstitutionMenuDay:
         return self.screen.open_tactics(back='match menu')
 
     def open_tournament(self):
+        from goal2.core.views import display_player_names
+        from goal2.desktop.core_names import resolver_for
         from goal2.desktop.native_tournament import read_image
         from goal2.engine.original_match.image import Image
         from goal2.ui.native_tournament import NativeTournamentScreen
 
         screen = self.screen
         image = Image.from_memory_component(screen.state.mem)
-        return screen.window_.push(NativeTournamentScreen(screen.window_, read_image(image)))
+        names = resolver_for(image, screen.window_.target.goal_dat, screen.driver.name_intent)
+        with display_player_names(names):
+            tournament = read_image(image)
+        return screen.window_.push(NativeTournamentScreen(screen.window_, tournament))
 
     def show_stats(self, _menu):
         return self.screen._open_board()
