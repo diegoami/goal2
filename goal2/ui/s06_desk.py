@@ -204,7 +204,8 @@ class DeskScreen(Screen):
         self.add_option("fixture list", self.fixture_list, enter="Fixture list")
         self.add_option("tournament", self.tournament, enter="Tournament")
         self.add_option("history", self.history, enter="History")
-        self.add_option("select squad", self.select_squad, key=Qt.Key.Key_Space, enter="Select squad")
+        self.select_squad_option = self.add_option(
+            "select squad", self.select_squad, key=Qt.Key.Key_Space, enter="Select squad")
         # Space is on its option, not on the bar, as the mockup draws it. [designed: s06-hub.html]
         for binding in self.bindings:
             if binding.keys == (Qt.Key.Key_Space,):
