@@ -23,7 +23,7 @@ class RenameRound(_play.Play):
         from goal2.core.views import Memory
         from goal2.engine.original_match.image import Image
         from goal2.game import engine_tables
-        from goal2.ui.native_half_time import NativeHalfTimeScreen
+        from goal2.ui.native_half_time import NativeBenchStopScreen, NativeHalfTimeScreen
         from goal2.ui.native_review import NativeReviewScreen
         from goal2.ui.s15_match_menu import MenuScreen
         from goal2.ui.s16_choose import ChooseScreen
@@ -65,7 +65,9 @@ class RenameRound(_play.Play):
                     renamed.update(word=word, before=before, screen=screen)
                 elif screen.phase == 'ready':
                     self.assertEqual(screen.player.text(), 'Q Zxqwv')
-                    self.key(Qt.Key.Key_Return)
+                    self.key(Qt.Key.Key_Space)
+            elif isinstance(screen, NativeBenchStopScreen) and screen.phase == 'ready':
+                self.key(Qt.Key.Key_Space)
             elif ((screen is pitch and pitch.stop_box.open)
                   or (isinstance(screen, NativeReviewScreen) and screen.phase == 'ready')):
                 self.key(Qt.Key.Key_Return)

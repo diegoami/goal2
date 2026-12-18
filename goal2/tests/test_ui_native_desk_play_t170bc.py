@@ -177,7 +177,7 @@ class Play(unittest.TestCase):
 
     @requires.need(slow=True)
     def test_managed_saved_round_plays_through_review_and_returns_to_the_same_desk(self):
-        from goal2.ui.native_half_time import NativeHalfTimeScreen
+        from goal2.ui.native_half_time import NativeBenchStopScreen
         from goal2.ui.native_review import NativeReviewScreen
         from goal2.ui.s15_match_menu import MenuScreen
         from goal2.ui.s16_choose import ChooseScreen
@@ -214,8 +214,10 @@ class Play(unittest.TestCase):
             screen = self.window.current()
             if isinstance(screen, ChooseScreen):
                 self.key(Qt.Key.Key_C)
+            elif isinstance(screen, NativeBenchStopScreen) and screen.phase == 'ready':
+                self.key(Qt.Key.Key_Space)
             elif ((screen is pitch and pitch.stop_box.open)
-                  or (isinstance(screen, (NativeHalfTimeScreen, NativeReviewScreen)) and screen.phase == 'ready')):
+                  or (isinstance(screen, NativeReviewScreen) and screen.phase == 'ready')):
                 self.key(Qt.Key.Key_Return)
 
         # [measured: #1089, 2026-12-06] The quick native round took 133 s in a loaded cloud container (PyPy 3.11 worker):
