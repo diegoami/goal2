@@ -12,7 +12,8 @@ from goal2.ui.native_pause import NativePauseTacticsScreen
 from goal2.ui.native_review import NativeReviewScreen, ReviewButton
 from goal2.ui.pitch import HOME
 from goal2.ui.s15_match_menu import MenuScreen
-from goal2.ui.s19_bench import MAKE_NOW_GREEN, NO_MORE, UNLIMITED, BenchAnswer, build_bench_layout
+from goal2.ui.s19_bench import (MAKE_NOW, MAKE_NOW_GREEN, NO_MORE, UNLIMITED, VIEW,
+                               BenchAnswer, build_bench_layout)
 from goal2.ui.squad_card import colour, last_on_the_bar
 
 
@@ -198,60 +199,7 @@ class NativeEditableStopScreen(NativeReviewScreen):
             self.status.setText(self.play_message)
 
 
-class NativeTacticStopScreen(NativeEditableStopScreen):
-    GRID = True
-    next_tactic_key = Qt.Key.Key_T
-
-    def __init__(self, pitch, waiting):
-        self.element = 1
-        super().__init__(pitch, waiting)
-        self.tactic = self.body.text('', 'sub', 0, 13, 54)
-        self.next_button = self.add_action('Next tactic', 25, 15, 13, self.next_tactic_key, self.next_tactic)
-        self.toggle_button = self.add_action('Toggle tactic', 39, 15, 15, Qt.Key.Key_G, self.toggle_tactic)
-        self.set_navigation(False)
-
-    def refresh_controls(self):
-        super().refresh_controls()
-        data = self.snapshot.snapshot.data
-        legal = (self.snapshot.sides[self.side] == self.snapshot.managed_country
-                 and self.tactics_available(data))
-        self.next_button.setEnabled(legal)
-        self.toggle_button.setEnabled(legal)
-        team = card(self.state, self.snapshot.managed_country, self.data)
-        names = {element: name for name, element in PLAYER_DEFAULTS + TEAM_TACTICS}
-        name = names[self.element]
-        values = dict(team['player_defaults'] + team['team_tactics'])
-        self.tactic.setText(f'{name.capitalize()}: {values[name]}')
-
-    def next_tactic(self):
-        if self.available() and self.next_button.isEnabled():
-            self.element = self.element % 8 + 1
-            self.refresh_controls()
-
-    def toggle_tactic(self):
-        if self.available() and self.toggle_button.isEnabled():
-            mask = 1 << (self.element - 1)
-            self.apply_edit({'tactics': {self.element: not bool(self.snapshot.snapshot.data['tactics'] & mask)}})
-
-
-class NativeHalfTimeScreen(NativeTacticStopScreen):
-    GRID = True
-    uses_substitutions = True
-    next_tactic_key = Qt.Key.Key_Y
-    title = 'Half-time'
-    primary_label = 'Play second half'
-    statistics_phase = 'half'
-    edit_message = 'Applying half-time change…'
-    play_message = 'Starting the second half…'
-
-    def tactics_available(self, data):
-        return data['substitutions_now'] is True
-
-    def submit(self, answer):
-        self.driver.answer_half_time(answer)
-
-
-class NativeSubstitutionScreen(NativeEditableStopScreen):
+class NativeBenchStopScreen(NativeEditableStopScreen):
     """[designed: #1139] The approved S19 layout for a verified native stop."""
 
     GRID = True
@@ -261,6 +209,10 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
     title = 'Substitutions'
     primary_label = 'Play'
     statistics_phase = 'stop'
+    menu_phase = 'stop'
+    time_label = 'match stopped'
+    opportunity_label = 'SUBSTITUTION OPPORTUNITY'
+    team_tactics_key = Qt.Key.Key_G
     edit_message = 'Confirming the substitution…'
     play_message = 'Continuing the match…'
 
@@ -269,6 +221,7 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
         self.tactics_editor = None
         self._show_managed_first = True
         self._last_swap = None
+        self.incoming = None
         super().__init__(pitch, waiting)
 
     def build_review(self):
@@ -280,13 +233,14 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
         self.roster.hide()
 
     def build_controls(self):
-        self.substitute = self.bench_action('Substitute', Qt.Key.Key_X, self.substitution, shown=False)
-        self.tactics_button = self.bench_action('Team tactics', Qt.Key.Key_G, self.open_tactics, shown=False)
-        self.own_tactics = self.bench_action('his tactics', Qt.Key.Key_T, self.open_own_tactics)
-        self.next_position = self.bench_action('next position', Qt.Key.Key_R,
-                                               lambda: self.change_position(club=False))
-        self.club_position = self.bench_action('club position', Qt.Key.Key_C,
-                                               lambda: self.change_position(club=True))
+        if self.uses_substitutions:
+            self.substitute = self.bench_action('Substitute', Qt.Key.Key_X, self.substitution, shown=False)
+            self.own_tactics = self.bench_action('his tactics', Qt.Key.Key_T, self.open_own_tactics)
+            self.next_position = self.bench_action('next position', Qt.Key.Key_R,
+                                                   lambda: self.change_position(club=False))
+            self.club_position = self.bench_action('club position', Qt.Key.Key_C,
+                                                   lambda: self.change_position(club=True))
+        self.tactics_button = self.bench_action('Team tactics', self.team_tactics_key, self.open_tactics, shown=False)
         self.bench_action('Play', Qt.Key.Key_Space, self.exit_review, shown=False)
         for binding in self.bindings:
             if binding.keys in ((Qt.Key.Key_Left, Qt.Key.Key_Right), (Qt.Key.Key_Up,),
@@ -301,7 +255,8 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
         action = QAction(label, self)
         action.triggered.connect(lambda _checked: handler())
         self.controls.append(action)
-        self.bind((key,), label, action.trigger, shown=shown)
+        if key is not None:
+            self.bind((key,), label, action.trigger, shown=shown)
         return action
 
     def set_navigation(self, enabled):
@@ -327,7 +282,7 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
     def show_score(self, view):
         other = 1 - HOME
         left, right = self._score[HOME], self._score[other]
-        self.context.setText(f'match stopped · {self.names[HOME]} {left}-{right} {self.names[other]} · {self.minute}′')
+        self.context.setText(f'{self.time_label} · {self.names[HOME]} {left}-{right} {self.names[other]} · {self.minute}′')
 
     def show_team_heading(self, team):
         self.context.setToolTip(f"{team['name']} · formation {team['formation']}")
@@ -337,18 +292,26 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
         player = self.players[self.row]
         data = self.snapshot.snapshot.data
         managed = self.snapshot.sides[self.side] == self.snapshot.managed_country
-        self.tactics_button.setEnabled(managed and data['substitutions_now'] is True)
+        self.tactics_button.setEnabled(managed and self.tactics_available(data))
         left = data['substitutions_left']
-        self.mode_label.setText('SUBSTITUTION CONFIRMED' if self._last_swap else 'SUBSTITUTION OPPORTUNITY')
-        colour(self.mode_label, MAKE_NOW_GREEN if managed and left and not self._last_swap else theme.VALUE)
+        legal = self.uses_substitutions and data['substitutions_now'] is True
+        mode = 'SUBSTITUTION CONFIRMED' if self._last_swap else self.opportunity_label if legal else VIEW
+        self.mode_label.setText(mode)
+        colour(self.mode_label, MAKE_NOW_GREEN if managed and legal and left and not self._last_swap else theme.VALUE)
         self.budget.setText(NO_MORE if not left else UNLIMITED if left == 255 else f'substitutions left {left}')
+        if not self.uses_substitutions:
+            self.set_enter('', self.exit_review)
+            return
         starter = self.row < 11
-        can_substitute = self.substitute.isEnabled() and bool(player) and (starter or self.outgoing is not None)
+        can_substitute = self.substitute.isEnabled() and bool(player)
         self.substitute.setEnabled(can_substitute)
         label = 'Take off this player' if starter else 'Put on this player'
-        if player == self.outgoing:
+        if player in (self.outgoing, self.incoming):
             label = 'Unmark this player'
         self.set_enter(label if can_substitute else '', self.substitution)
+
+    def tactics_available(self, data):
+        return data['substitutions_now'] is True
 
     def show_player(self):
         word = self.players[self.row]
@@ -367,23 +330,38 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
                 marks = {i: '^' if word == self._last_swap['on'] else 'v'
                          for i, word in enumerate(self.players)
                          if word in (self._last_swap['on'], self._last_swap['off'])}
-            if self.outgoing in self.players:
-                marks[self.players.index(self.outgoing)] = '*'
+            selected = self.outgoing or self.incoming
+            if selected in self.players:
+                marks[self.players.index(selected)] = '*'
         rows = [(code, line, f'{self.data.player_initials[word]} {label}' if word else label)
                 for word, (code, line, label) in zip(self.players, self.roster_rows())]
         self.roster.show_rows(heading, rows, self.row, injured=injured, marks=marks)
         self.roster.show()
 
+    def switch_team(self):
+        if self.available():
+            self.incoming = None
+        super().switch_team()
+
     def substitution(self):
-        previous = self.outgoing
-        if self.available() and self.substitute.isEnabled() and self.players[self.row] == previous:
-            self.outgoing = None
+        if not self.uses_substitutions or not self.available() or not self.substitute.isEnabled():
+            return
+        word = self.players[self.row]
+        if word in (self.outgoing, self.incoming):
+            self.outgoing = self.incoming = None
             self.status.setText('Select both players to make the substitution here, before Play.')
-            self.refresh_controls()
+        elif self.row < 11:
+            if self.incoming is not None:
+                return self.apply_edit({'substitutions': [[word, self.incoming]]})
+            self.outgoing = word
+            self.status.setText('Select an available bench player and make the substitution.')
         else:
-            super().substitution()
-        if self.outgoing != previous and self.phase == 'ready':
-            self.show_roster(self.names[self.side])
+            if self.outgoing is not None:
+                return self.apply_edit({'substitutions': [[self.outgoing, word]]})
+            self.incoming = word
+            self.status.setText('Select a starter to take off.')
+        self.refresh_controls()
+        self.show_roster(self.names[self.side])
 
     def new_name(self):
         super().new_name()
@@ -402,7 +380,7 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
         if self.available():
             if self.snapshot.sides[self.side] != self.snapshot.managed_country:
                 self.switch_team()
-            menu = MenuScreen(self.window_, _SubstitutionMenuDay(self), 'stop', score=self._score)
+            menu = MenuScreen(self.window_, _SubstitutionMenuDay(self), self.menu_phase, score=self._score)
             return self.window_.push(menu)
 
     def open_tactics(self, back='substitutions'):
@@ -416,6 +394,7 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
         editor.reject(self.status.text() or 'The current bench can no longer edit team tactics.')
 
     def show_view(self, view):
+        self.incoming = None
         managed_side = view.sides.index(view.managed_country)
         if self._show_managed_first:
             self.side = managed_side
@@ -429,7 +408,10 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
             self.tactics_editor.accept_view(self.status.text())
         if not self.status.text():
             if self._last_swap is None:
-                self.status.setText('Select both players to make the substitution here, before Play.')
+                if self.uses_substitutions and view.snapshot.data['substitutions_now']:
+                    self.status.setText('Select both players to make the substitution here, before Play.')
+                else:
+                    self.status.setText('Esc: team tactics or Play from the match menu.')
             else:
                 incoming = self.data.player_names[self._last_swap['on']]
                 outgoing = self.data.player_names[self._last_swap['off']]
@@ -445,6 +427,7 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
         if self.tactics_editor is not None and self.tactics_editor.pending:
             self.tactics_editor.reject(message)
 
+class NativeSubstitutionScreen(NativeBenchStopScreen):
     def submit(self, answer):
         self.driver.answer_substitution(self.decision, answer)
 
@@ -501,7 +484,60 @@ class _SubstitutionMenuDay:
         return self.screen.exit_review()
 
 
+class NativeTacticStopScreen(NativeBenchStopScreen):
+    """[designed: S19, T170aj/T170ao] Use the approved bench at intervals, with Team tactics in S15."""
+
+    team_tactics_key = None
+    next_tactic_key = Qt.Key.Key_Y
+
+    def __init__(self, pitch, waiting):
+        self.element = 1
+        super().__init__(pitch, waiting)
+
+    def build_controls(self):
+        super().build_controls()
+        self.next_button = self.bench_action('Next tactic', self.next_tactic_key, self.next_tactic, shown=False)
+        self.toggle_button = self.bench_action('Toggle tactic', Qt.Key.Key_G, self.toggle_tactic, shown=False)
+
+    def refresh_controls(self):
+        super().refresh_controls()
+        legal = self.tactics_button.isEnabled()
+        self.next_button.setEnabled(legal)
+        self.toggle_button.setEnabled(legal)
+
+    def next_tactic(self):
+        if self.available() and self.next_button.isEnabled():
+            self.element = self.element % 8 + 1
+            team = card(self.state, self.snapshot.managed_country, self.data)
+            names = {element: name for name, element in PLAYER_DEFAULTS + TEAM_TACTICS}
+            name = names[self.element]
+            self.status.setText(f"{name.capitalize()}: {dict(team['player_defaults'] + team['team_tactics'])[name]}")
+
+    def toggle_tactic(self):
+        if self.available() and self.toggle_button.isEnabled():
+            mask = 1 << (self.element - 1)
+            self.apply_edit({'tactics': {self.element: not bool(self.snapshot.snapshot.data['tactics'] & mask)}})
+
+
+class NativeHalfTimeScreen(NativeTacticStopScreen):
+    title = 'Half-time'
+    primary_label = 'Play second half'
+    statistics_phase = 'half'
+    menu_phase = 'half'
+    time_label = 'half time'
+    opportunity_label = MAKE_NOW
+    edit_message = 'Applying half-time change…'
+    play_message = 'Starting the second half…'
+
+    def submit(self, answer):
+        self.driver.answer_half_time(answer)
+
+
 class NativeExtraTimeScreen(NativeTacticStopScreen):
+    uses_substitutions = False
+    next_tactic_key = Qt.Key.Key_T
+    menu_phase = 'extra'
+    time_label = 'extra time'
     GRID = True
     statistics_phase = 'extra'
     edit_message = 'Confirming the extra-time tactic…'

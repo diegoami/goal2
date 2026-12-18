@@ -183,7 +183,7 @@ class Window(unittest.TestCase):
             case.key(Qt.Key.Key_Escape)
         case.key(Qt.Key.Key_Escape)
         self.assertIs(case.win.current(), bench)
-        case.key(Qt.Key.Key_Space if context == 'substitution' else Qt.Key.Key_Return)
+        case.key(Qt.Key.Key_Space)
         self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 5, 'answer': {}}))
         case.owner.reply('answer')
         case.tick()

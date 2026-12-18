@@ -102,11 +102,8 @@ class Window(unittest.TestCase):
         respond(case.owner, packet)
         case.tick()
         self.assertEqual(case.failures, [])
-        if context == 'substitution':
-            self.assertTrue(page.card.positions.labels['club position'].isVisibleTo(page))
-            self.assertTrue(page.card.positions.values['club position'].text())
-        else:
-            self.assertIn('Club position:', page.details.text())
+        self.assertTrue(page.card.positions.labels['club position'].isVisibleTo(page))
+        self.assertTrue(page.card.positions.values['club position'].text())
         assert_fits(self, case.win)
         case.key(Qt.Key.Key_Right)
         self.assertFalse(page.next_position.isEnabled())
@@ -138,10 +135,7 @@ class Window(unittest.TestCase):
         self.assertEqual(page.state.players[word][6], 0)
         case.key(Qt.Key.Key_Escape)
 
-        if context == 'substitution':
-            case.key(Qt.Key.Key_C)
-        else:
-            QTest.mouseClick(page.club_position, Qt.MouseButton.LeftButton)
+        case.key(Qt.Key.Key_C)
         self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 4, flag: True,
                              'answer': {'edit_only': True, 'positions': {word: 6}}}))
         case.owner.reply('answer')
@@ -151,7 +145,7 @@ class Window(unittest.TestCase):
         case.tick()
         self.assertEqual(page.players[page.row], word)
         self.assertEqual(page.state.players[word][6], 6)
-        case.key(Qt.Key.Key_Space if context == 'substitution' else Qt.Key.Key_Return)
+        case.key(Qt.Key.Key_Space)
         self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 5, 'answer': {}}))
         case.owner.reply('answer')
         case.tick()
