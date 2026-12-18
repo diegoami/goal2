@@ -273,17 +273,39 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
     def __init__(self, pitch, waiting):
         self.minute = waiting['event']['minute']
         self.tactics_editor = None
+        self._show_managed_first = True
         super().__init__(pitch, waiting)
         self.card_button = self.add_action('Player card', 24, 15, 13, Qt.Key.Key_P, self.open_player_card)
         self.tactics_button = self.add_action('Team tactics', 38, 15, 16, Qt.Key.Key_G, self.open_tactics)
+        # [designed: owner playtest] Enter changes the selected player. Play has its own button and key.
+        self.body.move(self.status, 12, 21, 42, 3)
+        self.play_button = self.add_action('Play', 0, 21, 10, Qt.Key.Key_Space, self.exit_review)
+        self.enter_text.reserve = len('Substitute')
+        for binding in self.bindings:
+            if binding.keys in ((Qt.Key.Key_X,), (Qt.Key.Key_P,), (Qt.Key.Key_G,)):
+                binding.shown = False
+        self._refresh_bar()
         self.set_navigation(False)
 
     def refresh_controls(self):
         super().refresh_controls()
-        self.card_button.setEnabled(bool(self.players[self.row]))
+        player = self.players[self.row]
+        self.card_button.setEnabled(bool(player))
         data = self.snapshot.snapshot.data
         managed = self.snapshot.sides[self.side] == self.snapshot.managed_country
         self.tactics_button.setEnabled(managed and data['substitutions_now'] is True)
+        self.play_button.setEnabled(True)
+        starter = self.row < 11
+        can_substitute = self.substitute.isEnabled() and bool(player) and (starter or self.outgoing is not None)
+        self.substitute.setEnabled(can_substitute)
+        label = 'Choose outgoing' if starter else 'Make substitution'
+        self.substitute.setText(label)
+        self.set_enter('Substitute' if can_substitute else '', self.substitution)
+
+    def close_name(self, *, restore=False):
+        super().close_name(restore=restore)
+        if restore and self.phase == 'ready':
+            self.refresh_controls()
 
     def open_player_card(self):
         if self.available() and self.card_button.isEnabled():
@@ -300,6 +322,9 @@ class NativeSubstitutionScreen(NativeEditableStopScreen):
         editor.reject(self.status.text() or 'The current bench can no longer edit team tactics.')
 
     def show_view(self, view):
+        if self._show_managed_first:
+            self.side = view.sides.index(view.managed_country)
+            self._show_managed_first = False
         super().show_view(view)
         if self.tactics_editor is not None and self.tactics_editor.pending:
             self.tactics_editor.accept_view(self.status.text())

@@ -74,7 +74,10 @@ class Window(unittest.TestCase):
         data = packet['data']
         tables = engine_tables.load()
         image = Image.from_state(packet['state'], tables)
-        budget_offset = image.DS * 16 + SUBS_LEFT
+        match_sides = image.DS * 16 + 0x9B34
+        image.memory[match_sides:match_sides + 4] = b'\x13\0\x07\0'
+        data['team_context']['sides'] = [19, 7]
+        budget_offset = image.DS * 16 + SUBS_LEFT + 1
         image.memory[budget_offset] = 2
         starters, bench = data['eleven'], data['bench']
         outgoing = starters[1]
@@ -103,6 +106,7 @@ class Window(unittest.TestCase):
         case.tick()
         self.assertEqual(case.failures, [])
         self.assertEqual(page.budget.text(), 'Substitutions left: 2')
+        self.assertEqual(page.side, 1, 'open on the managed side even when it is away')
         self.assertEqual(page.players, tuple(starters + bench))
         assert_fits(self, case.win)
         case.key(Qt.Key.Key_P)
@@ -126,15 +130,18 @@ class Window(unittest.TestCase):
             page.driver.answer_substitution(2, answer)
 
         case.key(Qt.Key.Key_Down)
-        case.key(Qt.Key.Key_X)
+        case.key(Qt.Key.Key_F2)
+        case.key(Qt.Key.Key_Escape)
+        case.key(Qt.Key.Key_Return)
+        self.assertEqual(page.outgoing, outgoing)
         QTest.mouseClick(page.roster.rows[11 + bench.index(injured)], Qt.MouseButton.LeftButton)
-        case.key(Qt.Key.Key_X)
+        case.key(Qt.Key.Key_Return)
         self.assertIn('unavailable', page.status.text())
         self.assertFalse(any(operation == 'answer' for operation, _ in case.owner.sent))
         QTest.mouseClick(page.roster.rows[11 + bench.index(incoming)], Qt.MouseButton.LeftButton)
-        QTest.mouseClick(page.substitute, Qt.MouseButton.LeftButton)
-        case.key(Qt.Key.Key_X)
         case.key(Qt.Key.Key_Return)
+        QTest.mouseClick(page.substitute, Qt.MouseButton.LeftButton)
+        case.key(Qt.Key.Key_Space)
         self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 3, 'answer': answer, 'substitution_edit': True}))
         self.assertEqual(sum(operation == 'answer' for operation, _ in case.owner.sent), 1)
 
@@ -161,7 +168,7 @@ class Window(unittest.TestCase):
         self.assertEqual(page.players, tuple(words))
         self.assertEqual(page.budget.text(), 'Substitutions left: 1')
 
-        case.key(Qt.Key.Key_Return)
+        case.key(Qt.Key.Key_Space)
         self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 4, 'answer': {}}))
         case.owner.reply('answer')
         case.tick()
