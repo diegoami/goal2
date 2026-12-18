@@ -3,9 +3,8 @@
 from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QPushButton
 
-from goal2.ui.native_review import NativeReviewScreen
+from goal2.ui.native_review import NativeReviewScreen, ReviewButton
 from goal2.ui.s10_team_tactics import TeamTacticsScreen
 from goal2.ui.s19_bench import BenchAnswer
 
@@ -13,12 +12,12 @@ from goal2.ui.s19_bench import BenchAnswer
 class NativePauseTacticsScreen(TeamTacticsScreen):
     GRID = True
 
-    def __init__(self, pause):
+    def __init__(self, pause, *, back='pause'):
         self.pause = pause
         model = SimpleNamespace(state=pause.state, goaldat=pause.data)
         decision = SimpleNamespace(data=pause.snapshot.snapshot.data, minute=pause.minute, score=pause._score)
         super().__init__(pause.window_, model, answer=BenchAnswer(model, decision),
-                         apply=pause.apply_tactic, back='pause')
+                         apply=pause.apply_tactic, back=back)
 
     def change(self):
         pause = self.pause
@@ -58,11 +57,9 @@ class NativePauseScreen(NativeReviewScreen):
         self._desired = None
         self.tactics_editor = None
         self._tactic_refusal = ''
-        self.request_button = QPushButton('Request substitution')
-        self.request_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.request_button = ReviewButton('Request substitution')
         self.request_button.clicked.connect(self.toggle_request)
-        self.tactics_button = QPushButton('Team tactics')
-        self.tactics_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.tactics_button = ReviewButton('Team tactics')
         self.tactics_button.clicked.connect(self.open_tactics)
         super().__init__(pitch, waiting['decision'])
         self.body.move(self.details, 0, 8, 54, 5)

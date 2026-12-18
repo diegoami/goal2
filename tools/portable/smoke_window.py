@@ -154,6 +154,7 @@ def main(argv=None) -> int:
     from goal2.ui.s05_bulletin import BulletinScreen
     from goal2.ui.native_pitch import NativePitchScreen
     from goal2.ui.native_review import NativeReviewScreen
+    from goal2.ui.native_half_time import NativeSubstitutionScreen
     from goal2.ui.s14_round import RoundScreen
     from goal2.ui.s15_match_menu import MenuScreen
     from goal2.ui.s16_choose import ChooseScreen
@@ -191,7 +192,10 @@ def main(argv=None) -> int:
                 key(Qt.Key.Key_Return)
         elif isinstance(current, ChooseScreen):
             key(Qt.Key.Key_C, "c")
-        elif isinstance(current, NativeReviewScreen):   # half-time, substitutions, extra time, the post-match review
+        elif isinstance(current, NativeSubstitutionScreen):
+            if current.phase == "ready":
+                key(Qt.Key.Key_Space)
+        elif isinstance(current, NativeReviewScreen):   # half-time, extra time, the post-match review
             if current.phase == "ready":
                 key(Qt.Key.Key_Return)
         elif isinstance(current, (RoundScreen, MenuScreen, BulletinScreen)) and not getattr(current, "arriving", False):

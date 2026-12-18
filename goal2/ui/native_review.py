@@ -12,10 +12,25 @@ from goal2.game.memory_names import overlay
 from goal2.game.player_card import card as player_card
 from goal2.game import selected_bench
 from goal2.game.roles import role
+from goal2.ui import theme
 from goal2.ui.cell_parts import CellNameLine, GridStrip
 from goal2.ui.cells import CellPara, Cells
 from goal2.ui.s20_board import BoardScreen, board
 from goal2.ui.screen import Screen
+
+
+class ReviewButton(QPushButton):
+    """[designed: #1139] Legible stopped-match actions on both light and dark Qt themes."""
+
+    def __init__(self, label):
+        super().__init__(label)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setStyleSheet(
+            f"QPushButton {{ color: {theme.TEXT_BRIGHT}; background: {theme.FRAME_DARK}; "
+            f"border: 1px solid {theme.FRAME}; padding: 0; }} "
+            f"QPushButton:disabled {{ color: {theme.TEXT_NORMAL}; background: {theme.GROUND}; "
+            f"border-color: {theme.FRAME_DARK}; }} "
+            f"QPushButton:hover:enabled {{ color: {theme.GROUND}; background: {theme.HIGHLIGHT}; }}")
 
 
 class NativeReviewScreen(Screen):
@@ -41,6 +56,18 @@ class NativeReviewScreen(Screen):
         self._summary_offered = False
         self._file_data = self.data = pitch.model.goaldat
 
+        self.build_review()
+        self.set_navigation(False)
+        self.bind((Qt.Key.Key_Left, Qt.Key.Key_Right), 'Switch team', self.switch_team,
+                  captions=('←', '→'))
+        self.bind((Qt.Key.Key_Up,), 'Previous player', lambda: self.step_player(-1))
+        self.bind((Qt.Key.Key_Down,), 'Next player', lambda: self.step_player(1))
+        self.bind((Qt.Key.Key_S,), 'Statistics', self.show_statistics)
+        if self.renames:
+            self.bind((Qt.Key.Key_F2,), 'New name', self.new_name)
+        self.request_read()
+
+    def build_review(self):
         body = self.body = Cells(90, 25, 'nativeReviewBody')
         self.body_layout.addWidget(body, 1)
         self.score = body.text('', 'h1', 0, 0, 90)
@@ -50,12 +77,11 @@ class NativeReviewScreen(Screen):
         body.put(self.details, 0, 8, 54, 10)
         self.status = CellPara('', 'sub')
         body.put(self.status, 0, 20, 54, 3)
-        self.team_button = QPushButton('Switch team')
-        self.stats_button = QPushButton('Statistics')
+        self.team_button = ReviewButton('Switch team')
+        self.stats_button = ReviewButton('Statistics')
         for button, action, column in ((self.team_button, self.switch_team, 0),
                                        (self.stats_button, self.show_statistics, 25)):
             button.clicked.connect(action)
-            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             body.put(button, column, 17, 23, 2)
         # [designed: T337] A 22-place squad's selected extras follow the twenty on the managed side: the strip has their
         # rows, and its frame their height (the body has the 25 rows it needs). Without extras it is what it was.
@@ -64,20 +90,11 @@ class NativeReviewScreen(Screen):
         self.roster.chosen.connect(self.select_player)
         body.put(self.roster, 57, 1, 33, 22 + extras)
         self.roster.hide()
-        self.set_navigation(False)
-        self.bind((Qt.Key.Key_Left, Qt.Key.Key_Right), 'Switch team', self.switch_team,
-                  captions=('←', '→'))
-        self.bind((Qt.Key.Key_Up,), 'Previous player', lambda: self.step_player(-1))
-        self.bind((Qt.Key.Key_Down,), 'Next player', lambda: self.step_player(1))
-        self.bind((Qt.Key.Key_S,), 'Statistics', self.show_statistics)
         # [designed: T353, #1129] F2's name line takes the player's row (the original's editor: 12 characters, the first key
         # replaces the name); a post-match review has no team menu and no F2
         self.name_line = CellNameLine()
         self.name_line.hide()
         body.put(self.name_line, 0, 6, 34)
-        if self.renames:
-            self.bind((Qt.Key.Key_F2,), 'New name', self.new_name)
-        self.request_read()
 
     def can_rename(self, word):
         """The engine renames a player of the managed squad at a team menu (`Match.answer(names=)`, T145): the twenty, not a
@@ -204,13 +221,16 @@ class NativeReviewScreen(Screen):
         # the rest the file's: every name this screen and its card print goes through `self.data`
         self.data = overlay(self._file_data, self.state.mem)
         self.names = tuple(self.data.country_names[country] for country in view.sides)
-        left, right = self.score_pair(view)
-        self.score.setText(f'{self.names[0]} {left}–{right} {self.names[1]}')
+        self.show_score(view)
         self.phase = 'ready'
         self.set_navigation(True)
         self.status.clear()
         self.set_enter(self.primary_label, self.exit_review)
         self.show_team()
+
+    def show_score(self, view):
+        left, right = self.score_pair(view)
+        self.score.setText(f'{self.names[0]} {left}–{right} {self.names[1]}')
 
     def score_pair(self, view):
         return view.snapshot.data['board']['final_score']
@@ -227,15 +247,23 @@ class NativeReviewScreen(Screen):
         country = self.snapshot.sides[self.side]
         team = country_card(self.state, country, self.data, performance_context=self.snapshot.team_context)
         self.players = tuple(team['players']) + self.extra_players(country)
+        self.show_team_heading(team)
+        self.show_roster(team['name'])
+        self.show_player()
+
+    def show_team_heading(self, team):
         self.team.setText(f"{team['name']}   Formation {team['formation']}")
-        rows = [
+
+    def roster_rows(self):
+        return [
             (*role(self.state, self.state.players[word][6]), self.data.player_names[word])
             if word else ('', None, 'Vacant')
             for word in self.players
         ]
-        self.roster.show_rows(team['name'], rows, self.row)
+
+    def show_roster(self, heading):
+        self.roster.show_rows(heading, self.roster_rows(), self.row)
         self.roster.show()
-        self.show_player()
 
     def extra_players(self, country):
         """[designed: T337] The managed side's selected extras, after the twenty (the engine lists them after the

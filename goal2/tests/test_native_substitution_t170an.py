@@ -59,6 +59,8 @@ class Window(unittest.TestCase):
         from goal2.tests.test_stopped_view_t170af import respond
         from goal2.tests.ui_assertions import assert_fits
         from goal2.ui.native_half_time import NativeSubstitutionScreen
+        from goal2.ui.native_pause import NativePauseTacticsScreen
+        from goal2.ui.s15_match_menu import MenuScreen
         from goal2.ui.s22_help import HelpScreen
 
         WindowControls.setUpClass()
@@ -73,7 +75,10 @@ class Window(unittest.TestCase):
         data = packet['data']
         tables = engine_tables.load()
         image = Image.from_state(packet['state'], tables)
-        budget_offset = image.DS * 16 + SUBS_LEFT
+        match_sides = image.DS * 16 + 0x9B34
+        image.memory[match_sides:match_sides + 4] = b'\x13\0\x07\0'
+        data['team_context']['sides'] = [19, 7]
+        budget_offset = image.DS * 16 + SUBS_LEFT + 1
         image.memory[budget_offset] = 2
         starters, bench = data['eleven'], data['bench']
         outgoing = starters[1]
@@ -101,10 +106,29 @@ class Window(unittest.TestCase):
         respond(case.owner, packet)
         case.tick()
         self.assertEqual(case.failures, [])
-        self.assertEqual(page.budget.text(), 'Substitutions left: 2')
+        self.assertEqual(page.budget.text(), 'substitutions left 2')
+        self.assertEqual(page.side, 1, 'open on the managed side even when it is away')
         self.assertEqual(page.players, tuple(starters + bench))
         assert_fits(self, case.win)
+        self.assertTrue(page.card.isVisible())
+        self.assertEqual(page.card.card['id'], starters[0])
+        self.assertEqual(page.roster.headers, (), 'S19 labels the sections only at 22 places')
+        self.assertFalse(page.enter_hint.isVisible())
+        self.assertEqual(page.enter_bar.text, 'Take off this player')
+        self.assertIn('INJURED', page.roster.rows[11 + bench.index(injured)].accessibleName())
+        assert_fits(self, case.win)
+        case.key(Qt.Key.Key_Escape)
+        menu = case.win.current()
+        self.assertIsInstance(menu, MenuScreen)
+        case.key(Qt.Key.Key_T)
+        self.assertIsInstance(case.win.current(), NativePauseTacticsScreen)
+        assert_fits(self, case.win)
+        case.key(Qt.Key.Key_Escape)
+        self.assertIs(case.win.current(), menu)
+        case.key(Qt.Key.Key_Space)
+        self.assertIs(case.win.current(), page)
         case.key(Qt.Key.Key_Right)
+        self.assertFalse(page.tactics_button.isEnabled())
         self.assertFalse(page.substitute.isEnabled())
         case.key(Qt.Key.Key_Left)
         answer = {'edit_only': True, 'substitutions': [[outgoing, incoming]]}
@@ -112,15 +136,19 @@ class Window(unittest.TestCase):
             page.driver.answer_substitution(2, answer)
 
         case.key(Qt.Key.Key_Down)
-        case.key(Qt.Key.Key_X)
+        case.key(Qt.Key.Key_F2)
+        case.key(Qt.Key.Key_Escape)
+        case.key(Qt.Key.Key_Return)
+        self.assertEqual(page.outgoing, outgoing)
+        self.assertIn('marked', page.roster.rows[1].accessibleName())
         QTest.mouseClick(page.roster.rows[11 + bench.index(injured)], Qt.MouseButton.LeftButton)
-        case.key(Qt.Key.Key_X)
+        case.key(Qt.Key.Key_Return)
         self.assertIn('unavailable', page.status.text())
         self.assertFalse(any(operation == 'answer' for operation, _ in case.owner.sent))
         QTest.mouseClick(page.roster.rows[11 + bench.index(incoming)], Qt.MouseButton.LeftButton)
-        QTest.mouseClick(page.substitute, Qt.MouseButton.LeftButton)
-        case.key(Qt.Key.Key_X)
         case.key(Qt.Key.Key_Return)
+        case.key(Qt.Key.Key_X)
+        case.key(Qt.Key.Key_Space)
         self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 3, 'answer': answer, 'substitution_edit': True}))
         self.assertEqual(sum(operation == 'answer' for operation, _ in case.owner.sent), 1)
 
@@ -145,8 +173,10 @@ class Window(unittest.TestCase):
         case.key(Qt.Key.Key_Escape)
         self.assertIs(case.win.current(), page)
         self.assertEqual(page.players, tuple(words))
-        self.assertEqual(page.budget.text(), 'Substitutions left: 1')
+        self.assertEqual(page.budget.text(), 'substitutions left 1')
 
+        case.key(Qt.Key.Key_Escape)
+        self.assertIsInstance(case.win.current(), MenuScreen)
         case.key(Qt.Key.Key_Return)
         self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 4, 'answer': {}}))
         case.owner.reply('answer')
@@ -166,6 +196,34 @@ class Window(unittest.TestCase):
         respond(case.owner, packet)
         case.tick()
         self.assertEqual(retry.status.text(), data['refused'])
+
+        case.key(Qt.Key.Key_G)
+        editor = case.win.current()
+        self.assertIsInstance(editor, NativePauseTacticsScreen)
+        element = 5  # first team tactic, defence system
+        mask = 1 << (element - 1)
+        desired = not bool(data['tactics'] & mask)
+        case.key(Qt.Key.Key_Return)
+        self.assertTrue(editor.pending)
+        self.assertEqual(case.owner.sent[-1], ('answer', {
+            'decision': 5, 'answer': {'edit_only': True, 'tactics': {element: desired}},
+            'substitution_edit': True,
+        }))
+        case.owner.reply('answer')
+        case.tick()
+        data.pop('refused')
+        data.update(tactics=data['tactics'] ^ mask, edited=True)
+        image.memory[roster + 0x2D] = data['tactics']
+        refresh(6)
+        case.owner.batch(events=[event('decision', data)], decision=6, total=7)
+        case.tick()
+        respond(case.owner, packet)
+        case.tick()
+        self.assertIs(case.win.current(), editor)
+        self.assertFalse(editor.pending)
+        self.assertEqual(retry.budget.text(), 'substitutions left 1')
+        case.key(Qt.Key.Key_Escape)
+        self.assertIs(case.win.current(), retry)
 
 
 def actual_substitution(raw):
@@ -192,6 +250,17 @@ def actual_substitution(raw):
         return StoppedMatchSnapshot.from_packet(packet, request=packet['request'], decision=decision,
                                                 managed_country=match.opts['managed'], data=expected)
 
+    # [designed: owner playtest] One team tactic must keep the legal bench and its substitution budget.
+    current_tactics = data['tactics']
+    ask('answer', decision=number, answer={'edit_only': True, 'tactics': {1: not bool(current_tactics & 1)}},
+        substitution_edit=True)
+    changed = ask('next', count=32)
+    assert changed['decision'] > number and not changed['frames']
+    updated = changed['events'][-1]['data']
+    assert updated['context'] == 'substitution' and updated['tactics'] == current_tactics ^ 1
+    assert updated['substitutions_left'] == data['substitutions_left']
+    assert updated['eleven'] == data['eleven'] and updated['bench'] == data['bench']
+    number, data = changed['decision'], updated
     before = read(number, data)
     saved = match.save()
     records = {word: bytes.fromhex(record) for word, record in data['player_records']}
