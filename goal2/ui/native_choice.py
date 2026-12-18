@@ -58,7 +58,7 @@ class NativeChoiceFlow:
         data = view.snapshot.data
         model = self.pitch.model
         state = view.display_state(model.state)
-        facade = SimpleNamespace(state=state, goaldat=overlay(model.goaldat, state.mem))   # [designed: T352, #1133] names of the match
+        facade = SimpleNamespace(state=state, goaldat=overlay(model.goaldat, state.mem, explicit=self.driver.name_intent))   # [designed: T352, #1133] names of the match
         self.widget = NativeChooseScreen(
             self.window, facade, 'taker' if self.context == 'set_piece' else 'order',
             view.eleven, data.get('current'), self.submit, available=data['available'],

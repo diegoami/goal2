@@ -46,7 +46,7 @@ class NativeOpportunityFlow:
         model = self.pitch.model
         data = view.snapshot.data
         state = view.display_state(model.state)
-        facade = SimpleNamespace(state=state, goaldat=overlay(model.goaldat, state.mem))   # [designed: T352, #1133] names of the match
+        facade = SimpleNamespace(state=state, goaldat=overlay(model.goaldat, state.mem, explicit=self.driver.name_intent))   # [designed: T352, #1133] names of the match
         detail = substitution_text(facade, SimpleNamespace(data=data))
         self.pitch.stop_box.show_opportunity(data, self.respond, detail=detail)
         self.phase = 'open'
