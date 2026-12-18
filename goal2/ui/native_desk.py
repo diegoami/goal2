@@ -65,6 +65,11 @@ class NativeDeskScreen(DeskScreen):
         self.play_opponent.setText(opponent)
         self.play_kind.setText(cue)
         self.strip.show_rows(view.team.name, [(row.code, row.line, row.name) for row in view.squad])
+        # [designed: owner playtest] Show the open places on the desk before the player opens Squad.
+        campaign = self.model.campaign
+        capacity = campaign.squad_capacity
+        vacancies = campaign.extra_squad.count(None)
+        self.select_squad_option.text_label.setText(f"select squad ({capacity}, {vacancies} free)")
         self.note.setText(self.message or ('The manager has been dismissed.' if view.sacked else ''))
 
     def _native_ranks(self, labels, country):
