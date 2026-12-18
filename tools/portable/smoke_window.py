@@ -179,10 +179,14 @@ def main(argv=None) -> int:
         key(ord(letter.upper()), letter)
     key(Qt.Key.Key_Return)
     country.wait()
+    bulletin = window.current()
+    page_count = len(bulletin.pages) if isinstance(bulletin, BulletinScreen) else 0
+    for _ in range(page_count):
+        key(Qt.Key.Key_Return)
     desk = window.current()
     capacity = desk.model.campaign.squad_capacity if isinstance(desk, NativeDeskScreen) else None
-    steps["new_career"] = {"pass": showing_progress and capacity == 22,
-                           "progress": showing_progress, "squad_capacity": capacity}
+    steps["new_career"] = {"pass": showing_progress and capacity == 22 and page_count > 0,
+                           "progress": showing_progress, "squad_capacity": capacity, "welcome_pages": page_count}
     if not steps["new_career"]["pass"]:
         return done(1)
     if not isinstance(desk, NativeDeskScreen):

@@ -36,6 +36,7 @@ from goal2.ui.native_desk import NativeDeskScreen  # noqa: E402
 from goal2.ui.s02_start import StartScreen  # noqa: E402
 from goal2.ui.s03_new_game import NewGameScreen  # noqa: E402
 from goal2.ui.s04_country import CountryScreen, NativePlayersScreen  # noqa: E402
+from goal2.ui.s05_bulletin import BulletinScreen
 from goal2.ui.window import Window  # noqa: E402
 
 CACHE = requires.CACHE
@@ -152,6 +153,14 @@ class NativeNewCareer(App):
             self.assertIsNotNone(screen.career_job, "the career is made off the UI thread")
             screen.wait()
             self.app.processEvents()
+            bulletin = window.current()
+            self.assertIsInstance(bulletin, BulletinScreen)
+            self.assertTrue(bulletin.pages)
+            self.assertTrue(all(section['masthead'] and section['lines']
+                                for page in bulletin.pages for section in page.values()))
+            while isinstance(window.current(), BulletinScreen):
+                self.assertIsNone(window.career)
+                self.key(window, Qt.Key.Key_Return)
             desk = window.current()
             self.assertIsInstance(desk, NativeDeskScreen)
             self.assertIsInstance(desk.model, NativeSaveOwner)

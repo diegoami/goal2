@@ -13,7 +13,7 @@ page. One manager is available in the captured build.
 The example enters 2026 and starts in 2028. **Enter** opens [choose-country](images/choose-country.png).
 **↑/↓** select a country, **←/→** move through groups and **Ins** swaps rankings. **Enter** accepts
 Holland. Type the manager's name on [name-manager](images/name-manager.png) and confirm it with
-**Enter** to reach the desk.
+**Enter**. [derived: native startup, T365] Read the welcome bulletin and press **Enter** on each page to reach the desk.
 
 ![The country browser with Holland selected](images/choose-country.png)
 
