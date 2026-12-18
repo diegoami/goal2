@@ -195,7 +195,8 @@ class Play(unittest.TestCase):
         self.assertIs(self.window.current(), menu)
         menu.stats()
         self.assertIs(self.window.current(), menu)
-        with self.assertRaisesRegex(ValueError, 'Player renaming is unavailable'):
+        # [designed: T351] F2 accepts only a player of the held squad or pool.
+        with self.assertRaisesRegex(ValueError, 'Select a player of the squad or the pool'):
             day.prematch.model.rename_player(1, 'Other')
         self.key(Qt.Key.Key_Return)
         self.assertIsInstance(self.window.current(), ChooseScreen)
