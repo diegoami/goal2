@@ -162,6 +162,7 @@ def verify_player_name_edit(original, edited):
     if len(changed) != 1:
         raise ValueError('The native rename must change exactly one player\'s name.')
     verify_name_edit(original, edited, changed[0])
+    return changed[0]
 
 
 def _kept(image, ported):

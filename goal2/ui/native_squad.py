@@ -3,6 +3,7 @@
 from PySide6.QtCore import Qt, QTimer
 
 from goal2.core.views import Memory, pool, squad
+from goal2.desktop.core_names import resolver_for
 from goal2.desktop.native_player_cards import read_player_data
 from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
@@ -26,7 +27,7 @@ def _row(source):
 class _NativeSquadModel:
     """Detached original records for the existing player-card decoder."""
 
-    def __init__(self, campaign):
+    def __init__(self, campaign, data_path=None):
         state, _ = campaign.committed_snapshot()
         image = Image.from_state(state, engine_tables.load())
         memory = Memory(image)
@@ -35,7 +36,8 @@ class _NativeSquadModel:
             raise ValueError('The current manager differs from the saved country.')
         roster = squad(memory, managed)
         words = tuple(row['player'] for row in roster)
-        self.state, self.goaldat = read_player_data(image, managed, words)
+        # [designed: #1144] The existing country profile follows a player into the squad after recruitment.
+        self.state, self.goaldat = read_player_data(image, managed, words, display_name=resolver_for(image, data_path, campaign.name_intent))
         self._country_name = memory.country_name(managed)
         self._squad = tuple(roster)
         # [designed: T334] The 22-place overlay beside the engine state, in the shape S08's size control reads.
@@ -91,7 +93,7 @@ class NativeSquadScreen(SquadScreen):
         self._promotion = None    # [designed: T336] (place, player) of a squad player exchanged for the extra there
         self._prepared_assistant = None
         self.revision = owner.campaign.revision
-        super().__init__(window, _NativeSquadModel(owner.campaign), back='desk')
+        super().__init__(window, _NativeSquadModel(owner.campaign, window.target.goal_dat), back='desk')
         self.squad_timer = QTimer(self)
         self.squad_timer.setInterval(20)
         self.squad_timer.timeout.connect(self._poll_squad)
@@ -358,7 +360,7 @@ class NativeSquadScreen(SquadScreen):
             if index < len(rows):
                 selected[side] = rows[index]['id']
         campaign = self.owner.campaign
-        self.model = _NativeSquadModel(campaign)
+        self.model = _NativeSquadModel(campaign, self.window_.target.goal_dat)
         self.revision = campaign.revision
         for side, word in selected.items():
             self.cursor[side] = next((i for i, row in enumerate(self.rows(side)) if row['id'] == word), 0)

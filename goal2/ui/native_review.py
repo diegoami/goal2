@@ -219,7 +219,7 @@ class NativeReviewScreen(Screen):
         self.state = view.display_state(self.pitch.model.state)
         # [designed: T352, #1133] the players' names are the stopped match's memory (a rename at an earlier stop is there),
         # the rest the file's: every name this screen and its card print goes through `self.data`
-        self.data = overlay(self._file_data, self.state.mem)
+        self.data = overlay(self._file_data, self.state.mem, explicit=self.driver.name_intent)
         self.names = tuple(self.data.country_names[country] for country in view.sides)
         self.show_score(view)
         self.phase = 'ready'
@@ -324,10 +324,13 @@ class NativeReviewScreen(Screen):
         if final_board is not None:
             memory = Memory(Image.from_memory_component(self.state.mem))
             names = tuple(memory.country_name(country) for country in self.snapshot.sides)
-            values['scorer_names'] = [[memory.raw_player_name(word) for word, _ in side]
+            from goal2.desktop.core_names import NamesPolicy
+
+            resolve = NamesPolicy(self._file_data).resolver(memory, self.driver.name_intent)
+            values['scorer_names'] = [[resolve(word, memory.raw_player_name(word)) for word, _ in side]
                                       for side in values['scorers']]
             word = values['man_of_the_match']
-            values['motm_name'] = memory.raw_player_name(word) if word else ''
+            values['motm_name'] = resolve(word, memory.raw_player_name(word)) if word else ''
         model = SimpleNamespace(goaldat=self.data, state=self.state)
 
         def return_to_review(_):

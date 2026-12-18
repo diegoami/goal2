@@ -26,6 +26,7 @@ class NativeMatchDriver:
         self._choice_answer = False
         self._rename = None          # [designed: T352] (word, text, the memory before) of a rename awaiting its checked reply
         self.names_memory = None     # the memory component of the latest verified stopped view: where names are read
+        self.name_intent = {}      # [designed: #1144] Player name edits observed in this match
         self._over=self._exhausted=False;self._handled=-1;self._presented=-1;self._painted=-1
         self._visible=0;self._frame=None;self._due=0.;self.speed=3;self.quick=False;self.held=False
         self._pause_wanted=False;self._pause_latched=False;self.pause_requests=0;self.dropped_pauses=0
@@ -139,6 +140,8 @@ class NativeMatchDriver:
         if value['exhausted'] and (not value['over'] or value['decision'] is not None):
             raise ValueError('native stream exhausted before completion')
         self._request=value['request'];self._sequence,self._watermark,self._total=sequence,watermark,total
+        from goal2.game.name_intent import from_events
+        self.name_intent.update(from_events(value['events']))
         self._events.extend(deepcopy(value['events']));self._frames.extend(deepcopy(value['frames']))
         self._pending_frames.extend(deepcopy(value['frames']))
         if value['decision'] is not None:
