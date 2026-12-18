@@ -18,18 +18,19 @@ CREDITS = (("design and coding", ("Mantra", "L.B.")),
            ("testing and feedback", ("Celtic Ray", "Mr Scott", "Big Mac", "Carl Wilky")),
            ("distribution", ("Silverwitch", "Tom de Notre Dame")))
 BANDS_AT, GAP_AT, PROMPT_ROW = 13, 5, 25
+TITLE_GROUND = "#0b111c"  # [designed: #1141] A cool neutral behind the cyan and yellow controls.
 
 
 def credit_line(label, names):
-    """'label : A, B and C' with the original's colours, as rich text."""
+    """[designed: #1141] Neutral credit labels and bright names leave colour for navigation."""
     def span(text, colour):
         return f'<span style="color:{colour}">{text}</span>'
     joined = []
     for i, name in enumerate(names):
         if i:
-            joined.append(span(" and " if i == len(names) - 1 else ", ", theme.KEY_HINT))
-        joined.append(span(name, theme.TEXT_NORMAL))
-    return span(f"{label} : ", theme.KEY_HINT) + "".join(joined)
+            joined.append(span(" and " if i == len(names) - 1 else ", ", theme.TEXT_NORMAL))
+        joined.append(span(name, theme.TEXT_BRIGHT))
+    return span(f"{label} : ", theme.TEXT_NORMAL) + "".join(joined)
 
 
 class TitlePage:
@@ -42,6 +43,8 @@ class TitlePage:
         from goal2.ui.corner_block import CornerBlock
         from goal2.ui.frame import PanelOutline
         from goal2.ui.squad_card import colour
+        body.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        body.setStyleSheet(f"#{body.objectName()} {{ background: {TITLE_GROUND}; }}")
         self.corner = CornerBlock()
         body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
         copyright_ = self.copyright = Cells(15, 5, "startCopyright")
