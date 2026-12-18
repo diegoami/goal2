@@ -7,6 +7,7 @@ from goal2.game.country_card import PLAYER_DEFAULTS, TEAM_TACTICS, card
 from goal2.game.player_card import card as player_card
 from goal2.ui.cell_parts import GridCard
 from goal2.ui.cells import Cells
+from goal2.ui.corner_block import CornerBlock
 from goal2.ui.native_pause import NativePauseTacticsScreen
 from goal2.ui.native_review import NativeReviewScreen
 from goal2.ui.screen import Screen
@@ -250,15 +251,19 @@ class SubstitutionPlayerCard(Screen):
 
     GRID = True
     title = 'Player card'
+    shows_title_bar = False
     escape_text = 'substitutions'
 
     def __init__(self, bench, word):
         super().__init__(bench.window_)
         body = Cells(90, 25, 'substitutionPlayerBody')
         self.body_layout.addWidget(body, 1)
+        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+        body.text(self.title, 'h1', CornerBlock.COLS + 1, 0, 32)
+        body.text(bench.score.text(), 'sub', CornerBlock.COLS + 1, 1, 54)
         self.card = GridCard(segmented_bars=True)
         self.card.set_card(player_card(bench.state, word, bench.data))
-        body.put(self.card, 0, 0, GridCard.COLS, GridCard.ROWS)
+        body.put(self.card, 0, CornerBlock.ROWS, GridCard.COLS, GridCard.ROWS)
 
 
 class NativeSubstitutionScreen(NativeEditableStopScreen):
