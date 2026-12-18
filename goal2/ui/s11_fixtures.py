@@ -48,8 +48,8 @@ LATER_FRIENDLY = ("Cancelling or rearranging your own friendly comes later (#571
                   "call for it yet.")
 TOGGLE_NOTE = ("✓ marks a match you will watch: your own, always, and the other countries' you tick with Enter. The right column "
                "says what happens at kick-off.")
-EDIT_NOTE = ("✓ marks a match you will watch: your own, always, and the other countries' you tick with Enter. Enter on your own friendly "
-             "cancels it; Enter on a cancelled one picks a new opponent.")
+EDIT_NOTE = ("✓ Watch match. Enter toggles the tick for other countries.\n"
+             "Enter cancels your friendly or picks a new opponent for a cancelled one.")
 FRIENDLY_SAID = {"cancelled": "Your friendly is cancelled. Enter on it picks a new opponent.",
                  "rearranged": "Your friendly is arranged against the country you picked.",
                  "refused": "That country cannot take a friendly yet: its oldest match is still to be played. The friendly stays cancelled."}
