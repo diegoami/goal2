@@ -67,7 +67,8 @@ class NativeDeskScreen(DeskScreen):
         self.play_opponent.setText(opponent)
         self.play_kind.setText(cue)
         roster = [(role_code({'position': row.position, 'code': row.code}), row.line, row.name)
-                  for row in view.squad]
+                  for row in view.squad + view.extras]
+        self.size_roster(len(roster))
         self.strip.show_rows(view.team.name, roster)
         # [designed: owner playtest] Show the open places on the desk before the player opens Squad.
         campaign = self.model.campaign
