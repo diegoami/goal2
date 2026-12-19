@@ -2,7 +2,7 @@
 its first start on an empty per-user folder shows S01, imports a stand-in for the player's data folder through S01 and
 shows S02 Start; then a new career (Holland, 1992; the native new game, T328) plays its first round from the desk's *play next game*
 (the engine's worker under GOAL2_ENGINE_PYTHON, the results, then back to the desk with the round published; T170bc,
-T333). It writes what it saw.
+T333). The match checks a held player tactic from the paused bench before switching to quick playback (T368).
 
     python smoke_window.py --cache DIR --at DIR --out FILE [--expect-root DIR]
 
@@ -82,6 +82,7 @@ def main(argv=None) -> int:
     parser.add_argument("--expect-root", type=Path)
     parser.add_argument("--limit", type=float, default=1800, help="seconds the match may take")
     args = parser.parse_args(argv)
+    window_started = time.monotonic()
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     import goal2
     from goal2.desktop import data_setup
@@ -128,6 +129,7 @@ def main(argv=None) -> int:
     window.start()
     app.processEvents()
     first = type(window.current()).__name__
+    startup_s = round(time.monotonic() - window_started, 2)
     imported = window.current().choose_and_import() if isinstance(window.current(), ImportScreen) else False
     app.processEvents()
     steps["s01_import_then_s02"] = {"pass": first == "ImportScreen" and imported
@@ -135,6 +137,7 @@ def main(argv=None) -> int:
                                     and data_setup.complete(target.data, data_setup.WINDOW_MANIFEST, data_setup.WINDOW_OPTIONAL),
                                     "first": first, "imported": imported, "then": type(window.current()).__name__,
                                     "data": sorted(p.name for p in target.data.iterdir()) if target.data.is_dir() else []}
+    result["window_startup_s"] = startup_s
     if not steps["s01_import_then_s02"]["pass"]:
         return done(1)
 
@@ -151,6 +154,8 @@ def main(argv=None) -> int:
     from goal2.ui.native_pitch import NativePitchScreen
     from goal2.ui.native_review import NativeReviewScreen
     from goal2.ui.native_half_time import NativeBenchStopScreen
+    from goal2.ui.native_pause import NativePauseScreen
+    from goal2.ui.native_player_tactics import NativePlayerTacticsScreen
     from goal2.ui.s14_round import RoundScreen
     from goal2.ui.s15_match_menu import MenuScreen
     from goal2.ui.s16_choose import ChooseScreen
@@ -203,8 +208,10 @@ def main(argv=None) -> int:
     day = desk.native_round
     revision = desk.model.campaign.revision
     # Holland's first game is a friendly the manager watches: the round's results (Enter), the match menu (Enter), the
-    # captain (C, the computer's), the pitch (the quick result), the stops (Enter), "Resume round" (Enter), then the boards back to the desk.
+    # captain (C, the computer's), a live pause and tactic edit, then quick play and the boards back to the desk.
     quick = None
+    paused = None
+    goal = None
     while window.current() is not desk and time.monotonic() - started < args.limit:
         app.processEvents()
         current = window.current()
@@ -214,12 +221,45 @@ def main(argv=None) -> int:
             if answer_live_stop(window, current, key):
                 pass
             elif quick is not current and day.phase == "playing":
-                quick = current
-                current.quick_result()
+                if steps.get("paused_player_tactic", {}).get("pass"):
+                    quick = current
+                    current.quick_result()
+                elif current.controller.display.frame is not None and current.pitch.painted:
+                    result.setdefault("play_next_to_first_frame_s", round(time.monotonic() - started, 2))
+                    if not current.controller.driver.pause_requests:
+                        key(Qt.Key.Key_Escape)
             elif day.phase == "complete":
                 key(Qt.Key.Key_Return)
         elif isinstance(current, ChooseScreen):
             key(Qt.Key.Key_C, "c")
+        elif isinstance(current, NativePauseScreen) and paused is None and current.phase == "ready":
+            paused = current.driver.waiting
+            key(Qt.Key.Key_T, "t")
+            editor = window.current()
+            if not isinstance(editor, NativePlayerTacticsScreen):
+                steps["paused_player_tactic"] = {"pass": False, "screen": type(editor).__name__}
+                break
+            key(Qt.Key.Key_Return)
+            goal = editor.goal
+            if goal is None:
+                steps["paused_player_tactic"] = {"pass": False, "message": editor.message}
+                break
+        elif isinstance(current, NativePlayerTacticsScreen) and not current.pending:
+            bench = current.parent_bench
+            edited = bench.driver.waiting
+            before, after = paused["event"], edited["event"]
+            element, desired = goal
+            byte = bench.snapshot.record(current.word)[15]
+            actual = bool(byte & (1 << (element - 1))) if byte & (1 << (element + 3)) else None
+            same_pause = (after["minute"], after["score"]) == (before["minute"], before["score"])
+            same_latch = after["data"]["request_substitution"] is before["data"]["request_substitution"]
+            passed = (edited["decision"] > paused["decision"] and after["data"].get("edited") is True
+                      and after["data"]["context"] == "pause" and same_pause and same_latch and actual is desired)
+            steps["paused_player_tactic"] = {"pass": passed, "minute": after["minute"],
+                                             "decision": edited["decision"], "desired": desired, "actual": actual}
+            if not passed:
+                break
+            key(Qt.Key.Key_Escape)
         elif isinstance(current, NativeBenchStopScreen):
             if current.phase == "ready":
                 key(Qt.Key.Key_Space)
@@ -234,6 +274,7 @@ def main(argv=None) -> int:
     wall = round(time.monotonic() - started, 1)
     worker = engine_python()
     steps["match"] = {"pass": window.current() is desk and day.phase != "failed" and desk.model.campaign.revision == revision + 1
+                      and bool(steps.get("paused_player_tactic", {}).get("pass"))
                       and (args.expect_root is None
                            or Path(worker).resolve() == args.expect_root.resolve() / "pypy" / "pypyw.exe"),
                       "worker": worker, "match_wall_s": wall, "revision": desk.model.campaign.revision,

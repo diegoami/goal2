@@ -29,6 +29,25 @@ class Protocol(unittest.TestCase):
                 match.answer.assert_called_once_with(edit_only=True, marking={12: 21})
                 self.assertIsNone(worker.decision)
 
+    def test_pause_admits_a_bench_players_mark_and_single_tactic(self):
+        worker = SeasonWorker()
+        match = Mock(waiting=dict(context='pause', substitutions_now=False, eleven=[11, 12], bench=[13]))
+        worker.session = SimpleNamespace(pending_match=match)
+        request = dict(op='season', action='answer', request=1, decision=7, pause_edit=True)
+        worker.decision = 7
+        with patch('goal2.game.live_marking.worker_marking_targets', return_value=(0, 21)):
+            for fields in ({'marking': {13: 22}}, {'substitutions': [[12, 13]]},
+                           {'marking': {13: 21}, 'own_tactics': {13: {2: True}}}):
+                with self.assertRaises(SeasonRequestError):
+                    worker.dispatch(dict(request, answer={'edit_only': True, **fields}))
+                self.assertEqual(worker.decision, 7)
+            match.answer.assert_not_called()
+            worker.dispatch(dict(request, answer={'edit_only': True, 'marking': {'13': 21}}))
+            match.answer.assert_called_once_with(edit_only=True, marking={13: 21})
+            worker.decision = 7
+            worker.dispatch(dict(request, answer={'edit_only': True, 'own_tactics': {'13': {'2': None}}}))
+            match.answer.assert_called_with(edit_only=True, own_tactics={13: {'2': None}})
+
 
 def actual_marking(raw):
     from dataclasses import asdict
@@ -90,11 +109,53 @@ class Actual(unittest.TestCase):
     def test_named_zone_and_real_keeper_refusal_match_direct_sdk(self):
         self.assertTrue(pypy_engine.call(__name__ + ':actual_marking', reference_raw()))
 
+    def test_player_edits_return_to_the_same_ordinary_pause(self):
+        self.assertTrue(pypy_engine.call(__name__ + ':actual_pause_player_edits', reference_raw()))
+
+
+def actual_pause_player_edits(raw):
+    from goal2.game.live_marking import worker_marking_targets
+    from goal2.game.stopped_view import StoppedMatchView
+    from goal2.tests.test_native_pause_t170al import reach_pause
+
+    worker, ask, batch = reach_pause(raw)
+    held = batch['events'][-1]
+    data = held['data']
+    match = worker.session.pending_match
+    word = next(w for w in data['bench'] if len(worker_marking_targets(match, w)) > 1)
+    target = worker_marking_targets(match, word)[1]
+    for edit, expected_own, expected_mark in (
+            ({'own_tactics': {word: {2: True}}}, True, None),
+            ({'own_tactics': {word: {2: None}}}, None, None),
+            ({'marking': {word: 0}}, None, 0),
+            ({'marking': {word: target}}, None, target)):
+        number = batch['decision']
+        ask('answer', decision=number, answer={'edit_only': True, **edit}, pause_edit=True)
+        batch = ask('next', count=32)
+        stop = batch['events'][-1]
+        assert batch['decision'] > number and not batch['frames']
+        assert (stop['minute'], stop['score']) == (held['minute'], held['score'])
+        assert stop['data']['edited'] is True
+        for field in ('context', 'eleven', 'bench', 'substitutions_now', 'substitutions_left', 'request_substitution'):
+            assert stop['data'][field] == data[field], field
+        assert all(event['kind'] not in ('refused', 'tick') for event in batch['events'])
+        packet = ask('stopped_preview', decision=batch['decision'])
+        view = StoppedMatchView.from_packet(packet, request=packet['request'], decision=batch['decision'],
+                                           managed_country=match.opts['managed'], data=stop['data'])
+        record = view.record(word)
+        assert (bool(record[15] & 2) if record[15] & 32 else None) is expected_own
+        if expected_mark is not None:
+            assert record[16] & 0x40 and view.marking_word(word) == expected_mark
+    ask('answer', decision=batch['decision'], answer={})
+    assert ask('next', count=32)['frames']
+    return True
+
 
 @requires.need(modules=('PySide6',), files=('GOAL.DAT',))
 class Window(unittest.TestCase):
-    def test_confirmed_named_and_zone_choices_at_both_legal_benches(self):
-        for context, flag in (('half_time', 'half_time_edit'), ('substitution', 'substitution_edit')):
+    def test_confirmed_named_and_zone_choices_at_stopped_benches(self):
+        for context, flag in (('half_time', 'half_time_edit'), ('substitution', 'substitution_edit'),
+                              ('pause', 'pause_edit')):
             with self.subTest(context=context):
                 self.exercise(context, flag)
 
@@ -102,7 +163,7 @@ class Window(unittest.TestCase):
         from PySide6.QtCore import Qt
         from goal2.data.goaldat import load
         from goal2.engine.original_match.image import Image, PLAYERS_PTR, PLAYER_SIZE
-        from goal2.engine.original_match.screens import MARKING
+        from goal2.engine.original_match.screens import MARKING, SUBS_ALLOWED
         from goal2.game import engine_tables
         from goal2.game.season import canonical_hash
         from goal2.tests.test_native_driver_t170ac import event
@@ -117,6 +178,7 @@ class Window(unittest.TestCase):
         case = WindowControls('test_quick_never_answers_decisions_and_delivers_once')
         case.half_time_controls = context == 'half_time'
         case.substitution_controls = context == 'substitution'
+        case.pause_controls = context == 'pause'
         self.addCleanup(case.doCleanups)
         case.setUp()
         case.model.goaldat = load((requires.CACHE / 'GOAL.DAT').read_bytes())
@@ -129,11 +191,17 @@ class Window(unittest.TestCase):
         image.memory[ds + 0xC1E] = 1
         players_at = image.far(PLAYERS_PTR)
         data = packet['data']
-        word = next(w for w, position in data['positions'] if position >= 2 and w in data['eleven'])
+        if context == 'pause':
+            image.memory[ds + SUBS_ALLOWED] = 0
+            data.update(substitutions_now=False, request_substitution=False)
+        eligible = data['bench'] if context == 'pause' else data['eleven']
+        word = next(w for w, position in data['positions'] if position >= 2 and w in eligible)
+        slot = (data['eleven'] + data['bench']).index(word)
         offset = players_at + PLAYER_SIZE * word
         image.memory[offset + 14:offset + 17] = bytes((100, 0, 0))
         opposing = image.squad(19)
         target = opposing[1]
+        image.memory[players_at + PLAYER_SIZE * target + 6] = 2
         for opponent in opposing[1:11]:
             if opponent:
                 at = players_at + PLAYER_SIZE * opponent
@@ -141,7 +209,7 @@ class Window(unittest.TestCase):
                 image.memory[at + 16] = 0
 
         def stage(number, mark):
-            at = ds + MARKING + 2 * data['eleven'].index(word)
+            at = ds + MARKING + 2 * slot
             image.memory[at:at + 2] = mark.to_bytes(2, 'little')
             image.memory[offset + 16] = 64 if number > 3 else 0
             players = image.players()
@@ -168,7 +236,10 @@ class Window(unittest.TestCase):
         self.assertEqual(len(editor.rows), 5)
         assert_fits(self, case.win)
         editor.choose(4)
-        for number, wanted, display in ((3, target, full_name(editor.model, target)), (4, 0, 'Protect zone P')):
+        choices = [(target, full_name(editor.model, target)), (0, 'Protect zone P')]
+        if context == 'pause':
+            choices.reverse()
+        for number, (wanted, display) in enumerate(choices, start=3):
             case.key(Qt.Key.Key_Return)
             case.key(Qt.Key.Key_Return)
             self.assertEqual(case.owner.sent[-1], ('answer', {
@@ -179,8 +250,10 @@ class Window(unittest.TestCase):
             case.tick()
             stage(number + 1, wanted)
             self.assertIsInstance(case.win.current(), HelpScreen)
-            self.assertEqual(editor.lines()[4][1], display)
             expected_mark = f'{display} P' if wanted else display
+            self.assertEqual(editor.lines()[4][1], expected_mark if context == 'pause' else display)
+            if wanted:
+                self.assertTrue(editor.mark_role.text())
             self.assertEqual(bench.card.card['mark'], expected_mark)
             case.key(Qt.Key.Key_Escape)
         case.key(Qt.Key.Key_Escape)
