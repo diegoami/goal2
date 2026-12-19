@@ -40,12 +40,15 @@ class ItalianNames(unittest.TestCase):
         self.assertNotEqual(full_name(pool, word), memory.raw_player_name(word))
         self.assertEqual(full_name(pool, word), resolver(word, memory.raw_player_name(word)))
         names = NativeEventNames(image, load(path.read_bytes()), SimpleNamespace(names_memory=None, name_intent={}))
-        template = next(i for i, text in enumerate(names.templates) if '\x01' in text)
+        template = next(i for i, text in enumerate(names.templates) if '\x01' in text and '\x02' not in text)
         raw_surname = memory.raw_player_name(word).partition(' ')[2]
-        commentary = {'kind': 'commentary', 'data': {'template': template, 'players': [word, 0], 'text': raw_surname}}
-        presented = names.event(commentary)
-        self.assertIn(full_name(pool, word).partition(' ')[2], presented['data']['text'])
-        self.assertEqual(commentary['data']['text'], raw_surname)
+        for unused in (0, 0xFFFF):
+            with self.subTest(unused=unused):
+                commentary = {'kind': 'commentary', 'data': {
+                    'template': template, 'players': [word, unused], 'text': raw_surname}}
+                presented = names.event(commentary)
+                self.assertIn(full_name(pool, word).partition(' ')[2], presented['data']['text'])
+                self.assertEqual(commentary['data']['text'], raw_surname)
 
         job = NativeAssistantJob(owner, campaign.revision)
         self.addCleanup(job.cancel)

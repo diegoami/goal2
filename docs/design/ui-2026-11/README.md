@@ -622,8 +622,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   A dark solid surround makes off-field activity easier to see. Kit-coloured outfield discs, square keepers and
   magenta officials distinguish the markers. Nearby free positions keep players visible when samples coincide.
 - **Actions**: **↑↓** display (marks), **←→** speed, **R** result (quick result; it still stops at half time,
-  injuries, extra time and the shoot-out), **Space** pauses and enlarges commentary; Space/Enter resumes [designed: owner #597], **F9** sound, **Esc** / **Enter**
-  bench. A replay shows *REPLAY* where *R result* is.
+  injuries, extra time and the shoot-out), **Space** pauses and enlarges commentary; Space/Enter resumes [designed: owner #597], **F9** sound.
+  During live play, **Esc** opens the paused bench and **Enter** requests a substitution for the next legal stoppage
+  [designed: owner playtest, T372]. A replay shows *REPLAY* where *R result* is.
 - [confirmed: match-commentary.png, `↑↓,Pgup,Pgdn,Home,End-view commentary` and `Esc-play`; designed: owner playtest,
   2026-12-03, #1058; T306] While reading, the commentary holds every line of the match, each in its side's colour
   (T305): **↑↓** a line, **PgUp**/**PgDn** a page, **Home** the first, **End** the newest, **Esc** plays on. No
