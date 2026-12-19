@@ -24,7 +24,9 @@ def direct_match_day(raw):
     # [derived: T303] the window presses the Play action (bf35f24e); advance() stopped matching its memory
     entry = asdict(session.press())
     match = session.pending_match
-    PrematchSeam(match, frames=True, post_match_review=True)
+    from goal2.game.substitutions import owner_budget
+
+    PrematchSeam(match, frames=True, post_match_review=True, substitutions=owner_budget(match.opts['kind']))
     events, frames, visited = [], [], []
     for event in match.events():
         if event.kind == 'tick':
@@ -249,13 +251,16 @@ class Window(unittest.TestCase):
         pause = pitch.review
         if not pause.tactics_button.isEnabled():
             self.key(Qt.Key.Key_Right)
+        self.key(Qt.Key.Key_Escape)
+        menu = self.window.current()
         self.key(Qt.Key.Key_T)
         editor = self.window.current()
         self.key(Qt.Key.Key_Return)
         self.until(lambda: not editor.pending and pause.phase == 'ready')
         self.assertEqual(driver.pause_requests, 1)
         self.key(Qt.Key.Key_Escape)
-        self.key(Qt.Key.Key_Return)
+        self.assertIs(self.window.current(), menu)
+        menu.press_play()
         self.until(lambda: self.window.current() is pitch)
         self.key(Qt.Key.Key_R)
         self.assertTrue(driver.quick)

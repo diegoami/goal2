@@ -23,7 +23,7 @@ EXCEPTIONS = {
     "goal2.ui.s21_save.BoxScreen", "goal2.ui.s21_save.QuestionScreen", "goal2.ui.s21_save.SaveScreen",
     # the native track's (#566) retained-match screens, not yet on the shipped route: tracked on #673
     "goal2.ui.native_match_day.NativeMatchOpening", "goal2.ui.native_review.NativeReviewScreen",
-    "goal2.ui.native_half_time.NativeEditableStopScreen", "goal2.ui.native_pause.NativePauseScreen",
+    "goal2.ui.native_half_time.NativeEditableStopScreen",
 }
 
 

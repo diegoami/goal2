@@ -54,8 +54,8 @@ delete this folder and %LOCALAPPDATA%\goal2.
 
 Known limits
 ------------
-- No sound in a match: the pitch is silent. The title tune plays when GOAL.EXE is
-  there (F9 mutes it).
+- Watched matches have short kick and whistle cues. F9 toggles sound. The title
+  tune plays when GOAL.EXE is there.
 - Squads have twenty or twenty-two places; two to six managers in one
   game is not offered yet.
 - If you are upgrading from 0.1, start a new career. Your old save files stay in

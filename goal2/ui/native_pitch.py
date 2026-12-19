@@ -15,6 +15,7 @@ from goal2.desktop.watched import pitch_identity
 from goal2.engine.original_match.image import Image
 from goal2.game.native_driver import NativeMatchDriver
 from goal2.ui.kits import compute
+from goal2.ui.match_sound import MatchSounds, WHISTLE_STOPS
 from goal2.ui.replays import GoalWindow
 from goal2.ui.s17_pitch import HANG_ON, REQUESTED, PitchScreen
 
@@ -120,6 +121,7 @@ class NativePitchController:
         self._events = []; self._goal_seen = 0; self._notice_seen = 0
         self._reading = False; self.covered = False
         self._dropped = 0; self._bench_requested = False
+        self.effects = None
 
     @property
     def quick(self): return self.driver.quick
@@ -175,6 +177,8 @@ class NativePitchController:
         if not self.driver.painted(sequence): return
         frame = self.display.frame
         if self.quick or frame is None: return
+        if self.effects is not None:
+            self.effects.frame(frame)
         # [designed: T170ce] Only the driver's accepted paint enters the replay.
         self.goal_window.painted(frame)
         bound = frame['watermark'] - self.driver.event_base
@@ -279,6 +283,8 @@ class NativePitchScreen(PitchScreen):
         try: super().__init__(window, model, controller)
         except Exception:
             controller.cancel(); raise
+        self.effects = MatchSounds(self, window.target.root)
+        controller.effects = self.effects
         window.destroyed.connect(self.closing)
 
     def _failure(self, message):
@@ -331,6 +337,8 @@ class NativePitchScreen(PitchScreen):
                 if self._delivered != waiting['decision']:
                     self._delivered = waiting['decision']
                     context = waiting['event']['data'].get('context')
+                    if not c.quick and context in WHISTLE_STOPS:
+                        self.effects.whistle()
                     if context == 'post_match':
                         from goal2.ui.native_review import NativeReviewScreen
                         self.review = NativeReviewScreen(self, waiting['decision'])
@@ -379,6 +387,10 @@ class NativePitchScreen(PitchScreen):
             return True
         return super().handle_key(key)
 
+    def sound(self):
+        self.controller.note = 'Match sound muted.' if self.effects.toggle() else 'Match sound on.'
+        self.refresh()
+
     def release_goal(self):
         if self.controller.goal is None: raise ValueError('no painted native goal is held')
         self.controller.dismiss_goal(); self._goal_delivered = None
@@ -389,6 +401,8 @@ class NativePitchScreen(PitchScreen):
     def closing(self):
         if self._closed: return
         self._closed = True
+        if self.controller.effects is not None:
+            self.controller.effects.close()
         if self.choice is not None:
             self.choice.close()
         super().closing()
