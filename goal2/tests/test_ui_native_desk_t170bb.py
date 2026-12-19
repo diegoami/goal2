@@ -153,6 +153,12 @@ class Journey(unittest.TestCase):
             self.assertEqual(page.current(), roster[1]['player'])
             self.key(Qt.Key.Key_Right)
             self.assertEqual([row['id'] for row in page.rows()], [row['player'] for row in native_pool])
+            sides = {3: 'b', 4: 'B', 7: 'm', 8: 'M', 10: 'w', 11: 'W'}
+            found = {row['position']: row['role'] for row in page.rows() if row['position'] in sides}
+            self.assertTrue({3, 7} <= set(found))
+            self.assertEqual(found, {position: sides[position] for position in found})
+            self.assertEqual([row[0] for row in page.strip.shown_texts()],
+                             [row['role'] for row in page.rows()[:page.strip.count]])
             from goal2.desktop.core_names import resolver_for
 
             resolve = resolver_for(image, self.target.goal_dat, desk.model.campaign.name_intent)
