@@ -413,8 +413,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   **Protect zone P**, then the opposing outfield players.
   [measured: T312; confirmed: 1771:3EF8] Before a match too: over a held pre-match session the line starts at the
   engine's pick, which `S.MARKING` already holds at the pre-match stop, and Enter keeps the engine's cycle (the pick,
-  **Protect zone P**, each opponent as `<name> P`, then the pick again, which the engine restores). [confirmed:
-  m244-position-next.png] The S08 card keeps the team's label on its own mark line, as the original's pre-match card.
+  **Protect zone P**, each opponent as `<name> P`, then the pick again, which the engine restores).
+  [designed: owner playtest, T375] The held S08 card also names the selected player's assigned opponent. **M** opens
+  S09 on that player's mark line. The held squad lists its selected extras and any vacant places.
 - **Actions**: **arrows** line, **Enter** alter, **Esc** back to the card. Reached by **T** from
   S08 and from the bench S19.
 - **Replaces**: `m244-individual-tactics`, `m244-position-tactic-toggle`, `mark-protect-zone`,

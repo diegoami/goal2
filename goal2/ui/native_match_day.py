@@ -70,6 +70,7 @@ class NativeMatchDay(QObject):
         self.entry_observation = None
         self.publication = SeasonPublication(campaign) if campaign is not None else None
         self.campaign_revision = campaign.revision if campaign is not None else None
+        self.squad_capacity = campaign.squad_capacity if campaign is not None else 20
         self.phase = 'opening'
         self.prematch = None
         self.pitch = None
@@ -199,6 +200,7 @@ class NativeMatchDay(QObject):
             self.window, self.model, native.controller, native.fixture, native.replies,
             on_handoff=self.handoff, on_close=lambda _: self.close(),
             on_tournament=self.on_tournament, on_stats=self.on_stats, watch=self.watch,
+            squad_capacity=self.squad_capacity,
         )
         self.phase = 'prematch'
         self.prematch.open()
