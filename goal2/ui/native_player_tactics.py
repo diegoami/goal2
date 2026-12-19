@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
 
+from goal2.game import roles
 from goal2.ui.s09_player_tactics import LINES, MARK, PlayerTacticsScreen
 from goal2.ui.s19_bench import BenchAnswer
 from goal2.ui.squad_card import full_name
@@ -18,6 +19,7 @@ class NativePlayerTacticsScreen(PlayerTacticsScreen):
         self.message = ''
         self.goal = None
         self.current_mark = parent.snapshot.marking_word(word)
+        self.paused = parent.snapshot.snapshot.data['context'] == 'pause'
         country_name = parent.data.country_names[parent.snapshot.managed_country]
         model = SimpleNamespace(state=parent.state, goaldat=parent.data,
                                 view=lambda: {'country_name': country_name})
@@ -33,9 +35,19 @@ class NativePlayerTacticsScreen(PlayerTacticsScreen):
         super().refresh()
         self.navigation_hint.setVisible(not self.pending)
         if self.marks:
-            current = (full_name(self.model, self.current_mark) if 0 < self.current_mark < len(self.model.state.players)
-                       else self.card()['mark'])
+            role = ''
+            if 0 < self.current_mark < len(self.model.state.players):
+                current = full_name(self.model, self.current_mark)
+                position = self.model.state.players[self.current_mark][6]
+                names = roles.names(self.model.state)
+                if position < len(names):
+                    role = names[position]
+                if self.paused and self.bench.record(self.word)[16] & 0x40:
+                    current += ' P'
+            else:
+                current = self.card()['mark']
             self.rows[len(LINES)].set((MARK, current or 'Team default'))
+            self.mark_role.setText(role)
         self.explain.setText(self.message or 'One tactic is confirmed at a time. Play stays on the bench.')
 
     def alter(self):
@@ -48,9 +60,10 @@ class NativePlayerTacticsScreen(PlayerTacticsScreen):
             targets = parent.snapshot.marking_targets(self.word)
             if not targets:
                 return
-            index = targets.index(self.current_mark) if self.current_mark in targets else -1
+            inherited = self.paused and not parent.snapshot.record(self.word)[16] & 0x40
+            index = targets.index(self.current_mark) if not inherited and self.current_mark in targets else -1
             value = targets[(index + 1) % len(targets)]
-            if self.current_mark != value:
+            if inherited or self.current_mark != value:
                 self.submit(element, value, {'marking': {self.word: value}})
             return
         byte = parent.snapshot.record(self.word)[15]
@@ -71,11 +84,12 @@ class NativePlayerTacticsScreen(PlayerTacticsScreen):
 
     def acknowledge(self, message):
         self.model.state = self.parent_bench.state
-        self.bench = self.bench_answer(self.model)
         self.current_mark = self.parent_bench.snapshot.marking_word(self.word)
+        self.bench = self.bench_answer(self.model)
         element, wanted = self.goal
         if element > len(LINES):
-            actual = self.current_mark
+            protected = self.parent_bench.snapshot.record(self.word)[16] & 0x40
+            actual = self.current_mark if protected or not self.paused else None
         else:
             byte = self.bench.record(self.word)[15]
             actual = bool(byte & (1 << (element - 1))) if byte & (1 << (element + 3)) else None

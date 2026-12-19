@@ -38,12 +38,13 @@ class HeldModel:
         memory, so a rename of the native squad or pool screen (T341/T342) shows here: the screens format names through
         `model.goaldat`. Country names and the rest stay the file's. Read once per snapshot object (an edit's reply is a
         new one) and per owner GOAL.DAT. A rename the owner itself holds (`owner.state.player_renames`) is laid over."""
-        snapshot,base=self.snapshot,self.owner.goaldat
+        snapshot=self.snapshot
+        base=getattr(self.owner, "_goaldat", None) or self.owner.goaldat
         cached=self._named
         if cached is None or cached[0] is not snapshot or cached[1] is not base:
             from dataclasses import replace
             from goal2.game.memory_names import overlay
-            value=overlay(base,snapshot.display_state().mem)
+            value=overlay(base,snapshot.display_state().mem,explicit=getattr(self.flow, 'name_intent', None))
             renames=getattr(self.owner.state,'player_renames',None)
             if renames:
                 names=list(value.player_names)
@@ -197,6 +198,7 @@ class HeldPrematchFlow(QObject):
         if not all(callable(x) for x in (on_handoff,on_close,on_tournament,on_stats)):
             raise ValueError('explicit native session-owner callbacks are required')
         self.window,self.owner,self.controller,self.fixture,self.replies=window,owner,controller,fixture,replies
+        self.name_intent = dict(getattr(owner, "name_intent", {}))
         self.model=HeldModel(self,owner);self.bench=None;self.watch=watch
         self.on_handoff,self.on_close,self.on_tournament,self.on_stats=on_handoff,on_close,on_tournament,on_stats
         self.replay_auto=self._settings().get('automatic_action_replay',False)
@@ -282,6 +284,8 @@ class HeldPrematchFlow(QObject):
                     if isinstance(event,dict) and event.get('kind')=='decision' and isinstance(data,dict) and data.get('refused'):
                         self._refusal=str(data['refused'])
         c=self.controller
+        from goal2.game.name_intent import from_events
+        self.name_intent.update(from_events(c.take_events()))
         if c.view is not None:self.model._last=c.view
         self._seen_view,self._seen_status,self._seen_message=c.view,c.status,self.message
         if c.status=='handoff':

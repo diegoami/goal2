@@ -84,7 +84,8 @@ class WindowControls(unittest.TestCase):
         self.key(Qt.Key.Key_Space);self.assertTrue(self.screen.controller.driver.held)
         self.tick();self.assertEqual(self.owner.sent,[])
         self.key(Qt.Key.Key_Return);self.tick();self.assertEqual(self.owner.sent[-1][0],'next')
-        self.key(Qt.Key.Key_F9);self.assertIn('no sound',self.screen.controller.note)
+        self.key(Qt.Key.Key_F9);self.assertIn('muted',self.screen.controller.note)
+        self.key(Qt.Key.Key_F9);self.assertIn('sound on',self.screen.controller.note)
 
     def test_quick_never_answers_decisions_and_delivers_once(self):
         self.key(Qt.Key.Key_R);self.tick();self.decision()

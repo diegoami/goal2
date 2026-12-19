@@ -10,12 +10,17 @@ from dataclasses import replace
 
 from goal2.core.views import Memory, PLAYER_INITIALS, PLAYER_NAMES
 from goal2.engine.original_match.image import Image, N_PLAYERS
+from goal2.game.pool_names import FIRST
 
 
 def read(memory_component):
     """(initials, surnames) of players 0..3060 from a Memory component: '' for an unset initial and word 0, as
     `goaldat.load` reads them, the surname as the original's Pascal record holds it (at most 10 characters)."""
     view = Memory(Image.from_memory_component(memory_component))
+    return _read(view)
+
+
+def _read(view):
     surnames_at, initials_at = view.far(PLAYER_NAMES), view.far(PLAYER_INITIALS)
     initials, surnames = [], []
     for word in range(N_PLAYERS):
@@ -25,9 +30,16 @@ def read(memory_component):
     return initials, surnames
 
 
-def overlay(goaldat, memory_component):
-    """`goaldat` with its player names and initials read from `memory_component`; the rest is the file's."""
-    initials, surnames = read(memory_component)
+def overlay(goaldat, memory_component, *, explicit=None):
+    """[designed: #1144] Present stopped player names with the same aliases as the career desk."""
+    from goal2.desktop.core_names import NamesPolicy
+
+    view = Memory(Image.from_memory_component(memory_component))
+    initials, surnames = _read(view)
     if len(initials) != len(goaldat.player_names):
         raise ValueError('the memory and GOAL.DAT disagree on the number of players')
+    resolve = NamesPolicy(goaldat).resolver(view, explicit)
+    for word in range(FIRST, len(surnames)):
+        initial, surname = resolve(word, f'{initials[word]} {surnames[word]}').split(' ', 1)
+        initials[word], surnames[word] = initial, surname
     return replace(goaldat, player_names=surnames, player_initials=initials)

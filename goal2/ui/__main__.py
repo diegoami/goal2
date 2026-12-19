@@ -12,12 +12,12 @@ Start. The portable build's launcher and default stay today's window (goal2/desk
 `--import FOLDER` imports the data files in FOLDER as S01 does (GOAL.HLP too, when the folder has it), then starts.
 `--screenshot DIR` writes PNGs at 1440x1080 (the 4:3 page at its own size, `theme.PICTURE`) into DIR and exits: S01, the placeholder
 home and S22 always; S02 with two saves, T177's standalone friendly's country choice, S03, S04 on Holland with its twenty
-and the name line, S05 with stand-in pages, S06 the manager's desk, T177's extras (S08's pool search, the desk's manager's
+and the name line, S05 with the welcome bulletin, S06 the manager's desk, T177's extras (S08's pool search, the desk's manager's
 name line), S07 team info, S11 fixtures, S12 tournament and S13 history with the new career, and S21's save box, quit
 question and save question over the desk (T168), when it finds GOAL.DAT (data_setup.WINDOW_MANIFEST) in the
 --data-root's data folder or, in a checkout, in `.cache/`. The careers are native new games (T328), made in a PyPy worker.
-It works in a temporary data folder of its own; the help is a stand-in text it writes there and the bulletin pages are
-stand-ins labelled so (CLAUDE.md rule 14).
+It works in a temporary data folder of its own and writes stand-in help. Keep captures of actual welcome
+news private (CLAUDE.md rule 14).
 [designed: T333] The match day (S14 to S20) is not on this journey any more: it was played on a copy of the template
 career, which the window no longer has, and a native match is a PyPy match of minutes; those screens have their own tests.
 """
@@ -41,16 +41,6 @@ STAND_IN_HELP = (
     "■ Esc closes the help and returns to the screen F1 was pressed on.\r\n\r\n"
     + "".join(f"Line {n} of the stand-in text.\r\n" for n in range(1, 31))
 ).encode("cp437") + b"\x1a"
-
-
-# Stand-in bulletin pages for the S05 picture, labelled as such: goal2's own words, no news of a career.
-# [designed: owner, 2026-11-03, #509]
-STAND_IN_PAGES = [
-    {"tag": "STAND-IN", "left": {"masthead": "STAND-IN STORY", "lines": ["goal2's screenshot tool wrote this page."]},
-     "middle": {"masthead": f"STAND-IN PAGE {n}", "lines": ["NO NEWS OF A CAREER", "The Python route has no bulletins yet."]},
-     "right": {"masthead": "STAND-IN STORY", "lines": ["The news arrives with its port (#509)."]}}
-    for n in (1, 2)
-]
 
 
 def data_source(data_root=None):
@@ -133,6 +123,7 @@ def screenshots(out: Path, data_root=None) -> list[Path]:
             key(Qt.Key.Key_N, "n")
             shot("s03-new-game.png")
             key(Qt.Key.Key_Return)
+            window.current().wait()
             screen = window.current()
             for _ in range(2):   # Denmark, Germany, Holland: the capture t156-005 [T164, #559]
                 key(Qt.Key.Key_Down)
@@ -147,11 +138,10 @@ def screenshots(out: Path, data_root=None) -> list[Path]:
             key(Qt.Key.Key_Return)
             screen.wait()   # [designed: T328] the native new game is made off the UI thread
             app.processEvents()
-            career = window.career
-            window.replace_home(BulletinScreen(window, STAND_IN_PAGES, lambda: window.open_career(career)))
-            shot("s05-bulletin-stand-in.png")
-            key(Qt.Key.Key_Return)
-            key(Qt.Key.Key_Return)
+            if isinstance(window.current(), BulletinScreen):
+                shot("s05-bulletin.png")
+                while isinstance(window.current(), BulletinScreen):
+                    key(Qt.Key.Key_Return)
             shot("s06-desk.png")
             extras_shots(window, key, shot)
             key(Qt.Key.Key_Return)   # the cursor starts on team info [T164]

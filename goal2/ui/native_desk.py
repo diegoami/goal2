@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 from goal2.data.goaldat import load as load_goaldat
+from goal2.desktop.core_roles import role_code
 from goal2.desktop.model import CHAMPIONSHIPS, CONTINENTS, MANAGER, PHASES, STAGES, WORLD_CUP
 from goal2.ui.native_match_day import NativeMatchDay
 from goal2.ui.s06_desk import DeskScreen
@@ -14,8 +15,9 @@ _CONTINENT_CHAMPIONSHIPS = {name.casefold(): CHAMPIONSHIPS[number] for number, n
 class _NativeRoundIdentity:
     """[designed: T170bc] Names and manager identity for the retained round's screens."""
 
-    def __init__(self, data, view):
+    def __init__(self, data, view, name_intent):
         self.goaldat = data
+        self.name_intent = name_intent
         self.state = SimpleNamespace(managed_country=view.team.country,
                                      manager_name=view.manager.name, player_renames={})
 
@@ -32,7 +34,7 @@ class NativeDeskScreen(DeskScreen):
         super().__init__(window, model)
 
     def refresh(self):
-        view = self.model.desk_view()
+        view = self.model.desk_view(data_path=self.window_.target.goal_dat)
         if view.stage in PHASES:
             name = (WORLD_CUP if view.stage >= 5
                     else _CONTINENT_CHAMPIONSHIPS.get(view.team.continent.casefold(), STAGES[view.stage]))
@@ -64,7 +66,15 @@ class NativeDeskScreen(DeskScreen):
         self.opponent_kind.setText(cue)
         self.play_opponent.setText(opponent)
         self.play_kind.setText(cue)
-        self.strip.show_rows(view.team.name, [(row.code, row.line, row.name) for row in view.squad])
+        roster = [(role_code({'position': row.position, 'code': row.code}), row.line, row.name)
+                  for row in view.squad + view.extras]
+        self.size_roster(len(roster))
+        self.strip.show_rows(view.team.name, roster)
+        # [designed: owner playtest] Show the open places on the desk before the player opens Squad.
+        campaign = self.model.campaign
+        capacity = campaign.squad_capacity
+        vacancies = campaign.extra_squad.count(None)
+        self.select_squad_option.text_label.setText(f"select squad ({capacity}, {vacancies} free)")
         self.note.setText(self.message or ('The manager has been dismissed.' if view.sacked else ''))
 
     def _native_ranks(self, labels, country):
@@ -84,7 +94,8 @@ class NativeDeskScreen(DeskScreen):
             view = self.model.desk_view()
             if view.sacked:
                 return self.say('The manager has been dismissed.')
-            identity = _NativeRoundIdentity(load_goaldat(self.window_.target.goal_dat.read_bytes()), view)
+            identity = _NativeRoundIdentity(load_goaldat(self.window_.target.goal_dat.read_bytes()), view,
+                                            self.model.campaign.name_intent)
             self.native_round = NativeMatchDay(
                 self.window_, identity, self.model.campaign.state,
                 campaign=self.model.campaign, engine_owner=self.model,
@@ -125,7 +136,12 @@ class NativeDeskScreen(DeskScreen):
         from goal2.engine.original_match.image import Image
         from goal2.ui.native_tournament import NativeTournamentScreen
         try:
-            view = read_image(Image.from_memory_component(flow.model.state.mem))
+            from goal2.core.views import display_player_names
+            from goal2.desktop.core_names import resolver_for
+
+            image = Image.from_memory_component(flow.model.state.mem)
+            with display_player_names(resolver_for(image, flow.window.target.goal_dat, flow.name_intent)):
+                view = read_image(image)
         except (IndexError, KeyError, TypeError, ValueError) as exc:
             return flow.window.current().say(f'Cannot read the native tournament: {exc}')
         return flow.window.push(NativeTournamentScreen(flow.window, view))
@@ -186,7 +202,8 @@ class NativeDeskScreen(DeskScreen):
         from goal2.desktop.native_tournament import read
         from goal2.ui.native_tournament import NativeTournamentScreen
         try:
-            screen = NativeTournamentScreen(self.window_, read(self.model.campaign))
+            view = read(self.model.campaign, data_path=self.window_.target.goal_dat)
+            screen = NativeTournamentScreen(self.window_, view)
         except (IndexError, KeyError, TypeError, ValueError) as exc:
             return self.say(f'Cannot open native Tournament: {exc}')
         return self.window_.push(screen)
@@ -197,7 +214,8 @@ class NativeDeskScreen(DeskScreen):
         from goal2.desktop.native_history import read
         from goal2.ui.native_history import NativeHistoryScreen
         try:
-            screen = NativeHistoryScreen(self.window_, read(self.model.campaign))
+            view = read(self.model.campaign, data_path=self.window_.target.goal_dat)
+            screen = NativeHistoryScreen(self.window_, view)
         except (IndexError, KeyError, TypeError, ValueError) as exc:
             return self.say(f'Cannot open native History: {exc}')
         return self.window_.push(screen)

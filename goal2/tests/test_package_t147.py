@@ -426,7 +426,8 @@ class Release(unittest.TestCase):
         self.assertIn("%LOCALAPPDATA%\\goal2\\saves", text)
         self.assertIn(".g2game", text)
         self.assertNotIn(data_setup.SAVE_NAME, text)               # the superseded window's save
-        self.assertIn("No sound in a match", text)
+        self.assertIn("short kick and whistle cues", text)
+        self.assertIn("F9 toggles sound", text)
         self.assertTrue(all(ord(c) < 128 for c in text), "the README is plain ASCII for Notepad")
 
 

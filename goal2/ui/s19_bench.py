@@ -321,11 +321,60 @@ class BenchAnswer:
 class RequestButton(QPushButton):
     """The explicit request or cancel button: one row of the cells, its text between a cell's edges. [designed: T203; T212 on the cells]"""
 
+    def __init__(self):
+        super().__init__()
+        # [designed: owner playtest] The bench owns Space and Esc after a mouse request.
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
     def sizeHint(self):
         return QSize(int(BUTTON_COLS * cells.cell_w(self)), cells.row_px(self))
 
     def minimumSizeHint(self):
         return self.sizeHint()
+
+
+def build_bench_layout(screen, count, choose, request):
+    """[designed: T259, T241] The approved S19 layout for either bench controller."""
+    body = Cells(BODY_COLS, BODY_ROWS, "benchBody")
+    screen.body_layout.addWidget(body, 1)
+    screen.area = body
+    body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+    title_at = CornerBlock.COLS + 1
+    status_at = LEFT_COLS - COUNTER_COLS
+    title_cols = status_at - title_at
+    subtitle = body.text("tactics & subs", "sub", title_at, 0, title_cols)
+    colour(subtitle, theme.HEADING)
+    body.put(StencilTitle("Players", 3, columns=title_cols), title_at, 1, title_cols, 3)
+    # [confirmed: T156-R1 step 124] Mode and remaining substitutions each have a visible box.
+    screen.mode_label = CellLabel("", "h1")
+    colour(screen.mode_label, theme.VALUE)
+    body.put(_boxed_readout(screen.mode_label, MODE_COLS), status_at, 0, MODE_COLS)
+    screen.counter = CellLabel("", "benchCounter")
+    body.put(_boxed_readout(screen.counter, COUNTER_COLS), status_at, 1, COUNTER_COLS)
+    screen.request_button = RequestButton()
+    # [designed: T203] Explicit theme contrast; native buttons otherwise
+    # inherit white text while retaining their native near-white background.
+    # [designed: T212] no padding: the button is a row of cells and its text is centred in it.
+    screen.request_button.setStyleSheet(
+        f"QPushButton {{color:{theme.TEXT_BRIGHT};background-color:{theme.GROUND};border:2px solid {theme.FRAME};padding:0px;}}"
+        f"QPushButton:disabled {{color:{theme.TEXT_BRIGHT};background-color:{theme.FRAME_DARK};border-color:{theme.FRAME_DARK};}}"
+        f"QPushButton:focus,QPushButton:hover {{color:{theme.GROUND};background-color:{theme.HIGHLIGHT};border-color:{theme.VALUE};}}")
+    if request is not None:
+        screen.request_button.clicked.connect(request)
+    else:
+        screen.request_button.hide()
+    body.put(screen.request_button, status_at - BUTTON_COLS, HEAD_ROWS - 1, BUTTON_COLS)
+    screen.context = CellPara("", "benchMetadata")
+    body.put(screen.context, status_at, 2, COUNTER_COLS, HEAD_ROWS - 2)
+    screen.card = GridCard(segmented_bars=True)
+    body.put(screen.card, 0, CARD_AT, GridCard.COLS, GridCard.ROWS)
+    # [designed: T259] All three rows under the card carry feedback, including the longest refusal.
+    screen.note = CellPara("", "benchFeedbackText")
+    colour(screen.note, theme.VALUE)
+    body.put(screen.note, 0, FEEDBACK_AT, GridCard.COLS, FEEDBACK_ROWS)
+    screen.strip = BenchStrip(STRIP_COLS, count=count)
+    screen.strip.chosen.connect(choose)
+    body.put(screen.strip, STRIP_AT, 0, STRIP_COLS, BODY_ROWS)
 
 
 class BenchScreen(Screen):
@@ -383,43 +432,7 @@ class BenchScreen(Screen):
         self.refresh()
 
     def _build(self):
-        body = Cells(BODY_COLS, BODY_ROWS, "benchBody")
-        self.body_layout.addWidget(body, 1)
-        self.area = body
-        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        title_at = CornerBlock.COLS + 1
-        status_at = LEFT_COLS - COUNTER_COLS
-        title_cols = status_at - title_at
-        subtitle = body.text("tactics & subs", "sub", title_at, 0, title_cols)
-        colour(subtitle, theme.HEADING)
-        body.put(StencilTitle("Players", 3, columns=title_cols), title_at, 1, title_cols, 3)
-        # [confirmed: T156-R1 step 124] Mode and remaining substitutions each have a visible box.
-        self.mode_label = CellLabel("", "h1")
-        colour(self.mode_label, theme.VALUE)
-        body.put(_boxed_readout(self.mode_label, MODE_COLS), status_at, 0, MODE_COLS)
-        self.counter = CellLabel("", "benchCounter")
-        body.put(_boxed_readout(self.counter, COUNTER_COLS), status_at, 1, COUNTER_COLS)
-        self.request_button = RequestButton()
-        # [designed: T203] Explicit theme contrast; native buttons otherwise
-        # inherit white text while retaining their native near-white background.
-        # [designed: T212] no padding: the button is a row of cells and its text is centred in it.
-        self.request_button.setStyleSheet(
-            f"QPushButton {{color:{theme.TEXT_BRIGHT};background-color:{theme.GROUND};border:2px solid {theme.FRAME};padding:0px;}}"
-            f"QPushButton:disabled {{color:{theme.TEXT_BRIGHT};background-color:{theme.FRAME_DARK};border-color:{theme.FRAME_DARK};}}"
-            f"QPushButton:focus,QPushButton:hover {{color:{theme.GROUND};background-color:{theme.HIGHLIGHT};border-color:{theme.VALUE};}}")
-        self.request_button.clicked.connect(self.toggle_request)
-        body.put(self.request_button, status_at - BUTTON_COLS, HEAD_ROWS - 1, BUTTON_COLS)
-        self.context = CellPara("", "benchMetadata")
-        body.put(self.context, status_at, 2, COUNTER_COLS, HEAD_ROWS - 2)
-        self.card = GridCard(segmented_bars=True)
-        body.put(self.card, 0, CARD_AT, GridCard.COLS, GridCard.ROWS)
-        # [designed: T259] All three rows under the card carry feedback, including the longest refusal.
-        self.note = CellPara("", "benchFeedbackText")
-        colour(self.note, theme.VALUE)
-        body.put(self.note, 0, FEEDBACK_AT, GridCard.COLS, FEEDBACK_ROWS)
-        self.strip = BenchStrip(STRIP_COLS, count=max(20, len(self.answer.words())))
-        self.strip.chosen.connect(self.click_row)
-        body.put(self.strip, STRIP_AT, 0, STRIP_COLS, BODY_ROWS)
+        build_bench_layout(self, max(20, len(self.answer.words())), self.click_row, self.toggle_request)
 
     # What is shown.
     def current(self):

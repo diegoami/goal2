@@ -24,7 +24,9 @@ def direct_match_day(raw):
     # [derived: T303] the window presses the Play action (bf35f24e); advance() stopped matching its memory
     entry = asdict(session.press())
     match = session.pending_match
-    PrematchSeam(match, frames=True, post_match_review=True)
+    from goal2.game.substitutions import owner_budget
+
+    PrematchSeam(match, frames=True, post_match_review=True, substitutions=owner_budget(match.opts['kind']))
     events, frames, visited = [], [], []
     for event in match.events():
         if event.kind == 'tick':
@@ -222,7 +224,7 @@ class Window(unittest.TestCase):
         from goal2.game.bulletin_view import native_bulletins
         from goal2.game import engine_tables
         from goal2.game.season_publication import PublishedCall, SeasonCampaign
-        from goal2.ui.native_half_time import NativeHalfTimeScreen
+        from goal2.ui.native_half_time import NativeBenchStopScreen, NativeHalfTimeScreen
         from goal2.ui.native_pause import NativePauseScreen
         from goal2.ui.native_review import NativeReviewScreen
         from goal2.ui.s16_choose import ChooseScreen
@@ -249,13 +251,16 @@ class Window(unittest.TestCase):
         pause = pitch.review
         if not pause.tactics_button.isEnabled():
             self.key(Qt.Key.Key_Right)
+        self.key(Qt.Key.Key_Escape)
+        menu = self.window.current()
         self.key(Qt.Key.Key_T)
         editor = self.window.current()
         self.key(Qt.Key.Key_Return)
         self.until(lambda: not editor.pending and pause.phase == 'ready')
         self.assertEqual(driver.pause_requests, 1)
         self.key(Qt.Key.Key_Escape)
-        self.key(Qt.Key.Key_Return)
+        self.assertIs(self.window.current(), menu)
+        menu.press_play()
         self.until(lambda: self.window.current() is pitch)
         self.key(Qt.Key.Key_R)
         self.assertTrue(driver.quick)
@@ -280,7 +285,9 @@ class Window(unittest.TestCase):
                     self.key(Qt.Key.Key_G)
                     edited_half = True
                 else:
-                    self.key(Qt.Key.Key_Return)
+                    self.key(Qt.Key.Key_Space)
+            elif isinstance(current, NativeBenchStopScreen) and current.phase == 'ready':
+                self.key(Qt.Key.Key_Space)
             elif isinstance(current, NativeReviewScreen) and current.phase == 'ready':
                 if current.title == 'Post-match review':
                     visited_review = True

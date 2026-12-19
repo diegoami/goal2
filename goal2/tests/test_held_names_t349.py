@@ -89,13 +89,24 @@ class HeldNamesPipe(T.WindowPipe):
         self.assertEqual([texts[1] for texts in s.strip.shown_texts()], ['R Yxqwu'])
         self.assertEqual(s.card.card['full_name'], 'R Yxqwu')
 
-    def test_every_other_name_and_the_countries_are_the_files(self):
+    def test_only_the_two_raw_names_change_and_the_view_keeps_country_aliases(self):
+        from goal2.core.views import Memory
+        from goal2.desktop.core_names import NamesPolicy
+        from goal2.engine.original_match.image import Image
+        from goal2.game.memory_names import read
+
         model = self.flow.model
         file, held = self.owner._goaldat, model.goaldat
+        initials, surnames = read(model.state.mem)
         self.assertEqual(len(held.player_names), len(file.player_names))
         different = [w for w in range(len(file.player_names))
-                     if (held.player_initials[w], held.player_names[w]) != (file.player_initials[w], file.player_names[w])]
+                     if (initials[w], surnames[w]) != (file.player_initials[w], file.player_names[w])]
         self.assertEqual(different, sorted({self.squad_word, self.pool_word}))
+        image = Image.from_memory_component(model.state.mem)
+        resolve = NamesPolicy(file).resolver(Memory(image))
+        for word, (initial, surname) in enumerate(zip(initials, surnames)):
+            self.assertEqual(f'{held.player_initials[word]} {held.player_names[word]}',
+                             resolve(word, f'{initial} {surname}'))
         self.assertEqual(held.country_names, file.country_names)
 
     def test_a_snapshot_change_keeps_the_names_and_one_snapshot_reads_once(self):

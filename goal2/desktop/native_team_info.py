@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 
 from goal2.core import views
+from goal2.desktop.core_names import resolver_for
 from goal2.desktop.native_desk_view import DeskCountry
 from goal2.desktop.native_player_cards import read_player_data
 from goal2.engine.original_match.image import Image
@@ -31,6 +32,7 @@ class NativeTeamInfoView:
     _world: tuple[DeskCountry, ...] = field(repr=False)
     _continental: tuple[DeskCountry, ...] = field(repr=False)
     _image: Image = field(repr=False, compare=False)
+    _display_name: object = field(default=None, repr=False, compare=False)
 
     def rankings(self, *, continental=False):
         return self._continental if continental else self._world
@@ -51,7 +53,7 @@ class NativeTeamInfoView:
         # country's stored twenty in order, with the XI in the first eleven.
         roster = views.squad(views.Memory(self._image), country)
         words = tuple(row['player'] for row in roster)
-        state, names = read_player_data(self._image, country, words)
+        state, names = read_player_data(self._image, country, words, display_name=self._display_name)
         # [confirmed: 1771:2F37, T170bt] Use the glyphs printed on this viewer's roster.
         return [dict(player_card(state, row['player'], names), role=row['code'], line=row['line'])
                 for row in roster]
@@ -66,7 +68,7 @@ class NativeTeamInfoView:
         return {'round': None, 'country': country, 'rows': rows}
 
 
-def read(campaign):
+def read(campaign, *, data_path=None):
     state, ledger = campaign.committed_snapshot()
     image = Image.from_state(state, engine_tables.load())
     managed, = image.managed_countries()
@@ -76,4 +78,5 @@ def read(campaign):
     opponent = DeskCountry(**desk['opponent']) if desk['opponent'] is not None else None
     world = tuple(DeskCountry(**row) for row in views.ranked_countries(image))
     continental = tuple(DeskCountry(**row) for row in views.ranked_countries(image, continental=True))
-    return NativeTeamInfoView(len(ledger), canonical_hash(state), managed, opponent, world, continental, image)
+    names = resolver_for(image, data_path, campaign.name_intent)
+    return NativeTeamInfoView(len(ledger), canonical_hash(state), managed, opponent, world, continental, image, names)

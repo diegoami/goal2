@@ -79,10 +79,12 @@ class NativeSeasonOwner:
     only that flow consumes replies until handoff/close. Observation packets are
     detached native boundaries, never a legacy career publication.
     """
-    def __init__(self,owner,state,*,frames=False,post_match_review=False,extra_players=(),watch=False):
+    def __init__(self,owner,state,*,frames=False,post_match_review=False,extra_players=(),watch=False,owner_substitutions=False):
         if type(frames) is not bool:raise ValueError('frames must be boolean')
         if type(post_match_review) is not bool:raise ValueError('post_match_review must be boolean')
         if type(watch) is not bool:raise ValueError('watch must be boolean')
+        if type(owner_substitutions) is not bool:raise ValueError('owner_substitutions must be boolean')
+        self.owner_substitutions=owner_substitutions
         native,_,country=_native(state)
         self._frames=frames
         self._post_match_review=post_match_review
@@ -325,6 +327,10 @@ class NativeSeasonOwner:
             options['post_match_review'] = True
         if self._extra_players:
             options['extra_players'] = list(self._extra_players)
+        if self.owner_substitutions:
+            from goal2.game.substitutions import owner_budget
+
+            options['substitutions'] = owner_budget(self.fixture.kind)
         self._phase = 'configuring'
         if self.fixture.watched:
             # [designed: T356, #570] a watched computer match has no pre-match, edits or review: only its frames

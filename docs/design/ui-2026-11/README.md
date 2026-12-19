@@ -325,6 +325,8 @@ changing its 14-character limit or the game rules.
   rows above the left column, the only cells the options and additions leave at their accepted spacing. The cues
   sit under the squad, and the space below the managers stays for status messages (T274). The cues clear during
   name entry.
+- [designed: owner playtest, T370] The native desk lists occupied extra squad places below the other reserves.
+  The navigation cue uses two lines when the roster has more than twenty players.
 - **Actions**: **↑↓** option, **Enter** open it; **Space** select squad; **T** team tactics; **F1** help,
   **F3** load a saved goal, **F4** load a saved summary, **F7** save, **F10** quit; *next player* with more
   than one manager.
@@ -620,8 +622,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   A dark solid surround makes off-field activity easier to see. Kit-coloured outfield discs, square keepers and
   magenta officials distinguish the markers. Nearby free positions keep players visible when samples coincide.
 - **Actions**: **↑↓** display (marks), **←→** speed, **R** result (quick result; it still stops at half time,
-  injuries, extra time and the shoot-out), **Space** pauses and enlarges commentary; Space/Enter resumes [designed: owner #597], **F9** sound, **Esc** / **Enter**
-  bench. A replay shows *REPLAY* where *R result* is.
+  injuries, extra time and the shoot-out), **Space** pauses and enlarges commentary; Space/Enter resumes [designed: owner #597], **F9** sound.
+  During live play, **Esc** opens the paused bench and **Enter** requests a substitution for the next legal stoppage
+  [designed: owner playtest, T372]. A replay shows *REPLAY* where *R result* is.
 - [confirmed: match-commentary.png, `↑↓,Pgup,Pgdn,Home,End-view commentary` and `Esc-play`; designed: owner playtest,
   2026-12-03, #1058; T306] While reading, the commentary holds every line of the match, each in its side's colour
   (T305): **↑↓** a line, **PgUp**/**PgDn** a page, **Home** the first, **End** the newest, **Esc** plays on. No

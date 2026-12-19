@@ -72,7 +72,8 @@ class NativeMatchView:
 
     def marking_targets(self, word):
         from goal2.game.live_marking import live_marking_targets
-        return live_marking_targets(word, self.eleven, self.opponents, self.players, self._setup)
+        eligible = self.squad if self.snapshot.data['context'] == 'pause' else self.eleven
+        return live_marking_targets(word, eligible, self.opponents, self.players, self._setup)
 
     def display_state(self,identities=None):
         """Detached full current records/memory; no old campaign/roster is copied."""

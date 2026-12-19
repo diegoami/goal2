@@ -720,9 +720,9 @@ class Match:
                speed=None, shootout_order=None, taker=None, edit_only=False,
                request_substitution=None, opportunity=None, captain=_NO_CAPTAIN, post_match_exit=None, names=None):
         """goal2's answer to the waiting decision; nothing given plays on.
-        edit_only: execute edits at a legal half-time/substitution menu, or team-tactics-only edits at an
-          ordinary pause/extra-time menu, and yield a fresh decision before Play. An ordinary subsequent answer continues;
-          no match tick occurs between edits. The pause arm never queues a substitution.
+        edit_only: execute a stopped-menu edit and yield a fresh decision before Play. At an ordinary
+          pause (#754), a standalone own_tactics or marking edit can select a player from the native
+          squad. An ordinary subsequent answer continues. No match tick occurs between edits.
         captain: at a configured pre_match decision, a Play-only input after all edits:
           an available current-XI word, or None for the original default. Omission preserves
           the configured captain. The original role-1 prompt consumes it through keys;
@@ -733,8 +733,8 @@ class Match:
         tactics: {element 1..8: bool} or the whole byte (bit e-1 = element e; F026; element 8 is man-to-man
           marking for the team).
         positions: {player: position code 0..13} (the formation: F028), made on SELECT TEAM by the original's R key.
-        marking: {player: opponent player word, or 0} (1771:49B8). Configured pre-match
-          edits also accept None for inherit; 0 is explicit protected zone, distinct from inherit.
+        marking: {player: opponent player word, or 0} (1771:49B8). In an ordinary pause edit or a
+          configured pre-match edit, 0 selects protected zone. Configured pre-match edits accept None for inherit.
         own_tactics: {player: {element 1..4: True, False or None for the team's}} (his own setting, 1771:4B61).
         names: {player word: text} with edit_only (T145): F2 on SELECT TEAM (named/seg_0791_13.c E44F, 1771:4859
           edit_player_name over the editor 214B:1086): the text is typed into the original's editor for the highlighted
@@ -814,12 +814,18 @@ class Match:
                 raise ValueError("request_substitution needs a desired boolean at an opt-in ordinary paused edit")
         # [designed: #663, goal2#599] An edit is a real stopped-menu visit without Play.
         # Default answers and the legacy in-play request API retain their existing behavior.
+        paused_personal = False
         if edit_only:
             context = self.st["waiting"]["context"]
             # [designed: goal2#610, #679] The original team-tactics menu is available
             # during a pause even when SELECT TEAM cannot make substitutions.
             paused_tactics = (context in ("pause", "extra_time") and (tactics is not None or bool(names))
                               and not (substitutions or positions or marking or own_tactics))
+            # [confirmed: F010, 0791 SELECT TEAM] The player's tactics editor
+            # is available during an ordinary pause independently of the swap gate.
+            paused_personal = (context == "pause" and not self.m.rd(S.SUBS_ALLOWED, 1)
+                               and bool(marking) != bool(own_tactics)
+                               and tactics is None and not (substitutions or positions or names))
             legal_bench = context in ("half_time", "substitution") and (
                 self.m.rd(S.SUBS_ALLOWED, 1)
                 or (bool(names) and not (substitutions or positions or marking or own_tactics)))
@@ -829,9 +835,10 @@ class Match:
             # budget gate and are not deferred. T135 also drives R/C positions through4952.
             pre_match = (context == "pre_match" and self.opts.get("pre_match_edits")
                          and (tactics is not None or substitutions or positions or own_tactics or marking or names))
-            if (not (legal_bench or paused_tactics or pre_match or request_substitution is not None) or quick
+            if (not (legal_bench or paused_tactics or paused_personal or pre_match
+                     or request_substitution is not None) or quick
                     or speed is not None or taker is not None or shootout_order is not None):
-                raise ValueError("edit_only needs a legal stopped bench, a tactics-only paused menu "
+                raise ValueError("edit_only needs a legal stopped bench, a supported paused-menu edit "
                                  "or a configured pre-match edit, without play-on inputs")
         if self.st["waiting"]["context"] == "set_piece":
             if names or substitutions or tactics or positions or marking or own_tactics or quick or speed is not None or shootout_order is not None:
@@ -916,58 +923,61 @@ class Match:
             if any(p not in squad or not 0 <= c <= 13 for p, c in positions.items()):
                 raise ValueError("positions: {player of the managed squad: position code 0..13}")
         other = self._squad(self.opts[TEAM_KEYS[1 - self.side]])
-        if pre_match_pairs:
+        personal_squad = self._squad(self.opts["managed"]) if paused_personal else live_squad
+        if pre_match_pairs or paused_personal:
             # [confirmed: T137/#724, F010; 4B61/49B8] Validate projected
             # membership/roles only; native keys own all status/table writes.
             if marking is not None and not isinstance(marking, dict):
-                raise ValueError("pre-match marking needs a player map")
+                raise ValueError("marking needs a player map")
             marks = {}
             for player, target in (marking or {}).items():
-                if type(player) not in (int, str) or (target is not None and type(target) is not int):
-                    raise ValueError("pre-match marking needs word keys and None/0/opponent goals")
+                if type(player) not in (int, str) or (type(target) is not int
+                        and not (pre_match_pairs and target is None)):
+                    raise ValueError("marking needs word keys and a valid target")
                 try:
                     player = int(player)
                 except ValueError as exc:
-                    raise ValueError("pre-match marking player must be a word") from exc
-                position = positions.get(player, self._player(player, PLAYER_POSITION)) if player in live_squad else 0
+                    raise ValueError("marking player must be a word") from exc
+                position = positions.get(player, self._player(player, PLAYER_POSITION)) if player in personal_squad else 0
                 if position == "club":
                     position = self._player(player, 7)
-                if (not player or player not in live_squad or position < 2
+                if (not player or player not in personal_squad or position < 2
                         or not self._available(player) or not self.m.rd(0x0C1E, 1)):
-                    raise ValueError("pre-match marking needs an available outfield squad player during setup")
+                    raise ValueError("marking needs an available outfield squad player during setup")
                 if target not in (None, 0) and (target not in other[1:11] or not self._available(target)):
-                    raise ValueError("pre-match marking target is outside available opponent slots2..11")
+                    raise ValueError("marking target is outside available opponent slots 2..11")
                 marks[player] = target
             marking = marks
         else:
             marking = {int(p): int(o) for p, o in (marking or {}).items()}
             if any(p not in squad[:11] or (o and o not in other[:11]) for p, o in marking.items()):
                 raise ValueError("marking: {player of the managed eleven: an opponent of their eleven, or 0}")
-        if pre_match_pairs:
+        if pre_match_pairs or paused_personal:
             # [T136/#722; F010 4B61] Preserve exact false/true/inherit and
             # validate every target before replay or original-key consumption.
             if own_tactics is not None and not isinstance(own_tactics, dict):
-                raise ValueError("pre-match own tactics need a player map")
+                raise ValueError("own tactics need a player map")
             own = {}
+            own_players = personal_squad if paused_personal else squad + pool
             for player, settings in (own_tactics or {}).items():
                 if type(player) not in (int, str) or not isinstance(settings, dict) or not settings:
-                    raise ValueError("pre-match own tactics need nonempty element maps")
+                    raise ValueError("own tactics need nonempty element maps")
                 try:
                     player = int(player)
                 except ValueError as exc:
-                    raise ValueError("pre-match own tactic player must be a word") from exc
-                if not player or player not in squad + pool:
-                    raise ValueError("pre-match own tactic player is outside current squad/pool")
+                    raise ValueError("own tactic player must be a word") from exc
+                if not player or player not in own_players:
+                    raise ValueError("own tactic player is outside current squad/pool")
                 goal = {}
                 for element, value in settings.items():
                     if type(element) not in (int, str) or (value is not None and type(value) is not bool):
-                        raise ValueError("pre-match own tactics require False/True/None")
+                        raise ValueError("own tactics require False/True/None")
                     try:
                         element = int(element)
                     except ValueError as exc:
-                        raise ValueError("pre-match own tactic element must be1..4") from exc
+                        raise ValueError("own tactic element must be 1..4") from exc
                     if not 1 <= element <= 4:
-                        raise ValueError("pre-match own tactic element must be1..4")
+                        raise ValueError("own tactic element must be 1..4")
                     goal[element] = value
                 own[player] = goal
         else:
@@ -1115,6 +1125,8 @@ class Match:
                               positions=answer.get("positions"), marking=answer.get("marking"), own=answer.get("own"),
                               request_substitution=answer.get("request_substitution"), names=answer.get("names"))
         plan.edit_only = bool(answer.get("edit_only"))
+        plan.require_protected_mark = (plan.edit_only
+                                       and (context or self.st.get("menu_context")) == "pause")
         return plan
 
     def pause(self):

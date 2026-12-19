@@ -23,8 +23,8 @@ class NativeSaveOwner:
         return (self.saved != self.campaign.revision or self.saved_capacity != self.campaign.squad_capacity
                 or self.saved_extras != self.campaign.extra_squad)
 
-    def desk_view(self) -> NativeDeskView:
-        return read(self.campaign)
+    def desk_view(self, *, data_path=None) -> NativeDeskView:
+        return read(self.campaign, data_path=data_path)
 
     def rename_manager(self, text, *, revision, manager):
         """[designed: T170cb] Publish a verified name from the opening Desk revision."""

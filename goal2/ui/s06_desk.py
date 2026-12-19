@@ -204,7 +204,8 @@ class DeskScreen(Screen):
         self.add_option("fixture list", self.fixture_list, enter="Fixture list")
         self.add_option("tournament", self.tournament, enter="Tournament")
         self.add_option("history", self.history, enter="History")
-        self.add_option("select squad", self.select_squad, key=Qt.Key.Key_Space, enter="Select squad")
+        self.select_squad_option = self.add_option(
+            "select squad", self.select_squad, key=Qt.Key.Key_Space, enter="Select squad")
         # Space is on its option, not on the bar, as the mockup draws it. [designed: s06-hub.html]
         for binding in self.bindings:
             if binding.keys == (Qt.Key.Key_Space,):
@@ -228,10 +229,25 @@ class DeskScreen(Screen):
                                                         ("new career", self.new_career, "New career"),
                                                         ("re-import data", self.reimport, "Re-import data"))):
             body.put(self.add_option(text, handler, enter=enter), MIDDLE_AT, 20 + 2 * index, MIDDLE_COLS, 2)
-        self.strip = GridStrip()
+        self.strip = None
+        self.size_roster(GridStrip.PAGE)
+
+    def size_roster(self, count):
+        if self.strip is not None:
+            if self.strip.count == count:
+                return
+            self.area.layout().removeWidget(self.strip)
+            self.strip.hide()
+            self.strip.deleteLater()
+        self.strip = GridStrip(count=count)
         for row in self.strip.rows:
             row.setCursor(Qt.CursorShape.ArrowCursor)   # the desk's strip is read only, as the original's
-        body.put(self.strip, STRIP_AT, 0, GridStrip.COLS, GridStrip.PAGE + 2)   # [confirmed: t156-013-hub.png] from the top
+        height = count + 2
+        self.area.put(self.strip, STRIP_AT, 0, GridStrip.COLS, height)
+        self.strip.show()
+        self.area.move(self.menu_hint, STRIP_AT, height, GridStrip.COLS, BODY_ROWS - height)
+        self.menu_hint.setText("↑↓ find option\nEnter select option" if count > GridStrip.PAGE
+                               else "Use ↑↓ to\nfind option\nHit Enter to\nselect option")
 
     # What is shown.
     def refresh(self):

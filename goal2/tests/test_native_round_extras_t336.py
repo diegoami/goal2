@@ -25,7 +25,7 @@ class ExtrasRound(_play.Play):
         (desk, day, pitch, driver, extras, stop-driver)."""
         from goal2.engine.original_match.image import Image
         from goal2.game import eligibility, engine_tables, native_extended
-        from goal2.ui.native_half_time import NativeHalfTimeScreen
+        from goal2.ui.native_half_time import NativeBenchStopScreen, NativeHalfTimeScreen
         from goal2.ui.native_review import NativeReviewScreen
         from goal2.ui.s15_match_menu import MenuScreen
         from goal2.ui.s16_choose import ChooseScreen
@@ -73,9 +73,11 @@ class ExtrasRound(_play.Play):
             elif isinstance(screen, NativeHalfTimeScreen) and screen.phase == 'ready' and on_half_time is not None:
                 if on_half_time(screen):
                     return
-                self.key(Qt.Key.Key_Return)
+                self.key(Qt.Key.Key_Space)
+            elif isinstance(screen, NativeBenchStopScreen) and screen.phase == 'ready':
+                self.key(Qt.Key.Key_Space)
             elif ((screen is pitch and pitch.stop_box.open)
-                  or (isinstance(screen, (NativeHalfTimeScreen, NativeReviewScreen)) and screen.phase == 'ready')):
+                  or (isinstance(screen, NativeReviewScreen) and screen.phase == 'ready')):
                 self.key(Qt.Key.Key_Return)
         return desk, day, pitch, driver, extras, drive_stops
 

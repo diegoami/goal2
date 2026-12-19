@@ -54,6 +54,7 @@ on GitHub, not in these files (CLAUDE.md rule 9). [designed: owner, 2026-11-27]
 - [desktop-management.md](desktop-management.md): the `goal2/desktop` window. It takes no new UI work.
 - [watched-jobs.md](watched-jobs.md): the process bridge both windows' matches run through.
 - [releases/v0.1.0.md](releases/v0.1.0.md): the v0.1 release notes.
+- [releases/v0.2.0.md](releases/v0.2.0.md): the v0.2 release notes (draft until published).
 
 ## History
 
