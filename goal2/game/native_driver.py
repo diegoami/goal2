@@ -358,7 +358,11 @@ class NativeMatchDriver:
     def answer_pause(self, decision, values):
         """[designed: T170al/T170ap] One paused edit or explicit Play."""
         from goal2.game.pause_edit import validate_pause_edit
-        self._answer_verified_stop(decision, values, 'pause', 'pause_edit', validate_pause_edit)
+
+        def validate(data, answer):
+            validate_pause_edit(data, answer, mark_targets=self.stopped_view.marking_targets)
+
+        self._answer_verified_stop(decision, values, 'pause', 'pause_edit', validate)
 
     def answer_substitution(self, decision, values):
         """[designed: T170an] One legal pair or explicit Play at a verified stop."""

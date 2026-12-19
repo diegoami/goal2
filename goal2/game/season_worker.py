@@ -297,9 +297,10 @@ class SeasonWorker:
                     except ValueError as exc:
                         raise SeasonRequestError(str(exc)) from exc
                 if header.get('pause_edit') is True:
+                    from goal2.game.live_marking import worker_marking_targets
                     from goal2.game.pause_edit import validate_pause_edit
                     try:
-                        validate_pause_edit(waiting, answer)
+                        validate_pause_edit(waiting, answer, mark_targets=lambda word: worker_marking_targets(match, word))
                     except ValueError as exc:
                         raise SeasonRequestError(str(exc)) from exc
                 if header.get('extra_time_edit') is True:
@@ -319,6 +320,10 @@ class SeasonWorker:
                 try:
                     match.answer(**answer)
                 except ValueError as exc:
+                    # [confirmed: goal2-archaeology #754, T147] Personal pause edits are validated before consumption.
+                    if (header.get('pause_edit') is True and match.waiting is waiting
+                            and ('own_tactics' in answer or 'marking' in answer)):
+                        raise SeasonRequestError(str(exc)) from exc
                     # [confirmed: archaeology T133-T137/#715/#717/#720/#722/#724] These input
                     # validations precede guest/replay consumption. A bad roster
                     # pair, position, own/marking value or captain can repair the same decision.

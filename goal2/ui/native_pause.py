@@ -1,4 +1,4 @@
-"""[designed: T170al/T170ap] Request and team tactics at a verified native pause."""
+"""[designed: T170al/T170ap, T368] Requests and tactics at a verified native pause."""
 
 from types import SimpleNamespace
 
@@ -67,11 +67,13 @@ class NativePauseScreen(NativeBenchStopScreen):
     def build_controls(self):
         super().build_controls()
         self.bind((Qt.Key.Key_X,), 'Request or cancel substitution', self.toggle_request, shown=False)
-        self.bind((Qt.Key.Key_T,), 'his tactics', self.explain_own_tactics, shown=False)
+        self.own_tactics = self.bench_action('his tactics', None, self.open_own_tactics)
+        self.bind((Qt.Key.Key_T,), 'his tactics', self.open_bench_player_tactics)
 
-    def explain_own_tactics(self):
+    def select_player(self, row):
+        super().select_player(row)
         if self.available():
-            self.status.setText('Individual tactics can be changed at half-time or a legal substitution stop.')
+            self.refresh_controls()
 
     def set_navigation(self, enabled):
         super().set_navigation(enabled)
@@ -86,6 +88,9 @@ class NativePauseScreen(NativeBenchStopScreen):
         requested = data.get('request_substitution')
         can_request = type(requested) is bool and data.get('substitutions_now') is False
         managed = self.snapshot.sides[self.side] == self.snapshot.managed_country
+        word = self.players[self.row]
+        self.own_tactics.setEnabled(managed and data['substitutions_now'] is False
+                                    and bool(word) and word in self.snapshot.squad)
         self.request_button.setVisible(can_request and managed)
         self.request_button.setEnabled(can_request and managed)
         label = 'Cancel request' if requested else 'Request substitution'
