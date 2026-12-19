@@ -79,6 +79,8 @@ class MenuPlan:
         self.presses = 0                  # presses spent on the current job (a bound against a refusal)
         self.in_own = False
         self.own_failed = False
+        self.require_protected_mark = False
+        self._mark_status = 0
         self.done, self.refused = [], []  # jobs made; (job, why) refused
         self.requested = False
         self.menu_reads_after_play = 0
@@ -251,6 +253,9 @@ class MenuPlan:
         return self.name_keys.pop(0)
 
     # -- a player's own tactics (1771:4B61) ---------------------------------------------------------------
+    def observe_mark_state(self, status):
+        self._mark_status = status
+
     def own_key(self, row, own_set, marking_word, team_set, can_mark):
         """row: DS:0F38; own_set: his +0xF; marking_word: his DS:9A3E slot word; can_mark: row 5 is shown."""
         job = self.jobs[self.job]
@@ -265,7 +270,10 @@ class MenuPlan:
                 if self.presses > 3 * len(wanted) + 3:
                     return self._own_refused(job, f"own tactic {e} not reached")
                 return self.act(ENTER)
-        if mark is not None and marking_word != mark:
+        # [confirmed: F010, 1771:49B8] Both automatic and zone can have a zero
+        # marking word. The 0x40 status bit distinguishes an explicit choice.
+        if mark is not None and (marking_word != mark
+                                 or self.require_protected_mark and not self._mark_status & 0x40):
             if not can_mark:
                 return self._own_refused(job, "the original offers no man-marking for this player")
             if row != 5:
