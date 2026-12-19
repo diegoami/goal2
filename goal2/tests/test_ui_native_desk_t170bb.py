@@ -88,8 +88,10 @@ class Journey(unittest.TestCase):
             self.assertEqual(desk.play_kind.text(), 'friendly home')
             self.assertEqual(desk.opponent_ranks['world'].text(), str(view.fixture.opponent.world_rank))
             self.assertEqual(desk.opponent_ranks['continent'].text(), str(view.fixture.opponent.continent_rank))
+            left_codes = {3: 'b', 7: 'm', 10: 'w'}
+            self.assertTrue({3, 7} <= {row.position for row in view.squad})
             self.assertEqual([tuple(row) for row in desk.strip.shown_texts()],
-                             [(r.code, r.name) for r in view.squad])
+                             [(left_codes.get(row.position, row.code), row.name) for row in view.squad])
             self.assertTrue(desk.strip.gap.isVisible())
             self.key(Qt.Key.Key_F1)
             self.assertIsInstance(self.window.current(), HelpScreen)

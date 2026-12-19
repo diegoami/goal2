@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 from goal2.data.goaldat import load as load_goaldat
+from goal2.desktop.core_roles import role_code
 from goal2.desktop.model import CHAMPIONSHIPS, CONTINENTS, MANAGER, PHASES, STAGES, WORLD_CUP
 from goal2.ui.native_match_day import NativeMatchDay
 from goal2.ui.s06_desk import DeskScreen
@@ -65,7 +66,9 @@ class NativeDeskScreen(DeskScreen):
         self.opponent_kind.setText(cue)
         self.play_opponent.setText(opponent)
         self.play_kind.setText(cue)
-        self.strip.show_rows(view.team.name, [(row.code, row.line, row.name) for row in view.squad])
+        roster = [(role_code({'position': row.position, 'code': row.code}), row.line, row.name)
+                  for row in view.squad]
+        self.strip.show_rows(view.team.name, roster)
         # [designed: owner playtest] Show the open places on the desk before the player opens Squad.
         campaign = self.model.campaign
         capacity = campaign.squad_capacity
