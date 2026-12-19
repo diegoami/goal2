@@ -56,9 +56,9 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QWidget
 from goal2.desktop.match_view import MAX_BACKLOG, PLAYBACK_RATE, Display
 from goal2.desktop.pygame_viewer import MARKS
 from goal2.ui import cells, theme
-from goal2.ui.cells import CellLabel, CellPara, Cells
+from goal2.ui.cells import CellLabel, CellPara, Cells, FittedCellLabel
 from goal2.ui.corner_block import CornerBlock
-from goal2.ui.frame import Frame
+from goal2.ui.frame import Frame, PanelOutline
 from goal2.ui.kits import for_fixture
 from goal2.ui.pitch import HOME, PitchWidget, side_colour
 from goal2.ui.readable_text import Excerpt, recent_cells
@@ -89,6 +89,7 @@ PITCH_COLS, PITCH_ROWS = 64, BODY_ROWS - PITCH_AT
 FIELD_ROWS = 18           # the rows the field's drawing takes, centred in the pitch's (T212's size, T179/#573 own the drawing)
 COMMENTARY_AT = PITCH_COLS + 1
 COMMENTARY_COLS = BODY_COLS - COMMENTARY_AT
+READING_AT = 49   # [derived: match-commentary.png] The reading panel starts just beyond midfield.
 COMMENTARY_FRAME_ROWS = PITCH_ROWS - 1   # a row under the pitch's top, down to the key line
 INNER_ROWS = COMMENTARY_FRAME_ROWS - 1   # under the frame's rule: the commentary, what was said, your side
 HANG_ON = "HANG ON A TICK"   # [confirmed: t156-267-quick-hang-on.png, "HANG ON"; T156-R1 step 2's full words]
@@ -728,6 +729,36 @@ class PitchScreen(Screen):
         # a row under the pitch's top: the commentary's first lines are then in the page's second band (and the pitch's surround, its first
         # row of dots, is not beside a rule)
         body.put(frame, COMMENTARY_AT, PITCH_AT + 1, COMMENTARY_COLS, COMMENTARY_FRAME_ROWS)
+        self.live_commentary = frame
+        # [designed: owner playtest, T374; confirmed layout: match-commentary.png] Keep the score above a full-height reader.
+        self.commentary_reader = reader = Cells(BODY_COLS - READING_AT, PITCH_ROWS, "commentaryReader")
+        reader.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        reader.setStyleSheet(f"#commentaryReader {{ background: {theme.GROUND}; }}")
+        self.commentary_entries = []
+        for index in range(reader.rows):
+            entry = FittedCellLabel("", "value", limit=reader.cols - 2)
+            reader.put(entry, 1, index, reader.cols - 2)
+            self.commentary_entries.append(entry)
+
+        def edges():
+            right, bottom = reader.width() - 1, reader.height() - 1
+            return ((0, 0, right, 0), (0, bottom, right, bottom), (0, 0, 0, bottom), (right, 0, right, bottom))
+
+        reader.grid.addWidget(PanelOutline(reader, edges, colour=theme.HEADING))
+        body.put(reader, READING_AT, PITCH_AT, reader.cols, reader.rows)
+        reader.hide()
+        self.commentary_offset = 0
+
+    def show_commentary_page(self):
+        end = len(self.lines) - self.commentary_offset
+        start = max(0, end - len(self.commentary_entries))
+        for row, entry in enumerate(self.commentary_entries):
+            index = start + row
+            if index < end:
+                _set(entry, self.lines[index])
+                colour(entry, self.side_tone(self.line_teams[index]))
+            else:
+                entry.clear()
 
     def _place_note(self):
         """What the bench or a key said takes the rows its words need over your side's row; the commentary the rest."""
@@ -861,21 +892,22 @@ class PitchScreen(Screen):
     def scroll_commentary(self, key) -> bool:
         """While reading [T306]: ↑↓ a line, PgUp/PgDn a page, Home the match's first line, End the newest; Esc plays
         on, as the original's `Esc-play`. Other keys keep their meaning."""
-        board = self.pitch
-        page = max(1, board.commentary_page - 1)
+        reader = self.commentary_reader
+        page = max(1, reader.rows - 1)
         steps = {Qt.Key.Key_Up: 1, Qt.Key.Key_Down: -1, Qt.Key.Key_PageUp: page, Qt.Key.Key_PageDown: -page}
+        oldest = max(0, len(self.lines) - reader.rows)
         if key in steps:
-            board.commentary_offset = max(0, board.commentary_offset + steps[key])
+            self.commentary_offset = max(0, min(oldest, self.commentary_offset + steps[key]))
         elif key == Qt.Key.Key_Home:
-            board.commentary_offset = 10 ** 9   # clamped to the first line when painted
+            self.commentary_offset = oldest
         elif key == Qt.Key.Key_End:
-            board.commentary_offset = 0
+            self.commentary_offset = 0
         elif key == Qt.Key.Key_Escape:
             self.toggle_commentary()
             return True
         else:
             return False
-        board.update()
+        self.show_commentary_page()
         return True
 
     def resizeEvent(self, event):
@@ -903,7 +935,8 @@ class PitchScreen(Screen):
     def refresh(self):
         controller = self.controller
         shown = controller.shown()
-        for event in shown[self._seen:]:
+        fresh = shown[self._seen:]
+        for event in fresh:
             if event["kind"] == "commentary" or event["kind"] == "decision":
                 self.lines.append(commentary_line(event))
                 self.line_teams.append(event["data"].get("team") if event["kind"] == "commentary" else None)
@@ -943,9 +976,8 @@ class PitchScreen(Screen):
         if requested or opportunity:
             self._place_badge()
             self.request_badge.raise_()
-        if self.pitch.enlarged:
-            self.pitch.commentary = self.lines
-            self.pitch.commentary_colours = [self.side_tone(t) for t in self.line_teams]
+        if fresh and not self.commentary_reader.isHidden():
+            self.show_commentary_page()
 
     def side_tone(self, team):
         """[confirmed: match-commentary.png; T305] A line's colour: its side's kit, the value colour with no side."""
@@ -976,10 +1008,12 @@ class PitchScreen(Screen):
             return
         paused = not getattr(self.controller, 'commentary_paused', False)
         self.controller.commentary_paused = paused
-        self.pitch.enlarged = paused
-        self.pitch.commentary = self.lines
-        self.pitch.commentary_colours = [self.side_tone(t) for t in self.line_teams]
-        self.pitch.commentary_offset = 0
+        self.commentary_offset = 0
+        self.live_commentary.setVisible(not paused)
+        self.commentary_reader.setVisible(paused)
+        if paused:
+            self.commentary_reader.raise_()
+            self.show_commentary_page()
         self.scroll_binding.shown = paused
         # while reading, ↑↓ scroll and Esc plays on (the original's `Esc-play`): the bar says so
         self.display_binding.shown = not paused
