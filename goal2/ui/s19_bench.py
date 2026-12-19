@@ -321,6 +321,11 @@ class BenchAnswer:
 class RequestButton(QPushButton):
     """The explicit request or cancel button: one row of the cells, its text between a cell's edges. [designed: T203; T212 on the cells]"""
 
+    def __init__(self):
+        super().__init__()
+        # [designed: owner playtest] The bench owns Space and Esc after a mouse request.
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
     def sizeHint(self):
         return QSize(int(BUTTON_COLS * cells.cell_w(self)), cells.row_px(self))
 

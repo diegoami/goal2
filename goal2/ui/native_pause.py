@@ -109,7 +109,7 @@ class NativePauseScreen(NativeBenchStopScreen):
         elif requested is True:
             self.status.setText('Substitution requested. Choose Play to wait for the next legal opportunity.')
         elif self._desired is False:
-            self.status.setText('Substitution request cancelled.')
+            self.status.setText('Substitution request cancelled. Space resumes play.')
         self._desired = None
 
     def toggle_request(self):
