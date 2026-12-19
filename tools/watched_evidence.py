@@ -7,7 +7,8 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "05cbc108986eeca2c05483f02672d5234226c82b"
+SOURCE = "16698f8f19e177dd23bc26c4d8d2e44a9d29ce0b"
+# [designed: T368] The merged T147 changes match.py and screens.py for ordinary-pause tactics.
 # [designed: T234/#819] Accepted T138b full selected-bench facade.
 # Only three runtime files change; retain the link-complete README override.
 # All port bodies/tables and default consumers remain unchanged.

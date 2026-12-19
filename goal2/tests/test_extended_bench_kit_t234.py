@@ -8,7 +8,7 @@ import unittest
 from goal2.tests import pypy_engine
 from goal2.tests.test_prematch_preview_t170s import reference_raw
 
-SOURCE = '05cbc108986eeca2c05483f02672d5234226c82b'     # [designed: T350] the merged T145 re-vendor (T330 c6421600, T327 8255673f, T170ch cf89f932); T234 adopted a492059d
+SOURCE = '16698f8f19e177dd23bc26c4d8d2e44a9d29ce0b'
 ROOT = Path(__file__).resolve().parents[2]
 
 
