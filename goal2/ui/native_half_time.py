@@ -8,7 +8,6 @@ from PySide6.QtGui import QAction
 from goal2.game.country_card import PLAYER_DEFAULTS, TEAM_TACTICS, card
 from goal2.game.player_card import card as player_card, readiness
 from goal2.ui import theme
-from goal2.ui.native_pause import NativePauseTacticsScreen
 from goal2.ui.native_review import NativeReviewScreen, ReviewButton
 from goal2.ui.pitch import HOME
 from goal2.ui.s15_match_menu import MenuScreen
@@ -111,7 +110,10 @@ class NativeEditableStopScreen(NativeReviewScreen):
             return
         word = self.players[self.row]
         record = self.snapshot.record(word)
-        target = record[7] if club else (record[6] + 1) % 14
+        from goal2.ui.s08_squad import shift_held
+
+        step = -1 if shift_held(self.window_) else 1
+        target = record[7] if club else (record[6] + step) % 14
         if self.apply_edit({'positions': {word: target}}):
             self._edited_player = word
 
@@ -219,13 +221,17 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
     def __init__(self, pitch, waiting):
         self.minute = waiting['event']['minute']
         self.tactics_editor = None
+        self._tactic_refusal = ''
         self._show_managed_first = True
         self._last_swap = None
         self.incoming = None
         super().__init__(pitch, waiting)
 
     def build_review(self):
-        build_bench_layout(self, 20 + self._extra_count, self.select_player, None)
+        self.build_bench()
+
+    def build_bench(self, request=None):
+        build_bench_layout(self, 20 + self._extra_count, self.select_player, request)
         self.body, self.roster, self.status = self.area, self.strip, self.note
         self.player, self.name_line = self.card.name, self.card.name_line
         self.budget = self.counter
@@ -235,13 +241,16 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
     def build_controls(self):
         if self.uses_substitutions:
             self.substitute = self.bench_action('Substitute', Qt.Key.Key_X, self.substitution, shown=False)
-            self.own_tactics = self.bench_action('his tactics', Qt.Key.Key_T, self.open_own_tactics)
+            self.own_tactics = self.bench_action('his tactics', None, self.open_own_tactics)
+            self.bind((Qt.Key.Key_T,), 'his tactics', self.open_bench_player_tactics)
             self.next_position = self.bench_action('next position', Qt.Key.Key_R,
                                                    lambda: self.change_position(club=False))
             self.club_position = self.bench_action('club position', Qt.Key.Key_C,
                                                    lambda: self.change_position(club=True))
         self.tactics_button = self.bench_action('Team tactics', self.team_tactics_key, self.open_tactics, shown=False)
-        self.bench_action('Play', Qt.Key.Key_Space, self.exit_review, shown=False)
+        self.bench_action('Play', Qt.Key.Key_Space, self.exit_review)
+        if self.uses_substitutions:
+            self.bind((), 'previous position', None, captions=('Shift+R',))
         for binding in self.bindings:
             if binding.keys in ((Qt.Key.Key_Left, Qt.Key.Key_Right), (Qt.Key.Key_Up,),
                                 (Qt.Key.Key_Down,), (Qt.Key.Key_S,)):
@@ -298,7 +307,8 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
         mode = 'SUBSTITUTION CONFIRMED' if self._last_swap else self.opportunity_label if legal else VIEW
         self.mode_label.setText(mode)
         colour(self.mode_label, MAKE_NOW_GREEN if managed and legal and left and not self._last_swap else theme.VALUE)
-        self.budget.setText(NO_MORE if not left else UNLIMITED if left == 255 else f'substitutions left {left}')
+        friendly = self.pitch.controller.pending.kind == 1 and getattr(self.driver.owner, 'owner_substitutions', False)
+        self.budget.setText(NO_MORE if not left else UNLIMITED if friendly or left == 255 else f'substitutions left {left}')
         if not self.uses_substitutions:
             self.set_enter('', self.exit_review)
             return
@@ -313,11 +323,24 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
     def tactics_available(self, data):
         return data['substitutions_now'] is True
 
+    def open_bench_player_tactics(self):
+        if self.available():
+            if self.own_tactics.isEnabled():
+                return self.own_tactics.trigger()
+            self.status.setText('Choose a player in your current twenty to change individual tactics.')
+
     def show_player(self):
         word = self.players[self.row]
         self.card.setVisible(bool(word))
         if word:
-            self.card.set_card(player_card(self.state, word, self.data))
+            player = player_card(self.state, word, self.data)
+            view = self.snapshot
+            if word in view.squad and view.record(word)[6] >= 2:
+                target = view.marking_word(word)
+                if 0 < target < len(self.data.player_names):
+                    protected = ' P' if view.record(word)[16] & 0x40 else ''
+                    player['mark'] = f'{self.data.player_initials[target]} {self.data.player_names[target]}{protected}'
+            self.card.set_card(player)
 
     def show_roster(self, heading):
         managed = self.snapshot.sides[self.side] == self.snapshot.managed_country
@@ -384,6 +407,8 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
             return self.window_.push(menu)
 
     def open_tactics(self, back='substitutions'):
+        from goal2.ui.native_pause import NativePauseTacticsScreen
+
         if self.tactics_button.isEnabled() and (self.available() or back == 'match menu'):
             self.tactics_editor = NativePauseTacticsScreen(self, back=back)
             return self.window_.push(self.tactics_editor)
@@ -405,7 +430,8 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
             self._last_swap = swap
         super().show_view(view)
         if self.tactics_editor is not None and self.tactics_editor.pending:
-            self.tactics_editor.accept_view(self.status.text())
+            self.tactics_editor.accept_view(self._tactic_refusal or self.status.text())
+            self._tactic_refusal = ''
         if not self.status.text():
             if self._last_swap is None:
                 if self.uses_substitutions and view.snapshot.data['substitutions_now']:
@@ -416,6 +442,15 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
                 incoming = self.data.player_names[self._last_swap['on']]
                 outgoing = self.data.player_names[self._last_swap['off']]
                 self.status.setText(f'{incoming} on for {outgoing} off.')
+
+    def update_review(self):
+        if self.tactics_editor not in self.window_.stack:
+            self.tactics_editor = None
+        if (self.phase == 'editing' and not self.driver.pending and self.waiting_here()
+                and self.tactics_editor is not None and self.tactics_editor.pending):
+            self._tactic_refusal = self.driver.message
+            self.request_read()
+        return super().update_review()
 
     def retry(self, message):
         super().retry(message)

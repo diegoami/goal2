@@ -180,6 +180,8 @@ class Window(unittest.TestCase):
             stage(number + 1, wanted)
             self.assertIsInstance(case.win.current(), HelpScreen)
             self.assertEqual(editor.lines()[4][1], display)
+            expected_mark = f'{display} P' if wanted else display
+            self.assertEqual(bench.card.card['mark'], expected_mark)
             case.key(Qt.Key.Key_Escape)
         case.key(Qt.Key.Key_Escape)
         self.assertIs(case.win.current(), bench)

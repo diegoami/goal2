@@ -80,7 +80,7 @@ class NativeMatchDay(QObject):
         # [designed: T335, T336] The campaign's filled extra places: the held match lists them on its bench.
         extras = [word for word in (campaign.extra_squad if campaign is not None else ()) if word is not None]
         self.native = NativeSeasonOwner(owner, state, frames=True, post_match_review=True, extra_players=extras,
-                                        watch=watch_computer)
+                                        watch=watch_computer, owner_substitutions=campaign is not None)
         if self.native.managed_country != country:
             self.native.close()
             raise ValueError('The identity model belongs to another native country.')

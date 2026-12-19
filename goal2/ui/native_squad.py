@@ -6,7 +6,7 @@ from goal2.core.views import Memory, pool, squad
 from goal2.desktop.core_names import resolver_for
 from goal2.desktop.native_player_cards import read_player_data
 from goal2.engine.original_match.image import Image
-from goal2.game import engine_tables
+from goal2.game import engine_tables, roles
 from goal2.game.campaign_pool import fold
 from goal2.game.native_assistant_job import NativeAssistantJob
 from goal2.game.native_squad_job import NativeSquadJob
@@ -18,10 +18,6 @@ _WAIT = {'position': 'Changing position…', 'pool_pick': 'Checking pool selecti
 _REFUSALS = {'finals': 'Cannot alter squad during finals.', 'tour': 'Cannot alter squad whilst on tour.'}
 _ACTIONS = {'position': 'player-position', 'roster_move': 'squad-move', 'player_name': 'player-name'}
 
-
-def _row(source):
-    return {'id': source['player'], 'role': source['code'], 'line': source['line'],
-            'position': source['position']}
 
 
 class _NativeSquadModel:
@@ -38,6 +34,7 @@ class _NativeSquadModel:
         words = tuple(row['player'] for row in roster)
         # [designed: #1144] The existing country profile follows a player into the squad after recruitment.
         self.state, self.goaldat = read_player_data(image, managed, words, display_name=resolver_for(image, data_path, campaign.name_intent))
+        self._role_table = roles.tables(self.state)
         self._country_name = memory.country_name(managed)
         self._squad = tuple(roster)
         # [designed: T334] The 22-place overlay beside the engine state, in the shape S08's size control reads.
@@ -50,12 +47,18 @@ class _NativeSquadModel:
         if any(not 1 <= row['player'] < len(self.state.players) for row in self._pool):
             raise ValueError('The native pool contains an invalid player.')
 
+    def _row(self, source):
+        """[designed: #283] Squad and Pool use the same case-sensitive role display as the player card."""
+        position = source['position']
+        code, line = roles.role(self.state, position, cache=self._role_table)
+        return {'id': source['player'], 'role': code, 'line': line, 'position': position}
+
     def view(self):
-        view = {'country_name': self._country_name, 'players': [_row(row) for row in self._squad]}
+        view = {'country_name': self._country_name, 'players': [self._row(row) for row in self._squad]}
         if self.state.squad_capacity != 20:
             # [designed: T336] A selected extra is a pool word: his row is the pool's, shown on the squad pane.
             pool = {row['player']: row for row in self._pool}
-            view['players'] += [_row(pool[word]) for word in self._extras if word is not None and word in pool]
+            view['players'] += [self._row(pool[word]) for word in self._extras if word is not None and word in pool]
             view['squad_slots'] = [row['player'] for row in self._squad] + list(self._extras)
         return view
 
@@ -78,7 +81,7 @@ class _NativeSquadModel:
     def pool_view(self, *, query='', position=None):
         query = fold(query)
         selected = {word for word in self._extras if word is not None}   # [designed: T336] visible_pool hides them
-        return {'reserves': [_row(row) for row in self._pool
+        return {'reserves': [self._row(row) for row in self._pool
                              if (position is None or row['position'] == position) and row['player'] not in selected
                              and query in fold(self.goaldat.player_names[row['player']])]}
 

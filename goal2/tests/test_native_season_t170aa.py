@@ -77,6 +77,27 @@ def boundary(state,call=0,status='ready',fixtures=(),pages=()):
 
 
 class Pure(unittest.TestCase):
+    def test_owner_budgets_are_sent_only_to_managed_matches(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from goal2.game.native_season import NativeSeasonOwner
+
+        owner = NativeSeasonOwner.__new__(NativeSeasonOwner)
+        owner._frames = True
+        owner._post_match_review = True
+        owner._extra_players = ()
+        owner._request = Mock()
+        for kind, watched, enabled, expected in (
+                (1, False, True, {'frames': True, 'post_match_review': True, 'substitutions': 255}),
+                (3, False, True, {'frames': True, 'post_match_review': True, 'substitutions': 5}),
+                (1, True, True, {'frames': True}),
+                (1, False, False, {'frames': True, 'post_match_review': True})):
+            with self.subTest(kind=kind, watched=watched, owner_budget=enabled):
+                owner.fixture = SimpleNamespace(kind=kind, watched=watched)
+                owner.owner_substitutions = enabled
+                owner._configure_match()
+                owner._request.assert_called_with('configure', **expected)
+
     def make(self,fail=False):
         p,d=seed();owner=SimpleNamespace(state='untouched');keeper=object()
         with patch('goal2.game.engine_process.EngineProcess',FakeEngine):shared=MatchEngine.join(owner,keeper)

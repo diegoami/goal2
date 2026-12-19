@@ -336,8 +336,8 @@ acknowledgements, and the match the player watched is the match the engine publi
   A saved goal's replay has no commentary and says what its record holds there (the minute and the scorer, the score).
 - **Keys** [confirmed: E031 C39–C40, C08; T156-R1 steps 45, 267]: **←→** speed, **↑↓** the five display styles
   (role codes first), **Space** a larger commentary reading panel and back, **R** quick result (every sample is
-  acknowledged as it arrives; *HANG ON A TICK* stands where *R result* was, `t156-267-quick-hang-on`), **F9** says
-  goal2 has no sound and does nothing else, **Esc** / **Enter** request the bench (`pause`).
+  acknowledged as it arrives; *HANG ON A TICK* stands where *R result* was, `t156-267-quick-hang-on`), **F9**
+  toggles the authored kick and whistle cues in watched play [designed: #431]. **Esc** / **Enter** requests the approved bench at the next verified pause.
 - **The stops** [designed: T167; T180]: once every sample before it is shown, the controller holds the decision the
   match waits on (`stop`) and the match day shows it (below): no stop keeps a default answer. The other side's
   substitution (S18's notice) and a bench answer's report that refuses a pair (S19) hold the display until a key; the

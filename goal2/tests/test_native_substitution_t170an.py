@@ -224,6 +224,11 @@ class Window(unittest.TestCase):
         self.assertEqual(retry.budget.text(), 'substitutions left 1')
         case.key(Qt.Key.Key_Escape)
         self.assertIs(case.win.current(), retry)
+        case.key(Qt.Key.Key_Space)
+        self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 6, 'answer': {}}))
+        case.owner.reply('answer')
+        case.tick()
+        self.assertIs(case.win.current(), case.screen)
 
 
 def actual_substitution(raw):

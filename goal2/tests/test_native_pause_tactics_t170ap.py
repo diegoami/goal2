@@ -91,6 +91,7 @@ class Window(unittest.TestCase):
         case.key(Qt.Key.Key_Right)
         self.assertFalse(self.pause.tactics_button.isEnabled())
         case.key(Qt.Key.Key_Left)
+        case.key(Qt.Key.Key_Escape)
         case.key(Qt.Key.Key_T)
         editor = case.win.current()
         self.assertIsInstance(editor, TeamTacticsScreen)
@@ -138,9 +139,10 @@ class Window(unittest.TestCase):
         self.assertEqual(editor.answer.team_tactics, self.data['tactics'])
 
         case.key(Qt.Key.Key_Escape)
+        case.key(Qt.Key.Key_Space)
         self.assertIs(case.win.current(), self.pause)
         self.assertEqual(self.pause.request_button.text(), 'Cancel request')
-        case.key(Qt.Key.Key_Return)
+        case.key(Qt.Key.Key_Space)
         self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 4, 'answer': {}}))
         case.owner.reply('answer')
         case.tick()
@@ -152,6 +154,7 @@ class Window(unittest.TestCase):
         from PySide6.QtCore import Qt
 
         case = self.case
+        case.key(Qt.Key.Key_Escape)
         case.key(Qt.Key.Key_T)
         case.key(Qt.Key.Key_Return)
         self.assertTrue(self.pause.tactics_editor.pending)
