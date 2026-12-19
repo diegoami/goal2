@@ -19,6 +19,8 @@ from goal2.ui.match_sound import MatchSounds, WHISTLE_STOPS
 from goal2.ui.replays import GoalWindow
 from goal2.ui.s17_pitch import HANG_ON, REQUESTED, PitchScreen
 
+SUBSTITUTION_QUEUED = 'Substitution requested. Open the bench at the next stoppage.'
+
 
 def watched_state(image, identities):
     """[designed: T356, #570] Decoder-only state of a watched computer match: both squads and the roles come from the route
@@ -67,12 +69,16 @@ class NativeEventNames:
         if event['kind'] == 'commentary':
             players, template = data.get('players'), data.get('template')
             if (isinstance(players, (list, tuple)) and len(players) == 2
-                    and all(type(word) is int and 0 <= word < N_PLAYERS for word in players)
-                    and any(word >= FIRST for word in players)
                     and type(template) is int and 0 <= template < len(self.templates)):
-                surnames = [self.names(word)[1].partition(' ')[2] if word else '' for word in players]
-                text = self.templates[template].replace('\x01', f' {surnames[0]} ').replace('\x02', f' {surnames[1]} ')
-                data['text'] = ' '.join(text.split())
+                text = self.templates[template]
+                # [confirmed: Match._flush, commentary ring] Unused player words need not identify a player.
+                named = [(marker, word) for marker, word in zip(('\x01', '\x02'), players) if marker in text]
+                if (all(type(word) is int and 0 <= word < N_PLAYERS for _, word in named)
+                        and any(word >= FIRST for _, word in named)):
+                    for marker, word in named:
+                        surname = self.names(word)[1].partition(' ')[2] if word else ''
+                        text = text.replace(marker, f' {surname} ')
+                    data['text'] = ' '.join(text.split())
         else:
             for id_field, name_field in (('player', 'name'), ('off', 'off_name'), ('on', 'on_name')):
                 word = data.get(id_field)
@@ -121,6 +127,7 @@ class NativePitchController:
         self._events = []; self._goal_seen = 0; self._notice_seen = 0
         self._reading = False; self.covered = False
         self._dropped = 0; self._bench_requested = False
+        self.substitution_requested = False
         self.effects = None
 
     @property
@@ -164,9 +171,18 @@ class NativePitchController:
             self._dropped = self.driver.dropped_pauses
             self._bench_requested = False
             self.note = self.driver.message
-        if self.driver.waiting is not None:
+        waiting = self.driver.waiting
+        if waiting is not None:
             self._bench_requested = False
             if self.note == REQUESTED: self.note = ''
+            data = waiting['event']['data']
+            requested = data.get('request_substitution')
+            if type(requested) is bool:
+                self.substitution_requested = requested
+            if data.get('context') in ('substitution_opportunity', 'substitution', 'post_match'):
+                self.substitution_requested = False
+                if self.note == SUBSTITUTION_QUEUED:
+                    self.note = ''
         if self.driver.message: self.note = self.driver.message
         if self.driver.status == 'lost':
             self.error = self.driver.error; self.finished = True
@@ -279,10 +295,13 @@ class NativePitchScreen(PitchScreen):
         self.review = None
         self.choice = None
         self.opportunity = None
+        self._pitch_request = None
         controller = NativePitchController(model, native, connection, name_intent=name_intent)
         try: super().__init__(window, model, controller)
         except Exception:
             controller.cancel(); raise
+        if self._pause_controls and self._opportunity_controls:
+            self.set_enter('Request substitution', self.request_substitution)
         self.effects = MatchSounds(self, window.target.root)
         controller.effects = self.effects
         window.destroyed.connect(self.closing)
@@ -333,7 +352,13 @@ class NativePitchScreen(PitchScreen):
                 return
             if c.notice is not None: return self.show_notice(c.notice)
             waiting = c.driver.waiting
+            if self._pitch_request == 'wait_for_pause' and waiting is None and not c._bench_requested:
+                self._pitch_request = None
+            if self._pitch_request == 'retry_after_set_piece' and waiting is None and c.request_bench():
+                self._pitch_request = 'wait_for_pause'
             if waiting is not None:
+                if self._pitch_request and self._advance_pitch_request(waiting):
+                    return
                 if self._delivered != waiting['decision']:
                     self._delivered = waiting['decision']
                     context = waiting['event']['data'].get('context')
@@ -373,6 +398,51 @@ class NativePitchScreen(PitchScreen):
         except Exception as exc:
             if self._failed: raise
             self._failure(f'{type(exc).__name__}: {exc}')
+
+    def request_substitution(self):
+        controller = self.controller
+        if (self._pitch_request or controller.substitution_requested or self.stop_box.open
+                or self.replay is not None or self.window_.current() is not self):
+            return
+        if controller.request_bench():
+            self._pitch_request = 'wait_for_pause'
+            controller.note = 'Requesting substitution…'
+            self.refresh()
+
+    def _advance_pitch_request(self, waiting):
+        """[designed: owner playtest, T372] Use the verified pause to set the latch and resume on the pitch."""
+        driver = self.controller.driver
+        data = waiting['event']['data']
+        stage = self._pitch_request
+        if data['context'] != 'pause':
+            self._pitch_request = 'retry_after_set_piece' if data['context'] == 'set_piece' else None
+            return False
+        if stage == 'wait_for_edit' and data.get('edited') is not True:
+            self._pitch_request = None
+            return False
+        if stage in ('wait_for_pause', 'wait_for_edit'):
+            driver.request_view()
+            self._pitch_request = 'read_pause' if stage == 'wait_for_pause' else 'read_edit'
+            return True
+        view = driver.stopped_view
+        if view is None:
+            self._pitch_request = None
+            return False
+        data = view.snapshot.data
+        requested = data.get('request_substitution')
+        if data['substitutions_now'] is not False or type(requested) is not bool:
+            self._pitch_request = None
+            return False
+        if stage == 'read_pause' and requested is False and data['substitutions_left']:
+            driver.answer_pause(waiting['decision'], {'edit_only': True, 'request_substitution': True})
+            self._pitch_request = 'wait_for_edit'
+            return True
+        driver.answer_pause(waiting['decision'], {})
+        self._pitch_request = None
+        self.controller.note = (SUBSTITUTION_QUEUED if requested else
+                                'No substitutions left.' if not data['substitutions_left'] else
+                                'The substitution request was refused.')
+        return True
 
     def answer_native(self, decision, answer):
         waiting = self.controller.driver.waiting
