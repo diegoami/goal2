@@ -99,7 +99,9 @@ class Screen(_job.JobTests):
         from PySide6.QtTest import QTest
         from PySide6.QtWidgets import QApplication
         from goal2.ui.native_squad import NativeSquadScreen
+        from goal2.ui.squad_card import full_name
         from goal2.ui.window import Window
+        from goal2.tests.ui_assertions import assert_fits
 
         app = QApplication.instance() or QApplication([])
         folder = TemporaryDirectory()
@@ -112,7 +114,8 @@ class Screen(_job.JobTests):
         window = Window(target)
         window.show()
         self.addCleanup(lambda: (window.leave(), window.deleteLater(), app.processEvents()))
-        window.open_career(owner)
+        desk = window.open_career(owner)
+        self.assertEqual(len(desk.strip.shown_texts()), 20)
         QTest.keyClick(window, Qt.Key.Key_Space)
         app.processEvents()
         screen = window.current()
@@ -125,6 +128,19 @@ class Screen(_job.JobTests):
         rows = screen.rows('squad')
         self.assertEqual([row['id'] for row in rows[20:]], list(extras), 'the places show their players')
         self.assertFalse(set(extras) & {row['id'] for row in screen.rows('pool')}, 'selected players leave the pool list')
+        expected = [(row['role'], full_name(screen.model, row['id'])) for row in rows[20:]]
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        app.processEvents()
+        self.assertIs(window.current(), desk)
+        displayed = [tuple(row) for row in desk.strip.shown_texts()]
+        self.assertEqual(displayed[20:], expected)
+        self.assertIn('22, 0 free', desk.select_squad_option.text_label.text())
+        assert_fits(self, window)
+
+        owner.campaign.resize_squad(20)
+        desk.refresh()
+        self.assertEqual(len(desk.strip.shown_texts()), 20)
+        assert_fits(self, window)
 
 
 if __name__ == '__main__':

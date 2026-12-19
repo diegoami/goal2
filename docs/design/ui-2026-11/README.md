@@ -325,6 +325,8 @@ changing its 14-character limit or the game rules.
   rows above the left column, the only cells the options and additions leave at their accepted spacing. The cues
   sit under the squad, and the space below the managers stays for status messages (T274). The cues clear during
   name entry.
+- [designed: owner playtest, T370] The native desk lists occupied extra squad places below the other reserves.
+  The navigation cue uses two lines when the roster has more than twenty players.
 - **Actions**: **↑↓** option, **Enter** open it; **Space** select squad; **T** team tactics; **F1** help,
   **F3** load a saved goal, **F4** load a saved summary, **F7** save, **F10** quit; *next player* with more
   than one manager.
