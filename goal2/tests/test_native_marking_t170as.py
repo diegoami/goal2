@@ -161,6 +161,7 @@ class Window(unittest.TestCase):
 
     def exercise(self, context, flag):
         from PySide6.QtCore import Qt
+        from goal2.core.views import pool
         from goal2.data.goaldat import load
         from goal2.engine.original_match.image import Image, PLAYERS_PTR, PLAYER_SIZE
         from goal2.engine.original_match.screens import MARKING, SUBS_ALLOWED
@@ -171,6 +172,7 @@ class Window(unittest.TestCase):
         from goal2.tests.test_native_pitch_t170ad import WindowControls
         from goal2.tests.test_stopped_view_t170af import respond
         from goal2.tests.ui_assertions import assert_fits
+        from goal2.ui.s15_match_menu import MenuScreen
         from goal2.ui.s22_help import HelpScreen
         from goal2.ui.squad_card import full_name
 
@@ -194,6 +196,10 @@ class Window(unittest.TestCase):
         if context == 'pause':
             image.memory[ds + SUBS_ALLOWED] = 0
             data.update(substitutions_now=False, request_substitution=False)
+        extras = [row for row in pool(image)['rows'] if row['player']][:2]
+        data['bench'] += [row['player'] for row in extras]
+        data['national_squad'] = data['eleven'] + data['bench']
+        data['positions'] += [[row['player'], row['position']] for row in extras]
         eligible = data['bench'] if context == 'pause' else data['eleven']
         word = next(w for w, position in data['positions'] if position >= 2 and w in eligible)
         slot = (data['eleven'] + data['bench']).index(word)
@@ -227,6 +233,11 @@ class Window(unittest.TestCase):
         case.tick()
         stage(3, 0)
         bench = case.win.current()
+        self.assertEqual(len(bench.players), 22)
+        case.key(Qt.Key.Key_Escape)
+        self.assertIsInstance(case.win.current(), MenuScreen)
+        case.key(Qt.Key.Key_Space)
+        self.assertIs(case.win.current(), bench)
         case.key(Qt.Key.Key_T)
         self.assertEqual(len(case.win.current().rows), 4)
         case.key(Qt.Key.Key_Escape)

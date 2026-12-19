@@ -2,7 +2,8 @@
 its first start on an empty per-user folder shows S01, imports a stand-in for the player's data folder through S01 and
 shows S02 Start; then a new career (Holland, 1992; the native new game, T328) plays its first round from the desk's *play next game*
 (the engine's worker under GOAL2_ENGINE_PYTHON, the results, then back to the desk with the round published; T170bc,
-T333). The match checks a held player tactic from the paused bench before switching to quick playback (T368).
+T333). The assistant fills the two extra squad places, then the match checks team and individual tactics from the paused
+bench before switching to quick playback (T368, T374).
 
     python smoke_window.py --cache DIR --at DIR --out FILE [--expect-root DIR]
 
@@ -154,8 +155,9 @@ def main(argv=None) -> int:
     from goal2.ui.native_pitch import NativePitchScreen
     from goal2.ui.native_review import NativeReviewScreen
     from goal2.ui.native_half_time import NativeBenchStopScreen
-    from goal2.ui.native_pause import NativePauseScreen
+    from goal2.ui.native_pause import NativePauseScreen, NativePauseTacticsScreen
     from goal2.ui.native_player_tactics import NativePlayerTacticsScreen
+    from goal2.ui.native_squad import NativeSquadScreen
     from goal2.ui.s14_round import RoundScreen
     from goal2.ui.s15_match_menu import MenuScreen
     from goal2.ui.s16_choose import ChooseScreen
@@ -198,6 +200,23 @@ def main(argv=None) -> int:
     if not isinstance(desk, NativeDeskScreen):
         steps["match"] = {"pass": False, "not_started": type(desk).__name__}
         return done(1)
+    key(Qt.Key.Key_Space)
+    squad = window.current()
+    if not isinstance(squad, NativeSquadScreen):
+        steps["assistant"] = {"pass": False, "screen": type(squad).__name__}
+        return done(1)
+    key(Qt.Key.Key_A, "a")
+    deadline = time.monotonic() + 180
+    while squad._assistant_token is not None and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(.005)
+    extras = desk.model.campaign.extra_squad
+    steps["assistant"] = {"pass": len(extras) == 2 and all(extras) and squad._assistant_token is None,
+                         "filled_places": sum(word is not None for word in extras)}
+    if not steps["assistant"]["pass"]:
+        window.leave()
+        return done(1)
+    key(Qt.Key.Key_Escape)
     started = time.monotonic()
     option = next(o for o in desk.options if o.enter == "Play next game")
     desk.highlight(desk.options.index(option))
@@ -234,6 +253,31 @@ def main(argv=None) -> int:
             key(Qt.Key.Key_C, "c")
         elif isinstance(current, NativePauseScreen) and paused is None and current.phase == "ready":
             paused = current.driver.waiting
+            key(Qt.Key.Key_Escape)
+            if not isinstance(window.current(), MenuScreen):
+                steps["paused_team_tactic"] = {"pass": False, "screen": type(window.current()).__name__}
+                break
+            key(Qt.Key.Key_T, "t")
+            team_editor = window.current()
+            if not isinstance(team_editor, NativePauseTacticsScreen):
+                steps["paused_team_tactic"] = {"pass": False, "screen": type(team_editor).__name__}
+                break
+            key(Qt.Key.Key_Return)
+        elif isinstance(current, NativePauseTacticsScreen) and not current.pending:
+            bench = current.pause
+            edited = bench.driver.waiting
+            before, after = paused["event"], edited["event"]
+            passed = (len(current.answer.words()) == 22 and edited["decision"] > paused["decision"]
+                      and after["data"].get("edited") is True
+                      and after["data"]["tactics"] != before["data"]["tactics"])
+            steps["paused_team_tactic"] = {"pass": passed, "decision": edited["decision"]}
+            if not passed:
+                break
+            key(Qt.Key.Key_Escape)
+            key(Qt.Key.Key_Space)
+            paused = edited
+            if window.current() is not bench:
+                break
             key(Qt.Key.Key_T, "t")
             editor = window.current()
             if not isinstance(editor, NativePlayerTacticsScreen):

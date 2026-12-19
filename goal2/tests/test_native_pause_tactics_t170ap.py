@@ -34,6 +34,7 @@ class Protocol(unittest.TestCase):
 @requires.need(modules=('PySide6',), files=('GOAL.DAT',))
 class Window(unittest.TestCase):
     def setUp(self):
+        from goal2.core.views import pool
         from goal2.data.goaldat import load
         from goal2.engine.original_match.image import COUNTRIES_PTR, COUNTRY_SIZE, Image
         from goal2.engine.original_match.screens import SUBS_ALLOWED, SUBS_REQUEST
@@ -57,6 +58,12 @@ class Window(unittest.TestCase):
         self.tactics_at = self.image.far(COUNTRIES_PTR) + 7 * COUNTRY_SIZE + 0x2D
         self.data = self.packet['data']
         self.data.update(context='pause', substitutions_now=False, request_substitution=True)
+        extras = [row for row in pool(self.image)['rows'] if row['player']][:2]
+        players = self.image.players()
+        self.data['bench'] += [row['player'] for row in extras]
+        self.data['national_squad'] = self.data['eleven'] + self.data['bench']
+        self.data['positions'] += [[row['player'], row['position']] for row in extras]
+        self.data['player_records'] += [[row['player'], players[row['player']].hex()] for row in extras]
         self.case.tick()
         self.decision(3)
         self.pause = self.case.win.current()

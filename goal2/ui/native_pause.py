@@ -15,8 +15,8 @@ class NativePauseTacticsScreen(TeamTacticsScreen):
     def __init__(self, pause, *, back='pause'):
         self.pause = pause
         model = SimpleNamespace(state=pause.state, goaldat=pause.data)
-        decision = SimpleNamespace(data=pause.snapshot.snapshot.data, minute=pause.minute, score=pause._score)
-        super().__init__(pause.window_, model, answer=BenchAnswer(model, decision),
+        answer = BenchAnswer.from_stopped_view(model, pause.snapshot, minute=pause.minute, score=pause._score)
+        super().__init__(pause.window_, model, answer=answer,
                          apply=pause.apply_tactic, back=back)
 
     def change(self):
@@ -28,8 +28,7 @@ class NativePauseTacticsScreen(TeamTacticsScreen):
     def accept_view(self, message):
         pause = self.pause
         self.model.state = pause.state
-        decision = SimpleNamespace(data=pause.snapshot.snapshot.data, minute=pause.minute, score=pause._score)
-        answer = BenchAnswer(self.model, decision)
+        answer = BenchAnswer.from_stopped_view(self.model, pause.snapshot, minute=pause.minute, score=pause._score)
         if message:
             self.answer = answer
             self.reject(message)
