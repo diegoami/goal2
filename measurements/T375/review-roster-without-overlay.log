@@ -1,0 +1,24 @@
+This plugin does not support propagateSizeHints()
+F
+======================================================================
+FAIL: test_f2_at_half_time_renames_a_player_for_the_rest_of_the_round_and_the_career (goal2.tests.test_native_rename_round_t353.RenameRound.test_f2_at_half_time_renames_a_player_for_the_rest_of_the_round_and_the_career)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/opencode/wt-before/goal2/tests/test_native_rename_round_t353.py", line 85, in test_f2_at_half_time_renames_a_player_for_the_rest_of_the_round_and_the_career
+    self.until(lambda: day.phase == 'complete', step=drive_stops, limit=600)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/opencode/wt-before/goal2/tests/test_ui_native_desk_play_t170bc.py", line 61, in until
+    step()
+    ~~~~^^
+  File "/tmp/opencode/wt-before/goal2/tests/test_native_rename_round_t353.py", line 79, in drive_stops
+    self.assertEqual(rows[screen.players.index(renamed['word'])][2], 'Zxqwv')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Krogh' != 'Zxqwv'
+- Krogh
++ Zxqwv
+
+
+----------------------------------------------------------------------
+Ran 1 test in 54.818s
+
+FAILED (failures=1)
