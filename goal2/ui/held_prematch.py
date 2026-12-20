@@ -6,8 +6,8 @@ This adapter owns presentation only; no legacy Match construction/publication.
 [designed: owner playtest, 2026-12-03; T309, T312] S09's mark line over a held pre-match session starts at the match's
 own pick, by name with his role on the line below, as it does in a match. [measured: T312, the sealed engine under PyPy]
 At the `pre_match` stop `S.MARKING` already holds 1771:3EF8's automatic picks, and they are the game's own: the team
-editor's element-8 row clears them and rebuilds the same words. The S08 card keeps the team's label, as the original's
-pre-match card does [confirmed: m244-position-next.png].
+editor's element-8 row clears them and rebuilds the same words. [designed: owner playtest, T375] The S08 card also
+shows the assigned opponent when there is one; [designed: owner playtest, 2026-12-20] with his role code in brackets.
 """
 from __future__ import annotations
 import queue
@@ -30,7 +30,12 @@ class HeldModel:
         return self._last
 
     @property
-    def state(self):return self.snapshot.display_state(self.owner.state)
+    def state(self):
+        state = self.snapshot.display_state(self.owner.state)
+        extras = self.snapshot.extras
+        state.squad_capacity = max(self.flow.squad_capacity, 20 + len(extras))
+        state.extra_squad = list(extras) + [None] * (state.squad_capacity - 20 - len(extras))
+        return state
 
     @property
     def goaldat(self):
@@ -65,15 +70,15 @@ class HeldModel:
     def team_context(self):return self.snapshot.team_context
 
     @property
-    def live_records(self):return {w:self.snapshot.record(w) for w in self.snapshot.squad if w}
+    def live_records(self):return {w:self.snapshot.record(w) for w in self.words() if w}
 
     @property
-    def injured(self):return {w for w in self.snapshot.squad if w and self.snapshot.record(w)[14]==0}
+    def injured(self):return {w for w in self.words() if w and self.snapshot.record(w)[14]==0}
 
     @property
     def eleven(self):return self.snapshot.eleven
 
-    def words(self):return list(self.snapshot.squad)
+    def words(self):return [*self.snapshot.squad, *self.snapshot.extras]
 
     def position(self,w):return self.snapshot.record(w)[6]
 
@@ -83,6 +88,7 @@ class HeldModel:
         from goal2.game import roles
         state=self.state;table=roles.tables(state)
         return {'country_name':self.goaldat.country_names[state.managed_country],
+                'squad_slots': [*state.managed_squad, *state.extra_squad],
                 'players':[dict(id=w,role=roles.role(state,self.position(w),cache=table)[0],
                                 line=roles.role(state,self.position(w),cache=table)[1]) for w in self.words()]}
 
@@ -91,7 +97,7 @@ class HeldModel:
         from goal2.game.campaign_pool import fold
         state=self.state;table=roles.tables(state);rows=[]
         for w in self.snapshot.pool:
-            if not w:continue
+            if not w or w in self.snapshot.extras:continue
             raw=self.snapshot.record(w);name=self.goaldat.player_names[w]
             if fold(query) not in fold(name) or (position is not None and raw[6]!=position):continue
             role,line=roles.role(state,raw[6],cache=table)
@@ -105,25 +111,42 @@ class HeldModel:
         raw=self.snapshot.record(w);target=self.snapshot.marking_word(w)
         return target if target and raw[6]>=2 and not raw[16]&64 else None
 
+    def _mark_name(self,w):
+        """The opponent the card's mark row names and whether the manager chose him; ('', False) where the engine
+        picks nobody (the team's label stays)."""
+        if w in self.snapshot.squad and self.snapshot.record(w)[6]>=2:
+            target=self.snapshot.marking_word(w)
+            if target:
+                from goal2.ui.squad_card import full_name
+                return full_name(self, target), bool(self.snapshot.record(w)[16] & 0x40)
+        return '', False
+
+    def _mark_code(self,w):
+        """[designed: owner playtest, 2026-12-20] The marked opponent's role code in brackets, as the squad strip prints
+        it (`roles.role`), for the card's mark row; '' where the row names nobody."""
+        target=self.snapshot.marking_word(w)
+        if not target:return ''
+        from goal2.game import roles
+        code=roles.role(self.state,self.snapshot.record(target)[6])[0]
+        return f' ({code})' if code!='?' else ''
+
     def card(self,w):
         from goal2.game.player_card import card
         value=card(self.state,w,self.goaldat)
-        if w in self.snapshot.squad and self.snapshot.record(w)[6]>=2:
-            target=self.snapshot.marking_word(w)
-            if self.snapshot.record(w)[16]&64 and target:
-                from goal2.ui.squad_card import full_name
-                value['mark']=full_name(self,target)+' P'
+        name,protected=self._mark_name(w)
+        if name:
+            value['mark']=name+self._mark_code(w)+(' P' if protected else '')
         return value
 
     def mark_text(self,w):
         """S09's mark line. [designed: owner playtest, 2026-12-03; T309, T312] It starts at the match's own pick, by
         name, as mark-named-opponent.png shows it in a match. Otherwise the card's word: `<name> P` for a chosen
-        opponent, *Protect zone P* for the protected zero, the team's label where the engine picks nobody."""
-        pick=self.own_pick(w)
-        if pick:
-            from goal2.ui.squad_card import full_name
-            return full_name(self,pick)
-        return self.card(w)['mark']
+        opponent, *Protect zone P* for the protected zero, the team's label where the engine picks nobody.
+        [designed: owner playtest, 2026-12-20] The line keeps the name alone: mark_role has the role for the line below."""
+        name,protected=self._mark_name(w)
+        if name:return name+(' P' if protected else '')
+        from goal2.game.player_card import card
+        return card(self.state,w,self.goaldat)['mark']
 
     def mark_role(self,w):
         """[confirmed: mark-named-opponent.png, `sweeper` under the mark line; T309] The role of the opponent the mark
@@ -140,9 +163,16 @@ class HeldModel:
         if self.held_block_reason:raise ValueError(self.held_block_reason)
         self.flow._refusal=''
 
-    def swap(self,a,b):self._ready();self.flow.controller.swap(a,b)
+    def swap(self, a, b):
+        if a in self.snapshot.extras:
+            a, b = b, a
+        self.exchange(a, b)
 
-    def exchange(self,a,b):self._ready();self.flow.controller.exchange(a,b)
+    def exchange(self, a, b):
+        self._ready()
+        if a not in self.snapshot.squad:
+            raise ValueError('Change the extra squad places from the desk before opening the match.')
+        self.flow.controller.exchange(a, b)
 
     def set_position(self,w,step):
         self._ready();self.flow.controller.set_position(w,(self.position(w)+step)%14)
@@ -190,7 +220,8 @@ class HeldPrematchFlow(QObject):
     _settings=MatchDay._settings
     set_replay_auto=MatchDay.set_replay_auto
 
-    def __init__(self,window,owner,controller,fixture,replies,*,on_handoff,on_close,on_tournament,on_stats,watch=None):
+    def __init__(self,window,owner,controller,fixture,replies,*,on_handoff,on_close,on_tournament,on_stats,
+                 watch=None,squad_capacity=20):
         super().__init__(window)
         if controller.status!='ready' or controller.view is None:raise ValueError('held pre-match view is not ready')
         if (fixture.side_a,fixture.side_b)!=controller.view.sides:raise ValueError('fixture does not match held sides')
@@ -198,6 +229,7 @@ class HeldPrematchFlow(QObject):
         if not all(callable(x) for x in (on_handoff,on_close,on_tournament,on_stats)):
             raise ValueError('explicit native session-owner callbacks are required')
         self.window,self.owner,self.controller,self.fixture,self.replies=window,owner,controller,fixture,replies
+        self.squad_capacity = squad_capacity
         self.name_intent = dict(getattr(owner, "name_intent", {}))
         self.model=HeldModel(self,owner);self.bench=None;self.watch=watch
         self.on_handoff,self.on_close,self.on_tournament,self.on_stats=on_handoff,on_close,on_tournament,on_stats

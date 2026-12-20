@@ -339,7 +339,12 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
                 target = view.marking_word(word)
                 if 0 < target < len(self.data.player_names):
                     protected = ' P' if view.record(word)[16] & 0x40 else ''
-                    player['mark'] = f'{self.data.player_initials[target]} {self.data.player_names[target]}{protected}'
+                    # [designed: owner playtest, 2026-12-20] the marked opponent's role code in brackets, as the squad
+                    # strip prints it (roles.role), with the name the card already showed.
+                    from goal2.game import roles
+                    code = roles.role(self.state, view.record(target)[6])[0]
+                    role = f' ({code})' if code != '?' else ''
+                    player['mark'] = f'{self.data.player_initials[target]} {self.data.player_names[target]}{role}{protected}'
             self.card.set_card(player)
 
     def show_roster(self, heading):

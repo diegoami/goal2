@@ -46,6 +46,15 @@ class Stops(unittest.TestCase):
 class Editor(z.WindowPipe):
     """S09 over the real held pre-match flow."""
 
+    def test_pre_match_squad_shows_the_vacant_extra_places(self):
+        self.flow.squad_capacity = 22
+        squad = self.squad()
+        self.assertEqual(squad.capacity(), 22)
+        self.assertEqual([row['id'] for row in squad.rows()][20:], [None, None])
+        self.assertEqual([row[1] for row in squad.strip.shown_texts()][20:], ['Empty place', 'Empty place'])
+        self.key(Qt.Key.Key_Escape)
+        self.assert_boundary()
+
     def starter_with_a_pick(self):
         view = self.c.view
         return next(w for w in view.eleven if view.record(w)[6] >= 2 and view.available(w)

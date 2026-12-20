@@ -265,7 +265,12 @@ class Window(unittest.TestCase):
             self.assertEqual(editor.lines()[4][1], expected_mark if context == 'pause' else display)
             if wanted:
                 self.assertTrue(editor.mark_role.text())
-            self.assertEqual(bench.card.card['mark'], expected_mark)
+            # [designed: owner playtest, 2026-12-20] the card names the marked opponent with his role code: the target
+            # was placed in position 2 above.
+            from goal2.game import roles
+            code = roles.tables(bench.state)[0][2]
+            card_mark = f'{display} ({code}) P' if wanted else expected_mark
+            self.assertEqual(bench.card.card['mark'], card_mark)
             case.key(Qt.Key.Key_Escape)
         case.key(Qt.Key.Key_Escape)
         self.assertIs(case.win.current(), bench)

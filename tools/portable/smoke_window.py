@@ -2,8 +2,8 @@
 its first start on an empty per-user folder shows S01, imports a stand-in for the player's data folder through S01 and
 shows S02 Start; then a new career (Holland, 1992; the native new game, T328) plays its first round from the desk's *play next game*
 (the engine's worker under GOAL2_ENGINE_PYTHON, the results, then back to the desk with the round published; T170bc,
-T333). The assistant fills the two extra squad places, then the match checks team and individual tactics from the paused
-bench before switching to quick playback (T368, T374).
+T333). The assistant fills the two extra squad places. The smoke checks a named pre-match mark and team and individual
+tactics from the paused bench before switching to quick playback (T368, T374, T375).
 
     python smoke_window.py --cache DIR --at DIR --out FILE [--expect-root DIR]
 
@@ -74,6 +74,80 @@ def answer_live_stop(window, pitch, key):
     else:
         key(action)
     return True
+
+def check_prematch_marking(window, app, flow, key):
+    """[designed: T375] Verify the full squad and marking from the held Squad screen."""
+    from PySide6.QtCore import Qt
+    from goal2.game import roles
+    from goal2.ui.s08_squad import SquadScreen
+    from goal2.ui.s09_player_tactics import LINES, PlayerTacticsScreen
+    from goal2.ui.s10_team_tactics import LINES as TEAM_LINES, TeamTacticsScreen
+    from goal2.ui.s15_match_menu import MenuScreen
+    from goal2.ui.squad_card import full_name
+
+    def marked(opponent, protected=False):
+        """[designed: owner playtest, 2026-12-20] The card's mark row: the opponent's name and role code, ` P` when chosen."""
+        codes, _ = roles.tables(flow.model.state)
+        return f"{full_name(flow.model, opponent)} ({codes[flow.model.snapshot.record(opponent)[6]]})" + (" P" if protected else "")
+
+    def settle():
+        deadline = time.monotonic() + 120
+        while flow.controller.pending and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(.005)
+        return flow.controller.status == "ready"
+
+    key(Qt.Key.Key_T, "t")
+    editor = window.current()
+    if not isinstance(editor, TeamTacticsScreen):
+        return {"pass": False, "screen": type(editor).__name__}
+    if not flow.model.team_tactics & 0x80:
+        editor.choose(next(i for i, (_, element) in enumerate(TEAM_LINES) if element == 8))
+        key(Qt.Key.Key_Return)
+        if not settle() or not flow.model.team_tactics & 0x80:
+            return {"pass": False, "team_marking": flow.controller.status}
+    key(Qt.Key.Key_Escape)
+    key(Qt.Key.Key_Space)
+    squad = window.current()
+    view = flow.model.snapshot
+    if (not isinstance(squad, SquadScreen) or len(view.extras) != 2 or squad.capacity() != 22
+            or tuple(row["id"] for row in squad.rows()[20:]) != view.extras):
+        return {"pass": False, "screen": type(squad).__name__, "selected_extras": len(view.extras)}
+    for index, word in enumerate(view.eleven):
+        if view.can_mark(word) and view.marking_word(word):
+            break
+    else:
+        return {"pass": False, "reason": "no automatic marking assignment"}
+    for _ in range(index):
+        key(Qt.Key.Key_Down)
+    if squad.card.card["mark"] != marked(view.marking_word(word)):
+        return {"pass": False, "reason": "the squad card did not show the current opponent"}
+    key(Qt.Key.Key_M, "m")
+    editor = window.current()
+    if not isinstance(editor, PlayerTacticsScreen) or editor.line != len(LINES):
+        return {"pass": False, "screen": type(editor).__name__}
+    key(Qt.Key.Key_Return)
+    if not settle() or flow.model.snapshot.marking_goal(word) != 0:
+        return {"pass": False, "reason": "zone marking was not confirmed"}
+    target = flow.model.snapshot.marking_targets[0]
+    key(Qt.Key.Key_Return)
+    if not settle() or flow.model.snapshot.marking_goal(word) != target:
+        return {"pass": False, "reason": "the named mark was not confirmed"}
+    key(Qt.Key.Key_Escape)
+    passed = window.current() is squad and squad.card.card["mark"] == marked(target, True)
+    key(Qt.Key.Key_Escape)
+    # Space on the menu highlights Players, as any option chosen by its key does (Screen.activate), and the highlight
+    # stays there when the squad closes. The journey goes on with play, the way a player reaches it: down to it.
+    menu = window.current()
+    if isinstance(menu, MenuScreen):
+        for _ in range(len(menu.options)):
+            if menu.highlighted() is menu.play:
+                break
+            key(Qt.Key.Key_Down)
+    reached = isinstance(menu, MenuScreen) and menu.highlighted() is menu.play
+    return {"pass": passed and reached, "squad_count": 22, "marked_player": target,
+            **({} if reached else {"then": type(menu).__name__})}
+
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser()
@@ -310,6 +384,14 @@ def main(argv=None) -> int:
         elif isinstance(current, NativeReviewScreen):   # half-time, extra time, the post-match review
             if current.phase == "ready":
                 key(Qt.Key.Key_Return)
+        elif isinstance(current, MenuScreen) and current.phase == "before" and "prematch_marking" not in steps:
+            steps["prematch_marking"] = check_prematch_marking(window, app, day.prematch, key)
+            if not steps["prematch_marking"]["pass"]:
+                break
+        elif type(current).__name__ == "SquadScreen" and day.phase == "prematch":
+            # The journey never stays on the held pre-match squad: fail here with the reason instead of waiting out the limit.
+            steps["prematch_marking"] = {"pass": False, "reason": "left on the held pre-match squad"}
+            break
         elif isinstance(current, (RoundScreen, MenuScreen, BulletinScreen)) and not getattr(current, "arriving", False):
             key(Qt.Key.Key_Return)
         elif type(current).__name__ == "BenchScreen":
@@ -318,6 +400,7 @@ def main(argv=None) -> int:
     wall = round(time.monotonic() - started, 1)
     worker = engine_python()
     steps["match"] = {"pass": window.current() is desk and day.phase != "failed" and desk.model.campaign.revision == revision + 1
+                      and bool(steps.get("prematch_marking", {}).get("pass"))
                       and bool(steps.get("paused_player_tactic", {}).get("pass"))
                       and (args.expect_root is None
                            or Path(worker).resolve() == args.expect_root.resolve() / "pypy" / "pypyw.exe"),

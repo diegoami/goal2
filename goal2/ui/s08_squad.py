@@ -201,6 +201,8 @@ class SquadScreen(Screen):
         self.bind((), "previous position", None, captions=("Shift+R",))   # [T301] the key line names Shift+R
         self.bind((Qt.Key.Key_C,), "club position", self.club_position)
         self.bind((Qt.Key.Key_T,), "his tactics", self.his_tactics)
+        if getattr(self.model, 'held_prematch', False):
+            self.bind((Qt.Key.Key_M,), "mark", lambda: self.his_tactics(marking=True))
         # [designed: owner playtest, #766] A is accessible without an Insert key.
         assistant = self.bind((Qt.Key.Key_A, Qt.Key.Key_Insert), "assistant", self.assistant, captions=("A",))
         assistant.new_row = True
@@ -380,9 +382,12 @@ class SquadScreen(Screen):
             self.message = self.assistant_wait()
         if getattr(self.model, 'held_block_reason', ''):
             self.message = self.model.held_block_reason
-        idle = ASSISTANT_IDLE if self.capacity() == 20 else "A: choose twenty and fill the extra places."
+        held = getattr(self.model, 'held_prematch', False)
+        idle = "" if held else ASSISTANT_IDLE if self.capacity() == 20 else "A: choose twenty and fill the extra places."
         if expanded and word is None:
-            idle = "Enter: choose a player from the pool. A: ask your assistant."
+            idle = ("Fill empty places from the desk before opening the match."
+                    if held
+                    else "Enter: choose a player from the pool. A: ask your assistant.")
         self.note.setText(self.message or (idle if self.side == 'squad' else
                                           'Left: show your squad for the assistant.'))
         if self.picked is not None and self.picked[0] == "vacancy" and self._assistant_token is None:
@@ -516,6 +521,8 @@ class SquadScreen(Screen):
             return None
         word = row["id"]
         if word is None:
+            if getattr(self.model, 'held_prematch', False):
+                return self.say("Fill empty places from the desk before opening the match.")
             slot = row["extra_slot"]
             if self.picked is not None and self.picked[0] == "pool":
                 return self.fill_place(slot, self.picked[1])
@@ -698,14 +705,19 @@ class SquadScreen(Screen):
     def club_position(self):
         self.edit(self.model.club_position)
 
-    def his_tactics(self):
+    def his_tactics(self, *, marking=False):
         if self._assistant_blocked():
             return
-        from goal2.ui.s09_player_tactics import PlayerTacticsScreen
+        from goal2.ui.s09_player_tactics import LINES, PlayerTacticsScreen
         word = self.current()
+        if marking and (self.side != "squad" or word is None or not self.model.can_mark(word)):
+            return self.say("Choose an available outfield player in your squad to set his mark.")
         if word is not None:
-            self.window_.push(PlayerTacticsScreen(self.window_, self.model, word,
-                bench=self.model if getattr(self.model, 'held_prematch', False) else None))
+            screen = PlayerTacticsScreen(self.window_, self.model, word,
+                bench=self.model if getattr(self.model, 'held_prematch', False) else None)
+            if marking:
+                screen.choose(len(LINES))
+            self.window_.push(screen)
 
     def new_name(self):
         if self._assistant_blocked():

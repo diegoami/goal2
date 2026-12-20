@@ -44,7 +44,8 @@ class NativePlayerTacticsScreen(PlayerTacticsScreen):
                 if self.paused and self.bench.record(self.word)[16] & 0x40:
                     current += ' P'
             else:
-                current = self.card()['mark']
+                # S09's mark line keeps the name alone; the card beside it carries the role code (BenchAnswer.card).
+                current = self.bench.card(self.word, with_code=False)['mark']
             self.rows[len(LINES)].set((MARK, current or 'Team default'))
             self.mark_role.setText(role)
         self.explain.setText(self.message or 'One tactic is confirmed at a time. Play stays on the bench.')

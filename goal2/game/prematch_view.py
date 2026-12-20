@@ -41,6 +41,7 @@ class PrematchView:
     in_match_menu: int
     rng_words: tuple
     _memory: bytes = field(repr=False)
+    extras: tuple = ()
 
     @classmethod
     def from_preview(cls, packet, data, *, decision, managed_country):
@@ -66,6 +67,7 @@ class PrematchView:
             raise ValueError('invalid pre-match record spans')
         # [designed: T336] a 22-place squad's selected extras follow the nine on the bench; they stay in the made pool
         eleven,bench,extras=selected_bench.split(data)
+        extras=_words(list(extras))
         squad=_words(eleven,11,zero=True)+_words(bench,9,zero=True)
         if len({w for w in squad if w})!=sum(bool(w) for w in squad):
             raise ValueError('duplicate squad membership')
@@ -107,7 +109,7 @@ class PrematchView:
         marks=tuple(image.rd(S.MARKING-2+40*side+2*slot) for slot in range(1,21))
         return cls(decision,meta['state_hash'],managed_country,squad,pool,sides,players,countries,
                    marks,context['match_set_up'],context['in_match_menu_used'],
-                   (image.rd(0x7B62),image.rd(0x8336)),image.memory_component())
+                   (image.rd(0x7B62),image.rd(0x8336)),image.memory_component(),extras)
 
     @property
     def eleven(self):return self.squad[:11]
