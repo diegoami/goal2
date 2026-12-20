@@ -42,6 +42,7 @@ class RenameRound(_play.Play):
         self.key(Qt.Key.Key_R)
         pitch.timer.stop()
         renamed = {}
+        reviewed = []
 
         def drive_stops():
             if not driver.pending or not driver.connection.replies.empty():
@@ -68,12 +69,22 @@ class RenameRound(_play.Play):
                     self.key(Qt.Key.Key_Space)
             elif isinstance(screen, NativeBenchStopScreen) and screen.phase == 'ready':
                 self.key(Qt.Key.Key_Space)
-            elif ((screen is pitch and pitch.stop_box.open)
-                  or (isinstance(screen, NativeReviewScreen) and screen.phase == 'ready')):
+            elif isinstance(screen, NativeReviewScreen) and screen.phase == 'ready':
+                if renamed and not reviewed:
+                    # [designed: #1133; owner request, 2026-12-20] The review roster reads the stopped match's memory,
+                    # so the player renamed at half time is named by his new name there too.
+                    if screen.snapshot.sides[screen.side] != screen.snapshot.managed_country:
+                        screen.switch_team()
+                    rows = screen.roster_rows()
+                    self.assertEqual(rows[screen.players.index(renamed['word'])][2], 'Zxqwv')
+                    reviewed.append(rows)
+                self.key(Qt.Key.Key_Return)
+            elif screen is pitch and pitch.stop_box.open:
                 self.key(Qt.Key.Key_Return)
 
         self.until(lambda: day.phase == 'complete', step=drive_stops, limit=600)
         self.assertTrue(renamed, 'the round never reached half time')
+        self.assertTrue(reviewed, 'the round never showed a review after the rename')
         self.assertNotEqual(renamed['before'], 'Q Zxqwv')
         self.key(Qt.Key.Key_Return)
         self.until(lambda: day.phase == 'after_results', step=drive_stops)
