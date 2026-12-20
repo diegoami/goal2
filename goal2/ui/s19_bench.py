@@ -173,7 +173,7 @@ class BenchAnswer:
         state.players = players
         return state
 
-    def card(self, word):
+    def card(self, word, *, with_code=True):
         from goal2.game.player_card import card
         state = self.state(word)
         value = card(state, word, self.model.goaldat)
@@ -181,7 +181,7 @@ class BenchAnswer:
             value["health"] = "INJURED — live match"
             value["readiness"] = "INJURED — live match"
         if word in self.marking or word in self.live_marking:
-            value["mark"] = self.mark_text(word)
+            value["mark"] = self.mark_text(word) + (self.mark_code(word) if with_code else "")
         return value
 
     # The pairs.
@@ -271,6 +271,26 @@ class BenchAnswer:
             return "—"
         # [confirmed: mark-protect-zone.png, player_card's `Protect zone P`; 49B8's protected zero; T309] not "nobody"
         return PROTECT_ZONE if mark == 0 else full_name(self.model, mark)
+
+    def mark_code(self, word):
+        """[designed: owner playtest, 2026-12-20] The marked opponent's role code in brackets, as the squad strip prints
+        it (`roles.role`), for the card's mark row; '' where the row names nobody."""
+        if word in self.live_records and (self.position(word) < 2 or
+                (word not in self.marking and self._base_record(word)[16] & 0x40)):
+            return ""   # the row shows the card's own word (a keeper, the protected zone), not an opponent
+        mark = self.marking.get(word, self.live_marking.get(word))
+        if not mark:
+            return ""
+        role = next((r for m, r in self.default_marks.values() if m == mark), None)
+        players = self.model.state.players
+        if role is None and mark < len(players):
+            # [derived: the same record byte +6 mark_role reads, as the match began] a chosen opponent's role
+            role = players[mark][6]
+        if role is None:
+            return ""
+        from goal2.game import roles
+        code = roles.role(self.model.state, role)[0]
+        return f" ({code})" if code != "?" else ""
 
     def mark_role(self, word):
         """[confirmed: mark-named-opponent.png, `sweeper` under the mark line; T309] The marked opponent's role: as the

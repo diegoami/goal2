@@ -7,7 +7,7 @@ This adapter owns presentation only; no legacy Match construction/publication.
 own pick, by name with his role on the line below, as it does in a match. [measured: T312, the sealed engine under PyPy]
 At the `pre_match` stop `S.MARKING` already holds 1771:3EF8's automatic picks, and they are the game's own: the team
 editor's element-8 row clears them and rebuilds the same words. [designed: owner playtest, T375] The S08 card also
-shows the assigned opponent when there is one.
+shows the assigned opponent when there is one; [designed: owner playtest, 2026-12-20] with his role code in brackets.
 """
 from __future__ import annotations
 import queue
@@ -111,22 +111,42 @@ class HeldModel:
         raw=self.snapshot.record(w);target=self.snapshot.marking_word(w)
         return target if target and raw[6]>=2 and not raw[16]&64 else None
 
-    def card(self,w):
-        from goal2.game.player_card import card
-        value=card(self.state,w,self.goaldat)
+    def _mark_name(self,w):
+        """The opponent the card's mark row names and whether the manager chose him; ('', False) where the engine
+        picks nobody (the team's label stays)."""
         if w in self.snapshot.squad and self.snapshot.record(w)[6]>=2:
             target=self.snapshot.marking_word(w)
             if target:
                 from goal2.ui.squad_card import full_name
-                protected = bool(self.snapshot.record(w)[16] & 0x40)
-                value['mark'] = full_name(self, target) + (' P' if protected else '')
+                return full_name(self, target), bool(self.snapshot.record(w)[16] & 0x40)
+        return '', False
+
+    def _mark_code(self,w):
+        """[designed: owner playtest, 2026-12-20] The marked opponent's role code in brackets, as the squad strip prints
+        it (`roles.role`), for the card's mark row; '' where the row names nobody."""
+        target=self.snapshot.marking_word(w)
+        if not target:return ''
+        from goal2.game import roles
+        code=roles.role(self.state,self.snapshot.record(target)[6])[0]
+        return f' ({code})' if code!='?' else ''
+
+    def card(self,w):
+        from goal2.game.player_card import card
+        value=card(self.state,w,self.goaldat)
+        name,protected=self._mark_name(w)
+        if name:
+            value['mark']=name+self._mark_code(w)+(' P' if protected else '')
         return value
 
     def mark_text(self,w):
         """S09's mark line. [designed: owner playtest, 2026-12-03; T309, T312] It starts at the match's own pick, by
         name, as mark-named-opponent.png shows it in a match. Otherwise the card's word: `<name> P` for a chosen
-        opponent, *Protect zone P* for the protected zero, the team's label where the engine picks nobody."""
-        return self.card(w)['mark']
+        opponent, *Protect zone P* for the protected zero, the team's label where the engine picks nobody.
+        [designed: owner playtest, 2026-12-20] The line keeps the name alone: mark_role has the role for the line below."""
+        name,protected=self._mark_name(w)
+        if name:return name+(' P' if protected else '')
+        from goal2.game.player_card import card
+        return card(self.state,w,self.goaldat)['mark']
 
     def mark_role(self,w):
         """[confirmed: mark-named-opponent.png, `sweeper` under the mark line; T309] The role of the opponent the mark

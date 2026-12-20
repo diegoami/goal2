@@ -1,0 +1,87 @@
+....This plugin does not support propagateSizeHints()
+FThis plugin does not support propagateSizeHints()
+FThis plugin does not support propagateSizeHints()
+Fs...F......
+======================================================================
+FAIL: test_confirmed_named_and_zone_choices_at_stopped_benches (goal2.tests.test_native_marking_t170as.Window.test_confirmed_named_and_zone_choices_at_stopped_benches) (context='half_time')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/opencode/wt-before/goal2/tests/test_native_marking_t170as.py", line 160, in test_confirmed_named_and_zone_choices_at_stopped_benches
+    self.exercise(context, flag)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/tmp/opencode/wt-before/goal2/tests/test_native_marking_t170as.py", line 273, in exercise
+    self.assertEqual(bench.card.card['mark'], card_mark)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'G Fleming P' != 'G Fleming (C) P'
+- G Fleming P
++ G Fleming (C) P
+?           ++++
+
+
+======================================================================
+FAIL: test_confirmed_named_and_zone_choices_at_stopped_benches (goal2.tests.test_native_marking_t170as.Window.test_confirmed_named_and_zone_choices_at_stopped_benches) (context='substitution')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/opencode/wt-before/goal2/tests/test_native_marking_t170as.py", line 160, in test_confirmed_named_and_zone_choices_at_stopped_benches
+    self.exercise(context, flag)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/tmp/opencode/wt-before/goal2/tests/test_native_marking_t170as.py", line 273, in exercise
+    self.assertEqual(bench.card.card['mark'], card_mark)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'G Fleming P' != 'G Fleming (C) P'
+- G Fleming P
++ G Fleming (C) P
+?           ++++
+
+
+======================================================================
+FAIL: test_confirmed_named_and_zone_choices_at_stopped_benches (goal2.tests.test_native_marking_t170as.Window.test_confirmed_named_and_zone_choices_at_stopped_benches) (context='pause')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/opencode/wt-before/goal2/tests/test_native_marking_t170as.py", line 160, in test_confirmed_named_and_zone_choices_at_stopped_benches
+    self.exercise(context, flag)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/tmp/opencode/wt-before/goal2/tests/test_native_marking_t170as.py", line 273, in exercise
+    self.assertEqual(bench.card.card['mark'], card_mark)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'G Fleming P' != 'G Fleming (C) P'
+- G Fleming P
++ G Fleming (C) P
+?           ++++
+
+
+======================================================================
+FAIL: test_mark_targets_survive_but_stale_labels_cannot_hide_fresh_zone_or_keeper (goal2.tests.test_live_card_overlay_619.LiveOverlayPackets.test_mark_targets_survive_but_stale_labels_cannot_hide_fresh_zone_or_keeper)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/opencode/wt-before/goal2/tests/test_live_card_overlay_619.py", line 87, in test_mark_targets_survive_but_stale_labels_cannot_hide_fresh_zone_or_keeper
+    self.assertEqual(answer.card(1)['mark'],'P25 (C)')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'P25' != 'P25 (C)'
+- P25
++ P25 (C)
+
+
+----------------------------------------------------------------------
+Ran 16 tests in 25.363s
+
+FAILED (failures=4, skipped=1)
+FAIL
+
+======================================================================
+FAIL: test_prematch_squad_shows_selected_reserves_and_edits_a_named_mark (goal2.tests.test_native_round_extras_t336.ExtrasRound.test_prematch_squad_shows_selected_reserves_and_edits_a_named_mark)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/opencode/wt-before/goal2/tests/test_native_round_extras_t336.py", line 91, in test_prematch_squad_shows_selected_reserves_and_edits_a_named_mark
+    self.assertEqual(squad.card.card['mark'], marked(view.marking_word(word)))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'J Ekstrom' != 'J Ekstrom ($)'
+- J Ekstrom
++ J Ekstrom ($)
+?          ++++
+
+
+----------------------------------------------------------------------
+Ran 1 test in 4.870s
+
+FAILED (failures=1)

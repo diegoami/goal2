@@ -81,7 +81,14 @@ class ExtrasRound(_play.Play):
         word = next(word for word in view.eleven if view.can_mark(word) and view.marking_word(word))
         for _ in range(view.eleven.index(word)):
             self.key(Qt.Key.Key_Down)
-        self.assertEqual(squad.card.card['mark'], full_name(squad.model, view.marking_word(word)))
+        # [designed: owner playtest, 2026-12-20] the card names the marked opponent with his role code, as the strip prints it.
+        from goal2.game import roles
+        codes, _ = roles.tables(squad.model.state)
+
+        def marked(opponent, protected=False):
+            return full_name(squad.model, opponent) + f' ({codes[view.record(opponent)[6]]})' + (' P' if protected else '')
+
+        self.assertEqual(squad.card.card['mark'], marked(view.marking_word(word)))
         self.key(Qt.Key.Key_M)
         editor = self.window.current()
         self.assertIsInstance(editor, PlayerTacticsScreen)
@@ -93,7 +100,7 @@ class ExtrasRound(_play.Play):
         self.until(lambda: held.controller.status == 'ready' and held.model.snapshot.marking_goal(word) == target)
         self.key(Qt.Key.Key_Escape)
         self.assertIs(self.window.current(), squad)
-        self.assertEqual(squad.card.card['mark'], full_name(squad.model, target) + ' P')
+        self.assertEqual(squad.card.card['mark'], marked(target, True))
 
     def open_round_with_extras(self):
         """A saved 22-place career, played up to the pitch in quick mode."""

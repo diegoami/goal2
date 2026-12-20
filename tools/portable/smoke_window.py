@@ -78,11 +78,17 @@ def answer_live_stop(window, pitch, key):
 def check_prematch_marking(window, app, flow, key):
     """[designed: T375] Verify the full squad and marking from the held Squad screen."""
     from PySide6.QtCore import Qt
+    from goal2.game import roles
     from goal2.ui.s08_squad import SquadScreen
     from goal2.ui.s09_player_tactics import LINES, PlayerTacticsScreen
     from goal2.ui.s10_team_tactics import LINES as TEAM_LINES, TeamTacticsScreen
     from goal2.ui.s15_match_menu import MenuScreen
     from goal2.ui.squad_card import full_name
+
+    def marked(opponent, protected=False):
+        """[designed: owner playtest, 2026-12-20] The card's mark row: the opponent's name and role code, ` P` when chosen."""
+        codes, _ = roles.tables(flow.model.state)
+        return f"{full_name(flow.model, opponent)} ({codes[flow.model.snapshot.record(opponent)[6]]})" + (" P" if protected else "")
 
     def settle():
         deadline = time.monotonic() + 120
@@ -114,7 +120,7 @@ def check_prematch_marking(window, app, flow, key):
         return {"pass": False, "reason": "no automatic marking assignment"}
     for _ in range(index):
         key(Qt.Key.Key_Down)
-    if squad.card.card["mark"] != full_name(flow.model, view.marking_word(word)):
+    if squad.card.card["mark"] != marked(view.marking_word(word)):
         return {"pass": False, "reason": "the squad card did not show the current opponent"}
     key(Qt.Key.Key_M, "m")
     editor = window.current()
@@ -128,7 +134,7 @@ def check_prematch_marking(window, app, flow, key):
     if not settle() or flow.model.snapshot.marking_goal(word) != target:
         return {"pass": False, "reason": "the named mark was not confirmed"}
     key(Qt.Key.Key_Escape)
-    passed = window.current() is squad and squad.card.card["mark"] == full_name(flow.model, target) + " P"
+    passed = window.current() is squad and squad.card.card["mark"] == marked(target, True)
     key(Qt.Key.Key_Escape)
     # Space on the menu highlights Players, as any option chosen by its key does (Screen.activate), and the highlight
     # stays there when the squad closes. The journey goes on with play, the way a player reaches it: down to it.
