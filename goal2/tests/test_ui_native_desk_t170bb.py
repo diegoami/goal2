@@ -88,8 +88,10 @@ class Journey(unittest.TestCase):
             self.assertEqual(desk.play_kind.text(), 'friendly home')
             self.assertEqual(desk.opponent_ranks['world'].text(), str(view.fixture.opponent.world_rank))
             self.assertEqual(desk.opponent_ranks['continent'].text(), str(view.fixture.opponent.continent_rank))
+            left_codes = {3: 'b', 7: 'm', 10: 'w'}
+            self.assertTrue({3, 7} <= {row.position for row in view.squad})
             self.assertEqual([tuple(row) for row in desk.strip.shown_texts()],
-                             [(r.code, r.name) for r in view.squad])
+                             [(left_codes.get(row.position, row.code), row.name) for row in view.squad])
             self.assertTrue(desk.strip.gap.isVisible())
             self.key(Qt.Key.Key_F1)
             self.assertIsInstance(self.window.current(), HelpScreen)
@@ -153,7 +155,17 @@ class Journey(unittest.TestCase):
             self.assertEqual(page.current(), roster[1]['player'])
             self.key(Qt.Key.Key_Right)
             self.assertEqual([row['id'] for row in page.rows()], [row['player'] for row in native_pool])
-            self.assertEqual(page.card.card['full_name'], native_pool[0]['name'])
+            sides = {3: 'b', 4: 'B', 7: 'm', 8: 'M', 10: 'w', 11: 'W'}
+            found = {row['position']: row['role'] for row in page.rows() if row['position'] in sides}
+            self.assertTrue({3, 7} <= set(found))
+            self.assertEqual(found, {position: sides[position] for position in found})
+            self.assertEqual([row[0] for row in page.strip.shown_texts()],
+                             [row['role'] for row in page.rows()[:page.strip.count]])
+            from goal2.desktop.core_names import resolver_for
+
+            resolve = resolver_for(image, self.target.goal_dat, desk.model.campaign.name_intent)
+            first = native_pool[0]
+            self.assertEqual(page.card.card['full_name'], resolve(first['player'], first['name']))
             self.click(page.strip.rows[1])
             self.assertEqual(page.current(), native_pool[1]['player'])
             self.key(Qt.Key.Key_P)
@@ -525,7 +537,7 @@ class Journey(unittest.TestCase):
                 desk = self.window.open_career(owner)
                 campaign = owner.campaign
                 before = campaign.committed_snapshot()
-                expect = read(campaign)
+                expect = read(campaign, data_path=self.target.goal_dat)
                 with patch('goal2.game.engine_process.EngineProcess.__init__',
                            side_effect=AssertionError('History is a committed read')):
                     if pointer:

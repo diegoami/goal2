@@ -68,7 +68,7 @@ class Summary(unittest.TestCase):
         snapshot = SimpleNamespace(decision=7, data={'board': self.final})
         view = SimpleNamespace(snapshot=snapshot, sides=(7, 27), display_state=Mock(return_value=state))
         self.driver = SimpleNamespace(request_view=Mock(), waiting={'decision': 7},
-                                      pending=False, stopped_view=view)
+                                      pending=False, stopped_view=view, name_intent={})
         controller = SimpleNamespace(driver=self.driver, quick=quick, display=SimpleNamespace(kind='FRIENDLY'),
                                      shown=lambda: self.events, kits=self.kits)
         pitch = SimpleNamespace(window_=self.window, controller=controller, answer_native=Mock(),

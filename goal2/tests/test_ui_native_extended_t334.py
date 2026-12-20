@@ -41,7 +41,7 @@ class Squad22(unittest.TestCase):
         self.window = Window(self.target)
         self.window.show()
         self.addCleanup(self.close_window)
-        self.window.open_career(self.owner)
+        self.desk = self.window.open_career(self.owner)
         QTest.keyClick(self.window, Qt.Key.Key_Space)
         self.app.processEvents()
         self.screen = self.window.current()
@@ -54,6 +54,7 @@ class Squad22(unittest.TestCase):
     def test_a_new_career_shows_twenty_two_places_and_two_are_vacant(self):
         screen = self.screen
         self.assertIsInstance(screen, NativeSquadScreen)
+        self.assertEqual(self.desk.select_squad_option.text_label.text(), 'select squad (22, 2 free)')
         self.assertEqual(screen.squad_button.text.text(), 'Squad (22)')
         rows = screen.rows('squad')
         self.assertEqual(len(rows), 22)
@@ -69,6 +70,9 @@ class Squad22(unittest.TestCase):
         self.assertEqual((screen.squad_button.text.text(), len(screen.rows('squad'))), ('Squad (20)', 20))
         self.assertEqual(owner.campaign.squad_capacity, 20)
         self.assertTrue(owner.unsaved, 'a resize is a change to save')
+        self.window.pop()
+        self.assertEqual(self.desk.select_squad_option.text_label.text(), 'select squad (20, 0 free)')
+        screen = self.desk.select_squad()
         screen.resize_selection(22)
         self.assertEqual((screen.squad_button.text.text(), len(screen.rows('squad'))), ('Squad (22)', 22))
         self.assertFalse(owner.unsaved)

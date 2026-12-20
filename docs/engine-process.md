@@ -377,6 +377,13 @@ One tactic uses the paused edit path and refreshes from the new decision.
 A rejected answer refreshes the same stop before allowing retry. The
 substitution request latch, restart and roster edits have separate inputs.
 
+[confirmed: goal2-archaeology #754, T147] At a native ordinary pause,
+`pause_edit` also accepts one player tactic or marking choice from the
+physical squad. Select an available outfield opponent or protected zone
+for an eligible outfield player, including reserves. Each edit returns a
+fresh decision at the same minute and score with the same lineup, budget,
+and substitution request latch. Play remains a separate answer.
+
 [designed: T170aq/#860] At a legal retained half-time or substitution bench,
 R advances the selected managed player's position and C uses the club
 position from the current verified record. Both submit one numeric live

@@ -16,6 +16,8 @@ The engine kit's legacy queue API remains available to reference clients; this p
 """
 from __future__ import annotations
 
+from types import MappingProxyType, SimpleNamespace
+
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtWidgets import QPushButton
 
@@ -81,12 +83,21 @@ class BenchAnswer:
     `value()` is what the match day sends, once: the pairs alone, or {'substitutions': pairs, 'positions',
     'marking', 'own_tactics'} when anything else changed (watched_match._drive_match takes either)."""
 
-    def __init__(self, model, decision, opponents=(), friendly=False, *, selection=None, substitution_control=False):
+    @classmethod
+    def from_stopped_view(cls, model, view, *, minute, score):
+        """[designed: T374] Read the roster already checked against the native stopped image."""
+        data = view.snapshot.data
+        records = {word: view.record(word) for word in data['eleven'] + data['bench'] if word}
+        decision = SimpleNamespace(data=data, minute=minute, score=score)
+        return cls(model, decision, _verified_records=MappingProxyType(records))
+
+    def __init__(self, model, decision, opponents=(), friendly=False, *, selection=None, substitution_control=False,
+                 _verified_records=None):
         data = decision.data
-        self.live_records = player_snapshot(data, selection=selection, substitution_control=substitution_control)
+        self.live_records = (_verified_records if _verified_records is not None else
+                             player_snapshot(data, selection=selection, substitution_control=substitution_control))
         # Validated with the record snapshot; copy mutable transport containers.
         # Older waiting decisions omit this authoritative display observation.
-        from types import MappingProxyType
         context = data.get('team_context')
         self.team_context = None if context is None else MappingProxyType({
             'match_set_up': context['match_set_up'],
@@ -162,7 +173,7 @@ class BenchAnswer:
         state.players = players
         return state
 
-    def card(self, word):
+    def card(self, word, *, with_code=True):
         from goal2.game.player_card import card
         state = self.state(word)
         value = card(state, word, self.model.goaldat)
@@ -170,7 +181,7 @@ class BenchAnswer:
             value["health"] = "INJURED — live match"
             value["readiness"] = "INJURED — live match"
         if word in self.marking or word in self.live_marking:
-            value["mark"] = self.mark_text(word)
+            value["mark"] = self.mark_text(word) + (self.mark_code(word) if with_code else "")
         return value
 
     # The pairs.
@@ -261,6 +272,26 @@ class BenchAnswer:
         # [confirmed: mark-protect-zone.png, player_card's `Protect zone P`; 49B8's protected zero; T309] not "nobody"
         return PROTECT_ZONE if mark == 0 else full_name(self.model, mark)
 
+    def mark_code(self, word):
+        """[designed: owner playtest, 2026-12-20] The marked opponent's role code in brackets, as the squad strip prints
+        it (`roles.role`), for the card's mark row; '' where the row names nobody."""
+        if word in self.live_records and (self.position(word) < 2 or
+                (word not in self.marking and self._base_record(word)[16] & 0x40)):
+            return ""   # the row shows the card's own word (a keeper, the protected zone), not an opponent
+        mark = self.marking.get(word, self.live_marking.get(word))
+        if not mark:
+            return ""
+        role = next((r for m, r in self.default_marks.values() if m == mark), None)
+        players = self.model.state.players
+        if role is None and mark < len(players):
+            # [derived: the same record byte +6 mark_role reads, as the match began] a chosen opponent's role
+            role = players[mark][6]
+        if role is None:
+            return ""
+        from goal2.game import roles
+        code = roles.role(self.model.state, role)[0]
+        return f" ({code})" if code != "?" else ""
+
     def mark_role(self, word):
         """[confirmed: mark-named-opponent.png, `sweeper` under the mark line; T309] The marked opponent's role: as the
         stop gave it, else his record's; "" with no named mark."""
@@ -321,11 +352,60 @@ class BenchAnswer:
 class RequestButton(QPushButton):
     """The explicit request or cancel button: one row of the cells, its text between a cell's edges. [designed: T203; T212 on the cells]"""
 
+    def __init__(self):
+        super().__init__()
+        # [designed: owner playtest] The bench owns Space and Esc after a mouse request.
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
     def sizeHint(self):
         return QSize(int(BUTTON_COLS * cells.cell_w(self)), cells.row_px(self))
 
     def minimumSizeHint(self):
         return self.sizeHint()
+
+
+def build_bench_layout(screen, count, choose, request):
+    """[designed: T259, T241] The approved S19 layout for either bench controller."""
+    body = Cells(BODY_COLS, BODY_ROWS, "benchBody")
+    screen.body_layout.addWidget(body, 1)
+    screen.area = body
+    body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
+    title_at = CornerBlock.COLS + 1
+    status_at = LEFT_COLS - COUNTER_COLS
+    title_cols = status_at - title_at
+    subtitle = body.text("tactics & subs", "sub", title_at, 0, title_cols)
+    colour(subtitle, theme.HEADING)
+    body.put(StencilTitle("Players", 3, columns=title_cols), title_at, 1, title_cols, 3)
+    # [confirmed: T156-R1 step 124] Mode and remaining substitutions each have a visible box.
+    screen.mode_label = CellLabel("", "h1")
+    colour(screen.mode_label, theme.VALUE)
+    body.put(_boxed_readout(screen.mode_label, MODE_COLS), status_at, 0, MODE_COLS)
+    screen.counter = CellLabel("", "benchCounter")
+    body.put(_boxed_readout(screen.counter, COUNTER_COLS), status_at, 1, COUNTER_COLS)
+    screen.request_button = RequestButton()
+    # [designed: T203] Explicit theme contrast; native buttons otherwise
+    # inherit white text while retaining their native near-white background.
+    # [designed: T212] no padding: the button is a row of cells and its text is centred in it.
+    screen.request_button.setStyleSheet(
+        f"QPushButton {{color:{theme.TEXT_BRIGHT};background-color:{theme.GROUND};border:2px solid {theme.FRAME};padding:0px;}}"
+        f"QPushButton:disabled {{color:{theme.TEXT_BRIGHT};background-color:{theme.FRAME_DARK};border-color:{theme.FRAME_DARK};}}"
+        f"QPushButton:focus,QPushButton:hover {{color:{theme.GROUND};background-color:{theme.HIGHLIGHT};border-color:{theme.VALUE};}}")
+    if request is not None:
+        screen.request_button.clicked.connect(request)
+    else:
+        screen.request_button.hide()
+    body.put(screen.request_button, status_at - BUTTON_COLS, HEAD_ROWS - 1, BUTTON_COLS)
+    screen.context = CellPara("", "benchMetadata")
+    body.put(screen.context, status_at, 2, COUNTER_COLS, HEAD_ROWS - 2)
+    screen.card = GridCard(segmented_bars=True)
+    body.put(screen.card, 0, CARD_AT, GridCard.COLS, GridCard.ROWS)
+    # [designed: T259] All three rows under the card carry feedback, including the longest refusal.
+    screen.note = CellPara("", "benchFeedbackText")
+    colour(screen.note, theme.VALUE)
+    body.put(screen.note, 0, FEEDBACK_AT, GridCard.COLS, FEEDBACK_ROWS)
+    screen.strip = BenchStrip(STRIP_COLS, count=count)
+    screen.strip.chosen.connect(choose)
+    body.put(screen.strip, STRIP_AT, 0, STRIP_COLS, BODY_ROWS)
 
 
 class BenchScreen(Screen):
@@ -383,43 +463,7 @@ class BenchScreen(Screen):
         self.refresh()
 
     def _build(self):
-        body = Cells(BODY_COLS, BODY_ROWS, "benchBody")
-        self.body_layout.addWidget(body, 1)
-        self.area = body
-        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        title_at = CornerBlock.COLS + 1
-        status_at = LEFT_COLS - COUNTER_COLS
-        title_cols = status_at - title_at
-        subtitle = body.text("tactics & subs", "sub", title_at, 0, title_cols)
-        colour(subtitle, theme.HEADING)
-        body.put(StencilTitle("Players", 3, columns=title_cols), title_at, 1, title_cols, 3)
-        # [confirmed: T156-R1 step 124] Mode and remaining substitutions each have a visible box.
-        self.mode_label = CellLabel("", "h1")
-        colour(self.mode_label, theme.VALUE)
-        body.put(_boxed_readout(self.mode_label, MODE_COLS), status_at, 0, MODE_COLS)
-        self.counter = CellLabel("", "benchCounter")
-        body.put(_boxed_readout(self.counter, COUNTER_COLS), status_at, 1, COUNTER_COLS)
-        self.request_button = RequestButton()
-        # [designed: T203] Explicit theme contrast; native buttons otherwise
-        # inherit white text while retaining their native near-white background.
-        # [designed: T212] no padding: the button is a row of cells and its text is centred in it.
-        self.request_button.setStyleSheet(
-            f"QPushButton {{color:{theme.TEXT_BRIGHT};background-color:{theme.GROUND};border:2px solid {theme.FRAME};padding:0px;}}"
-            f"QPushButton:disabled {{color:{theme.TEXT_BRIGHT};background-color:{theme.FRAME_DARK};border-color:{theme.FRAME_DARK};}}"
-            f"QPushButton:focus,QPushButton:hover {{color:{theme.GROUND};background-color:{theme.HIGHLIGHT};border-color:{theme.VALUE};}}")
-        self.request_button.clicked.connect(self.toggle_request)
-        body.put(self.request_button, status_at - BUTTON_COLS, HEAD_ROWS - 1, BUTTON_COLS)
-        self.context = CellPara("", "benchMetadata")
-        body.put(self.context, status_at, 2, COUNTER_COLS, HEAD_ROWS - 2)
-        self.card = GridCard(segmented_bars=True)
-        body.put(self.card, 0, CARD_AT, GridCard.COLS, GridCard.ROWS)
-        # [designed: T259] All three rows under the card carry feedback, including the longest refusal.
-        self.note = CellPara("", "benchFeedbackText")
-        colour(self.note, theme.VALUE)
-        body.put(self.note, 0, FEEDBACK_AT, GridCard.COLS, FEEDBACK_ROWS)
-        self.strip = BenchStrip(STRIP_COLS, count=max(20, len(self.answer.words())))
-        self.strip.chosen.connect(self.click_row)
-        body.put(self.strip, STRIP_AT, 0, STRIP_COLS, BODY_ROWS)
+        build_bench_layout(self, max(20, len(self.answer.words())), self.click_row, self.toggle_request)
 
     # What is shown.
     def current(self):

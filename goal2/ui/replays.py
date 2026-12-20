@@ -455,6 +455,9 @@ def play_saved(window, model, record):
             from goal2.ui.pitch import HOME
             self.lines = [f"{data['minute']}′ {data['scorer']} scores",
                           f"{names[HOME]} {data['score'][HOME]} - {data['score'][1 - HOME]} {names[1 - HOME]}"]
+            # [designed: T374] The two lists are parallel (`PitchScreen.refresh` appends to both) and the commentary
+            # reader reads each line's side: a saved goal's two lines have none.
+            self.line_teams = [None, None]
             self.start_replay(record['data']['frames'], self.completed)
             self.set_enter('Match menu', self.escape)
 

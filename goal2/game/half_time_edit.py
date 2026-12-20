@@ -60,6 +60,8 @@ def validate_substitution(data, answer, *, mark_targets=None):
     """[confirmed: Match.answer/#695] One legal in-match edit without Play."""
     if data.get('context') != 'substitution' or data.get('substitutions_now') is not True:
         raise ValueError('A substitution is unavailable at this stop.')
+    if set(answer) == {'edit_only', 'tactics'} and answer['edit_only'] is True:
+        return validate_tactic(answer['tactics'])
     _validate_bench_edit(data, answer, mark_targets)
 
 
@@ -74,11 +76,21 @@ def _validate_bench_edit(data, answer, mark_targets):
             if _current_player(data, word) and type(position) is int and 0 <= position <= 13:
                 return
         raise ValueError('Choose one current managed player and a position from 0 to 13.')
+    if set(answer) in ({'edit_only', 'own_tactics'}, {'edit_only', 'marking'}):
+        return validate_player_tactics(data, answer, mark_targets=mark_targets)
+    _validate_pair(data, answer)
+
+
+def validate_player_tactics(data, answer, *, mark_targets=None, include_bench=False):
+    from goal2.game.selected_bench import split
+
+    eleven, bench, _ = split(data)
     if set(answer) == {'edit_only', 'own_tactics'} and answer['edit_only'] is True:
         choices = answer['own_tactics']
         if isinstance(choices, dict) and len(choices) == 1:
             word, tactics = next(iter(choices.items()))
-            if _current_player(data, word) and isinstance(tactics, dict) and len(tactics) == 1:
+            word = _player_word(word)
+            if word > 0 and word in eleven + bench and isinstance(tactics, dict) and len(tactics) == 1:
                 element, value = next(iter(tactics.items()))
                 if (type(element) is int and 1 <= element <= 4
                         or type(element) is str and element in ('1', '2', '3', '4')):
@@ -90,10 +102,11 @@ def _validate_bench_edit(data, answer, mark_targets):
         if mark_targets is not None and isinstance(marking, dict) and len(marking) == 1:
             word, target = next(iter(marking.items()))
             word = _player_word(word)
-            if word in data['eleven'] and word > 0 and type(target) is int and target in mark_targets(word):
+            eligible = word > 0 and word in (eleven + bench if include_bench else eleven)
+            if eligible and type(target) is int and target in mark_targets(word):
                 return
-        raise ValueError('Choose an eligible starter and a current marking target.')
-    _validate_pair(data, answer)
+        raise ValueError('Choose an eligible player and a current marking target.')
+    raise ValueError('Send only one player tactic or marking choice.')
 
 
 def _player_word(word):

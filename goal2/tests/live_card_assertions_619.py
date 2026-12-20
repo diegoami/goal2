@@ -32,8 +32,12 @@ def _expected(test, model, data, word, answer=None):
         target = answer.marking.get(word, answer.live_marking.get(word))
         raw = view.players[word]
         if target is not None and raw[6] >= 2 and (word in answer.marking or not raw[16] & 0x40):
+            from goal2.game import roles
             from goal2.ui.squad_card import full_name
-            expected['mark'] = full_name(model, target) if target else 'Protect zone P'
+            # [designed: owner playtest, 2026-12-20] the card's mark row names the opponent with his role code.
+            codes, _ = roles.tables(view)
+            code = codes[view.players[target][6]] if target else '?'
+            expected['mark'] = (full_name(model, target) + (f' ({code})' if code != '?' else '')) if target else 'Protect zone P'
     return expected
 
 

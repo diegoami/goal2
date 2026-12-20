@@ -4,7 +4,7 @@ The owner limited this policy to the existing33 authored T93 profiles (2026-10-2
 Unlisted countries keep the current original names. Original records remain untouched.
 """
 from functools import lru_cache, wraps
-import hashlib
+from goal2.game.name_intent import name_fingerprint
 import json
 from pathlib import Path
 from goal2.game.pool_names import table, FIRST, COUNT
@@ -43,7 +43,7 @@ class NamesPolicy:
 
     def resolver(self, state, explicit=None):
         from goal2.core import views
-        mem = views.Memory(state)
+        mem = state if isinstance(state, views.Memory) else views.Memory(state)
         base = mem.far(views.PLAYERS)
 
         def name(word, original):
@@ -86,9 +86,6 @@ def resolver_for(state, data_path, explicit=None):
         return None
     return policy.resolver(state, explicit)
 
-
-def name_fingerprint(name):
-    return hashlib.sha256(name.encode('utf-8')).hexdigest()
 
 
 def explicit_from_save(data):

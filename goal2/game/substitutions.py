@@ -4,6 +4,14 @@ Managed swaps persist; source position bytes are not copied.
 """
 import copy
 
+FRIENDLY_SUBSTITUTIONS = 255
+COMPETITIVE_SUBSTITUTIONS = 5
+
+
+def owner_budget(kind):
+    """[designed: BM-7, #73] The match engine represents unlimited by 255."""
+    return FRIENDLY_SUBSTITUTIONS if kind == 1 else COMPETITIVE_SUBSTITUTIONS
+
 
 def plan(eleven, bench, available, captain, *, kind=1, removed=()):
     """[designed] Explicit JSON-safe UI plan; order and full IDs retained."""
@@ -20,7 +28,7 @@ def swap(current, outgoing, incoming):
         raise ValueError('A substituted player cannot re-enter')
     if incoming not in current['available']:
         raise ValueError('Incoming player is unavailable')
-    if current['kind']!=1 and len(current['changes'])>=5:
+    if current['kind']!=1 and len(current['changes'])>=COMPETITIVE_SUBSTITUTIONS:
         raise ValueError('Five substitutions already used')
     candidate=copy.deepcopy(current)
     candidate['eleven'][candidate['eleven'].index(outgoing)]=incoming

@@ -228,10 +228,10 @@ class SameMatch(unittest.TestCase):
                 screen.pitch.repaint()
                 out["marks"].append((screen.pitch.marks, [(slot, text) for slot, _, text, *_ in screen.pitch.painted]))
             key(window, Qt.Key.Key_Space)
-            out["enlarged"] = screen.pitch.enlarged
-            out["enlarged_image"] = screen.pitch.grab().toImage()
+            out["enlarged"] = screen.commentary_reader.isVisible()
+            out["enlarged_image"] = screen.commentary_reader.grab().toImage()
             key(window, Qt.Key.Key_Space)
-            out["closed_again"] = not screen.pitch.enlarged
+            out["closed_again"] = screen.commentary_reader.isHidden()
             key(window, Qt.Key.Key_F9)
             out["f9"] = (screen.note.text(), window.current() is screen, controller.requests)
             # R: no more pacing, to full time.
@@ -306,7 +306,7 @@ class SameMatch(unittest.TestCase):
         self.assertTrue(self.out["closed_again"])
         image = self.out["enlarged_image"]
         heading = QColor(theme.HEADING)
-        # The enlarged commentary's frame, cyan, over the right part of the pitch.
+        # The expanded reading panel has the original's cyan outline.
         found = any(image.pixelColor(x, image.height() // 2) == heading
                     for x in range(image.width() // 2, image.width()))
         self.assertTrue(found, "no enlarged commentary over the pitch")

@@ -21,7 +21,7 @@ from __future__ import annotations
 import datetime
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QHBoxLayout
+from PySide6.QtWidgets import QHBoxLayout, QProgressBar
 
 from goal2.desktop.model import STAGES
 from goal2.game.campaign import CampaignError, opening_calendar
@@ -62,6 +62,7 @@ class NewGameScreen(Screen):
         self.escape_text = back  # [designed: #799] Name the screen actually underneath S03.
         super().__init__(window)
         self.chosen = 1
+        self.prepare_job = None
         self.bind((Qt.Key.Key_Left,), "", lambda: self.choose(self.chosen - 1), captions=("←",), shown=False)
         self.bind((Qt.Key.Key_Right,), "", lambda: self.choose(self.chosen + 1), captions=("→",), shown=False)
         self.bind((), "number", None, captions=("←", "→"))
@@ -70,6 +71,7 @@ class NewGameScreen(Screen):
         self.bindings.remove(esc)
         self.bindings.append(esc)
         self._refresh_bar()
+        self.key_bar.setStyleSheet(f"#keyLabel {{ color: {theme.VALUE}; }}")
         self._build()
         self.set_enter("Accept", self.accept)
         self._show()
@@ -106,7 +108,7 @@ class NewGameScreen(Screen):
         later.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.banner.move(later, 56, 0, 30, 2)
         # [designed: T263, T294] the step, its explanation, the optional year and the message in the gap
-        frame,inner=framed(self.title,78,6)
+        frame,inner=framed(self.title,78,7)
         inner.put(CellPara("Each manager takes a country of their own; they play in turn at the desk, and the "
                            "country and name steps repeat for each.","sub"),0,0,78,2)
         inner.put(CellPara("Starting year\n(optional)","muted"),0,2,14,2)
@@ -114,14 +116,23 @@ class NewGameScreen(Screen):
         inner.put(self.year_field,15,2,7)
         self.year_note=CellPara("","sub")
         inner.put(self.year_note,23,2,55,2)
-        self.note_box=Cells(78,2,"newGameNote")
+        self.note_box=Cells(78,3,"newGameNote")
         self.note=CellPara("","value")
         self.note_box.put(self.note,0,0,78,2)
-        inner.put(self.note_box,0,4,78,2)
-        body.put(frame, 6, GAP_AT, 78, 7)
-        # [confirmed: title-player-count.png] the magenta browse and select cue on the page's last row
+        self.progress = QProgressBar()
+        self.progress.setRange(0, 0)
+        self.progress.setTextVisible(False)
+        self.progress.setAccessibleName("Preparing the 128 countries")
+        self.progress.setStyleSheet(
+            f"QProgressBar {{ border: 1px solid {theme.FRAME}; background: {theme.GROUND}; }} "
+            f"QProgressBar::chunk {{ background: {theme.HEADING}; }}")
+        self.note_box.put(self.progress, 0, 1, 78, 2)
+        self.progress.hide()
+        inner.put(self.note_box,0,4,78,3)
+        body.put(frame, 6, GAP_AT, 78, 8)
+        # [designed: #1141] Keep the browse and select cue in cyan, with yellow key descriptions.
         self.navigation_hint = page.prompt
-        colour(self.navigation_hint, theme.KEY_HINT)
+        colour(self.navigation_hint, theme.HEADING)
 
     # What the screen shows.
     def year(self):
@@ -170,10 +181,14 @@ class NewGameScreen(Screen):
 
     # The keys.
     def choose(self, n):
+        if self.prepare_job is not None:
+            return
         self.chosen = max(1, min(n, MANAGERS))
         self._show()
 
     def toggle_year(self):
+        if self.prepare_job is not None:
+            return
         self.year_field.set_active(not self.year_field.active)
         self._show()
 
@@ -190,8 +205,13 @@ class NewGameScreen(Screen):
         self._show()
         return True
 
+    def handle_key(self, key):
+        return self.prepare_job is not None or super().handle_key(key)
+
     def accept(self):
-        """Enter: with one manager and a usable year, prepare the game and go on to S04."""
+        """Enter prepares the country list while the new-game screen stays responsive."""
+        if self.prepare_job is not None:
+            return None
         if self.chosen > 1:
             self._show(self.later())
             return None
@@ -199,17 +219,38 @@ class NewGameScreen(Screen):
         if start is None:
             self._show(f"The starting year cannot be used: type {words}.")
             return None
-        self._show("Hang on a tick: preparing the 128 countries…")
-        for _ in range(3):
-            QApplication.processEvents()
+        from goal2.ui.s04_country import Job, prepare_country_browser
+
+        path = self.window_.target.goal_dat
+        self.note_box.move(self.note, 0, 0, 78, 1)
+        self._show("Preparing the 128 countries…")
+        self.progress.show()
+        self.set_enter('', self.accept)
+        self.prepare_job = Job(self, lambda: prepare_country_browser(path, start),
+                               lambda job: self.countries_ready(start, job))
+        return None
+
+    def countries_ready(self, start, job):
         from goal2.ui.s04_country import CountryScreen
-        try:
-            screen = CountryScreen(self.window_, start)
-        except ValueError as exc:
-            self._show(str(exc))
+
+        self.prepare_job = None
+        self.progress.hide()
+        self.note_box.move(self.note, 0, 0, 78, 2)
+        self.set_enter('Accept', self.accept)
+        if self.window_.current() is not self:
+            return None
+        if job.error is not None:
+            if not isinstance(job.error, (OSError, RuntimeError, ValueError)):
+                raise job.error
+            self._show(str(job.error))
             return None
         self._show()
-        return self.window_.push(screen)
+        return self.window_.push(CountryScreen(self.window_, start, prepared=job.result))
+
+    def wait(self):
+        """Wait for the prepared country list in tests and non-interactive captures."""
+        if self.prepare_job is not None:
+            self.prepare_job.wait()
 
     def shown(self):
         self._show()

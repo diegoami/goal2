@@ -71,11 +71,82 @@ class Window(unittest.TestCase):
 
         WindowControls.setUpClass()
         self.case = WindowControls('test_quick_never_answers_decisions_and_delivers_once')
+        self.case.pause_controls = True
         self.case.opportunity_controls = True
         self.addCleanup(self.case.doCleanups)
         self.case.setUp()
         self.case.model.goaldat = load((requires.CACHE / 'GOAL.DAT').read_bytes())
         self.case.owner.managed_country = 7
+
+    def test_enter_on_pitch_requests_a_substitution_and_next_notice_opens_bench(self):
+        from PySide6.QtCore import Qt
+        from goal2.engine.original_match.image import Image
+        from goal2.engine.original_match.screens import SUBS_ALLOWED, SUBS_LEFT, SUBS_REQUEST
+        from goal2.game import engine_tables
+        from goal2.game.season import canonical_hash
+        from goal2.tests.test_native_driver_t170ac import event
+        from goal2.tests.test_stopped_view_t170af import respond
+        from goal2.tests.ui_assertions import assert_fits
+        from goal2.ui.native_half_time import NativeSubstitutionScreen
+
+        case = self.case
+        case.screen._substitution_controls = True
+        packet = sample(False)
+        tables = engine_tables.load()
+        image = Image.from_state(packet['state'], tables)
+        ds = image.DS * 16
+        image.memory[ds + SUBS_LEFT] = 5
+
+        def stop(number, context, *, requested=False, edited=False):
+            ordinary = context == 'pause'
+            image.memory[ds + SUBS_ALLOWED] = int(not ordinary)
+            image.memory[ds + SUBS_REQUEST] = int(requested)
+            data = packet['data']
+            data.update(context=context, substitutions_now=not ordinary, substitutions_left=5,
+                        request_substitution=requested, edited=edited)
+            packet['state'] = image.state(tables)
+            packet['preview'].update(decision=number, state_hash=canonical_hash(packet['state']),
+                                      data_hash=canonical_hash(data))
+            case.owner.batch(events=[event('decision', data)], decision=number, total=number + 1)
+            case.tick()
+            self.assertEqual(case.owner.sent[-1], ('stopped_preview', {'decision': number}))
+            respond(case.owner, packet)
+            case.tick()
+
+        self.assertEqual(case.screen.enter_action[0], 'Request substitution')
+        assert_fits(self, case.win)
+        case.key(Qt.Key.Key_Return)
+        case.key(Qt.Key.Key_Return)
+        case.tick()
+        self.assertEqual(case.owner.sent[-1], ('pause', {}))
+        case.owner.reply('pause', paused=True)
+        case.tick()
+        stop(3, 'pause')
+        self.assertIs(case.win.current(), case.screen)
+        request = {'edit_only': True, 'request_substitution': True}
+        self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 3, 'pause_edit': True, 'answer': request}))
+        case.owner.reply('answer')
+        case.tick()
+        stop(4, 'pause', requested=True, edited=True)
+        self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 4, 'answer': {}}))
+        self.assertTrue(case.screen.controller.substitution_requested)
+        self.assertIs(case.win.current(), case.screen)
+        case.owner.reply('answer')
+        case.tick()
+
+        stop(5, 'substitution_opportunity')
+        self.assertTrue(case.screen.stop_box.open)
+        case.key(Qt.Key.Key_Return)
+        self.assertEqual(case.owner.sent[-1], ('answer', {
+            'decision': 5, 'choice_answer': True, 'answer': {'opportunity': 'accept'}}))
+        case.owner.reply('answer')
+        case.tick()
+        case.tick()
+        stop(6, 'substitution')
+        self.assertIsInstance(case.win.current(), NativeSubstitutionScreen)
+        self.assertEqual(case.win.current().phase, 'ready')
+        self.assertEqual(case.screen.controller.driver.pause_requests, 1)
+        self.assertEqual(case.failures, [])
 
     def show(self, keeper, quick=False):
         from PySide6.QtCore import Qt

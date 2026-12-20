@@ -36,6 +36,7 @@ from goal2.ui import s03_new_game, s04_country, saves  # noqa: E402
 from goal2.ui.s01_import import ImportScreen  # noqa: E402
 from goal2.ui.s02_start import StartScreen  # noqa: E402
 from goal2.ui.s04_country import CountryScreen  # noqa: E402
+from goal2.ui.s05_bulletin import BulletinScreen
 from goal2.ui import theme
 from goal2.ui.corner_block import CornerBlock  # noqa: E402
 from goal2.ui.s06_desk import DeskScreen, ReimportScreen  # noqa: E402
@@ -199,6 +200,7 @@ class App(unittest.TestCase):
         window.start()
         self.key(window, Qt.Key.Key_N)
         self.key(window, Qt.Key.Key_Return)
+        window.current().wait()
         screen = window.current()
         self.assertIsInstance(screen, CountryScreen)
         return screen
@@ -214,6 +216,8 @@ class App(unittest.TestCase):
         self.key(window, Qt.Key.Key_Return)
         screen.wait()   # [designed: T328] the native new game is made off the UI thread
         self.app.processEvents()
+        while isinstance(window.current(), BulletinScreen):
+            self.key(window, Qt.Key.Key_Return)
         return window.current()
 
     def desk(self, model=None):

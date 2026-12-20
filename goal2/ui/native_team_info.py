@@ -10,7 +10,7 @@ class NativeTeamInfoScreen(TeamInfoScreen):
     GRID = True
 
     def __init__(self, window, owner):
-        self.snapshot = read(owner.campaign)
+        self.snapshot = read(owner.campaign, data_path=window.target.goal_dat)
         super().__init__(window, owner)
 
     def _ranked(self):
@@ -27,7 +27,7 @@ class NativeTeamInfoScreen(TeamInfoScreen):
         if self.window_.career is self.model and self.snapshot.revision != self.model.campaign.revision:
             selected, _ = self.chosen()
             try:
-                self.snapshot = read(self.model.campaign)
+                self.snapshot = read(self.model.campaign, data_path=self.window_.target.goal_dat)
             except (IndexError, KeyError, TypeError, ValueError) as exc:
                 return self.say(f'Cannot refresh native Team info: {exc}')
             _, self.opponent = self._entry_countries()

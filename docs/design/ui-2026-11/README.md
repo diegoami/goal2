@@ -325,6 +325,8 @@ changing its 14-character limit or the game rules.
   rows above the left column, the only cells the options and additions leave at their accepted spacing. The cues
   sit under the squad, and the space below the managers stays for status messages (T274). The cues clear during
   name entry.
+- [designed: owner playtest, T370] The native desk lists occupied extra squad places below the other reserves.
+  The navigation cue uses two lines when the roster has more than twenty players.
 - **Actions**: **↑↓** option, **Enter** open it; **Space** select squad; **T** team tactics; **F1** help,
   **F3** load a saved goal, **F4** load a saved summary, **F7** save, **F10** quit; *next player* with more
   than one manager.
@@ -411,8 +413,12 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   **Protect zone P**, then the opposing outfield players.
   [measured: T312; confirmed: 1771:3EF8] Before a match too: over a held pre-match session the line starts at the
   engine's pick, which `S.MARKING` already holds at the pre-match stop, and Enter keeps the engine's cycle (the pick,
-  **Protect zone P**, each opponent as `<name> P`, then the pick again, which the engine restores). [confirmed:
-  m244-position-next.png] The S08 card keeps the team's label on its own mark line, as the original's pre-match card.
+  **Protect zone P**, each opponent as `<name> P`, then the pick again, which the engine restores).
+  [designed: owner playtest, T375] The held S08 card also names the selected player's assigned opponent. **M** opens
+  S09 on that player's mark line. The held squad lists its selected extras and any vacant places.
+  [designed: owner playtest, 2026-12-20] Where a card names the marked opponent (the held S08 card and the S19 bench
+  card), it names him with his role code in brackets, as the squad strip prints it: `J Yusuf (S)`, `P Schmeichel (G) P`
+  for a chosen one. S09's mark line keeps the name alone, with the role on the line below.
 - **Actions**: **arrows** line, **Enter** alter, **Esc** back to the card. Reached by **T** from
   S08 and from the bench S19.
 - **Replaces**: `m244-individual-tactics`, `m244-position-tactic-toggle`, `mark-protect-zone`,
@@ -620,12 +626,14 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   A dark solid surround makes off-field activity easier to see. Kit-coloured outfield discs, square keepers and
   magenta officials distinguish the markers. Nearby free positions keep players visible when samples coincide.
 - **Actions**: **↑↓** display (marks), **←→** speed, **R** result (quick result; it still stops at half time,
-  injuries, extra time and the shoot-out), **Space** pauses and enlarges commentary; Space/Enter resumes [designed: owner #597], **F9** sound, **Esc** / **Enter**
-  bench. A replay shows *REPLAY* where *R result* is.
+  injuries, extra time and the shoot-out), **Space** pauses and enlarges commentary; Space/Enter resumes [designed: owner #597], **F9** sound.
+  During live play, **Esc** opens the paused bench and **Enter** requests a substitution for the next legal stoppage
+  [designed: owner playtest, T372]. A replay shows *REPLAY* where *R result* is.
 - [confirmed: match-commentary.png, `↑↓,Pgup,Pgdn,Home,End-view commentary` and `Esc-play`; designed: owner playtest,
   2026-12-03, #1058; T306] While reading, the commentary holds every line of the match, each in its side's colour
-  (T305): **↑↓** a line, **PgUp**/**PgDn** a page, **Home** the first, **End** the newest, **Esc** plays on. No
-  notice box covers the pitch, the score band stays, and the key line names the reading keys.
+  (T305): **↑↓** a line, **PgUp**/**PgDn** a page, **Home** the first, **End** the newest, **Esc** plays on.
+  [designed: owner playtest, T374] The expanded reader spans the right side from the score band to the keys.
+  Each entry occupies one consecutive row and stays together when it is long.
 - **Replaces**: `match-live`, `match-commentary`, `injury-event`, `t156-045-kick-off`,
   `t156-058-taker-timed-out`, `t156-066-injury-and-booking`, `t156-178-replay-playing`, `t156-247-goal-replay`,
   `t156-254-goal-replay-goal`, `t156-267-quick-hang-on`, `m244-shootout-first-goal`.
@@ -670,6 +678,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   key line, as the original's `◄┘-take off this player` does, not in a box of its own above it.
 - [derived: T156-R1 step 124; designed: #862] The card shows discrete skill and characteristic blocks. Characteristic
   words sit beside the bar so they stay readable even when few blocks are filled.
+- [designed: owner playtest, 2026-12-20] The card's mark row names the marked opponent with his role code in brackets
+  (`J Yusuf (S)`), the ` P` of a chosen mark kept after it.
 - **Actions**: **↑↓** player; **Enter** marks the first and completes the pair with the second selection. At a legal
   stop that sends one edit, waits for the engine, and shows the confirmed exchange immediately. Esc returns to
   the match menu; Play only continues. **R**, **C**, **T** retain supported tactical edits.

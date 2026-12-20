@@ -48,6 +48,7 @@ class Window(unittest.TestCase):
         from goal2.tests.test_stopped_view_t170af import respond
         from goal2.tests.ui_assertions import assert_fits
         from goal2.ui.native_pause import NativePauseScreen
+        from goal2.ui.s15_match_menu import MenuScreen
         from goal2.ui.s22_help import HelpScreen
 
         WindowControls.setUpClass()
@@ -85,7 +86,11 @@ class Window(unittest.TestCase):
         case.tick()
         self.assertEqual(case.failures, [])
         self.assertEqual(page.players, tuple(managed))
-        self.assertEqual(page.budget.text(), 'Substitutions left: 3')
+        self.assertEqual(page.budget.text(), 'substitutions left 3')
+        self.assertEqual(page.area.objectName(), 'benchBody')
+        self.assertTrue(page.card.isVisible())
+        self.assertEqual(page.enter_bar.text, 'Request substitution')
+        self.assertFalse(hasattr(page, 'substitute'))
         self.assertEqual(page.request_button.text(), 'Request substitution')
         assert_fits(self, case.win)
         case.key(Qt.Key.Key_Right)
@@ -94,6 +99,8 @@ class Window(unittest.TestCase):
         with self.assertRaises(ValueError):
             page.driver.answer_pause(2, {'edit_only': True, 'request_substitution': True})
 
+        request_focus = []
+        page.request_button.pressed.connect(lambda: request_focus.append(case.app.focusWidget()))
         for number, desired in ((3, True), (4, False)):
             QTest.mouseClick(page.request_button, Qt.MouseButton.LeftButton)
             case.key(Qt.Key.Key_X)
@@ -123,7 +130,17 @@ class Window(unittest.TestCase):
             self.assertIs(case.win.current(), page)
             self.assertEqual(page.request_button.text(), 'Cancel request' if desired else 'Request substitution')
 
-        case.key(Qt.Key.Key_Return)
+        self.assertNotIn(page.request_button, request_focus)
+        QTest.keyClick(case.app.focusWidget() or case.win, Qt.Key.Key_Escape)
+        case.app.processEvents()
+        menu = case.win.current()
+        self.assertIsInstance(menu, MenuScreen)
+        self.assertEqual(menu.phase, 'pause')
+        self.assertEqual(case.owner.sent[-1], ('stopped_preview', {'decision': 5}))
+        case.key(Qt.Key.Key_Space)
+        self.assertIs(case.win.current(), page)
+        QTest.keyClick(case.app.focusWidget() or case.win, Qt.Key.Key_Space)
+        case.app.processEvents()
         self.assertEqual(case.owner.sent[-1], ('answer', {'decision': 5, 'answer': {}}))
         case.owner.reply('answer')
         case.tick()

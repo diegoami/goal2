@@ -142,7 +142,7 @@ class Screens(unittest.TestCase):
         self.assertFalse(page.editing)
         self.assertEqual(len(case.owner.sent), sent)
         self.assertEqual(page.phase, 'ready')
-        self.assertTrue(page.team_button.isEnabled())
+        self.assertTrue(page.roster.isEnabled())
 
     def test_text_the_editor_cannot_take_stays_on_the_line_and_sends_nothing(self):
         case, page, image, data, packet = self.reach('half_time')

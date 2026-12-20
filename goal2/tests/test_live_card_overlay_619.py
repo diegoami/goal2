@@ -80,12 +80,14 @@ class LiveOverlayPackets(unittest.TestCase):
         self.assertEqual(model.state.country_tactics,1)
 
     def test_mark_targets_survive_but_stale_labels_cannot_hide_fresh_zone_or_keeper(self):
-        with patch('goal2.game.player_card.card',side_effect=decoded):
+        # [designed: owner playtest, 2026-12-20] the card's mark row adds the opponent's role code; the synthetic state
+        # carries no role tables, so the code is the fixed one here.
+        with patch('goal2.game.player_card.card',side_effect=decoded), patch('goal2.game.roles.role',return_value=('C','defence')):
             _,_,answer=self.answer();answer.live_marking[1]=25
-            self.assertIn('P25',answer.card(1)['mark'])
+            self.assertEqual(answer.card(1)['mark'],'P25 (C)')
             _,_,zone=self.answer(status=0x40);zone.live_marking[1]=25
             self.assertEqual(zone.card(1)['mark'],'zone-from-record');self.assertEqual(zone.mark_text(1),'zone-from-record')
-            zone.marking[1]=26;self.assertIn('P26',zone.card(1)['mark'])  # explicit pending target, not stale cache
+            zone.marking[1]=26;self.assertEqual(zone.card(1)['mark'],'P26 (C)')  # explicit pending target, not stale cache
             _,_,keeper=self.answer(position=0);keeper.live_marking[1]=25
             self.assertEqual(keeper.card(1)['mark'],'');self.assertEqual(keeper.mark_text(1),'')
 

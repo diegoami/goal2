@@ -15,8 +15,11 @@ from goal2.desktop.watched import pitch_identity
 from goal2.engine.original_match.image import Image
 from goal2.game.native_driver import NativeMatchDriver
 from goal2.ui.kits import compute
+from goal2.ui.match_sound import MatchSounds, WHISTLE_STOPS
 from goal2.ui.replays import GoalWindow
 from goal2.ui.s17_pitch import HANG_ON, REQUESTED, PitchScreen
+
+SUBSTITUTION_QUEUED = 'Substitution requested. Open the bench at the next stoppage.'
 
 
 def watched_state(image, identities):
@@ -33,10 +36,63 @@ def watched_state(image, identities):
     return state
 
 
+class NativeEventNames:
+    """[designed: #1144] Rename only the presentation copy of a native match event."""
+
+    def __init__(self, image, goaldat, driver):
+        from goal2.desktop.core_names import NamesPolicy
+        from goal2.engine.original_match.image import names_and_templates
+
+        self.driver = driver
+        self.kickoff = Memory(image)
+        self.policy = NamesPolicy(goaldat) if goaldat is not None else None
+        self.templates = () if self.policy is None else names_and_templates(
+            self.kickoff.read_bytes, image.DS, image.far)[1]
+        self._memory = self._resolver = None
+
+    def names(self, word):
+        memory = self.driver.names_memory
+        if self._resolver is None or self._memory is not memory:
+            self._memory = memory
+            self._view = self.kickoff if memory is None else Memory(Image.from_memory_component(memory))
+            if self.policy is not None:
+                self._resolver = self.policy.resolver(self._view, self.driver.name_intent)
+        original = self._view.raw_player_name(word)
+        return original, original if self._resolver is None else self._resolver(word, original)
+
+    def event(self, event):
+        from goal2.engine.original_match.image import N_PLAYERS
+        from goal2.game.pool_names import FIRST
+
+        rendered = deepcopy(event)
+        data = rendered['data']
+        if event['kind'] == 'commentary':
+            players, template = data.get('players'), data.get('template')
+            if (isinstance(players, (list, tuple)) and len(players) == 2
+                    and type(template) is int and 0 <= template < len(self.templates)):
+                text = self.templates[template]
+                # [confirmed: Match._flush, commentary ring] Unused player words need not identify a player.
+                named = [(marker, word) for marker, word in zip(('\x01', '\x02'), players) if marker in text]
+                if (all(type(word) is int and 0 <= word < N_PLAYERS for _, word in named)
+                        and any(word >= FIRST for _, word in named)):
+                    for marker, word in named:
+                        surname = self.names(word)[1].partition(' ')[2] if word else ''
+                        text = text.replace(marker, f' {surname} ')
+                    data['text'] = ' '.join(text.split())
+        else:
+            for id_field, name_field in (('player', 'name'), ('off', 'off_name'), ('on', 'on_name')):
+                word = data.get(id_field)
+                if type(word) is int and FIRST <= word < N_PLAYERS and name_field in data:
+                    original, shown = self.names(word)
+                    if data[name_field] == original.partition(' ')[2]:
+                        data[name_field] = shown.partition(' ')[2]
+        return rendered
+
+
 class NativePitchController:
     """Presentation adapter; the native driver alone consumes its reply queue."""
 
-    def __init__(self, model, native, connection=None):
+    def __init__(self, model, native, connection=None, *, name_intent=None):
         watched = getattr(native.fixture, 'watched', False)
         view = None if watched else native.controller.view
         if (not watched and view is None) or native.status not in ('prematch', 'handed_off'):
@@ -63,11 +119,16 @@ class NativePitchController:
         self.display.accept(['native-pitch', 0, 'start', identity])
         self.display.accept(['native-pitch', 1, 'pitch', {'rate': SPEEDS[3][1]}])
         self.driver = NativeMatchDriver(native, connection)
+        inherited = getattr(model, "name_intent", {}) if name_intent is None else name_intent
+        self.driver.name_intent = inherited | self.driver.name_intent
+        self._event_names = NativeEventNames(image, model.goaldat, self.driver)
         self.note = ''; self.error = None; self.finished = False
         self.goal = self.notice = None
         self._events = []; self._goal_seen = 0; self._notice_seen = 0
         self._reading = False; self.covered = False
         self._dropped = 0; self._bench_requested = False
+        self.substitution_requested = False
+        self.effects = None
 
     @property
     def quick(self): return self.driver.quick
@@ -97,7 +158,7 @@ class NativePitchController:
         events = self.driver.events_since(len(self._events))
         self._events.extend(events)
         for event in events:
-            rendered = deepcopy(event)
+            rendered = self._event_names.event(event)
             rendered['score'] = list(rendered['score'])
             self.display.accept(['native-pitch', self.display.sequence, 'event', rendered])
         shown = self.shown()
@@ -105,14 +166,23 @@ class NativePitchController:
             event = shown[self._notice_seen]; self._notice_seen += 1
             if (not self.quick and event['kind'] == 'substitution'
                     and event['data'].get('team') == 1 - self.display.managed):
-                self.notice = deepcopy(event)
+                self.notice = self._event_names.event(event)
         if self.driver.dropped_pauses > self._dropped:
             self._dropped = self.driver.dropped_pauses
             self._bench_requested = False
             self.note = self.driver.message
-        if self.driver.waiting is not None:
+        waiting = self.driver.waiting
+        if waiting is not None:
             self._bench_requested = False
             if self.note == REQUESTED: self.note = ''
+            data = waiting['event']['data']
+            requested = data.get('request_substitution')
+            if type(requested) is bool:
+                self.substitution_requested = requested
+            if data.get('context') in ('substitution_opportunity', 'substitution', 'post_match'):
+                self.substitution_requested = False
+                if self.note == SUBSTITUTION_QUEUED:
+                    self.note = ''
         if self.driver.message: self.note = self.driver.message
         if self.driver.status == 'lost':
             self.error = self.driver.error; self.finished = True
@@ -123,6 +193,8 @@ class NativePitchController:
         if not self.driver.painted(sequence): return
         frame = self.display.frame
         if self.quick or frame is None: return
+        if self.effects is not None:
+            self.effects.frame(frame)
         # [designed: T170ce] Only the driver's accepted paint enters the replay.
         self.goal_window.painted(frame)
         bound = frame['watermark'] - self.driver.event_base
@@ -143,7 +215,11 @@ class NativePitchController:
         # (F2, T145); until a stop is read, the kickoff image is the match's memory
         memory = self.driver.names_memory
         image = self._kickoff_image if memory is None else Image.from_memory_component(memory)
-        return Memory(image).raw_player_name(word)
+        from goal2.game.pool_names import FIRST
+
+        if word < FIRST:
+            return Memory(image).raw_player_name(word)
+        return self._event_names.names(word)[1]
 
     def dismiss(self):
         self.notice = None; self._hold()
@@ -189,7 +265,7 @@ class NativePitchScreen(PitchScreen):
                  on_complete, on_failure, connection=None, half_time_controls=False,
                  choice_controls=False, pause_controls=False, opportunity_controls=False,
                  substitution_controls=False, extra_time_controls=False,
-                 replay_auto=False, recorded_menu=None):
+                 replay_auto=False, recorded_menu=None, name_intent=None):
         callbacks = (on_decision, on_goal, on_complete, on_failure)
         if not all(callable(c) for c in callbacks):
             raise ValueError('native pitch requires every owner callback')
@@ -219,10 +295,15 @@ class NativePitchScreen(PitchScreen):
         self.review = None
         self.choice = None
         self.opportunity = None
-        controller = NativePitchController(model, native, connection)
+        self._pitch_request = None
+        controller = NativePitchController(model, native, connection, name_intent=name_intent)
         try: super().__init__(window, model, controller)
         except Exception:
             controller.cancel(); raise
+        if self._pause_controls and self._opportunity_controls:
+            self.set_enter('Request substitution', self.request_substitution)
+        self.effects = MatchSounds(self, window.target.root)
+        controller.effects = self.effects
         window.destroyed.connect(self.closing)
 
     def _failure(self, message):
@@ -271,10 +352,18 @@ class NativePitchScreen(PitchScreen):
                 return
             if c.notice is not None: return self.show_notice(c.notice)
             waiting = c.driver.waiting
+            if self._pitch_request == 'wait_for_pause' and waiting is None and not c._bench_requested:
+                self._pitch_request = None
+            if self._pitch_request == 'retry_after_set_piece' and waiting is None and c.request_bench():
+                self._pitch_request = 'wait_for_pause'
             if waiting is not None:
+                if self._pitch_request and self._advance_pitch_request(waiting):
+                    return
                 if self._delivered != waiting['decision']:
                     self._delivered = waiting['decision']
                     context = waiting['event']['data'].get('context')
+                    if not c.quick and context in WHISTLE_STOPS:
+                        self.effects.whistle()
                     if context == 'post_match':
                         from goal2.ui.native_review import NativeReviewScreen
                         self.review = NativeReviewScreen(self, waiting['decision'])
@@ -310,6 +399,51 @@ class NativePitchScreen(PitchScreen):
             if self._failed: raise
             self._failure(f'{type(exc).__name__}: {exc}')
 
+    def request_substitution(self):
+        controller = self.controller
+        if (self._pitch_request or controller.substitution_requested or self.stop_box.open
+                or self.replay is not None or self.window_.current() is not self):
+            return
+        if controller.request_bench():
+            self._pitch_request = 'wait_for_pause'
+            controller.note = 'Requesting substitution…'
+            self.refresh()
+
+    def _advance_pitch_request(self, waiting):
+        """[designed: owner playtest, T372] Use the verified pause to set the latch and resume on the pitch."""
+        driver = self.controller.driver
+        data = waiting['event']['data']
+        stage = self._pitch_request
+        if data['context'] != 'pause':
+            self._pitch_request = 'retry_after_set_piece' if data['context'] == 'set_piece' else None
+            return False
+        if stage == 'wait_for_edit' and data.get('edited') is not True:
+            self._pitch_request = None
+            return False
+        if stage in ('wait_for_pause', 'wait_for_edit'):
+            driver.request_view()
+            self._pitch_request = 'read_pause' if stage == 'wait_for_pause' else 'read_edit'
+            return True
+        view = driver.stopped_view
+        if view is None:
+            self._pitch_request = None
+            return False
+        data = view.snapshot.data
+        requested = data.get('request_substitution')
+        if data['substitutions_now'] is not False or type(requested) is not bool:
+            self._pitch_request = None
+            return False
+        if stage == 'read_pause' and requested is False and data['substitutions_left']:
+            driver.answer_pause(waiting['decision'], {'edit_only': True, 'request_substitution': True})
+            self._pitch_request = 'wait_for_edit'
+            return True
+        driver.answer_pause(waiting['decision'], {})
+        self._pitch_request = None
+        self.controller.note = (SUBSTITUTION_QUEUED if requested else
+                                'No substitutions left.' if not data['substitutions_left'] else
+                                'The substitution request was refused.')
+        return True
+
     def answer_native(self, decision, answer):
         waiting = self.controller.driver.waiting
         if waiting is None or type(decision) is not int or waiting['decision'] != decision:
@@ -323,6 +457,10 @@ class NativePitchScreen(PitchScreen):
             return True
         return super().handle_key(key)
 
+    def sound(self):
+        self.controller.note = 'Match sound muted.' if self.effects.toggle() else 'Match sound on.'
+        self.refresh()
+
     def release_goal(self):
         if self.controller.goal is None: raise ValueError('no painted native goal is held')
         self.controller.dismiss_goal(); self._goal_delivered = None
@@ -333,6 +471,8 @@ class NativePitchScreen(PitchScreen):
     def closing(self):
         if self._closed: return
         self._closed = True
+        if self.controller.effects is not None:
+            self.controller.effects.close()
         if self.choice is not None:
             self.choice.close()
         super().closing()

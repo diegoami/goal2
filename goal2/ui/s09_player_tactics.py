@@ -47,7 +47,7 @@ class PlayerTacticsScreen(Screen):
     escape_text = "back to the card"
     shows_title_bar = False   # [designed: #673, T265]
 
-    def __init__(self, window, model, word, bench=None, *, allow_marking=True):
+    def __init__(self, window, model, word, bench=None, *, allow_marking=None):
         during = bench is not None and not getattr(bench, 'held_prematch', False)
         self.title = f"{'players' if during else 'select squad'} · {full_name(model, word)} · tactics"
         super().__init__(window)
@@ -57,7 +57,8 @@ class PlayerTacticsScreen(Screen):
         if getattr(bench, 'held_prematch', False):
             # [confirmed: archaeology T137/87d92501, 1771:49B8] Available outfield bench too.
             self.marks = bench.can_mark(word)
-        self.marks = self.marks and allow_marking
+        if allow_marking is not None:
+            self.marks = allow_marking
         self.line = 0
         self._build(during)
         self.bind((Qt.Key.Key_Up,), "", lambda: self.choose(self.line - 1), captions=("",), shown=False)
