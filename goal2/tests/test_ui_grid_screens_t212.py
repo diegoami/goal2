@@ -375,6 +375,9 @@ class PitchOnTheGrid(Base):
 
     def lines(self, screen, count=20):
         screen.lines = [f"{minute}′ A player with a long surname scored after an assist from Another Long Name." for minute in range(count)]
+        # [designed: T374] The reader indexes each line's side (`show_commentary_page`), and `refresh` appends the two
+        # lists together: a full commentary carries its sides, as test_commentary_pause_t185's does.
+        screen.line_teams = [minute % 2 for minute in range(count)]
         screen.refresh()
 
     def opportunity(self, screen, keeper=False, injured=2):
