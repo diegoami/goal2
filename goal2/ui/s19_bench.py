@@ -16,6 +16,8 @@ The engine kit's legacy queue API remains available to reference clients; this p
 """
 from __future__ import annotations
 
+from types import MappingProxyType, SimpleNamespace
+
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtWidgets import QPushButton
 
@@ -81,12 +83,21 @@ class BenchAnswer:
     `value()` is what the match day sends, once: the pairs alone, or {'substitutions': pairs, 'positions',
     'marking', 'own_tactics'} when anything else changed (watched_match._drive_match takes either)."""
 
-    def __init__(self, model, decision, opponents=(), friendly=False, *, selection=None, substitution_control=False):
+    @classmethod
+    def from_stopped_view(cls, model, view, *, minute, score):
+        """[designed: T374] Read the roster already checked against the native stopped image."""
+        data = view.snapshot.data
+        records = {word: view.record(word) for word in data['eleven'] + data['bench'] if word}
+        decision = SimpleNamespace(data=data, minute=minute, score=score)
+        return cls(model, decision, _verified_records=MappingProxyType(records))
+
+    def __init__(self, model, decision, opponents=(), friendly=False, *, selection=None, substitution_control=False,
+                 _verified_records=None):
         data = decision.data
-        self.live_records = player_snapshot(data, selection=selection, substitution_control=substitution_control)
+        self.live_records = (_verified_records if _verified_records is not None else
+                             player_snapshot(data, selection=selection, substitution_control=substitution_control))
         # Validated with the record snapshot; copy mutable transport containers.
         # Older waiting decisions omit this authoritative display observation.
-        from types import MappingProxyType
         context = data.get('team_context')
         self.team_context = None if context is None else MappingProxyType({
             'match_set_up': context['match_set_up'],

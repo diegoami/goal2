@@ -28,8 +28,7 @@ class NativePlayerTacticsScreen(PlayerTacticsScreen):
 
     def bench_answer(self, model):
         parent = self.parent_bench
-        decision = parent.driver.waiting['event']
-        return BenchAnswer(model, SimpleNamespace(**decision))
+        return BenchAnswer.from_stopped_view(model, parent.snapshot, minute=parent.minute, score=parent._score)
 
     def refresh(self):
         super().refresh()

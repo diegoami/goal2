@@ -38,7 +38,7 @@ class CommentaryPause(unittest.TestCase):
             self.pitch.tick()
         self.assertEqual((self.bridge.polls, self.bridge.acks, self.controller.released), before)
         # [owner playtest, 2026-12-03, #1058; T306] reading holds the match without a notice box over the pitch
-        self.assertTrue(self.pitch.pitch.enlarged)
+        self.assertTrue(self.pitch.commentary_reader.isVisible())
         self.assertFalse(self.pitch.wait_box.isVisible())
 
     def test_mouse_resume_rebases_clock_and_restores_controls(self):
@@ -60,13 +60,20 @@ class CommentaryPause(unittest.TestCase):
         End the newest; Esc plays on; no notice box covers the pitch while reading."""
         from PySide6.QtCore import Qt
         from PySide6.QtTest import QTest
+        from goal2.tests.ui_assertions import assert_fits
         self.pitch.lines = [f"{i // 10}′ line {i}" for i in range(200)]
+        long_line = "19′ " + "A long commentary line " * 4
+        self.pitch.lines[-2] = long_line
         self.pitch.line_teams = [i % 2 for i in range(200)]
         self.space()
-        board = self.pitch.pitch
-        self.pitch.grab()
-        newest = [text for text, _ in board.commentary_drawn]
+        panel = self.pitch.commentary_reader
+        self.assertEqual(panel.geometry().top(), self.pitch.pitch.geometry().top())
+        self.assertEqual(panel.geometry().bottom(), self.pitch.pitch.geometry().bottom())
+        self.assertGreater(panel.width(), self.pitch.live_commentary.width())
+        newest = [label.text() for label in self.pitch.commentary_entries]
         self.assertEqual(newest[-1], "19′ line 199", "opens at the newest line")
+        self.assertEqual(newest, self.pitch.lines[-len(newest):], "one uninterrupted entry per row")
+        assert_fits(self, self.window)
         self.assertFalse(self.pitch.wait_box.isVisible(), "no PAUSED box over the pitch")
         texts = self.pitch.key_texts()
         self.assertIn((("↑↓,PgUp,PgDn,Home,End",), "view commentary"), texts)
@@ -76,16 +83,14 @@ class CommentaryPause(unittest.TestCase):
         def key(k):
             QTest.keyClick(self.window, k)
             self.app.processEvents()
-            self.pitch.grab()
-            return [text for text, _ in board.commentary_drawn]
-        self.assertEqual(key(Qt.Key.Key_Up)[-1], "19′ line 198")
+            return [label.text() for label in self.pitch.commentary_entries]
+        self.assertEqual(key(Qt.Key.Key_Up)[-1], long_line)
         # a page keeps one line of the last for context
         self.assertEqual(key(Qt.Key.Key_PageUp)[-1], f"{(199 - page) // 10}′ line {199 - page}")
         self.assertEqual(key(Qt.Key.Key_Home)[0], "0′ line 0", "Home: the match's first line")
         self.assertEqual(key(Qt.Key.Key_End)[-1], "19′ line 199")
         self.assertEqual(key(Qt.Key.Key_Down)[-1], "19′ line 199", "never past the newest")
-        colours = dict(board.commentary_drawn)
-        self.assertEqual(colours["19′ line 199"], self.pitch.side_tone(1))
+        self.assertIn(self.pitch.side_tone(1), self.pitch.commentary_entries[-1].styleSheet())
         self.assertEqual(self.bridge.pauses, 0)
         QTest.keyClick(self.window, Qt.Key.Key_Escape)
         self.app.processEvents()
@@ -176,7 +181,7 @@ class ActualMatchPause(unittest.TestCase):
                 self.assertEqual((controller.drawn, controller.released, controller.acked,
                                   controller.shown(), model.state.match_count), frozen)
                 # [owner playtest, 2026-12-03, #1058; T306, T345] reading holds the match without a notice box over the pitch
-                self.assertTrue(pitch.pitch.enlarged)
+                self.assertTrue(pitch.commentary_reader.isVisible())
                 self.assertFalse(pitch.wait_box.isVisible())
                 key(window, Qt.Key.Key_Space)
                 self.assertFalse(controller.commentary_paused)

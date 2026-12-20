@@ -487,8 +487,7 @@ class _SubstitutionMenuDay:
         if view is None:
             return None
         self.model.state, self.model.goaldat = screen.state, screen.data
-        event = SimpleNamespace(data=view.snapshot.data, minute=screen.minute, score=screen._score)
-        return BenchAnswer(self.model, event)
+        return BenchAnswer.from_stopped_view(self.model, view, minute=screen.minute, score=screen._score)
 
     @property
     def replay_auto(self):
