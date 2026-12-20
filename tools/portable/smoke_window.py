@@ -81,6 +81,7 @@ def check_prematch_marking(window, app, flow, key):
     from goal2.ui.s08_squad import SquadScreen
     from goal2.ui.s09_player_tactics import LINES, PlayerTacticsScreen
     from goal2.ui.s10_team_tactics import LINES as TEAM_LINES, TeamTacticsScreen
+    from goal2.ui.s15_match_menu import MenuScreen
     from goal2.ui.squad_card import full_name
 
     def settle():
@@ -129,7 +130,17 @@ def check_prematch_marking(window, app, flow, key):
     key(Qt.Key.Key_Escape)
     passed = window.current() is squad and squad.card.card["mark"] == full_name(flow.model, target) + " P"
     key(Qt.Key.Key_Escape)
-    return {"pass": passed, "squad_count": 22, "marked_player": target}
+    # Space on the menu highlights Players, as any option chosen by its key does (Screen.activate), and the highlight
+    # stays there when the squad closes. The journey goes on with play, the way a player reaches it: down to it.
+    menu = window.current()
+    if isinstance(menu, MenuScreen):
+        for _ in range(len(menu.options)):
+            if menu.highlighted() is menu.play:
+                break
+            key(Qt.Key.Key_Down)
+    reached = isinstance(menu, MenuScreen) and menu.highlighted() is menu.play
+    return {"pass": passed and reached, "squad_count": 22, "marked_player": target,
+            **({} if reached else {"then": type(menu).__name__})}
 
 
 def main(argv=None) -> int:
@@ -371,6 +382,10 @@ def main(argv=None) -> int:
             steps["prematch_marking"] = check_prematch_marking(window, app, day.prematch, key)
             if not steps["prematch_marking"]["pass"]:
                 break
+        elif type(current).__name__ == "SquadScreen" and day.phase == "prematch":
+            # The journey never stays on the held pre-match squad: fail here with the reason instead of waiting out the limit.
+            steps["prematch_marking"] = {"pass": False, "reason": "left on the held pre-match squad"}
+            break
         elif isinstance(current, (RoundScreen, MenuScreen, BulletinScreen)) and not getattr(current, "arriving", False):
             key(Qt.Key.Key_Return)
         elif type(current).__name__ == "BenchScreen":

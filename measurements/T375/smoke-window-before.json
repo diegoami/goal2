@@ -1,0 +1,41 @@
+{
+ "ui_python": "CPython 3.14.4",
+ "ui_executable": "/home/diego/projects/goal2/.cache/venv/bin/python",
+ "goal2": "/home/diego/projects/goal2/goal2/__init__.py",
+ "steps": {
+  "s01_import_then_s02": {
+   "pass": true,
+   "first": "ImportScreen",
+   "imported": true,
+   "then": "StartScreen",
+   "data": [
+    "GOAL.DAT"
+   ]
+  },
+  "new_career": {
+   "pass": true,
+   "progress": true,
+   "squad_capacity": 22,
+   "welcome_pages": 2
+  },
+  "assistant": {
+   "pass": true,
+   "filled_places": 2
+  },
+  "prematch_marking": {
+   "pass": true,
+   "squad_count": 22,
+   "marked_player": 573
+  },
+  "match": {
+   "pass": false,
+   "worker": "/home/diego/.local/bin/pypy3.11",
+   "match_wall_s": 420.0,
+   "revision": 1,
+   "phase": "prematch",
+   "then": "SquadScreen"
+  }
+ },
+ "window_startup_s": 0.33,
+ "pass": false
+}
