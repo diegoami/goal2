@@ -101,18 +101,32 @@ def tactics(memory, record, team_tactics):
     return rows, mark
 
 
-def readiness(record):
-    """[confirmed: F008 status; T84 contract priority] The status line before a match."""
+def readiness(record, *, slot=1, in_match=False):
+    """[confirmed: F008 status; T84 contract priority; goal2-archaeology static/goal-exe/named/seg_1771_03.c 1771:42BC
+    draw_player_screen, as goal2/core/views.py `player_card` reads it] The status word: suspended, injured, booked, sent off,
+    substituted; else, for a player of his country's squad (`slot` 1..20), *ready to play*, or with a match set up
+    (`match_set_up`, DS:0C1E) *selected* for slots 1..11 and *on the bench* for the rest (t156-043, t156-046, t156-124,
+    mark-named-opponent.png); a player off the squad (the pool, `slot` 0) has none (t156-016). [T380] `in_match` is the
+    caller's: the Python route's memory does not keep DS:0C1E current between matches."""
     status = record[0x10]
     if status & 0x80:return 'suspended'
     if record[0x0E] == 0:return 'injured'
     if status & 0x10:return 'booked'
     if status & 0x20:return 'sent off'
     if status & 0x04:return 'substituted'
+    if not slot:return ''
+    if in_match:return 'selected' if slot < 12 else 'on the bench'
     return 'ready to play'
 
 
-def card(state, word, goaldat, *, team_tactics=None):
+def squad_slot(state, word, country):
+    """[confirmed: 1771:42BC squad_slot_of_player; F002 the squad's twenty words at the head of the country record] The
+    player's place 1..20 in his country's squad, 0 off it."""
+    record = state.countries[country]
+    return next((s + 1 for s in range(20) if record[2 * s] | record[2 * s + 1] << 8 == word), 0)
+
+
+def card(state, word, goaldat, *, team_tactics=None, in_match=False):
     """The complete card of player `word` in this state. `team_tactics` defaults to his country's
     stored byte +0x2D (the managed country's live tactics are state.country_tactics)."""
     record = state.players[word]
@@ -151,7 +165,7 @@ def card(state, word, goaldat, *, team_tactics=None):
         'role': code, 'line': line, 'club_role': roles.role(state, club, cache=table)[0],
         'age': record[1], 'caps': record[8] | record[9] << 8, 'goals': record[0x0A] | record[0x0B] << 8,
         'height': height, 'foot': foot, 'position': position, 'club_position': club_position,
-        'cards': cards, 'readiness': readiness(record),
+        'cards': cards, 'readiness': readiness(record, slot=squad_slot(state, word, country), in_match=in_match),
         # [confirmed: original1771:3827; T192] Retain raw compatibility and expose the decoded star count.
         'performance': None if performance == 0x7FFF else performance,
         'performance_bar': performance_stars(performance),

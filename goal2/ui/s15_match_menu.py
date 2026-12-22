@@ -257,7 +257,7 @@ class MenuScreen(Screen):
         rows = []
         widgets = []
         for word in eleven:
-            c = bench.card(word) if bench is not None else card(state, word, model.goaldat)
+            c = bench.card(word) if bench is not None else card(state, word, model.goaldat, in_match=True)   # [T380]
             injured = bench is not None and word in bench.injured
             line = CellTableRow(-1, (1, 24), gaps=(0, 1))
             from goal2.ui.squad_card import LINE_COLOUR
