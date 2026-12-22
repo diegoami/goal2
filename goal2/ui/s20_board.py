@@ -12,8 +12,11 @@ Everything shown is what the bridge's events and outcome give (`board`); nothing
 - the score, the half-time score, each side's scorers and minutes (the `goal` events);
 - at full time the original's board as the engine read it at the final whistle (the `full_time` event: its nine
   counters, the two bar rows and the man of the match) [confirmed: the kit's `Match._board`, STAT_NAMES, F014];
-- at half time the engine reads no board: bookings and red cards are counted from the events (`booking`,
-  `sending_off`) [derived], and the other counters say that the route has them at full time only;
+- at a stop (half time, before extra time, a pause) on the native route, the counters and bars the stopped match holds
+  then (`stop_board`, read from its memory as the engine reads the full-time board: DS:7B7E and the two bar rows, the
+  board 0791:0106 draws at half time too) [confirmed: t156-119-halftime-board.png; T379];
+- elsewhere at half time bookings and red cards are counted from the events (`booking`, `sending_off`) [derived], and
+  the other counters say that the route has them at full time only;
 - the bar rows are the board's raw words, labelled as the original labels them [confirmed: F026 at 1bd066ca:
   "possession" and "territory" are the board's labels, not a decoded quantity; how the bar scales them is not
   decoded], so no percentage is made up;
@@ -45,7 +48,7 @@ TIMES = {"half": "HALF TIME", "extra": "EXTRA TIME", "full": "FULL TIME",
 NOT_YET = "at full time"   # what a counter the route has only at the final whistle says before it [designed: T167]
 
 
-def board(events, phase, quick, *, final_board=None):
+def board(events, phase, quick, *, final_board=None, stop_board=None):
     """The board's data from the events shown (dicts with kind, minute, score, data): {'score' [team 0, team 1],
     'half_time' (or None), 'scorers' [[(name, minute)] per team], 'counters' {name: [t0, t1] or None},
     'bars' [[t0, t1], [t0, t1]] or None, 'man_of_the_match' (word or None), 'quick'}.
@@ -62,6 +65,9 @@ def board(events, phase, quick, *, final_board=None):
         full = final_board if final_board is not None else next(
             (e["data"] for e in events if e["kind"] == "full_time"), None
         )
+    elif stop_board is not None:
+        # [T379] a stop's board: the counters and bars as the stopped match holds them; no man of the match yet
+        full = {"statistics": stop_board["statistics"], "bars": stop_board["bars"], "man_of_the_match": None}
     counters = {}
     for key, _ in COUNTERS:
         if full is not None:

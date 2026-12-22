@@ -320,6 +320,8 @@ class Window(unittest.TestCase):
             if half_time:
                 helper.until(lambda: screen.review is not None and screen.review.phase == 'ready', tick)
                 page = screen.review
+                from goal2.tests.native_interval import to_bench
+                self.assertIs(to_bench(win, lambda k: QTest.keyClick(win, k)), page)   # [T379] the board, S15, the bench
                 assert_fits(self, win)
                 self.assertEqual(page.enter_hint_text(), 'Take off this player')
                 self.assertTrue(page.card.isVisible())

@@ -391,7 +391,10 @@ answer the engine receives, sent once, through the bridge, in the order the engi
   its right, level with the card's foot (its rule is the country, as the original's box under its list), and the penalty order's lines under them.
 - **S20** shows what the events and the outcome give: the score, the half-time score, the scorers and minutes; at full
   time the original's board as the engine read it (its nine counters, the bars' raw words, the man of the match); at
-  half time bookings and red cards from the events, and the rest say *at full time*. After a quick result the QUICK
+  half time bookings and red cards from the events, and the rest say *at full time*. On the native route a stop's board
+  (half time, before extra time, a pause) has every counter and bar as the stopped match holds them, and at half time the
+  window shows the board first, then S15, whose *players* opens the bench, as the original (T156-R1 steps 118–124) [T379].
+  After a quick result the QUICK
   RESULT banner stands in place of the statistics. **Enter** continues; **Esc** opens the bench (S19) at half time
   and before extra time (T180); at full time it continues.
 - **The home side** (#562) is the fixture's side B (`DesktopModel.home`, `venue`): the original's hub writes *away*

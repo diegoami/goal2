@@ -80,6 +80,8 @@ class Screens(unittest.TestCase):
                                       'extra_time': 'Extra time'}[context])
         respond(case.owner, packet(3))
         case.tick()
+        from goal2.tests.native_interval import to_bench
+        self.assertIs(to_bench(case.win, case.key), page)   # [T379] half time: the board, S15, then the bench
         self.assertEqual(case.failures, [])
         self.assertEqual(page.phase, 'ready')
         return case, page, image, data, packet

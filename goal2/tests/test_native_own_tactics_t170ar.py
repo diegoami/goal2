@@ -86,7 +86,8 @@ class Window(unittest.TestCase):
 
         case.tick()
         stage(3, 0)
-        bench = case.win.current()
+        from goal2.tests.native_interval import to_bench
+        bench = to_bench(case.win, case.key)   # [T379] half time: the board, S15, then the bench
         case.key(Qt.Key.Key_Right)
         self.assertFalse(bench.own_tactics.isEnabled())
         case.key(Qt.Key.Key_T)

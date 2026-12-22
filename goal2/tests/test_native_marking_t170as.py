@@ -232,7 +232,8 @@ class Window(unittest.TestCase):
 
         case.tick()
         stage(3, 0)
-        bench = case.win.current()
+        from goal2.tests.native_interval import to_bench
+        bench = to_bench(case.win, case.key)   # [T379] half time: the board, S15, then the bench
         self.assertEqual(len(bench.players), 22)
         case.key(Qt.Key.Key_Escape)
         self.assertIsInstance(case.win.current(), MenuScreen)
