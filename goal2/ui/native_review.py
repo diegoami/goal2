@@ -33,6 +33,18 @@ class ReviewButton(QPushButton):
             f"QPushButton:hover:enabled {{ color: {theme.GROUND}; background: {theme.HIGHLIGHT}; }}")
 
 
+def stopped_board(mem):
+    """[T379; confirmed: the vendored `Match._board` (STATS DS:7B7E, ten bytes a side in STAT_NAMES order; BARS DS:80F2,
+    DS:80F6), 0791:0106 draw_match_summary, t156-119-halftime-board.png] The board's counters and bars as a stopped match's
+    memory holds them: what the original's half-time board draws."""
+    from goal2.engine.original_match.match import BARS, STATS, STAT_NAMES
+
+    image = Image.from_memory_component(mem)
+    stats = [image.rd(STATS + k, 1) for k in range(20)]
+    return {"statistics": {name: [stats[k], stats[10 + k]] for k, name in enumerate(STAT_NAMES)},
+            "bars": [[image.rd(at), image.rd(at + 2)] for at in BARS]}
+
+
 class NativeReviewScreen(Screen):
     GRID = True
     title = 'Post-match review'
@@ -320,7 +332,8 @@ class NativeReviewScreen(Screen):
         phase = self.statistics_phase
         final_board = self.snapshot.snapshot.data['board'] if phase == 'full' else None
         # [T378; confirmed: t156-270, t156-310, t156-313] after R the boards are the original's quick-result boards
-        values = board(controller.shown(), phase, bool(controller.quick), final_board=final_board)
+        stop_board = None if phase == 'full' else stopped_board(self.state.mem)   # [T379]
+        values = board(controller.shown(), phase, bool(controller.quick), final_board=final_board, stop_board=stop_board)
         names = self.names
         if final_board is not None:
             memory = Memory(Image.from_memory_component(self.state.mem))

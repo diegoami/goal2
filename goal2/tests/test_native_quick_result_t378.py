@@ -97,6 +97,8 @@ class RealMatch(unittest.TestCase):
             elif isinstance(current, BoardScreen):
                 boards.append(current.data)
                 self.key(Qt.Key.Key_N if current.save_summary else Qt.Key.Key_Return)
+            elif type(current).__name__ == 'MenuScreen':
+                self.key(Qt.Key.Key_Space)   # [T379] half time: S15's players, the bench
             elif isinstance(current, NativeReviewScreen) and current.phase == 'ready':
                 if current.title == 'Post-match review' and not boards:
                     current.show_statistics()

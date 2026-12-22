@@ -125,6 +125,9 @@ class ExtrasRound(_play.Play):
             screen = self.window.current()
             if isinstance(screen, ChooseScreen):
                 self.key(Qt.Key.Key_C)
+            elif type(screen).__name__ in ('BoardScreen', 'MenuScreen'):
+                from goal2.tests.native_interval import to_bench
+                to_bench(self.window, self.key)   # [T379] half time: the board, S15's players, the bench
             elif isinstance(screen, NativeHalfTimeScreen) and screen.phase == 'ready' and on_half_time is not None:
                 if on_half_time(screen):
                     return

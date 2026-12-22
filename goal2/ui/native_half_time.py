@@ -576,6 +576,15 @@ class NativeHalfTimeScreen(NativeTacticStopScreen):
     edit_message = 'Applying half-time change…'
     play_message = 'Starting the second half…'
 
+    def show_view(self, view):
+        """[T379; confirmed: T156-R1 steps 118-124] At half time the original shows the board first; a key gives the match
+        menu, whose *players* opens this bench. The first view opens the menu with the board over it."""
+        super().show_view(view)
+        if not getattr(self, '_interval_shown', False) and self.window_.current() is self:
+            self._interval_shown = True
+            self.escape()
+            self._open_board()
+
     def submit(self, answer):
         self.driver.answer_half_time(answer)
 

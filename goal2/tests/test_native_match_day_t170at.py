@@ -279,8 +279,9 @@ class Window(unittest.TestCase):
                 self.key(Qt.Key.Key_N if pitch.stop_box.answers else Qt.Key.Key_Return)
             elif isinstance(current, ChooseScreen):
                 self.key(Qt.Key.Key_C)
-            elif type(current).__name__ == 'BoardScreen':
-                self.key(Qt.Key.Key_N if current.save_summary else Qt.Key.Key_Return)   # watched full time: no summary
+            elif type(current).__name__ in ('BoardScreen', 'MenuScreen'):
+                from goal2.tests.native_interval import to_bench
+                to_bench(self.window, self.key)   # [T379] half time: the board, S15's players; full time: N to the summary
             elif isinstance(current, NativeHalfTimeScreen) and current.phase == 'ready':
                 if not edited_half:
                     if not current.toggle_button.isEnabled():

@@ -101,6 +101,8 @@ class Window(unittest.TestCase):
         page = case.win.current()
         respond(case.owner, packet)
         case.tick()
+        from goal2.tests.native_interval import to_bench
+        self.assertIs(to_bench(case.win, case.key), page)   # [T379] half time: the board, S15, then the bench
         self.assertEqual(case.failures, [])
         self.assertTrue(page.card.positions.labels['club position'].isVisibleTo(page))
         self.assertTrue(page.card.positions.values['club position'].text())
