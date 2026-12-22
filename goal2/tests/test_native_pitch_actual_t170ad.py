@@ -118,7 +118,8 @@ class NativeWindow(unittest.TestCase):
         with patch('goal2.ui.native_pitch.NativeMatchDriver',return_value=driver):
             screen=NativePitchScreen(win,model,native,on_decision=decision,
                 on_goal=on_goal,on_complete=complete,
-                on_failure=lambda s,e:failures.append(e),connection=driver.connection)
+                on_failure=lambda s,e:failures.append(e),connection=driver.connection,
+                replay_auto=goal_seed is not None)   # [T377] Ins on: the goal questions are asked, in the original's order
         win.push(screen);screen.timer.stop();self.addCleanup(screen.closing)
         requested=[]
         def painted(seq):
@@ -156,16 +157,17 @@ class NativeWindow(unittest.TestCase):
                     self.assertEqual(goal_record['scorer'],
                                      Memory(image).raw_player_name(screen.controller.goal['data']['player']))
                     screen.answer_stop_box(Qt.Key.Key_Y)
-                    played.append(copy.deepcopy(screen.replay.frame))
+                    # [T377; confirmed: 0791:0C65, T156-R1 step 176] the save question comes before the replay
+                    self.assertIsNone(screen.replay)
+                    self.assertEqual(screen.stop_box.kind, 'save-goal')
                 elif screen.stop_box.kind == 'save-goal':
-                    if held_paint != driver.painted_sequence:
-                        screen.answer_stop_box(Qt.Key.Key_N)
-                        continue
-                    self.assertEqual(played, goal_record['frames'])
+                    self.assertEqual(driver.painted_sequence, held_paint)
+                    self.assertEqual(played, [])
                     screen.answer_stop_box(Qt.Key.Key_Y)
                     QTest.keyClicks(win, 'Native winner')
                     QTest.keyClick(win, Qt.Key.Key_Return)
                     self.assertIs(win.current(), screen)
+                    played.append(copy.deepcopy(screen.replay.frame))
                 else:
                     screen.answer_stop_box(Qt.Key.Key_Return)
         self.assertEqual(failures,[]);self.assertEqual(driver.status,'resumed',driver.error)
@@ -185,6 +187,7 @@ class NativeWindow(unittest.TestCase):
         if goal_seed is None:
             return
         self.assertIsNotNone(goal_record, 'the reference match must produce a watched goal')
+        self.assertEqual(played, goal_record['frames'], 'the replay shows every recorded frame')
         desk = win.open_career(fixture_owner(raw))
         QTest.keyClick(win, Qt.Key.Key_F3)
         QTest.keyClick(win, Qt.Key.Key_Return)

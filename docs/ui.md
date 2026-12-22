@@ -394,7 +394,8 @@ answer the engine receives, sent once, through the bridge, in the order the engi
   time the original's board as the engine read it (its nine counters, the bars' raw words, the man of the match); at
   half time bookings and red cards from the events, and the rest say *at full time*. On the native route a stop's board
   (half time, before extra time, a pause) has every counter and bar as the stopped match holds them, and at half time the
-  window shows the board first, then S15, whose *players* opens the bench, as the original (T156-R1 steps 118–124) [T379].
+  window shows the board first, then S15, whose *players* opens the bench, as the original (T156-R1 steps 118–124) [T379];
+  help opened over that moment only delays them [T386].
   After a quick result the QUICK
   RESULT banner stands in place of the statistics. **Enter** continues; **Esc** opens the bench (S19) at half time
   and before extra time (T180); at full time it continues.
@@ -563,7 +564,7 @@ career and its named save untouched.
 final board and the stopped image's names. The prompt and S21 return to review. The player still chooses Exit
 before the retained match continues.
 
-[designed: T170ce] A goal in a watched native match offers the same action replay and save questions, and
+[designed: T170ce] A goal in a watched native match, your own or a ticked one of two other countries [T386], offers the same action replay and save questions, and
 honours S15's automatic replay setting. The recording uses the samples already painted by S17 and the
 kick-off lineups. Replaying, saving or cancelling returns to the held match. F3 opens the saved goal.
 

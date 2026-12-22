@@ -577,3 +577,4 @@ operational status.
 - [T383](T383.md): R on a watched match of two other countries reaches the engine as the original quick result (`Match.quick`, re-vendored from goal2-archaeology T148) (#1177).
 - [T384](T384.md): the packaged smoke presses a key on the half-time board, so the hosted Package run passes again (#1186).
 - [T385](T385.md): the review of T376 to T383: R reaches the engine without a pause in every match, Esc is retried only after a stop, Ins is stored at half time (#1189).
+- [T386](T386.md): the v0.2 milestone review's first findings: a watched match asks its goal questions, half time under help, the friendly edit's check; the slow tests T377, T379 and T380 left behind (#1191 to #1194).
