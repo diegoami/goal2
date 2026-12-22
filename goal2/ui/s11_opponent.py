@@ -15,8 +15,8 @@ from goal2.ui.country_parts import framed
 from goal2.ui.screen import Screen
 
 VISIBLE = 16        # [confirmed: 26B9] the picker's page
-WIDTHS = (6, 30)
-ALIGNS = (Qt.AlignmentFlag.AlignRight, None)
+WIDTHS = (36,)      # [T381] the names alone: the internal country number means nothing to a player
+ALIGNS = (None,)
 COLS, ROWS = theme.COLS, theme.ROWS - 2
 
 
@@ -65,7 +65,7 @@ class OpponentScreen(Screen):
                 row.hide()
                 continue
             number, name = self.countries[n]
-            row.set((str(number), name), (theme.TEXT_NORMAL, theme.TEXT_BRIGHT))
+            row.set((name,), (theme.TEXT_BRIGHT,))
             row.set_on(n == self.index)
             row.show()
         self.count.setText(f"{self.index + 1} of {len(self.countries)}" if self.countries else "No countries.")

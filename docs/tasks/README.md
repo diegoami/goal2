@@ -572,3 +572,4 @@ operational status.
 - [T378](T378.md): R gives the engine the original quick result (a pause answered with `quick`) and the native boards are quick-result boards with no man of the match (#1175).
 - [T379](T379.md): native half time as the original: the board first, with the counters and bars the stopped match holds, then S15 and its players (#1178).
 - [T380](T380.md): the player card status as 1771:42BC prints it: selected or on the bench in a match, nothing for a pool player (#1180).
+- [T381](T381.md): match-day wording: the home side first on S16 and the review, stops in words, the bars drawn as 0791:006C, a kept Esc, names in the picker, S04 in lower case (#1182).

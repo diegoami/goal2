@@ -17,9 +17,10 @@ Everything shown is what the bridge's events and outcome give (`board`); nothing
   board 0791:0106 draws at half time too) [confirmed: t156-119-halftime-board.png; T379];
 - elsewhere at half time bookings and red cards are counted from the events (`booking`, `sending_off`) [derived], and
   the other counters say that the route has them at full time only;
-- the bar rows are the board's raw words, labelled as the original labels them [confirmed: F026 at 1bd066ca:
-  "possession" and "territory" are the board's labels, not a decoded quantity; how the bar scales them is not
-  decoded], so no percentage is made up;
+- the bar rows are drawn as the original draws them [confirmed: goal2-archaeology static/goal-exe/named/seg_0791_01.c,
+  0791:006C draw_summary_statistic_bar, ported in T123; 0791:0106; F026 "possession" and "territory" are the board's
+  labels]: 24 cells, the first LOW16(second word × 24) ÷ (the words' wrapped 16-bit sum) in team 1's colour (DS:832F,
+  the home side, side B) and the rest in team 0's (DS:832E); no bar when the sum wraps to 0. No number is shown [T381];
 - after a quick result (R on S17, or N to the watch question) a QUICK RESULT banner stands in place of the
   statistics, the scorers kept, as in the original (t156-270, t156-310).
 
@@ -45,6 +46,19 @@ EVENT_COUNTERS = {"bookings": "booking", "red_cards": "sending_off"}   # counted
 TIMES = {"half": "HALF TIME", "extra": "EXTRA TIME", "full": "FULL TIME",
          # [designed: S15 offers *match stats* at a substitution stop and a pause too; S15's own words]
          "stop": "MATCH STOPPED", "pause": "PAUSED"}
+BAR_CELLS = 24   # [confirmed: 0791:006C] the bar's cells
+
+
+def summary_bar(first, second):
+    """[confirmed: 0791:006C, T123's port] The cells of team 1's colour among the bar's 24 (the rest are team 0's), from the
+    statistic's two words: LOW16(second * 24) // the wrapped 16-bit sum (XOR DX,DX discards the product's high word);
+    None when the sum wraps to 0, where the original writes nothing."""
+    total = (first + second) & 0xFFFF
+    if total == 0:
+        return None
+    return ((second * BAR_CELLS) & 0xFFFF) // total
+
+
 NOT_YET = "at full time"   # what a counter the route has only at the final whistle says before it [designed: T167]
 
 
@@ -168,6 +182,7 @@ class BoardScreen(Screen):
         stats, inner = framed("" if quick else "match statistics", stats_cols, stats_rows)
         self.stat_rows = []
         self.bar_labels = []
+        self.bar_cells = []
         self.banner = stats if quick else None
         if quick:
             from goal2.ui.stencil import StencilTitle
@@ -194,10 +209,19 @@ class BoardScreen(Screen):
                 inner.put(line,0,row if dense else (1,2,3,5,6,7,9,10,11)[row-1],90)
                 self.stat_rows.append(tuple(line.texts()))
             for row,(name,values) in enumerate(zip(("possession","territory"),data["bars"] or (None,None))):
-                text = (f"{name}: {values[home]} · {values[away]} (the board's counts; its bar is not decoded)"
-                        if values is not None else f"{name}: {NOT_YET}")
-                cols = 65 if row == 0 and len(text) <= 65 else (89 if row == 1 else 90)
+                cells = summary_bar(values[0], values[1]) if values is not None else None
+                if values is None:
+                    text = f"{name}: {NOT_YET}"
+                elif cells is None:
+                    text = f"{name}:"
+                else:
+                    # [T381] team 1 (side B, the home side) from the left in its kit, team 0 after it in its kit
+                    text = (f'{name}: <span style="color:{kits.colour(1)}">{"█" * cells}</span>'
+                            f'<span style="color:{kits.colour(0)}">{"█" * (BAR_CELLS - cells)}</span>')
+                cols = 65 if row == 0 else (89 if row == 1 else 90)
                 bar_text = inner.text(text,"sub",0,(10 if dense else 13)+row,cols)
+                bar_text.setTextFormat(Qt.TextFormat.RichText)
+                self.bar_cells.append(cells)
                 self.bar_labels.append(bar_text)
                 if row == 1 or cols == 65:
                     bar_text.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)

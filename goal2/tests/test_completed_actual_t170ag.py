@@ -392,7 +392,8 @@ class Window(unittest.TestCase):
                 self.assertTrue(page.available())
                 self.assertNotEqual(page.snapshot.team_context['match_set_up'], 0)
                 left, right = page.snapshot.snapshot.data['board']['final_score']
-                self.assertEqual(page.score.text(), f'{page.names[0]} {left}–{right} {page.names[1]}')
+                # [T381] the home side (side B, the match's second team) first, as S14, S15, S17 and S20
+                self.assertEqual(page.score.text(), f'{page.names[1]} {right}–{left} {page.names[0]}')
                 self.assertEqual(page.players, page.snapshot.squad if page.snapshot.managed_country ==
                                  page.snapshot.sides[0] else page.snapshot.opponents)
                 QTest.mouseClick(page.team_button, Qt.MouseButton.LeftButton)

@@ -98,7 +98,9 @@ NO_SOUND = "F9: goal2 has no sound, so the key does nothing."
 REQUESTED = "Bench requested: the bench opens when the original stops for it."
 # The stops' words. [confirmed: E031 C40-C41, C44-C46b; goal2/desktop/match_view.py `Display.board`]
 STOPS = {"half_time": "HALF TIME", "substitution": "SUBSTITUTION OPPORTUNITY", "pause": "PAUSE",
-         "substitution_opportunity": "SUBSTITUTION OPPORTUNITY", "extra_time": "EXTRA TIME", "shootout_order": "PENALTY SHOOT-OUT"}
+         "substitution_opportunity": "SUBSTITUTION OPPORTUNITY", "extra_time": "EXTRA TIME", "shootout_order": "PENALTY SHOOT-OUT",
+         # [T381] every stop the native route answers has its words: a context's identifier never reaches the commentary
+         "set_piece": "SET PIECE TAKER", "post_match": "MATCH REVIEW", "pre_match": "BEFORE KICK-OFF"}
 # Every decision the match day answers is held for its screens [designed: T167; T180]: S20/S15, S16, S18 and S19.
 STOPS_SHOWN = ("half_time", "extra_time", "set_piece", "shootout_order", "substitution", "pause")
 BENCH = ("half_time", "pause", "substitution")   # [confirmed: watched_match.BENCH_CONTEXTS]
@@ -510,7 +512,7 @@ def commentary_line(event):
     if event["kind"] == "commentary":
         return f"{event['minute']}′ {event['data'].get('text', '')}"
     context = event["data"].get("context")
-    return f"{event['minute']}′ ── {STOPS.get(context, str(context).upper())}: your answer"
+    return f"{event['minute']}′ ── {STOPS.get(context, str(context).replace('_', ' ').upper())}: your answer"
 
 
 class ScoreDigit(QFrame):
@@ -939,7 +941,10 @@ class PitchScreen(Screen):
         fresh = shown[self._seen:]
         for event in fresh:
             if event["kind"] == "commentary" or event["kind"] == "decision":
-                self.lines.append(commentary_line(event))
+                line = commentary_line(event)
+                if event["kind"] == "decision" and self.lines and self.lines[-1] == line:
+                    continue   # [T381] a stop answered twice (an edit, then Play) is one line
+                self.lines.append(line)
                 self.line_teams.append(event["data"].get("team") if event["kind"] == "commentary" else None)
         self._seen = len(shown)
         minute, score = ((self.replay.frame['minute'], self.replay.frame['score'])

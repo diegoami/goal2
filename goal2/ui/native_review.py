@@ -242,7 +242,8 @@ class NativeReviewScreen(Screen):
 
     def show_score(self, view):
         left, right = self.score_pair(view)
-        self.score.setText(f'{self.names[0]} {left}–{right} {self.names[1]}')
+        # [T381; F031 Venue, #562] the home side (side B, the match's second team) first, as S14, S15, S17 and S20 name it
+        self.score.setText(f'{self.names[1]} {right}–{left} {self.names[0]}')
 
     def score_pair(self, view):
         return view.snapshot.data['board']['final_score']

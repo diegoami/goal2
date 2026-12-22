@@ -73,6 +73,11 @@ class Projection(unittest.TestCase):
                 self.assertEqual(card['top_continental'], memory.country(selected, 0x28))
                 self.assertEqual(card['strips'], tuple(memory.read_ds(0x9D80 + 3 * selected, 3)))
                 expected = views.country_card(image, selected)
+                # [T381; owner #283, kept 2026-12-22] the line-up's left-side codes in lower case; every other field as read
+                from goal2.desktop.core_roles import role_code
+                eleven = views.squad(memory, selected)[:11]
+                self.assertEqual([code.upper() for code in card['eleven']], expected['eleven'])
+                expected['eleven'] = [role_code(row) for row in eleven]
                 self.assertEqual({key: card[key] for key in expected}, expected)
                 card['squad'].clear()
                 self.assertEqual(snapshot.card(selected)['squad'], expected['squad'])
