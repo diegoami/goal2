@@ -116,10 +116,10 @@ class WindowControls(unittest.TestCase):
         self.screen.release_goal();self.tick();self.assertEqual(len(self.owner.sent),3)
         with self.assertRaises(ValueError):self.screen.release_goal()
 
-    def painted_recording_goal(self, *, automatic=False, quick=False):
+    def painted_recording_goal(self, *, replay_flag=True, quick=False):
         from goal2.ui.native_desk import NativeDeskScreen
         self.screen.on_goal = NativeDeskScreen._goal
-        self.screen.replay_auto = automatic
+        self.screen.replay_auto = replay_flag   # [T377] the automatic action replay flag: on asks the goal questions
         self.screen.recorded_menu = {'0': ('4-4-2', [('F', 'First player')])}
         if quick:
             self.screen.quick_result()
@@ -169,15 +169,9 @@ class WindowControls(unittest.TestCase):
         self.assertIsNot(self.win.current(), self.screen)
         self.key(Qt.Key.Key_Escape)
         self.key(Qt.Key.Key_Y)
-        self.key(Qt.Key.Key_F1)
-        paused_at = self.screen.replay.index
-        self.tick()
-        self.assertEqual(self.screen.replay.index, paused_at)
-        self.key(Qt.Key.Key_Escape)
-        with patch.object(driver, 'painted', wraps=driver.painted) as live_paint:
-            self.assertEqual(self.finish_recording_replay(), rows)
-        live_paint.assert_not_called()
+        # [T377; 0791:0C65, T156-R1 step 176] the save question comes before the replay
         self.assertEqual(self.screen.stop_box.kind, 'save-goal')
+        self.assertIsNone(self.screen.replay)
         self.key(Qt.Key.Key_Y)
         QTest.keyClicks(self.win, 'Native winner')
         self.tick()
@@ -187,6 +181,15 @@ class WindowControls(unittest.TestCase):
         self.assertEqual(self.owner.adopted, [])
         self.key(Qt.Key.Key_Return)
         self.assertIs(self.win.current(), self.screen)
+        self.assertIsNotNone(self.screen.replay, 'the named goal is replayed')
+        self.key(Qt.Key.Key_F1)
+        paused_at = self.screen.replay.index
+        self.tick()
+        self.assertEqual(self.screen.replay.index, paused_at)
+        self.key(Qt.Key.Key_Escape)
+        with patch.object(driver, 'painted', wraps=driver.painted) as live_paint:
+            self.assertEqual(self.finish_recording_replay(), rows)
+        live_paint.assert_not_called()
         self.assertIsNone(self.screen.controller.goal)
         self.assertEqual(self.screen.controller.goal_window.samples(), [])
         folder = Path(self.tmp.name) / 'recordings'
@@ -199,22 +202,29 @@ class WindowControls(unittest.TestCase):
         self.tick()
         self.assertEqual(len(self.owner.sent), len(sent) + 1)
 
-    def test_native_automatic_replay_and_cancel_release_the_held_goal(self):
+    def test_native_flag_off_asks_nothing_and_cancelled_name_still_replays(self):
         from goal2.ui import replays
-        rows = self.painted_recording_goal(automatic=True)
+        # [T377; 0791:0C65] the flag off: no question, no replay, nothing recorded
+        self.painted_recording_goal(replay_flag=False)
         self.assertFalse(self.screen.stop_box.open)
-        self.assertEqual(self.finish_recording_replay(), rows)
-        self.assertEqual(self.screen.stop_box.kind, 'save-goal')
+        self.assertIsNone(self.screen.replay)
+        self.assertIsNone(self.screen.controller.goal)
+        self.assertEqual(replays.entries(Path(self.tmp.name) / 'recordings', 'goal'), [])
+
+    def test_native_cancelled_goal_name_saves_nothing_and_plays_the_replay(self):
+        from goal2.ui import replays
+        rows = self.painted_recording_goal()
+        self.key(Qt.Key.Key_Y)
         self.key(Qt.Key.Key_Y)
         self.key(Qt.Key.Key_Escape)
+        self.assertEqual(self.finish_recording_replay(), rows)
         self.assertIsNone(self.screen.controller.goal)
         self.assertEqual(replays.entries(Path(self.tmp.name) / 'recordings', 'goal'), [])
 
     def test_declining_both_native_goal_questions_does_not_record(self):
         self.painted_recording_goal()
-        self.key(Qt.Key.Key_N)
-        self.assertEqual(self.screen.stop_box.kind, 'save-goal')
-        self.key(Qt.Key.Key_N)
+        self.key(Qt.Key.Key_N)   # [T377; 0791:0C65] N to the replay skips the save question and the replay
+        self.assertIsNone(self.screen.replay)
         self.assertIsNone(self.screen.controller.goal)
         self.assertFalse(self.screen.stop_box.open)
         self.assertFalse((Path(self.tmp.name) / 'recordings').exists())

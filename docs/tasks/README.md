@@ -568,3 +568,4 @@ operational status.
 - [T356](T356.md): the flow of a watched computer match (worker, owner, pitch, match day) and S11's tick for the native career
 - [T357](T357.md): cancel or rearrange your own friendly on the fixture list (host op, check, campaign actions, S11 and the opponent picker)
 - [T376](T376.md): a watched computer match plays through its substitutions (no notice without a managed side, as 0791:C5DC) and offers no bench (#1171).
+- [T377](T377.md): the goal questions and the automatic action replay flag as the original (0791:0C65): asked only with the flag on, N skips all, save before the replay; the flag starts on and its line names the next press (#1173).

@@ -219,8 +219,13 @@ def goal_data(pitch, event, *, scorer, menu):
             'managed': pitch.controller.display.managed, 'marks': pitch.pitch.marks}
 
 
-def offer_goal(pitch, record, automatic, release):
-    """[designed: T181/T170ce] Hold the live goal through playback and naming."""
+def offer_goal(pitch, record, action_replay, release):
+    """[designed: T181/T170ce] Hold the live goal through the questions, naming and playback.
+
+    [confirmed: goal2-archaeology static/goal-exe/named/seg_0791_01.c, 0791:0C65 `action_replay`; T156-R1 steps 175-178] In a
+    watched match the original asks *action replay?* only while the automatic action replay flag ([A923]+0x41, S15's Ins) is on;
+    with it off there is no question and no replay. **N** skips everything. **Y** asks *save this goal?* first (Y names the file,
+    0791:0A6B) and then plays the replay: no replay is on the screen before the save question (step 176). [T377]"""
     from PySide6.QtCore import Qt
     from goal2.ui.s18_stop import ACTION_REPLAY, SAVE_GOAL, YES_NO
 
@@ -231,23 +236,23 @@ def offer_goal(pitch, record, automatic, release):
         pitch.goal_record = None
         release()
 
+    def play():
+        pitch.start_replay(record['frames'], finished)
+
     def save_answer(key):
         if key == Qt.Key.Key_Y:
-            name_recording(pitch.window_, pitch, 'goal', record, finished)
+            name_recording(pitch.window_, pitch, 'goal', record, play)
         else:
-            finished()
-
-    def save_question():
-        pitch.show_stop('save-goal', SAVE_GOAL, detail, save_answer, YES_NO)
+            play()
 
     def replay_answer(key):
         if key == Qt.Key.Key_Y:
-            pitch.start_replay(record['frames'], save_question)
+            pitch.show_stop('save-goal', SAVE_GOAL, detail, save_answer, YES_NO)
         else:
-            save_question()
+            finished()
 
-    if automatic:
-        replay_answer(Qt.Key.Key_Y)
+    if not action_replay:
+        finished()
     else:
         pitch.show_stop('replay', ACTION_REPLAY, detail, replay_answer, YES_NO)
 

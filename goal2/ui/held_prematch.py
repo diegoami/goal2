@@ -14,7 +14,7 @@ import queue
 
 from PySide6.QtCore import QObject,QTimer
 
-from goal2.ui.match_day import MatchDay,asks_watch
+from goal2.ui.match_day import MatchDay,action_replay_setting,asks_watch
 
 
 class HeldModel:
@@ -233,7 +233,7 @@ class HeldPrematchFlow(QObject):
         self.name_intent = dict(getattr(owner, "name_intent", {}))
         self.model=HeldModel(self,owner);self.bench=None;self.watch=watch
         self.on_handoff,self.on_close,self.on_tournament,self.on_stats=on_handoff,on_close,on_tournament,on_stats
-        self.replay_auto=self._settings().get('automatic_action_replay',False)
+        self.replay_auto=action_replay_setting(self._settings())   # [T377] as MatchDay's
         self.closed=False;self.handed_off=False;self._tactics=None;self._refusal=''
         self._seen_view=controller.view;self._seen_status=controller.status;self._seen_message=''
         self.timer=QTimer(self);self.timer.setInterval(20);self.timer.timeout.connect(self.poll)

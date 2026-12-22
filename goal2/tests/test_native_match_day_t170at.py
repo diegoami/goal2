@@ -159,7 +159,7 @@ class Window(unittest.TestCase):
         self.until(lambda: self.day.phase == 'prematch')
         pid = self.day.native.pid
         menu = self.window.current()
-        if automatic_replay:
+        if menu.day.replay_auto != automatic_replay:   # [T377] a new data folder starts with the flag on, as the original
             self.key(Qt.Key.Key_Insert)
         sides = (self.day.native.fixture.side_a, self.day.native.fixture.side_b)
         lineups = {str(side): menu.lineups[country] for side, country in enumerate(sides)}
