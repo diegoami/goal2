@@ -1144,6 +1144,21 @@ class Match:
         if S.ENTER not in self.st["poll_keys"]:        # asked already: one menu
             self.st["poll_keys"].append(S.ENTER)
 
+    def quick(self):
+        """Press R at the original's next key poll: the rest as a quick result, without a decision, with or without a
+        managed side. [confirmed: seg_0791_08.c, 0791:9372 match_key_poll passes R to 0791:92FC, whose guards name no
+        managed side] The original itself ignores or defers the key as 92FC does. `answer(quick=True)` is the same key
+        after a Play answer."""
+        if self.st["waiting"] is not None:
+            raise MatchError("a decision is waiting: answer it (with quick=True for the quick result)")
+        if self.st["over"] or self.st["full_time"]:
+            raise MatchError("the match is over")
+        if self.st.get("stage") == "shootout":
+            raise MatchError("the kit takes no quick result in the shoot-out (what R does mid-kick is not checked)")
+        self._replay_action("quick", {})
+        if S.KEY_R not in self.st["poll_keys"]:        # asked already: one key
+            self.st["poll_keys"].append(S.KEY_R)
+
     def result(self):
         if not self.st["over"]:
             raise MatchError("the match is not over")
@@ -2281,7 +2296,7 @@ class Match:
             for boundary in range(count + 1):
                 while action is not None and action[0] == boundary:
                     _, kind, args = action
-                    if kind not in ("answer", "pause"):
+                    if kind not in ("answer", "pause", "quick"):
                         raise ValueError("unknown replay action")
                     getattr(self, kind)(**args)
                     action = next(actions, None)

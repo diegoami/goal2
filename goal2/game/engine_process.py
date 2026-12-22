@@ -920,6 +920,11 @@ class EngineProcess:
                         if (set(value)!=expected or type(value.get('paused')) is not bool
                                 or (not value['paused'] and not isinstance(value.get('reason'),str))):
                             raise ProtocolError('invalid native pause acknowledgement')
+                    elif pending[1] == 'quick':
+                        expected = {'request', 'action', 'quick'} | ({'reason'} if value.get('quick') is False else set())
+                        if (set(value) != expected or type(value['quick']) is not bool
+                                or (not value['quick'] and not isinstance(value['reason'], str))):
+                            raise ProtocolError('invalid native quick acknowledgement')
                     elif pending[1] in ('open','discard','resume'):self._reset_season_pitch()
                     if pending[1] == 'open':
                         self._season_active = True

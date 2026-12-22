@@ -15,7 +15,7 @@ FIELDS = {'open': {'state', 'keys', 'watch'}, 'advance': set(), 'press': set(), 
           'answer': {'decision', 'answer', 'half_time_edit', 'choice_answer', 'pause_edit', 'substitution_edit',
                      'extra_time_edit'},
           'preview': {'decision'}, 'stopped_preview': {'decision'},
-          'pause': set(), 'completed_preview': set(), 'resume': set(), 'discard': set()}
+          'pause': set(), 'quick': set(), 'completed_preview': set(), 'resume': set(), 'discard': set()}
 ANSWER_FIELDS = {'substitutions', 'tactics', 'positions', 'marking', 'own_tactics',
                  'quick', 'speed', 'shootout_order', 'taker', 'edit_only',
                  'request_substitution', 'opportunity', 'captain', 'post_match_exit', 'names'}
@@ -170,7 +170,7 @@ class SeasonWorker:
                 raise SeasonRequestError('this boundary ended before its round; the Play action needs press')
             observation = session.press() if action == 'press' else session.advance()
             self._reset_match()
-        elif action in ('configure', 'next', 'answer', 'preview', 'stopped_preview', 'completed_preview', 'pause', 'resume'):
+        elif action in ('configure', 'next', 'answer', 'preview', 'stopped_preview', 'completed_preview', 'pause', 'quick', 'resume'):
             match = session.pending_match
             if match is None:
                 raise SeasonRequestError('no season match is pending')
@@ -233,6 +233,15 @@ class SeasonWorker:
                 try:match.pause()
                 except MatchError as exc:result.update(paused=False,reason=str(exc))
                 else:result.update(paused=True)
+            elif action == 'quick':
+                # [confirmed: goal2-archaeology T148, #756] R in play, with or without a managed side (0791:9372, 92FC); a
+                # watched computer match has a stream and no pre-match seam
+                if self.stream is None or not self.frames or self.exhausted or self.decision is not None:
+                    raise SeasonRequestError('quick needs an active sampled match without a waiting decision')
+                from goal2.engine.original_match.match import MatchError
+                try: match.quick()
+                except MatchError as exc: result.update(quick=False, reason=str(exc))
+                else: result.update(quick=True)
             elif action == 'completed_preview':
                 # [confirmed: T170ag/a492059d] Current completed records and
                 # the recorded whistle board are distinct public reads.

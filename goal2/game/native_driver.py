@@ -30,6 +30,8 @@ class NativeMatchDriver:
         self._over=self._exhausted=False;self._handled=-1;self._presented=-1;self._painted=-1
         self._visible=0;self._frame=None;self._due=0.;self.speed=3;self.quick=False;self.held=False
         self._pause_wanted=False;self._pause_latched=False;self.pause_requests=0;self.dropped_pauses=0
+        self._quick_wanted = False
+        self.quick_taken = None      # [T383] the engine's reply to R in play: None (not asked), True, or False (refused)
         self.choices=[];self.message='';self.error=None;self.boundary_status=None
         first=self.connection.packet
         if (not isinstance(first,dict) or type(first.get('event_count')) is not int
@@ -169,6 +171,7 @@ class NativeMatchDriver:
                     or value['lost']):raise ValueError(str(value.get('error','native request failed')))
             self._request=value['request'];self._expected=None;self.message=value['error']
             if action=='pause':self._pause_wanted=False;self._pause_latched=False;self.dropped_pauses+=1
+            elif action == 'quick': self.quick_taken = False
             elif action=='resume':self._state='playing'
             elif action not in ('answer','stopped_preview','completed_preview'):raise ValueError('native stream could not advance')
             if action == 'answer':
@@ -232,6 +235,12 @@ class NativeMatchDriver:
                 raise ValueError('invalid native pause reply')
             self._request=value['request'];self._pause_wanted=False;self._pause_latched=value['paused']
             if not value['paused']:self.message=value['reason'];self.dropped_pauses+=1
+        elif action == 'quick':
+            if (type(value.get('quick')) is not bool
+                    or (not value['quick'] and not isinstance(value.get('reason'), str))):
+                raise ValueError('invalid native quick reply')
+            self._request = value['request']; self.quick_taken = value['quick']
+            if not value['quick']: self.message = value['reason']
         elif action=='resume':
             self.boundary_status=self.owner.adopt_resume(value,self.connection)
             if self.boundary_status=='lost':raise ValueError(self.owner.message)
@@ -243,6 +252,9 @@ class NativeMatchDriver:
         if self._pause_wanted:
             if self._over:self._pause_wanted=False;self.dropped_pauses+=1
             else:self._send('pause');return
+        if self._quick_wanted:
+            self._quick_wanted = False
+            if not self._over: self._send('quick'); return
         if not self._exhausted:
             self._limit=32 if self.quick else 1;self._send('next',count=self._limit)
 
@@ -300,6 +312,15 @@ class NativeMatchDriver:
         if not held:self._due=0
 
     def quick_result(self):self._owner();self.quick=True
+
+    def request_quick(self):
+        """[designed: T383, #1177; confirmed: goal2-archaeology T148] R in play without a decision, once: the engine takes it at
+        its next key poll. For a match with no managed side, which has no pause to answer with `quick`."""
+        self._owner()
+        if self._state != 'playing' or self._over or self._quick_wanted or self.quick_taken is not None or self._expected == 'quick':
+            return False
+        self._quick_wanted = True
+        return True
 
     def request_pause(self):
         self._owner()

@@ -175,6 +175,7 @@ class Day(unittest.TestCase):
         self.assertEqual(self.window.stack, [self.home, self.day.opening, pitch])
         self.key(Qt.Key.Key_R)                      # the quick result: the watched match is not the point of this test
         self.until(lambda: self.day.phase == 'watched_complete', limit=600)
+        self.assertIs(pitch.controller.driver.quick_taken, True)   # [T383] the engine took R, with no managed side
         self.assertEqual(pitch.enter_hint_text(), 'Resume round')
         self.key(Qt.Key.Key_Return)
         self.until(lambda: self.day.phase == 'prematch', limit=300)
