@@ -235,8 +235,10 @@ class WindowPipe(unittest.TestCase):
         self.assertEqual(len(self.sent),count)
         menu.tournament();self.key(Qt.Key.Key_Escape);menu.stats();self.key(Qt.Key.Key_Escape)
         self.assertEqual(self.calls,['tournament','stats'])
-        self.key(Qt.Key.Key_Insert);self.assertTrue(self.flow.replay_auto)
-        self.assertTrue(self.flow._settings()['automatic_action_replay'])
+        # [T377] a new data folder starts with the automatic action replay on (t156-042); Ins turns it off and stores that
+        self.assertTrue(self.flow.replay_auto)
+        self.key(Qt.Key.Key_Insert);self.assertFalse(self.flow.replay_auto)
+        self.assertIs(self.flow._settings()['action_replay'],False)
         self.assert_boundary()
 
     def test_native_invalid_xi_play_refusal_returns_to_menu(self):

@@ -50,6 +50,13 @@ WATCH_ASKED_MANAGED_CONTINENT = (101, 103)
 SETTINGS = "settings.json"   # [designed: T167] the window's own settings in the data folder
 
 
+def action_replay_setting(settings):
+    """[T377] The stored automatic action replay flag (`action_replay`, S15's Ins): on unless the player turned it off, as a new
+    career of the original starts (t156-042-match-menu.png: Ins would turn it OFF)."""
+    value = settings.get("action_replay", True)
+    return value if type(value) is bool else True
+
+
 def asks_watch(model, fixture):
     """Whether the original asks *Do you want to watch this match?* before this managed fixture. [confirmed: F030]"""
     if fixture.kind in WATCH_ASKED:
@@ -91,7 +98,10 @@ class MatchDay:
         self.controller = None
         self.pitch = None
         self.bench = None          # the bench's answer to the decision held, built on S19 and S09 [designed: T180]
-        self.replay_auto = self._settings().get("automatic_action_replay", False)
+        # [confirmed: t156-042-match-menu.png "Hit INS to turn automatic action replay OFF", E031 C37: the label names the next
+        # press, so a new career starts with it on; 0791:0C65 asks the goal questions only while it is on] [T377] The flag is
+        # stored as `action_replay`; T167's `automatic_action_replay` meant the opposite (on: no question) and is not read.
+        self.replay_auto = action_replay_setting(self._settings())
 
     # The window's bridges (D3).
     def bridge(self, competitive):
@@ -133,7 +143,7 @@ class MatchDay:
     def set_replay_auto(self, on):
         self.replay_auto = bool(on)
         data = self._settings()
-        data["automatic_action_replay"] = self.replay_auto
+        data["action_replay"] = self.replay_auto
         try:
             path = self._settings_path()
             path.parent.mkdir(parents=True, exist_ok=True)

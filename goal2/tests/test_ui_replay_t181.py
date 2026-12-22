@@ -127,8 +127,9 @@ class ReplayScreens(unittest.TestCase):
         self.addCleanup(self.window.leave)
         self.addCleanup(self.pitch.timer.stop)
 
-    def goal(self, *, automatic=False, quick=False):
-        self.day.replay_auto = automatic
+    def goal(self, *, replay_flag=True, quick=False):
+        # [T377] the automatic action replay flag (S15's Ins): on, a goal asks the questions; off, neither question nor replay
+        self.day.replay_auto = replay_flag
         self.controller.quick = quick
         event = {'kind': 'goal', 'minute': 3, 'score': [0, 1],
                  'data': {'team': 1, 'player': self.model.state.managed_squad[1]}}
@@ -164,14 +165,26 @@ class ReplayScreens(unittest.TestCase):
         self.pitch.answer_stop_box(Qt.Key.Key_Return)
         self.assertTrue(self.pitch.stop_box.open, 'only Y/N answers')
         self.pitch.answer_stop_box(Qt.Key.Key_Y)
+        # [T377; 0791:0C65, T156-R1 step 176] the save question comes before any replay is drawn
+        self.assertEqual(self.pitch.stop_box.kind, 'save-goal')
+        self.assertIsNone(self.pitch.replay)
+        self.pitch.answer_stop_box(Qt.Key.Key_N)
         self.assertEqual(self.pitch.result_binding.text, 'REPLAY')
         acks = list(self.bridge.acks)
         self.assertEqual(self.play_replay(), rows)
         self.assertEqual(self.bridge.acks, acks, 'replayed paints never acknowledge live samples')
-        self.assertEqual(self.pitch.stop_box.kind, 'save-goal')
-        self.pitch.answer_stop_box(Qt.Key.Key_N)
         self.assertIsNone(self.controller.goal)
         self.assertFalse(self.pitch.stop_box.open)
+
+    def test_n_to_the_replay_question_asks_nothing_more(self):
+        from PySide6.QtCore import Qt
+        self.goal()
+        self.assertEqual(self.pitch.stop_box.kind, 'replay')
+        self.pitch.answer_stop_box(Qt.Key.Key_N)
+        # [T377; 0791:0C65] N skips the save question and the replay
+        self.assertFalse(self.pitch.stop_box.open)
+        self.assertIsNone(self.pitch.replay)
+        self.assertIsNone(self.controller.goal)
 
     def click_live_controls(self):
         from PySide6.QtCore import Qt
@@ -191,7 +204,7 @@ class ReplayScreens(unittest.TestCase):
         self.assertEqual(self.bridge.acks, [])
         self.assertEqual(self.pitch.stop_box.kind, 'replay')
         from PySide6.QtCore import Qt
-        self.pitch.answer_stop_box(Qt.Key.Key_N)
+        self.pitch.answer_stop_box(Qt.Key.Key_Y)
         self.assertEqual(self.pitch.stop_box.kind, 'save-goal')
         self.click_live_controls()
         self.assertEqual((self.controller.quick, self.bridge.pauses, self.controller.requests), (False, 0, 0))
@@ -204,6 +217,7 @@ class ReplayScreens(unittest.TestCase):
         self.goal()
         held = self.controller.goal
         self.pitch.answer_stop_box(Qt.Key.Key_Y)
+        self.pitch.answer_stop_box(Qt.Key.Key_N)   # [T377] save? comes first; N plays the replay
         self.assertIsNotNone(self.pitch.replay)
         self.click_live_controls()
         self.assertEqual((self.controller.quick, self.bridge.pauses, self.controller.requests), (False, 0, 0))
@@ -235,25 +249,24 @@ class ReplayScreens(unittest.TestCase):
             self.pitch.tick()
             self.assertEqual(self.bridge.acks, [], 'the pending question stays held on later ticks')
             self.pitch.answer_stop_box(Qt.Key.Key_Y)
-            self.assertEqual(self.play_replay(), rows)
             self.assertEqual(self.pitch.stop_box.kind, 'save-goal')
             self.pitch.tick()
             self.assertFalse(self.controller.finished)
             self.assertEqual(self.bridge.acks, [])
             self.pitch.answer_stop_box(Qt.Key.Key_N)
+            self.assertEqual(self.play_replay(), rows)
             self.pitch.tick()
             self.assertTrue(self.controller.finished)
             self.assertEqual(self.bridge.acks, [rows[-1]['sequence']])
             self.assertIs(self.controller.outcome, self.bridge.outcome)
             self.assertEqual(type(self.window.current()).__name__, 'BoardScreen')
 
-    def test_automatic_replay_has_no_replay_question_and_quick_result_has_neither_question(self):
-        from PySide6.QtCore import Qt
-        rows = self.goal(automatic=True)
+    def test_the_flag_off_has_neither_question_nor_replay_and_quick_result_has_neither_question(self):
+        # [T377; 0791:0C65] with the automatic action replay flag off the original asks nothing and replays nothing
+        self.goal(replay_flag=False)
         self.assertFalse(self.pitch.stop_box.open)
-        self.assertIsNotNone(self.pitch.replay)
-        self.assertEqual(self.play_replay(), rows)
-        self.pitch.answer_stop_box(Qt.Key.Key_N)
+        self.assertIsNone(self.pitch.replay)
+        self.assertIsNone(self.controller.goal)
         self.controller.quick_result()
         self.goal(quick=True)
         self.assertIsNone(self.pitch.replay)
@@ -297,11 +310,11 @@ class ReplayScreens(unittest.TestCase):
         rows = self.goal()
         before = copy.deepcopy(self.model.state)
         self.pitch.answer_stop_box(Qt.Key.Key_Y)
-        self.assertEqual(self.play_replay(), rows)
         self.pitch.answer_stop_box(Qt.Key.Key_Y)
         name_box = self.window.current()
         name_box.field.set_text('The winning goal')
         name_box.save()
+        self.assertEqual(self.play_replay(), rows)   # [T377] the replay plays once the goal is named
         saved = replays.entries(self.window.target.root / 'recordings', 'goal')
         self.assertEqual(saved[0]['name'], 'The winning goal')
         self.assertEqual(replays.read(saved[0]['path'])['data']['frames'], rows)
@@ -329,7 +342,7 @@ class ReplayScreens(unittest.TestCase):
         from PySide6.QtCore import Qt
         from goal2.ui import replays
         self.goal()
-        self.pitch.answer_stop_box(Qt.Key.Key_N)
+        self.pitch.answer_stop_box(Qt.Key.Key_Y)
         self.pitch.answer_stop_box(Qt.Key.Key_Y)
         name_box = self.window.current()
         name_box.field.set_text('Goal 00')

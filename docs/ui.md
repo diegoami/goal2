@@ -378,8 +378,8 @@ answer the engine receives, sent once, through the bridge, in the order the engi
   options with *play* highlighted first: each side's team tactics and players (yours open S10 and S08 before
   kick-off, also **T** and **Space**; at a break *players* opens S19 and managed team tactics remain editable, owner #610),
   the tournament, the match stats, and *play* ("choose your captain, then kick-off", "second half") or *exit*.
-  **Ins** turns the automatic action replay on or off, stored in the data root's `settings.json`; the replay itself
-  is T181's. The watch question comes only where the original asks it (`asks_watch`: kinds 8, 200, 201, 203, and
+  **Ins** turns the automatic action replay on or off; its line names what Ins would do next, as the original's (E031 C37). It
+  is stored in the data root's `settings.json` as `action_replay`, on by default [T377]; the goal questions and replay are T181's. The watch question comes only where the original asks it (`asks_watch`: kinds 8, 200, 201, 203, and
   101, 103 with a manager on side B's continent, F030), with **Y**/**N**; N plays a quick result (S17 with R pressed).
 - **S16** asks the captain before kick-off ("Choose your captain to kick off"; the highlight on T143's pick; **↑↓**,
   **Enter**, **C** the computer's), confirmed through `DesktopModel.confirm` before the engine is asked; a set-piece
@@ -519,10 +519,12 @@ the new career's three answers and the straight path, and the friendly from S02 
 
 ## Action replay and recorded goals and boards (T181)
 
-[designed: owner, #575; confirmed: T156-R1 steps 175–178, 198–199, 245–256] After a watched goal, S18 asks
-*Do you want an action replay?* **Y** redraws the goal's samples on S17 with **REPLAY** in place of **R result**, then
-S18 asks *Do you want to save this goal?* **Y** opens S21's name box. **N** declines each question. With S15's automatic
-action replay flag on, playback starts without the first question. A quick result asks neither. The questions and
+[designed: owner, #575; confirmed: T156-R1 steps 175–178, 198–199, 245–256; goal2-archaeology `static/goal-exe/named/seg_0791_01.c`,
+0791:0C65 `action_replay`] After a watched goal, while S15's automatic action replay flag is on (a new data folder starts with it on,
+as the original's new career: t156-042), S18 asks *Do you want an action replay?* **N** asks nothing more. **Y** asks *Do you want to
+save this goal?* (**Y** opens S21's name box), then redraws the goal's samples on S17 with **REPLAY** in place of **R result**: no
+replay is on the screen before the save question (step 176). With the flag off there is no question and no replay. A quick result
+asks neither [T377]. The questions and
 playback hold the live display and its acknowledgements, keeping the bridge's LEAD pacing: replay paints never
 acknowledge a live sample. Once answered, play resumes from the held live sample. No replay asks the engine to play
 again or changes a bench answer.

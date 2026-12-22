@@ -21,9 +21,10 @@ C36, C37]
   [designed: owner #610] Managed team tactics remain editable during pauses and breaks, with the original
   confirming each change while stopped. After the final whistle, players and tactics are read only. The
   other side's are read only (E031 C36: "view only").
-- **Ins** turns the automatic action replay on or off; the label names the state, as the original's (E031 C37). The
-  flag is stored in the data folder (`settings.json`, `automatic_action_replay`) [designed: T167]; the replay itself
-  is T181's.
+- **Ins** turns the automatic action replay on or off; the label names what Ins would do next, as the original's (E031 C37,
+  t156-042: "Hit INS to turn automatic action replay OFF" on a new career, so the flag starts on). While it is on a watched goal
+  asks *action replay?*; while it is off there is no question and no replay (0791:0C65) [T377]. The flag is stored in the data
+  folder (`settings.json`, `action_replay`) [designed: T167]; the questions and the replay are T181's.
 - **The watch question** [confirmed: F030 at 1bd066ca, `0791:E80D`]: where the original asks *Do you want to watch
   this match?* (`match_day.asks_watch`), the menu asks it before kick-off with **Y**/**N**; it has no timeout. N plays
   a quick result: S17 with R pressed (owner decision 3).
@@ -358,7 +359,8 @@ class MenuScreen(Screen):
 
     def _show_replay(self):
         on = self.day.replay_auto
-        self.replay_label.setText(f"Ins toggles automatic action replay · {'ON' if on else 'OFF'}")
+        # [confirmed: t156-042-match-menu.png; E031 C37] the original's line names what Ins would do next [T377]
+        self.replay_label.setText(f"Hit Ins to turn automatic action replay {'OFF' if on else 'ON'}")
 
     def toggle_replay(self):
         self.day.set_replay_auto(not self.day.replay_auto)
