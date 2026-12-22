@@ -20,6 +20,10 @@ def read_card(image, country):
     card['top_world'] = memory.country(country, 0x29)
     card['top_continental'] = memory.country(country, 0x28)
     card['strips'] = None if memory.ds_byte(0xA964) else tuple(memory.read_ds(0x9D80 + 3 * country, 3))
+    # [designed: owner #283, kept 2026-12-22; T381] the left back, left midfielder and left winger in lower case, as the
+    # desk, S15, S16 and S19 print them (`roles.LEFT`); the original prints their right-hand letter
+    from goal2.desktop.core_roles import role_code
+    card['eleven'] = [role_code(row) for row in views.squad(memory, country)[:11]]
     return card
 
 

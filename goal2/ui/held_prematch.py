@@ -273,7 +273,9 @@ class HeldPrematchFlow(QObject):
         if current not in view.captain_choices:current=next(iter(view.captain_choices),view.eleven[0])
         names=self.model.goaldat.country_names
         return self.window.push(ChooseScreen(self.window,self.model,'captain',view.eleven,current,self.kick_off,
-            available=view.captain_choices,computer=None,match=f'{names[self.fixture.side_a]} v {names[self.fixture.side_b]}'))
+            available=view.captain_choices,computer=None,
+            # [confirmed: t156-043-captain.png, NORWAY versus HOLLAND at Norway; F031 Venue: side B is the home side] [T381]
+            match=f'{names[self.fixture.side_b]} v {names[self.fixture.side_a]}'))
 
     def kick_off(self,captain):
         self._refusal='';self.controller.play(captain=captain)

@@ -49,7 +49,7 @@ loaded here is the one the model makes, and the screens copy no career rule.
   Germany, Holland…), under *world* the world ranks. It opens on *continental*, at Denmark, as the original. The
   twenty's average age and caps are cut to whole numbers, not rounded: Holland's 28.6 shows as the capture's 28
   [derived: #559].
-- **Bulletins** [designed: owner, 2026-11-03, #509]: a new career goes from S04 straight to the desk.
+- **Bulletins** [designed: owner, 2026-11-03, #509; T365]: a new career shows the original's welcome bulletin, then the desk.
   `Window.open_career(model, pages)` shows S05 first when supplied with pages. [confirmed: T170au, T170aw] The
   native match-day route shows verified news at a round boundary. [designed: T269] The centred continuation
   plate advances the papers by key or click.

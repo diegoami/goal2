@@ -19,6 +19,9 @@ from goal2.ui.match_sound import MatchSounds, WHISTLE_STOPS
 from goal2.ui.replays import GoalWindow
 from goal2.ui.s17_pitch import HANG_ON, REQUESTED, PitchScreen
 
+BENCH_LATER = 'Bench requested: it opens at the next stop.'   # [T381] what a kept Esc says
+BENCH_STOPS = ('half_time', 'pause', 'substitution', 'extra_time', 'substitution_opportunity')
+
 SUBSTITUTION_QUEUED = 'Substitution requested. Open the bench at the next stoppage.'
 
 
@@ -126,7 +129,7 @@ class NativePitchController:
         self.goal = self.notice = None
         self._events = []; self._goal_seen = 0; self._notice_seen = 0
         self._reading = False; self.covered = False
-        self._dropped = 0; self._bench_requested = False
+        self._dropped = 0; self._bench_requested = False; self.bench_retry = False
         self.substitution_requested = False
         self.effects = None
 
@@ -173,8 +176,15 @@ class NativePitchController:
         if self.driver.dropped_pauses > self._dropped:
             self._dropped = self.driver.dropped_pauses
             self._bench_requested = False
-            # [T378] a pause that R asked for and the engine could not give yet is retried: the key line keeps HANG ON
-            self.note = HANG_ON if self.quick else self.driver.message
+            # [T378] a pause that R asked for and the engine could not give yet is retried: the key line keeps HANG ON.
+            # [T381] a bench request the engine could not give (another stop came first) is kept, not dropped with its reason
+            if self.quick:
+                self.note = HANG_ON
+            elif self.has_bench:
+                self.bench_retry = True
+                self.note = BENCH_LATER
+            else:
+                self.note = self.driver.message
         waiting = self.driver.waiting
         if waiting is not None:
             self._bench_requested = False
@@ -376,12 +386,17 @@ class NativePitchScreen(PitchScreen):
                 self._pitch_request = 'wait_for_pause'
             if self._advance_quick_result(waiting):
                 return
+            if (c.bench_retry and waiting is None and not self._pitch_request and self._quick_engine in (None, 'sent')
+                    and c.request_bench()):
+                c.bench_retry = False
             if waiting is not None:
                 if self._pitch_request and self._advance_pitch_request(waiting):
                     return
                 if self._delivered != waiting['decision']:
                     self._delivered = waiting['decision']
                     context = waiting['event']['data'].get('context')
+                    if context in BENCH_STOPS:
+                        c.bench_retry = False   # [T381] the bench it asked for is here
                     if not c.quick and context in WHISTLE_STOPS:
                         self.effects.whistle()
                     if context == 'post_match':
@@ -463,6 +478,18 @@ class NativePitchScreen(PitchScreen):
                                 'No substitutions left.' if not data['substitutions_left'] else
                                 'The substitution request was refused.')
         return True
+
+    def request_bench(self):
+        """Esc. [T381] A request the engine cannot take yet, because it already holds a stop the display has not reached, is
+        kept and sent once that stop is answered; before T381 it was dropped without a word (review of 7d09ae0, finding 14)."""
+        c = self.controller
+        before = c.driver.pause_requests
+        super().request_bench()
+        if (c.has_bench and c.driver.pause_requests == before and not c.driver.pause_outstanding and not c.finished
+                and not self.stop_box.open and self.replay is None and not c.commentary_paused):
+            c.bench_retry = True
+            c.note = BENCH_LATER
+            self.refresh()
 
     def quick_result(self):
         """R. [confirmed: the vendored `goal2/engine/original_match/match.py` `Match.answer` (`quick`: "the rest as a quick

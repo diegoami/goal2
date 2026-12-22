@@ -273,7 +273,7 @@ class S11(unittest.TestCase):
         self.key(Qt.Key.Key_Return)                                  # the picker
         picker = self.window.current()
         self.assertIsInstance(picker, OpponentScreen)
-        self.assertEqual(picker.shown_rows(), [('12', 'Belgium'), ('27', 'Wales'), ('33', 'Spain')])
+        self.assertEqual(picker.shown_rows(), [('Belgium',), ('Wales',), ('Spain',)])   # [T381] names, no internal numbers
         self.key(Qt.Key.Key_Down)
         self.key(Qt.Key.Key_Up)
         self.key(Qt.Key.Key_Escape)                                  # Esc leaves the friendly cancelled and sends nothing
