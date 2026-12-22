@@ -19,7 +19,8 @@ player watched is the match the engine published. It drives nothing: `MatchContr
 - **Pacing** [designed: T102, kept by the bridge]: a sample is acknowledged once the pitch has painted it, so the
   engine never runs more than `LEAD` samples ahead of what was drawn. **R** stops the pacing: every sample is
   acknowledged as it arrives and the screen says *HANG ON A TICK* where *R result* was, as the original does
-  [confirmed: t156-267-quick-hang-on.png]; the pitch keeps the last sample it drew.
+  [confirmed: t156-267-quick-hang-on.png]; the pitch keeps the last sample it drew. On the native route R also gives the
+  engine the original's quick result (`native_pitch.NativePitchScreen.quick_result`, T378).
 - **F9** [designed: T166]: goal2 has no sound; the key says so and does nothing else.
 - **The stops** [designed: T167, #541; docs/design/ui-2026-11 §1, the match day]: the controller holds a stop once every
   sample before it is shown, and the match day (goal2/ui/match_day.py) shows it: half time and the menu before extra

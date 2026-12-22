@@ -262,8 +262,8 @@ class Window(unittest.TestCase):
         self.assertIs(self.window.current(), menu)
         menu.press_play()
         self.until(lambda: self.window.current() is pitch)
-        self.key(Qt.Key.Key_R)
-        self.assertTrue(driver.quick)
+        # [T378] R now gives the engine the original's quick result, which changes the match: this case compares the window
+        # with a reference played without R, so it plays at normal pace (R has its own case, test_native_quick_result_t378)
         pitch.timer.stop()
 
         edited_half = False
@@ -275,9 +275,12 @@ class Window(unittest.TestCase):
                 pitch.tick()
             current = self.window.current()
             if current is pitch and pitch.stop_box.open:
-                self.key(Qt.Key.Key_Return)
+                # [T377/T378] at normal pace a goal asks its Y/N questions: N, as the reference replays nothing
+                self.key(Qt.Key.Key_N if pitch.stop_box.answers else Qt.Key.Key_Return)
             elif isinstance(current, ChooseScreen):
                 self.key(Qt.Key.Key_C)
+            elif type(current).__name__ == 'BoardScreen':
+                self.key(Qt.Key.Key_N if current.save_summary else Qt.Key.Key_Return)   # watched full time: no summary
             elif isinstance(current, NativeHalfTimeScreen) and current.phase == 'ready':
                 if not edited_half:
                     if not current.toggle_button.isEnabled():

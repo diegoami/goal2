@@ -182,13 +182,15 @@ class Window(unittest.TestCase):
         with self.assertRaises(ValueError):
             case.screen.controller.driver.answer_choice(2, {'opportunity': 'accept'})
 
+        # [T378] R in show() asked the engine for the pause its quick result needs; Esc here must ask for no other
+        requests = case.screen.controller.driver.pause_requests
         case.key(Qt.Key.Key_Escape)
         case.key(Qt.Key.Key_Return)
         case.tick()
         accept = ('answer', {'decision': 3, 'choice_answer': True, 'answer': {'opportunity': 'accept'}})
         self.assertEqual(case.owner.sent[-1], accept)
         self.assertEqual(case.owner.sent.count(accept), 1)
-        self.assertEqual(case.screen.controller.driver.pause_requests, 0)
+        self.assertEqual(case.screen.controller.driver.pause_requests, requests)
         case.owner.number += 1
         case.owner.queue.put(('season_error', dict(request=case.owner.number, error='Retry the prompt.', lost=False)))
         case.tick()

@@ -319,7 +319,8 @@ class NativeReviewScreen(Screen):
         controller = self.pitch.controller
         phase = self.statistics_phase
         final_board = self.snapshot.snapshot.data['board'] if phase == 'full' else None
-        values = board(controller.shown(), phase, False, final_board=final_board)
+        # [T378; confirmed: t156-270, t156-310, t156-313] after R the boards are the original's quick-result boards
+        values = board(controller.shown(), phase, bool(controller.quick), final_board=final_board)
         names = self.names
         if final_board is not None:
             memory = Memory(Image.from_memory_component(self.state.mem))
