@@ -173,6 +173,8 @@ class Day(unittest.TestCase):
         self.assertIs(self.window.current(), pitch)
         self.assertEqual((self.day.native.fixture.side_a, self.day.native.fixture.side_b), (6, 32))
         self.assertEqual(self.window.stack, [self.home, self.day.opening, pitch])
+        self.assertIs(pitch.replay_auto, True)      # [T386, #1194] Ins is on in a new data folder: a goal asks its questions
+        self.assertEqual([len(pitch.recorded_menu[side][1]) for side in ('0', '1')], [11, 11])
         self.key(Qt.Key.Key_R)                      # the quick result: the watched match is not the point of this test
         self.until(lambda: self.day.phase == 'watched_complete', limit=600)
         self.assertIs(pitch.controller.driver.quick_taken, True)   # [T383] the engine took R, with no managed side

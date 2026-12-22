@@ -215,6 +215,9 @@ class Play(unittest.TestCase):
             screen = self.window.current()
             if isinstance(screen, ChooseScreen):
                 self.key(Qt.Key.Key_C)
+            elif day.phase != 'after_results' and type(screen).__name__ in ('BoardScreen', 'MenuScreen'):
+                from goal2.tests.native_interval import to_bench
+                to_bench(self.window, self.key)   # [T379] half time: the board, S15's players, the bench
             elif isinstance(screen, NativeBenchStopScreen) and screen.phase == 'ready':
                 self.key(Qt.Key.Key_Space)
             elif ((screen is pitch and pitch.stop_box.open)

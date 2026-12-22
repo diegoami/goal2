@@ -27,7 +27,8 @@ def _expected(test, model, data, word, answer=None):
         if word in answer.own:
             raw[15] = answer.own[word]
         view.players[word] = bytes(raw)
-    expected = card(view, word, model.goaldat)
+    # [T380] every caller is a stopped match or the pre-match menu: DS:0C1E is set, so 1771:42BC prints the slot's word
+    expected = card(view, word, model.goaldat, in_match=True)
     if answer is not None:
         target = answer.marking.get(word, answer.live_marking.get(word))
         raw = view.players[word]

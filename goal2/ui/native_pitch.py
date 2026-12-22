@@ -39,6 +39,21 @@ def watched_state(image, identities):
     return state
 
 
+def lineups(state, sides, name):
+    """[T386, #1194] Both sides' formation and eleven as the match menu lists them (`MenuScreen._lineup`), for the goals saved
+    from a watched match. [confirmed: F008, F024] The first eleven words of a country's record are its eleven."""
+    from goal2.game import roles
+    codes, lines = roles.tables(state)
+    result = {}
+    for side, country in enumerate(sides):
+        record = state.countries[country]
+        eleven = [int.from_bytes(record[2 * k:2 * k + 2], 'little') for k in range(11)]
+        positions = [state.players[word][6] for word in eleven]
+        formation = '-'.join(str(sum(1 for p in positions if p < 14 and lines[p] == line)) for line in (1, 2, 3))
+        result[str(side)] = (formation, [(codes[p] if p < 14 else '?', name(word)) for word, p in zip(eleven, positions)])
+    return result
+
+
 class NativeEventNames:
     """[designed: #1144] Rename only the presentation copy of a native match event."""
 
@@ -115,7 +130,7 @@ class NativePitchController:
         identity = pitch_identity(SimpleNamespace(state=state, goaldat=model.goaldat), self.pending)
         from goal2.desktop.model import kind_word
         identity['kind'] = kind_word(self.pending.kind, self.pending.stage)
-        self._kickoff_image = image
+        self._kickoff_image, self._kickoff_state, self._sides = image, state, tuple(sides)
         self.goal_window = GoalWindow()
         self.kits = compute(lambda off: image.rd(off, 1), *sides)
         self.display = Display('native-pitch')
@@ -227,6 +242,9 @@ class NativePitchController:
         self.goal = None
         self.goal_window.clear()
         self._hold()
+
+    def kickoff_lineups(self):
+        return lineups(self._kickoff_state, self._sides, self.goal_scorer)
 
     def goal_scorer(self, word):
         # [designed: T352, #1133] the latest verified stopped view holds the names after a rename at a team menu

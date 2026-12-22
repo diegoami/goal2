@@ -7,6 +7,7 @@ from goal2.game.season import SeasonSession, canonical_hash
 from goal2.game.season_publication import SeasonCampaign, SeasonPublication
 from goal2.ui.cells import Cells
 from goal2.ui.held_prematch import HeldPrematchFlow
+from goal2.ui.match_day import MatchDay, action_replay_setting
 from goal2.ui.native_pitch import NativePitchScreen
 from goal2.ui.screen import Screen
 
@@ -30,6 +31,9 @@ class NativeMatchOpening(Screen):
 
 class NativeMatchDay(QObject):
     """One explicit route action with a single reply consumer at every phase."""
+
+    _settings_path = MatchDay._settings_path
+    _settings = MatchDay._settings
 
     def __init__(self, window, model, state, *, on_boundary, on_failure, on_goal,
                  on_tournament, on_stats, watch=None, show_bulletins=False,
@@ -142,13 +146,19 @@ class NativeMatchDay(QObject):
 
     def open_watched(self):
         """[designed: T356, #570] A computer match the player ticked: the pitch opens at once (no round results, no pre-match,
-        nothing to decide), and the managed match's own entry follows its resume."""
+        nothing to decide), and the managed match's own entry follows its resume.
+
+        [T386, #1194; confirmed: goal2-archaeology static/goal-exe/named/seg_0791_01.c, 0791:0C65 `action_replay`] the goal questions
+        depend on the Ins flag and on a match being set up, on no managed side: the stored flag counts here too. There is no
+        pre-match menu to take a saved goal's elevens from, so the pitch reads them from the memory it starts on."""
         self.take_observation()
         connection = self.native.handoff()
         self.pitch = self.window.push(NativePitchScreen(
             self.window, self.model, self.native, connection=connection,
             on_decision=self.unexpected_stop, on_goal=self.on_goal,
-            on_complete=self.watched_completed, on_failure=lambda _, message: self.fail(message)))
+            on_complete=self.watched_completed, on_failure=lambda _, message: self.fail(message),
+            replay_auto=action_replay_setting(self._settings())))
+        self.pitch.recorded_menu = self.pitch.controller.kickoff_lineups()
         self.phase = 'watching'
 
     def watched_completed(self, screen):

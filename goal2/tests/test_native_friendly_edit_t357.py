@@ -131,6 +131,24 @@ class Op(unittest.TestCase):
         with self.assertRaises(ValueError):
             check(no_list, dict(kind=1, refused=False))
 
+    def test_the_host_check_refuses_an_edit_that_touches_any_career_table(self):
+        # [T386, #1192] a player's record changed beside the fixture's was accepted
+        from goal2.game.native_friendly_edit import career_blocks
+        tables = engine_tables.load()
+        for reply, fields, check in (
+                (self.result['cancelled']['state'], dict(kind=0, refused=False), friendly_edit_check(self.state, 1)),
+                (self.result['rearranged']['state'], dict(kind=1, refused=False),
+                 friendly_edit_check(self.result['cancelled']['state'], 1, OPPONENT))):
+            blocks = career_blocks(Image.from_state(reply, tables))
+            self.assertEqual(len(blocks), 10)
+            for name, start, size in blocks:
+                for at in (start, start + size - 1):
+                    with self.subTest(table=name, at=at - start, kind=fields['kind']):
+                        image = Image.from_state(reply, tables)
+                        image.memory[at] ^= 1
+                        with self.assertRaisesRegex(ValueError, 'the friendly edit changed the ' + name):
+                            check(image.state(tables), fields)
+
     def test_a_request_for_another_fixture_a_played_one_or_the_wrong_step_is_refused_before_any_pipe(self):
         for number, opponent in ((2, None), (0, None), (1, OPPONENT)):      # none other, none, an uncancelled friendly
             with self.subTest(number=number, opponent=opponent), self.assertRaises(ValueError):

@@ -9,9 +9,10 @@ taken into a host op (the rig, `experiments/E044-fixture-list-edits/fixture_list
 
 A cancelled friendly makes the next press a `0791:BB2F` preparation (no match); a rearranged one stops at `0791:F1F6` with the new sides, kind 1.
 """
-from goal2.core.views import Memory
+from goal2.core.views import MANAGER_INITIALS, MANAGER_NAMES, Memory, PLAYER_INITIALS, PLAYER_NAMES
 from goal2.engine.original_match import Image
-from goal2.engine.original_match.image import FIXTURE_SIZE, FIXTURES_PTR, GAME_PTR
+from goal2.engine.original_match.image import (COUNTRIES_PTR, COUNTRY_SIZE, FIXTURE_SIZE, FIXTURES_PTR, GAME_PTR, MANAGERS_PTR, N_COUNTRIES,
+                                                N_PLAYERS, NAME_LEN, PLAYER_SIZE, PLAYERS_PTR)
 from goal2.engine.original_match.machine import MEM_SIZE
 from goal2.engine.original_match.port.engine import PortMachine
 from goal2.game import engine_tables
@@ -27,6 +28,9 @@ LIST_CALL = '1771:7BA2'
 RETURN_TO = '1771:2CE5'             # [confirmed: 26B9 mode 1 calls 7BA2 here] a return address the call never executes
 DISPLAY_STUBS = ('1771:0AF8', '1771:1527')   # the two display routines the picker reaches
 CANCELLED = 0
+MANAGERS = 135                      # [confirmed: F024/F034] the coaches 1..128 and the managers 129..134, from word 0
+GAME_BLOCK = 0x10E                  # [confirmed: F031, 1771:027B]
+RNG_WORDS = (0x7B62, 0x8336)        # [confirmed: F004]
 
 
 class Script:
@@ -221,12 +225,28 @@ def expected_edit(image, number, opponent=None):
     return bytes(raw), lists
 
 
+def career_blocks(image):
+    """[T386, #1192] The career's own tables the fixture list never writes, as (name, start, size). [measured: T386, the reference state] a
+    cancel and a rearrange leave every one of them as it was."""
+    far, data = image.far, image.DS * 16
+    return (('players', far(PLAYERS_PTR), PLAYER_SIZE * N_PLAYERS), ('countries', far(COUNTRIES_PTR), COUNTRY_SIZE * N_COUNTRIES),
+            ('game block', far(GAME_PTR), GAME_BLOCK), ('player surnames', far(PLAYER_NAMES), NAME_LEN * N_PLAYERS),
+            ('player initials', far(PLAYER_INITIALS), N_PLAYERS), ('managers', far(MANAGERS_PTR), 3 * MANAGERS),
+            ('manager names', far(MANAGER_NAMES), 13 * MANAGERS), ('manager initials', far(MANAGER_INITIALS), MANAGERS),
+            *(('random numbers', data + word, 2) for word in RNG_WORDS))
+
+
 def verify_edit(source, edited, number, opponent=None):
     """[designed: T357] The host's check of a reply: against the source, the fixture's record and the two opponents' lists are exactly the original's
-    edit (`expected_edit`), every other fixture record and every other list are the source's, and the identity is the source's. The rest of the memory
-    is the list screen's own scratch (pages, picker cursor, dead stack), which nothing reads."""
+    edit (`expected_edit`), every other fixture record and every other list are the source's, and so are the identity and the career's own tables
+    (`career_blocks`) [T386, #1192]. The rest is not compared: the edit leaves the original list's own work there (screen pages, the last key, the
+    picker's cursor, dead stack) and installs it as the original would. [measured: #1192] Part of it is still there after the next press, which gave
+    the same status and the same match with and without it."""
     if source.load != edited.load or source.header != edited.header or len(source.memory) != len(edited.memory):
         raise ValueError('the friendly edit changed the save identity')
+    for name, start, size in career_blocks(source):
+        if source.memory[start:start + size] != edited.memory[start:start + size]:
+            raise ValueError(f'the friendly edit changed the {name}')
     record, lists = expected_edit(source, number, opponent)
     base = source.far(FIXTURES_PTR)
     at = base + FIXTURE_SIZE * (number - 1)
