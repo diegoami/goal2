@@ -162,10 +162,13 @@ class NativePitchController:
             rendered['score'] = list(rendered['score'])
             self.display.accept(['native-pitch', self.display.sequence, 'event', rendered])
         shown = self.shown()
+        # [confirmed: goal2-archaeology static/goal-exe/named/seg_0791_11.c, 0791:C5DC refresh_pitch_slot] the original shows
+        # the other side's substitution notice (C50C) only when the other side is managed: a computer match has none
+        managed = self.display.managed
         while self._notice_seen < len(shown) and self.notice is None:
             event = shown[self._notice_seen]; self._notice_seen += 1
-            if (not self.quick and event['kind'] == 'substitution'
-                    and event['data'].get('team') == 1 - self.display.managed):
+            if (not self.quick and managed is not None and event['kind'] == 'substitution'
+                    and event['data'].get('team') == 1 - managed):
                 self.notice = self._event_names.event(event)
         if self.driver.dropped_pauses > self._dropped:
             self._dropped = self.driver.dropped_pauses
@@ -233,7 +236,13 @@ class NativePitchController:
         self.goal_window.clear()
         self.driver.quick_result(); self.note = HANG_ON
 
+    @property
+    def has_bench(self):
+        """[designed: T376] A watched computer match has no managed side, so no bench and no pause to ask for."""
+        return self.display.managed is not None
+
     def request_bench(self):
+        if not self.has_bench: return False
         if self._reading or self.covered or self.goal is not None or self.notice is not None: return False
         sent = self.driver.request_pause()
         if sent: self._bench_requested = True; self.note = REQUESTED
@@ -300,7 +309,14 @@ class NativePitchScreen(PitchScreen):
         try: super().__init__(window, model, controller)
         except Exception:
             controller.cancel(); raise
-        if self._pause_controls and self._opportunity_controls:
+        if not controller.has_bench:
+            # [designed: T376] no managed side: the key line offers no bench (Esc, Enter) it cannot open
+            for binding in self.bindings:
+                if Qt.Key.Key_Escape in binding.keys:
+                    binding.shown = False
+            self._refresh_bar()
+            self.set_enter('', lambda: None)
+        elif self._pause_controls and self._opportunity_controls:
             self.set_enter('Request substitution', self.request_substitution)
         self.effects = MatchSounds(self, window.target.root)
         controller.effects = self.effects
