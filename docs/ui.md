@@ -338,7 +338,8 @@ acknowledgements, and the match the player watched is the match the engine publi
   (role codes first), **Space** a larger commentary reading panel and back, **R** quick result (every sample is
   acknowledged as it arrives; *HANG ON A TICK* stands where *R result* was, `t156-267-quick-hang-on`; on the native
   route the pitch asks for an ordinary pause and answers it with the vendored engine's `quick`, so the rest of the match is
-  the original's quick result, and the boards are QUICK RESULT boards with no man of the match [T378]), **F9**
+  the original's quick result, and the boards are QUICK RESULT boards with no man of the match [T378];
+  in a watched match of two other countries, which has no pause, the engine takes R in play [T383]), **F9**
   toggles the authored kick and whistle cues in watched play [designed: #431]. **Esc** opens the paused bench.
   During live play, **Enter** requests a substitution for the next legal stoppage [designed: owner playtest, T372].
 - **The stops** [designed: T167; T180]: once every sample before it is shown, the controller holds the decision the

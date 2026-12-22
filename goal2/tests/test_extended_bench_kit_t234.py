@@ -8,7 +8,7 @@ import unittest
 from goal2.tests import pypy_engine
 from goal2.tests.test_prematch_preview_t170s import reference_raw
 
-SOURCE = '16698f8f19e177dd23bc26c4d8d2e44a9d29ce0b'
+SOURCE = '16d8e7703c487b54987600eea3acde0093f8da2e'
 ROOT = Path(__file__).resolve().parents[2]
 
 

@@ -495,11 +495,15 @@ class NativePitchScreen(PitchScreen):
         """R. [confirmed: the vendored `goal2/engine/original_match/match.py` `Match.answer` (`quick`: "the rest as a quick
         result (the original's R key in play)", pressed at the next polls, 0791:92FC) and its quick engine (0791:D733,
         D77B-DA58); t156-267..270, t156-310] The display stops pacing at once (HANG ON), and the engine plays the rest of
-        the match with the original's quick result: the vendored engine takes R only as a Play answer, so the pitch asks
-        for an ordinary pause and answers it with `quick`. [designed: T378] A watched computer match has no pause to ask
-        for; its R only stops the pacing (a follow-up asks upstream for R without a managed side)."""
+        the match with the original's quick result: a managed side's R is a Play answer, so the pitch asks
+        for an ordinary pause and answers it with `quick`. [designed: T383, #1177; confirmed: goal2-archaeology T148] A watched
+        computer match has no pause to ask for: there the engine takes R in play (`Match.quick`)."""
         super().quick_result()
-        if self.controller.quick and self.controller.has_bench and self._quick_engine is None:
+        if not self.controller.quick:
+            return
+        if not self.controller.has_bench:
+            self.controller.driver.request_quick()
+        elif self._quick_engine is None:
             self._quick_engine = 'request'
 
     def _advance_quick_result(self, waiting):
