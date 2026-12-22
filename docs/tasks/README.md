@@ -576,3 +576,4 @@ operational status.
 - [T382](T382.md): S11 and S12 colour roles as the original: the managed country white, its continent yellow, another continent cyan; a friendly magenta (#1183).
 - [T383](T383.md): R on a watched match of two other countries reaches the engine as the original quick result (`Match.quick`, re-vendored from goal2-archaeology T148) (#1177).
 - [T384](T384.md): the packaged smoke presses a key on the half-time board, so the hosted Package run passes again (#1186).
+- [T385](T385.md): the review of T376 to T383: R reaches the engine without a pause in every match, Esc is retried only after a stop, Ins is stored at half time (#1189).

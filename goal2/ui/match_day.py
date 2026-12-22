@@ -57,6 +57,21 @@ def action_replay_setting(settings):
     return value if type(value) is bool else True
 
 
+def store_action_replay(path, on):
+    """[T385] Keep Ins's choice in the window's settings, from the pre-match menu or a stop's."""
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        data = {}
+    data = data if isinstance(data, dict) else {}
+    data["action_replay"] = on
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, indent=1))
+    except OSError:
+        pass   # the flag stays for this window; nothing else depends on the file
+
+
 def asks_watch(model, fixture):
     """Whether the original asks *Do you want to watch this match?* before this managed fixture. [confirmed: F030]"""
     if fixture.kind in WATCH_ASKED:
@@ -142,14 +157,7 @@ class MatchDay:
 
     def set_replay_auto(self, on):
         self.replay_auto = bool(on)
-        data = self._settings()
-        data["action_replay"] = self.replay_auto
-        try:
-            path = self._settings_path()
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(data, indent=1))
-        except OSError:
-            pass   # the flag stays for this window; nothing else depends on the file
+        store_action_replay(self._settings_path(), self.replay_auto)
 
     # The flow.
     @property
