@@ -24,7 +24,7 @@ def fixture(**changes):
     return model,SimpleNamespace(data=data,minute=45,score=[0,0])
 
 
-def decoded(view,word,goaldat):
+def decoded(view,word,goaldat,*,in_match=False):   # [T380] the in-match screens pass in_match
     """Spy on the existing decoder's input; no new game/display formula is tested."""
     raw=view.players[word]
     return dict(id=word,role='D',line='defence',full_name=goaldat.player_names[word],

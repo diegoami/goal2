@@ -291,7 +291,7 @@ class NativeReviewScreen(Screen):
             self.player.setText('Vacant')
             self.details.clear()
             return
-        player = player_card(self.state, word, self.data)
+        player = player_card(self.state, word, self.data, in_match=True)   # [T380]
         self.player.setText(player['full_name'])
         self.details.setText('\n'.join(self.player_details(player)))
 

@@ -132,7 +132,7 @@ class HeldModel:
 
     def card(self,w):
         from goal2.game.player_card import card
-        value=card(self.state,w,self.goaldat)
+        value=card(self.state,w,self.goaldat,in_match=True)   # [T380] the pre-match menu runs with the match set up
         name,protected=self._mark_name(w)
         if name:
             value['mark']=name+self._mark_code(w)+(' P' if protected else '')

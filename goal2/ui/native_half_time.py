@@ -333,7 +333,7 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
         word = self.players[self.row]
         self.card.setVisible(bool(word))
         if word:
-            player = player_card(self.state, word, self.data)
+            player = player_card(self.state, word, self.data, in_match=True)   # [T380]
             view = self.snapshot
             if word in view.squad and view.record(word)[6] >= 2:
                 target = view.marking_word(word)

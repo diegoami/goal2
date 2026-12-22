@@ -176,7 +176,7 @@ class BenchAnswer:
     def card(self, word, *, with_code=True):
         from goal2.game.player_card import card
         state = self.state(word)
-        value = card(state, word, self.model.goaldat)
+        value = card(state, word, self.model.goaldat, in_match=True)   # [T380]
         if word not in self.live_records and word in self.injured:
             value["health"] = "INJURED — live match"
             value["readiness"] = "INJURED — live match"

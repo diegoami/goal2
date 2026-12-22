@@ -12,6 +12,7 @@ from goal2.ui.squad_card import full_name
 
 class NativePlayerTacticsScreen(PlayerTacticsScreen):
     GRID = True
+    in_match = True   # [T380] a stopped match's player: selected or on the bench
 
     def __init__(self, parent, word):
         self.parent_bench = parent

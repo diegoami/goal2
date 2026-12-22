@@ -140,7 +140,7 @@ class PlayerTacticsScreen(Screen):
         from goal2.game.player_card import card
         if self.bench is not None:
             return self.bench.card(self.word)
-        return card(self.model.state, self.word, self.model.goaldat)
+        return card(self.model.state, self.word, self.model.goaldat, in_match=getattr(self, 'in_match', False))   # [T380]
 
     def refresh(self):
         if getattr(self.bench, 'held_prematch', False):

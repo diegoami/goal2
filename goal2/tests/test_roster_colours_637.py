@@ -54,7 +54,7 @@ class RosterColour(unittest.TestCase):
                              lineup_words={},lineup_rows={},lineup_headings={},formation_labels={},
                              SIDE_COLS=MenuScreen.SIDE_COLS,SIDE_ROWS=MenuScreen.SIDE_ROWS)
         cards={i:{'role':str(i),'line':lines[(i-1)%4],'full_name':'NAME '+lines[(i-1)%4].upper()} for i in range(1,12)}
-        with patch('goal2.game.country_card.card',return_value={'players':list(cards),'formation':'4-4-2'}),patch('goal2.game.player_card.card',side_effect=lambda state,word,data:cards[word]):
+        with patch('goal2.game.country_card.card',return_value={'players':list(cards),'formation':'4-4-2'}),patch('goal2.game.player_card.card',side_effect=lambda state,word,data,**_:cards[word]):
             frame,_=MenuScreen._lineup(menu,7)
             texts=menu.lineups[7][1]
         frame.setStyleSheet(theme.stylesheet());frame.resize(300,650);frame.show();self.app.processEvents()

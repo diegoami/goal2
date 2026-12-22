@@ -75,7 +75,7 @@ class ChooseScreen(Screen):
             from goal2.ui.live_cards import player_snapshot, card_state
             records = player_snapshot(decision_data, selection=selection, substitution_control=substitution_control)
             state = card_state(state, records, decision_data.get("tactics"))
-        self.cards = [card(state, w, model.goaldat) for w in self.eleven]
+        self.cards = [card(state, w, model.goaldat, in_match=True) for w in self.eleven]   # [T380] a match is set up
         self.index = self.eleven.index(current) if current in self.eleven else 0
         what = ROLES.get(role) if role != 1 else None
         taker = f"{what} taker" if what else "taker"
