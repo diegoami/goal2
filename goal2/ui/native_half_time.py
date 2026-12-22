@@ -499,7 +499,9 @@ class _SubstitutionMenuDay:
         return self.screen.pitch.replay_auto
 
     def set_replay_auto(self, enabled):
-        self.screen.pitch.replay_auto = enabled
+        from goal2.ui.match_day import SETTINGS, store_action_replay
+        self.screen.pitch.replay_auto = bool(enabled)
+        store_action_replay(self.screen.window_.target.root / SETTINGS, bool(enabled))   # [T385] as the pre-match menu does
 
     def open_bench(self):
         return self.screen.window_.pop()

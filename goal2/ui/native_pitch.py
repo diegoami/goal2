@@ -129,7 +129,8 @@ class NativePitchController:
         self.goal = self.notice = None
         self._events = []; self._goal_seen = 0; self._notice_seen = 0
         self._reading = False; self.covered = False
-        self._dropped = 0; self._bench_requested = False; self.bench_retry = False
+        self._dropped = self._refused = 0; self._bench_requested = False; self.bench_retry = False
+        self.substitution_flow = False   # [T385] the pause asked for belongs to Enter's substitution request, which asks again itself
         self.substitution_requested = False
         self.effects = None
 
@@ -176,15 +177,18 @@ class NativePitchController:
         if self.driver.dropped_pauses > self._dropped:
             self._dropped = self.driver.dropped_pauses
             self._bench_requested = False
-            # [T378] a pause that R asked for and the engine could not give yet is retried: the key line keeps HANG ON.
-            # [T381] a bench request the engine could not give (another stop came first) is kept, not dropped with its reason
-            if self.quick:
+            refused = self.driver.refused_pauses > self._refused
+            self._refused = self.driver.refused_pauses
+            # [T381] a bench request that another stop came before is kept, not dropped. [T385] A refusal (the shoot-out, the
+            # end) would only be given again, so it is said once and not retried
+            if refused:
+                self.bench_retry = False
+                self.note = self.driver.message
+            elif self.quick:
                 self.note = HANG_ON
-            elif self.has_bench:
+            elif not self.substitution_flow:
                 self.bench_retry = True
                 self.note = BENCH_LATER
-            else:
-                self.note = self.driver.message
         waiting = self.driver.waiting
         if waiting is not None:
             self._bench_requested = False
@@ -316,7 +320,6 @@ class NativePitchScreen(PitchScreen):
         self.choice = None
         self.opportunity = None
         self._pitch_request = None
-        self._quick_engine = None   # [T378] None, 'request' (R pressed), 'wait' (pause asked), 'sent' (quick answered)
         controller = NativePitchController(model, native, connection, name_intent=name_intent)
         try: super().__init__(window, model, controller)
         except Exception:
@@ -355,6 +358,7 @@ class NativePitchScreen(PitchScreen):
                 if not c.covered:
                     self.replay_tick(time.monotonic())
                 return
+            c.substitution_flow = bool(self._pitch_request)
             if c.tick(time.monotonic()): self.pitch.update()
             self.refresh()
             if c.error: return self._failure(c.error)
@@ -384,10 +388,7 @@ class NativePitchScreen(PitchScreen):
                 self._pitch_request = None
             if self._pitch_request == 'retry_after_set_piece' and waiting is None and c.request_bench():
                 self._pitch_request = 'wait_for_pause'
-            if self._advance_quick_result(waiting):
-                return
-            if (c.bench_retry and waiting is None and not self._pitch_request and self._quick_engine in (None, 'sent')
-                    and c.request_bench()):
+            if c.bench_retry and waiting is None and not self._pitch_request and c.request_bench():
                 c.bench_retry = False
             if waiting is not None:
                 if self._pitch_request and self._advance_pitch_request(waiting):
@@ -492,37 +493,13 @@ class NativePitchScreen(PitchScreen):
             self.refresh()
 
     def quick_result(self):
-        """R. [confirmed: the vendored `goal2/engine/original_match/match.py` `Match.answer` (`quick`: "the rest as a quick
-        result (the original's R key in play)", pressed at the next polls, 0791:92FC) and its quick engine (0791:D733,
-        D77B-DA58); t156-267..270, t156-310] The display stops pacing at once (HANG ON), and the engine plays the rest of
-        the match with the original's quick result: a managed side's R is a Play answer, so the pitch asks
-        for an ordinary pause and answers it with `quick`. [designed: T383, #1177; confirmed: goal2-archaeology T148] A watched
-        computer match has no pause to ask for: there the engine takes R in play (`Match.quick`)."""
+        """R. [confirmed: goal2-archaeology T148, 0791:9372 and 0791:92FC; the original's quick engine, 0791:D733, D77B-DA58;
+        t156-267..270, t156-310] The display stops pacing at once (HANG ON), and the engine takes the original's R at its next key
+        poll and plays the rest as a quick result, with or without a managed side. [T385] Until then a managed match asked
+        for a pause and answered it with `quick` (T378), which left a PAUSE line in the commentary."""
         super().quick_result()
-        if not self.controller.quick:
-            return
-        if not self.controller.has_bench:
+        if self.controller.quick:
             self.controller.driver.request_quick()
-        elif self._quick_engine is None:
-            self._quick_engine = 'request'
-
-    def _advance_quick_result(self, waiting):
-        """[T378] Ask for the pause R needs, answer it with the quick result, and retry when another stop came first."""
-        stage = self._quick_engine
-        if stage not in ('request', 'wait') or self._pitch_request:
-            return False
-        driver = self.controller.driver
-        if stage == 'wait' and waiting is None and not driver.pause_outstanding:
-            stage = self._quick_engine = 'request'      # the half-time, a set piece or a refusal came first: ask again
-        if stage == 'request':
-            if waiting is None and driver.request_pause():
-                self._quick_engine = 'wait'
-            return False
-        if waiting is None or waiting['event']['data'].get('context') != 'pause':
-            return False
-        driver.answer({'quick': True})
-        self._quick_engine = 'sent'
-        return True
 
     def answer_native(self, decision, answer):
         waiting = self.controller.driver.waiting

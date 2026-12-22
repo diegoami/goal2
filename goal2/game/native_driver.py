@@ -30,6 +30,7 @@ class NativeMatchDriver:
         self._over=self._exhausted=False;self._handled=-1;self._presented=-1;self._painted=-1
         self._visible=0;self._frame=None;self._due=0.;self.speed=3;self.quick=False;self.held=False
         self._pause_wanted=False;self._pause_latched=False;self.pause_requests=0;self.dropped_pauses=0
+        self.refused_pauses = 0      # [T385] the dropped pauses that no stop came before: refused, or asked of a finished match
         self._quick_wanted = False
         self.quick_taken = None      # [T383] the engine's reply to R in play: None (not asked), True, or False (refused)
         self.choices=[];self.message='';self.error=None;self.boundary_status=None
@@ -62,7 +63,7 @@ class NativeMatchDriver:
 
     @property
     def pause_outstanding(self):
-        """[T378] A pause asked for and not yet given or refused (another stop clears it: the engine asks once, `Match.pause`)."""
+        """[T381] A pause asked for and not yet given or refused (another stop clears it: the engine asks once, `Match.pause`)."""
         return self._pause_wanted or self._pause_latched or self._expected=='pause'
 
     @property
@@ -170,7 +171,7 @@ class NativeMatchDriver:
             if (type(value.get('lost')) is not bool or not isinstance(value.get('error'),str)
                     or value['lost']):raise ValueError(str(value.get('error','native request failed')))
             self._request=value['request'];self._expected=None;self.message=value['error']
-            if action=='pause':self._pause_wanted=False;self._pause_latched=False;self.dropped_pauses+=1
+            if action=='pause':self._pause_wanted=False;self._pause_latched=False;self.dropped_pauses+=1;self.refused_pauses+=1
             elif action == 'quick': self.quick_taken = False
             elif action=='resume':self._state='playing'
             elif action not in ('answer','stopped_preview','completed_preview'):raise ValueError('native stream could not advance')
@@ -234,7 +235,7 @@ class NativeMatchDriver:
             if (type(value.get('paused')) is not bool or (not value['paused'] and not isinstance(value.get('reason'),str))):
                 raise ValueError('invalid native pause reply')
             self._request=value['request'];self._pause_wanted=False;self._pause_latched=value['paused']
-            if not value['paused']:self.message=value['reason'];self.dropped_pauses+=1
+            if not value['paused']:self.message=value['reason'];self.dropped_pauses+=1;self.refused_pauses+=1
         elif action == 'quick':
             if (type(value.get('quick')) is not bool
                     or (not value['quick'] and not isinstance(value.get('reason'), str))):
@@ -250,7 +251,7 @@ class NativeMatchDriver:
     def _pull(self):
         if self._state!='playing' or self.pending or not self._drained() or self._decision is not None:return
         if self._pause_wanted:
-            if self._over:self._pause_wanted=False;self.dropped_pauses+=1
+            if self._over:self._pause_wanted=False;self.dropped_pauses+=1;self.refused_pauses+=1
             else:self._send('pause');return
         if self._quick_wanted:
             self._quick_wanted = False
@@ -315,7 +316,8 @@ class NativeMatchDriver:
 
     def request_quick(self):
         """[designed: T383, #1177; confirmed: goal2-archaeology T148] R in play without a decision, once: the engine takes it at
-        its next key poll. For a match with no managed side, which has no pause to answer with `quick`."""
+        its next key poll, with or without a managed side [T385]. A stop that comes first does not lose it: the request goes out after
+        the answer, and a key already in the engine waits there for its poll."""
         self._owner()
         if self._state != 'playing' or self._over or self._quick_wanted or self.quick_taken is not None or self._expected == 'quick':
             return False

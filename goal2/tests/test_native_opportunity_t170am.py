@@ -158,6 +158,10 @@ class Window(unittest.TestCase):
             case.key(Qt.Key.Key_R)
         self.packet = sample(keeper)
         case.tick()
+        if quick:   # [T385] the engine takes R first, then plays on
+            self.assertEqual(case.owner.sent[-1], ('quick', {}))
+            case.owner.reply('quick', quick=True)
+            case.tick()
         case.owner.batch(events=[event('decision', self.packet['data'])], decision=3, total=4)
         case.tick()
         self.assertEqual(case.owner.sent[-1], ('stopped_preview', {'decision': 3}))
@@ -182,7 +186,7 @@ class Window(unittest.TestCase):
         with self.assertRaises(ValueError):
             case.screen.controller.driver.answer_choice(2, {'opportunity': 'accept'})
 
-        # [T378] R in show() asked the engine for the pause its quick result needs; Esc here must ask for no other
+        # Esc at the open prompt answers it and asks for no pause
         requests = case.screen.controller.driver.pause_requests
         case.key(Qt.Key.Key_Escape)
         case.key(Qt.Key.Key_Return)

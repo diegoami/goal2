@@ -1025,10 +1025,10 @@ class PitchScreen(Screen):
         self.display_binding.shown = not paused
         esc = next(b for b in self.bindings if Qt.Key.Key_Escape in b.keys)
         if paused:
-            self._esc_text_before = esc.text
-            esc.text = "play"
+            self._esc_text_before, self._esc_shown_before = esc.text, esc.shown
+            esc.text, esc.shown = "play", True   # [T385] a watched computer match hides Esc while it plays (T376), not here
         elif getattr(self, "_esc_text_before", None) is not None:
-            esc.text = self._esc_text_before
+            esc.text, esc.shown = self._esc_text_before, self._esc_shown_before
         if paused:
             # [confirmed: match-commentary.png; T306] the score band stays over the reading view, as the original's
             self._commentary_enter_before = self.enter_action

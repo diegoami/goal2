@@ -88,7 +88,9 @@ class WindowControls(unittest.TestCase):
         self.key(Qt.Key.Key_F9);self.assertIn('sound on',self.screen.controller.note)
 
     def test_quick_never_answers_decisions_and_delivers_once(self):
-        self.key(Qt.Key.Key_R);self.tick();self.decision()
+        self.key(Qt.Key.Key_R);self.tick()
+        self.assertEqual(self.owner.sent[-1],('quick',{}));self.owner.reply('quick',quick=True);self.tick()   # [T385]
+        self.decision()
         self.assertEqual(len(self.decisions),1);self.tick();self.assertEqual(len(self.decisions),1)
         self.assertFalse(any(a=='answer' for a,_ in self.owner.sent))
         with self.assertRaises(ValueError):self.screen.answer_native(8,{})
@@ -122,7 +124,7 @@ class WindowControls(unittest.TestCase):
         self.screen.replay_auto = replay_flag   # [T377] the automatic action replay flag: on asks the goal questions
         self.screen.recorded_menu = {'0': ('4-4-2', [('F', 'First player')])}
         if quick:
-            # [T378] the display's R (no pacing): the engine's quick answer needs a pause this double does not model
+            # [T378] the display's R (no pacing): this double does not model the engine's quick result
             self.screen.controller.quick_result()
         self.tick()
         first = frame(0, 3)
@@ -267,6 +269,7 @@ class WindowControls(unittest.TestCase):
     def test_quick_score_follows_events_without_overwriting_last_painted_frame(self):
         self.tick();self.owner.batch(frames=[frame(0,3)]);self.tick();self.app.processEvents()
         self.screen.quick_result();self.tick()
+        self.assertEqual(self.owner.sent[-1],('quick',{}));self.owner.reply('quick',quick=True);self.tick()   # [T385]
         e=event('goal',{'player':4});e['minute']=12;e['score']=[1,0]
         self.owner.batch(events=[e],total=4);self.tick()
         self.assertEqual(self.screen.controller.frame_or_event(),(12,[1,0]))
