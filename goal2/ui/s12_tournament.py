@@ -92,6 +92,7 @@ class TournamentScreen(Screen):
         view = self._group_view()
         own = next((g for g in view["groups"] if g["managed"]), None) if view else None
         continent = own["continent"] if own else model.continent()
+        self.home_continent = continent   # [T382] the managed country's continent: its countries are drawn in yellow
         self.tab = next(i for i, (number, _) in enumerate(TABS) if number == continent)
         self.group = own["group"] - 1 if own else 0
         self.message = ""
@@ -270,8 +271,13 @@ class TournamentScreen(Screen):
             self.table_heading.setText(f"GROUP {letter} · {what}".upper())
             self.matches_heading.setText(f"GROUP {letter} MATCHES")
             self.header.show()
+            # [confirmed: t156-227-tournament-europe.png, t156-228-tournament-americas.png, m244-tournament-group-f.png,
+            # m244-tournament-group-g.png] the managed country in white, the other countries of its continent in yellow,
+            # another continent's in cyan [T382]
+            others = theme.VALUE if self.continent() == getattr(self, "home_continent", None) else theme.HEADING
+            name_tone = lambda country: theme.TEXT_BRIGHT if country == own else others
             for row, data in zip(self.table_rows, group["rows"]):
-                tone = theme.VALUE if data["country"] == own else theme.TEXT_BRIGHT
+                tone = name_tone(data["country"])
                 row.set((data["name"], str(data["played"]), str(data["won"]), str(data["drawn"]), str(data["lost"]),
                          str(data["goals_for"]), str(data["goals_against"]), str(data["points"])),
                         (tone,) * len(TABLE))
@@ -282,10 +288,9 @@ class TournamentScreen(Screen):
                     continue
                 match = group["matches"][i]
                 score = "v" if match["score"] is None else f"{match['score'][0]}–{match['score'][1]}"
-                mine = own in (match["first"], match["second"])
-                tone = theme.VALUE if mine else theme.TEXT_BRIGHT
                 row.set((match["first_name"], score, match["second_name"]),
-                        (tone, theme.TEXT_BRIGHT if match["score"] else theme.TEXT_NORMAL, tone))
+                        (name_tone(match["first"]), theme.TEXT_BRIGHT if match["score"] else theme.TEXT_NORMAL,
+                         name_tone(match["second"])))
                 row.show()
             set_para(self.note, self._group_note(group))
         set_para(self.message_label, self.message)

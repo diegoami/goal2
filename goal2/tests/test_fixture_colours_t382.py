@@ -1,0 +1,79 @@
+"""[designed: T382] S11's and S12's colour roles as the original's (review of 7d09ae0, finding 11).
+
+[confirmed: t156-224-fixture-list.png; t156-227-tournament-europe.png; t156-228-tournament-americas.png;
+m244-tournament-group-f.png; m244-tournament-group-g.png] The managed country is white, the other countries of its continent
+yellow, another continent's cyan; on the fixture list a friendly's kind is magenta and a qualifier's grey. Before T382 goal2
+drew the managed country's rows yellow and every other row white.
+"""
+import tempfile
+import unittest
+from pathlib import Path
+
+from goal2.tests import requires
+
+requires.require(modules=('PySide6',))
+
+from goal2.ui import theme  # noqa: E402
+
+
+class Fixtures(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+        theme.install(cls.app)
+
+    def screen(self, listing):
+        from goal2.desktop import data_setup
+        from goal2.ui.s11_fixtures import FixturesScreen
+        from goal2.ui.window import Window
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        window = Window(data_setup.paths(Path(folder.name)))
+        self.addCleanup(window.close)
+        model = type('Model', (), {'fixture_list': lambda self, country=None: listing})()
+        return window.push(FixturesScreen(window, model))
+
+    def test_the_managed_country_is_white_the_others_yellow_and_the_kinds_coloured(self):
+        rows = [dict(fixture_id=1, own=False, watch=False, kind=1, kind_name='friendly', first=11, second=12,
+                     first_name='Russia', second_name='R.C.S'),
+                dict(fixture_id=2, own=True, watch=True, kind=2, kind_name='qualifying', first=20, second=13,
+                     first_name='Holland', second_name='Cyprus')]
+        screen = self.screen(dict(round=2, country=None, rows=rows, managed=20))
+        friendly, mine = screen.rows[0].tones, screen.rows[1].tones
+        self.assertEqual((friendly[1], friendly[3], friendly[4]), (theme.VALUE, theme.VALUE, theme.KEY_HINT))
+        self.assertEqual((mine[1], mine[3], mine[4]), (theme.TEXT_BRIGHT, theme.VALUE, theme.TEXT_NORMAL))
+
+
+from goal2.tests.test_ui_desk_t164 import CAREER, holland, tearDownModule  # noqa: F401,E402  (their career cache)
+
+
+@CAREER
+class Tournament(unittest.TestCase):
+    def test_the_managed_country_white_its_continent_yellow_another_cyan(self):
+        from PySide6.QtWidgets import QApplication
+        from goal2.desktop import data_setup
+        from goal2.ui.s12_tournament import TournamentScreen
+        from goal2.ui.window import Window
+        app = QApplication.instance() or QApplication([])
+        theme.install(app)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        window = Window(data_setup.paths(Path(folder.name)))
+        self.addCleanup(window.close)
+        model = holland()
+        window.open_career(model)
+        screen = window.push(TournamentScreen(window, model))
+        own = model.state.managed_country
+        group = screen.shown_group()
+        tones = {data["country"]: row.tones[0] for row, data in zip(screen.table_rows, group["rows"])}
+        self.assertEqual(tones.pop(own), theme.TEXT_BRIGHT)
+        self.assertEqual(set(tones.values()), {theme.VALUE})
+        screen.next_continent()
+        other = screen.shown_group()
+        if other is not None:
+            self.assertEqual({row.tones[0] for row, _ in zip(screen.table_rows, other["rows"])}, {theme.HEADING})
+
+
+if __name__ == '__main__':
+    unittest.main()
