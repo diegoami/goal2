@@ -567,3 +567,4 @@ operational status.
 - [T355](T355.md): the route's watch question answered from the player's ticks (`WatchKeys`, opt-in by `open` with `watch`); the flow of a watched computer match and S11's toggle are the next task (#570).
 - [T356](T356.md): the flow of a watched computer match (worker, owner, pitch, match day) and S11's tick for the native career
 - [T357](T357.md): cancel or rearrange your own friendly on the fixture list (host op, check, campaign actions, S11 and the opponent picker)
+- [T376](T376.md): a watched computer match plays through its substitutions (no notice without a managed side, as 0791:C5DC) and offers no bench (#1171).
