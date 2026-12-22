@@ -575,3 +575,4 @@ operational status.
 - [T381](T381.md): match-day wording: the home side first on S16 and the review, stops in words, the bars drawn as 0791:006C, a kept Esc, names in the picker, S04 in lower case (#1182).
 - [T382](T382.md): S11 and S12 colour roles as the original: the managed country white, its continent yellow, another continent cyan; a friendly magenta (#1183).
 - [T383](T383.md): R on a watched match of two other countries reaches the engine as the original quick result (`Match.quick`, re-vendored from goal2-archaeology T148) (#1177).
+- [T384](T384.md): the packaged smoke presses a key on the half-time board, so the hosted Package run passes again (#1186).

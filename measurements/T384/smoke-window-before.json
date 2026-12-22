@@ -1,0 +1,53 @@
+{
+ "ui_python": "CPython 3.13.18",
+ "ui_executable": "/home/user/goal2/.cache/venv/bin/python3",
+ "goal2": "/home/user/goal2/goal2/__init__.py",
+ "steps": {
+  "s01_import_then_s02": {
+   "pass": true,
+   "first": "ImportScreen",
+   "imported": true,
+   "then": "StartScreen",
+   "data": [
+    "GOAL.DAT"
+   ]
+  },
+  "new_career": {
+   "pass": true,
+   "progress": true,
+   "squad_capacity": 22,
+   "welcome_pages": 2
+  },
+  "assistant": {
+   "pass": true,
+   "filled_places": 2
+  },
+  "prematch_marking": {
+   "pass": true,
+   "squad_count": 22,
+   "marked_player": 413
+  },
+  "paused_team_tactic": {
+   "pass": true,
+   "decision": 5
+  },
+  "paused_player_tactic": {
+   "pass": true,
+   "minute": 0,
+   "decision": 6,
+   "desired": null,
+   "actual": null
+  },
+  "match": {
+   "pass": false,
+   "worker": "/root/.local/bin/pypy3.11",
+   "match_wall_s": 200.0,
+   "revision": 1,
+   "phase": "playing",
+   "then": "BoardScreen"
+  }
+ },
+ "window_startup_s": 0.66,
+ "play_next_to_first_frame_s": 24.45,
+ "pass": false
+}

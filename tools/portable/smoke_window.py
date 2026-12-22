@@ -235,6 +235,7 @@ def main(argv=None) -> int:
     from goal2.ui.s14_round import RoundScreen
     from goal2.ui.s15_match_menu import MenuScreen
     from goal2.ui.s16_choose import ChooseScreen
+    from goal2.ui.s20_board import BoardScreen
     key(Qt.Key.Key_N, "n")
     setup = window.current()
     if not isinstance(setup, NewGameScreen):
@@ -381,6 +382,9 @@ def main(argv=None) -> int:
         elif isinstance(current, NativeBenchStopScreen):
             if current.phase == "ready":
                 key(Qt.Key.Key_Space)
+        elif isinstance(current, BoardScreen):
+            # [T379, T384] the half-time board opens over the match menu: a key passes it, and a summary question gets N
+            key(Qt.Key.Key_N, "n") if current.save_summary else key(Qt.Key.Key_Return)
         elif isinstance(current, NativeReviewScreen):   # half-time, extra time, the post-match review
             if current.phase == "ready":
                 key(Qt.Key.Key_Return)
