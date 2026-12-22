@@ -185,9 +185,16 @@ class FixturesScreen(Screen):
                 continue
             item = self.items[n]
             happens = action(item, self.toggles, self.edits)[0]
-            tone = theme.VALUE if item["own"] else theme.TEXT_BRIGHT
+            # [confirmed: t156-224-fixture-list.png] the managed country in white, the other countries in yellow; the kind
+            # in magenta for a friendly, grey for the rest [T382]. Without the listing's managed country, an own row's sides
+            # are both white.
+            managed = (self.listing or {}).get("managed")
+            side = lambda country: (theme.TEXT_BRIGHT if item["own"] and (managed is None or country == managed)
+                                    else theme.VALUE)
+            kind = theme.KEY_HINT if item.get("kind") == 1 else theme.TEXT_NORMAL
             row.set((CHECK if item["watch"] else "", item["first_name"], "v", item["second_name"], item["kind_name"],
-                     happens), (tone, tone, theme.TEXT_NORMAL, tone, tone, tone))
+                     happens), (theme.VALUE, side(item.get("first")), theme.TEXT_NORMAL, side(item.get("second")), kind,
+                                theme.TEXT_BRIGHT if item["own"] else theme.TEXT_NORMAL))
             row.set_on(n == self.index)
             row.show()
         if self.listing is None:

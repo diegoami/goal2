@@ -16,7 +16,7 @@ def read(campaign):
         raise ValueError('The current manager differs from the saved country.')
 
     rounds = [row for row in ledger if isinstance(row, PublishedCall)]
-    listing = {'round': len(rounds) + 1, 'country': None, 'rows': []}
+    listing = {'round': len(rounds) + 1, 'country': None, 'rows': [], 'managed': country}   # [T382] S11 draws it white
     if memory.game(0x47 + manager):
         listing['round'] = None
         listing['empty_text'] = 'The manager has been dismissed.'
