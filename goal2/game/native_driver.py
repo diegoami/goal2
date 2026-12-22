@@ -59,6 +59,11 @@ class NativeMatchDriver:
     def pending(self):return self._expected is not None
 
     @property
+    def pause_outstanding(self):
+        """[T378] A pause asked for and not yet given or refused (another stop clears it: the engine asks once, `Match.pause`)."""
+        return self._pause_wanted or self._pause_latched or self._expected=='pause'
+
+    @property
     def waiting(self):return deepcopy(self._decision) if self.status=='decision' else None
 
     @property

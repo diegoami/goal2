@@ -75,7 +75,8 @@ def board(events, phase, quick, *, final_board=None):
         score = list(full["final_score"]) if phase == "full" else score
     return {"score": score, "half_time": half, "scorers": scorers, "counters": counters,
             "bars": [list(b) for b in full["bars"]] if full is not None else None,
-            "man_of_the_match": full["man_of_the_match"] if full is not None else None, "quick": quick}
+            # [confirmed: t156-310-quick-fulltime.png; finding F014 (A-MATCH-6): a quick result names no man of the match]
+            "man_of_the_match": full["man_of_the_match"] if full is not None and not quick else None, "quick": quick}
 
 
 class BoardScreen(Screen):

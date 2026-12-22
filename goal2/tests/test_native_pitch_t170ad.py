@@ -122,7 +122,8 @@ class WindowControls(unittest.TestCase):
         self.screen.replay_auto = replay_flag   # [T377] the automatic action replay flag: on asks the goal questions
         self.screen.recorded_menu = {'0': ('4-4-2', [('F', 'First player')])}
         if quick:
-            self.screen.quick_result()
+            # [T378] the display's R (no pacing): the engine's quick answer needs a pause this double does not model
+            self.screen.controller.quick_result()
         self.tick()
         first = frame(0, 3)
         goal = event('goal', {'team': 0, 'player': 4})
