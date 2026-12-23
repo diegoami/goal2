@@ -939,7 +939,10 @@ class PitchScreen(Screen):
         controller = self.controller
         shown = controller.shown()
         fresh = shown[self._seen:]
+        passes = getattr(controller, 'passes_offer', None)
         for event in fresh:
+            if passes is not None and event["kind"] == "decision" and passes(event["data"]):
+                continue   # [T388] an offer R passes is not the player's answer, and there can be one a minute
             if event["kind"] == "commentary" or event["kind"] == "decision":
                 line = commentary_line(event)
                 if event["kind"] == "decision" and self.lines and self.lines[-1] == line:

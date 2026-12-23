@@ -60,7 +60,7 @@ class ChooseScreen(Screen):
     escape_text = None
 
     def __init__(self, window, model, mode, eleven, current, answer, *, available=None, role=1, takers=0,
-                 computer=None, match="", decision_data=None, selection=None, substitution_control=False):
+                 computer=None, match="", decision_data=None, selection=None, substitution_control=False, card_of=None):
         super().__init__(window)
         from goal2.game.player_card import card
         self.model, self.mode, self.answer_to = model, mode, answer
@@ -75,7 +75,11 @@ class ChooseScreen(Screen):
             from goal2.ui.live_cards import player_snapshot, card_state
             records = player_snapshot(decision_data, selection=selection, substitution_control=substitution_control)
             state = card_state(state, records, decision_data.get("tactics"))
-        self.cards = [card(state, w, model.goaldat, in_match=True) for w in self.eleven]   # [T380] a match is set up
+        if card_of is None:
+            card_of = lambda w: card(state, w, model.goaldat, in_match=True)   # [T380] a match is set up
+        # [T388] `card_of`: the caller's card of a player, where it knows whom he marks (the records alone say only that the
+        # mark is the manager's own, not whether it is the zone or a man)
+        self.cards = [card_of(w) for w in self.eleven]
         self.index = self.eleven.index(current) if current in self.eleven else 0
         what = ROLES.get(role) if role != 1 else None
         taker = f"{what} taker" if what else "taker"

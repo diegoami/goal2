@@ -46,9 +46,12 @@ LATER_WATCH = ("Watching another country's match comes later (#570): this route'
                "your own match watched.")
 LATER_FRIENDLY = ("Cancelling or rearranging your own friendly comes later (#571): this route has no "
                   "call for it yet.")
-TOGGLE_NOTE = ("✓ marks a match you will watch: your own, always, and the other countries' you tick with Enter. The right column "
-               "says what happens at kick-off.")
-EDIT_NOTE = ("✓ Watch match. Enter toggles the tick for other countries.\n"
+# [confirmed: goal2-archaeology F023; static/goal-exe/named/seg_1771_05.c, 1771:6617 `mark_group_fixtures_managed`] The original itself
+# marks every match of the managed country's group 0xFE, to be watched, when it builds the stage. [designed: #1201; T388] The list says
+# so: the ✓ on a rival's match was taken for a tick that had moved.
+TOGGLE_NOTE = ("✓ marks a match you will watch: your own, always, and the others you tick with Enter.\n"
+               "The matches of your own group start ticked.")
+EDIT_NOTE = ("✓ Watch match. Your group's matches start ticked; Enter changes any tick but your own.\n"
              "Enter cancels your friendly or picks a new opponent for a cancelled one.")
 FRIENDLY_SAID = {"cancelled": "Your friendly is cancelled. Enter on it picks a new opponent.",
                  "rearranged": "Your friendly is arranged against the country you picked.",

@@ -147,6 +147,7 @@ class NativePitchController:
         self._dropped = self._refused = 0; self._bench_requested = False; self.bench_retry = False
         self.substitution_flow = False   # [T385] the pause asked for belongs to Enter's substitution request, which asks again itself
         self.substitution_requested = False
+        self._quick_from = 0         # [T388] the answers given before the latest R
         self.effects = None
 
     @property
@@ -268,6 +269,23 @@ class NativePitchController:
         if self.goal is not None or self.notice is not None or self._reading: return
         self.goal_window.clear()
         self.driver.quick_result(); self.note = HANG_ON
+        self._quick_from = len(self.driver.choices)
+
+    def passes_offer(self, data):
+        """[designed: owner playtest, #1202; T388] After R an ordinary substitution offer is passed at once, with no notice and no wait.
+
+        [confirmed: goal2-archaeology static/goal-exe/named/seg_0791_08.c, 0791:8062 `check_substitutions`; seg_0791_12.c, 0791:D733] the
+        original offers a substitution while its request byte DS:9B40 is set, at each dead ball of a watched half and at each
+        minute without a goal of a quick one; a pass leaves the byte set, so a quick result asks again every minute. [confirmed:
+        seg_0791_07.c, 0791:7FCF `timed_notice`] With no key it plays on by itself after the notice's time, which is the answer
+        given here: the match is the original's, without the waits. Two offers are still shown: a missing goalkeeper, whose menu
+        8062 opens whatever the key, and the first one after a request the player made since the last R."""
+        return (self.quick and data.get('context') == 'substitution_opportunity' and data.get('keeper_unavailable') is False
+                and not any(values.get('request_substitution') for _, values in self.driver.choices[self._quick_from:]))
+
+    def offer_answered(self):
+        """A shown offer was answered: after R, the next ones are passed again."""
+        self._quick_from = len(self.driver.choices)
 
     @property
     def has_bench(self):
@@ -413,6 +431,9 @@ class NativePitchScreen(PitchScreen):
                     return
                 if self._delivered != waiting['decision']:
                     self._delivered = waiting['decision']
+                    if self._opportunity_controls and c.passes_offer(waiting['event']['data']):
+                        c.driver.answer({'opportunity': 'timeout'})   # [T388] the original's no key
+                        return
                     context = waiting['event']['data'].get('context')
                     if context in BENCH_STOPS:
                         c.bench_retry = False   # [T381] the bench it asked for is here
@@ -515,9 +536,22 @@ class NativePitchScreen(PitchScreen):
         t156-267..270, t156-310] The display stops pacing at once (HANG ON), and the engine takes the original's R at its next key
         poll and plays the rest as a quick result, with or without a managed side. [T385] Until then a managed match asked
         for a pause and answered it with `quick` (T378), which left a PAUSE line in the commentary."""
-        super().quick_result()
-        if self.controller.quick:
-            self.controller.driver.request_quick()
+        c = self.controller
+        if c.notice is not None and self.stop_box.open:
+            self.answer_stop_box(Qt.Key.Key_R)   # [T388] R at the other side's notice plays on, as any key, and is R too
+        offer = self.opportunity
+        if offer is None:
+            super().quick_result()
+        else:
+            # [designed: #1202; T388] at an offer R passes it. [confirmed: 0791:7FCF, 8062] The original takes any key but Esc
+            # there, R included, as a wish to open the bench; here R keeps its one meaning.
+            c.quick_result()
+            self._result_text(HANG_ON)
+        if c.quick:
+            c.driver.request_quick()
+        if offer is not None:
+            offer.quick()
+            self.refresh()
 
     def answer_native(self, decision, answer):
         waiting = self.controller.driver.waiting
@@ -527,6 +561,9 @@ class NativePitchScreen(PitchScreen):
 
     def handle_key(self, key):
         opportunity = self.opportunity
+        if key == Qt.Key.Key_R and (opportunity is not None or (self.controller.notice is not None and self.stop_box.open)):
+            self.quick_result()   # [T388] not one of the keys that open the bench or only dismiss a notice
+            return True
         if (opportunity is not None and opportunity.phase != 'open' and key != Qt.Key.Key_F1
                 and not (opportunity.phase == 'retry' and key in (Qt.Key.Key_Return, Qt.Key.Key_Enter))):
             return True
