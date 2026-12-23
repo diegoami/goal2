@@ -150,7 +150,8 @@ class Editor(z.WindowPipe):
             page.timer.stop()
             mark = page.cards[page.eleven.index(word)]["mark"]
             self.assertTrue(mark.startswith(expected) and mark.endswith(" P"), mark)
-            self.assertEqual(mark, self.flow.model.card(word)["mark"])
+            self.assertEqual([card["mark"] for card in page.cards], [self.flow.model.card(w)["mark"] for w in page.eleven],
+                             "the engine's own picks too")
             self.win.pop()
         self.assert_boundary()
 

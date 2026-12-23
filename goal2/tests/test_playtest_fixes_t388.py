@@ -195,6 +195,31 @@ class Offers(unittest.TestCase):
         self.assertFalse(any('OPPORTUNITY' in line for line in case.screen.lines), case.screen.lines)
         self.assertEqual((case.failures, case.decisions), ([], []))
 
+    def test_a_refused_pass_is_asked_again_and_then_offers_the_retry(self):
+        """The review's R1: the stop stayed, with nothing shown and nothing sent again."""
+        from PySide6.QtCore import Qt
+        case = self.case
+
+        def refuse():
+            case.owner.number += 1
+            case.owner.queue.put(('season_error', dict(request=case.owner.number, error='Refused.', lost=False)))
+            case.tick()
+        case.key(Qt.Key.Key_R)
+        case.tick()
+        self.take_r()
+        number = self.offer()
+        refuse()
+        self.read()
+        self.assertEqual(self.answers(), [(number, {'opportunity': 'timeout'})] * 2)
+        refuse()
+        self.assertIn('Retry', case.screen.enter_action[0])
+        case.key(Qt.Key.Key_Return)
+        self.read()
+        self.assertEqual(len(self.answers()), 3)
+        self.answered()
+        self.assertIsNone(case.screen.opportunity)
+        self.assertEqual(case.failures, [])
+
     def test_r_at_an_open_offer_passes_it_and_goes_to_the_engine(self):
         from PySide6.QtCore import Qt
         case = self.case
@@ -317,16 +342,21 @@ class TakersMark(unittest.TestCase):
 
         def record(view, word):
             raw = real(view, word)
-            if word == marked.get('word'):
+            if word in marked.values():
                 raw = bytes(raw[:16]) + bytes([raw[16] | 0x40]) + bytes(raw[17:])
             return raw
         image = Image.from_bytes(reference_raw())
         eleven = image.squad(COUNTRY)[:11]
-        marked['word'] = next(w for w in eleven if image.players()[w][6] >= 2)
-        target = image.squad(19)[8]
+        marked['word'], marked['zone'], picked = [w for w in eleven if image.players()[w][6] >= 2][:3]
+        target, other = image.squad(19)[8:10]
+        marks = {marked['word']: target, picked: other}
         with patch.object(StoppedMatchView, 'record', record), \
-             patch.object(StoppedMatchView, 'marking_word', lambda view, word: target if word == marked['word'] else 0):
+             patch.object(StoppedMatchView, 'marking_word', lambda view, word: marks.get(word, 0)):
             screen = self.show_choice('set_piece', role=2)
+        pick = next(card['mark'] for card in screen.cards if card['id'] == picked)
+        self.assertIn(self.case.model.goaldat.player_names[other], pick)
+        self.assertFalse(pick.endswith(' P'), "the engine's own pick is not the player's")
+        self.assertEqual(next(c['mark'] for c in screen.cards if c['id'] == marked['zone']), 'Protect zone P')
         mark = next(card['mark'] for card in screen.cards if card['id'] == marked['word'])
         self.assertIn(self.case.model.goaldat.player_names[target], mark)
         self.assertTrue(mark.endswith(' P'), mark)

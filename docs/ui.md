@@ -342,8 +342,8 @@ acknowledgements, and the match the player watched is the match the engine publi
   toggles the authored kick and whistle cues in watched play [designed: #431]. **Esc** opens the paused bench.
   During live play, **Enter** requests a substitution for the next legal stoppage [designed: owner playtest, T372].
 - **R and the substitution offers** [T388, #1202]. [confirmed: goal2-archaeology `static/goal-exe/named/seg_0791_08.c`, 0791:8062;
-  `seg_0791_07.c`, 0791:7FCF; `seg_0791_12.c`, 0791:D733] A request (Enter, or an injury) sets DS:9B40, and only a substitution or the
-  player's own cancel clears it. While it is set the original offers a substitution at each dead ball of a watched half, and at each
+  `seg_0791_07.c`, 0791:7FCF; `seg_0791_12.c`, 0791:D733] A request (Enter, or an injury) sets DS:9B40, and within a match only a substitution or
+  the player's own cancel clears it. While it is set the original offers a substitution at each dead ball of a watched half, and at each
   minute without a goal of a quick result; with no key the notice ends after 4 s and the match plays on. [designed: owner playtest, #1202] After R the native
   pitch gives that same no-key answer at once, without the notice, so the match is the original's; the commentary gets no line for it.
   R at an open offer passes it (the original would open the bench, as for any key but Esc). Two offers still stop: a missing

@@ -13,6 +13,7 @@ from goal2.core.views import Memory
 from goal2.desktop.match_view import Display, SPEEDS
 from goal2.desktop.watched import pitch_identity
 from goal2.engine.original_match.image import Image
+from goal2.game.native_choice import opportunity_duration
 from goal2.game.native_driver import NativeMatchDriver
 from goal2.ui.kits import compute
 from goal2.ui.match_sound import MatchSounds, WHISTLE_STOPS
@@ -351,6 +352,7 @@ class NativePitchScreen(PitchScreen):
         self.replay_auto = replay_auto
         self.recorded_menu = deepcopy(recorded_menu) if recorded_menu is not None else {}
         self._delivered = None; self._goal_delivered = None
+        self._passed = None   # [T388] the offer R passed, until the engine takes the answer
         self._completed = False; self._failed = False; self._closed = False
         self.review = None
         self.choice = None
@@ -432,7 +434,9 @@ class NativePitchScreen(PitchScreen):
                 if self._delivered != waiting['decision']:
                     self._delivered = waiting['decision']
                     if self._opportunity_controls and c.passes_offer(waiting['event']['data']):
+                        opportunity_duration(waiting['event']['data'])   # the exact timing, as for a shown offer (T170am)
                         c.driver.answer({'opportunity': 'timeout'})   # [T388] the original's no key
+                        self._passed = waiting['decision']
                         return
                     context = waiting['event']['data'].get('context')
                     if context in BENCH_STOPS:
@@ -467,6 +471,11 @@ class NativePitchScreen(PitchScreen):
                         self.window_.push(self.review)
                     else:
                         self.on_decision(self, waiting)
+                elif self._passed == waiting['decision']:
+                    # [T388, review R1] the worker refused the pass and the stop waits on: the flow reads it again and has the retry
+                    self._passed = None
+                    from goal2.ui.native_opportunity import NativeOpportunityFlow
+                    self.opportunity = NativeOpportunityFlow(self, waiting['decision'])
                 return
             if c.driver.status == 'complete' and not self._completed:
                 self._completed = True; self.on_complete(self)
