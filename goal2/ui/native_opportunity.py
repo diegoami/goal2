@@ -66,10 +66,13 @@ class NativeOpportunityFlow:
 
     def quick(self):
         """[designed: #1202; T388] R at the offer: it is passed. A missing goalkeeper's stays open: R waits for the bench it opens."""
-        if self.phase == 'open' and self.pitch.controller.passes_offer(self.driver.stopped_view.snapshot.data):
-            self.pitch.stop_box.answer(None)
-        elif self.phase == 'retry':
+        if self.phase not in ('open', 'retry'):
+            return   # being read or answered: `update` passes it, or shows the player's own request once
+        self.pitch.controller.offer_answered()   # the player has seen this one
+        if self.phase == 'retry':
             self.request_read()
+        elif self.pitch.controller.passes_offer(self.driver.stopped_view.snapshot.data):
+            self.pitch.stop_box.answer(None)
 
     def retry(self):
         self.phase = 'retry'

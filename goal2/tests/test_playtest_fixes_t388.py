@@ -266,25 +266,61 @@ class Offers(unittest.TestCase):
         case.key(Qt.Key.Key_Return)
         self.assertEqual(self.answers(), [(number, {'opportunity': 'accept'})])
 
-    def test_a_request_made_after_r_gets_one_offer_and_then_they_are_passed_again(self):
+    def asked(self, wanted=True):
+        """What Enter's request, or its cancel at the paused bench, leaves behind (`_advance_pitch_request`)."""
+        self.case.screen.controller.driver.choices.append(('pause', {'edit_only': True, 'request_substitution': wanted}))
+
+    def test_the_players_own_request_is_offered_once_after_r_whether_made_before_it_or_since(self):
+        """[designed: owner, 2026-12-23, #1204]"""
+        from PySide6.QtCore import Qt
+        for before in (True, False):
+            with self.subTest(before=before):
+                case = self.case
+                if before:
+                    self.asked()
+                    case.key(Qt.Key.Key_R)
+                    case.tick()
+                    self.take_r()
+                else:
+                    self.asked()
+                    case.tick()
+                number = self.offer()
+                self.read()
+                self.assertTrue(case.screen.stop_box.open)
+                self.assertEqual(case.screen.stop_box.opportunity_timer.interval(), 4000)
+                case.screen.stop_box.opportunity_timer.timeout.emit()
+                self.assertEqual(self.answers()[-1], (number, {'opportunity': 'timeout'}))
+                self.answered()
+                case.tick()
+                case.tick()
+                for _ in range(2):
+                    number = self.offer()
+                    self.assertIsNone(case.screen.opportunity)
+                    self.assertEqual(self.answers()[-1], (number, {'opportunity': 'timeout'}))
+                    self.answered()
+                self.assertEqual(case.failures, [])
+
+    def test_r_at_the_own_requests_offer_passes_it_and_a_cancelled_or_used_request_is_not_offered(self):
         from PySide6.QtCore import Qt
         case = self.case
+        self.asked()
         case.key(Qt.Key.Key_R)
         case.tick()
         self.take_r()
-        # what Enter's request leaves behind (`NativePitchScreen._advance_pitch_request`)
-        case.screen.controller.driver.choices.append(('pause', {'edit_only': True, 'request_substitution': True}))
         number = self.offer()
         self.read()
-        self.assertTrue(case.screen.stop_box.open)
-        case.key(Qt.Key.Key_Return)
-        self.assertEqual(self.answers(), [(number, {'opportunity': 'accept'})])
+        case.key(Qt.Key.Key_R)
+        self.assertEqual(self.answers()[-1], (number, {'opportunity': 'timeout'}))
         self.answered()
         case.tick()
-        case.tick()
-        number = self.offer()
-        self.assertFalse(case.screen.stop_box.open)
-        self.assertEqual(self.answers()[-1], (number, {'opportunity': 'timeout'}))
+        driver = case.screen.controller.driver
+        for after in (lambda: self.asked(False), lambda: driver.choices.append(('half_time', {'substitutions': [[1, 2]]}))):
+            self.asked()
+            after()
+            number = self.offer()
+            self.assertIsNone(case.screen.opportunity)
+            self.assertEqual(self.answers()[-1], (number, {'opportunity': 'timeout'}))
+            self.answered()
 
     def test_without_r_an_offer_is_shown_every_time(self):
         """[confirmed: 0791:8062, 7FCF; designed: owner, #636] At normal pace the original's repeats stay the player's."""
@@ -337,27 +373,22 @@ class TakersMark(unittest.TestCase):
         """The same card as the bench's: the flag of a mark of the player's own says neither zone nor man."""
         from unittest.mock import patch
         from goal2.game.stopped_view import StoppedMatchView
-        real = StoppedMatchView.record
-        marked = {}
-
-        def record(view, word):
-            raw = real(view, word)
-            if word in marked.values():
-                raw = bytes(raw[:16]) + bytes([raw[16] | 0x40]) + bytes(raw[17:])
-            return raw
+        from goal2.engine.original_match.image import PLAYER_SIZE, PLAYERS_PTR
         image = Image.from_bytes(reference_raw())
-        eleven = image.squad(COUNTRY)[:11]
-        marked['word'], marked['zone'], picked = [w for w in eleven if image.players()[w][6] >= 2][:3]
+        players = image.players()
+        named, zone, picked = [w for w in image.squad(COUNTRY)[:11] if players[w][6] >= 2][:3]
         target, other = image.squad(19)[8:10]
-        marks = {marked['word']: target, picked: other}
-        with patch.object(StoppedMatchView, 'record', record), \
+        for word in (named, zone):   # the flag of a mark of the player's own, in his record
+            image.memory[image.far(PLAYERS_PTR) + PLAYER_SIZE * word + 16] |= 0x40
+        marks = {named: target, picked: other}
+        with patch.object(Image, 'from_bytes', lambda raw: image), \
              patch.object(StoppedMatchView, 'marking_word', lambda view, word: marks.get(word, 0)):
             screen = self.show_choice('set_piece', role=2)
         pick = next(card['mark'] for card in screen.cards if card['id'] == picked)
         self.assertIn(self.case.model.goaldat.player_names[other], pick)
         self.assertFalse(pick.endswith(' P'), "the engine's own pick is not the player's")
-        self.assertEqual(next(c['mark'] for c in screen.cards if c['id'] == marked['zone']), 'Protect zone P')
-        mark = next(card['mark'] for card in screen.cards if card['id'] == marked['word'])
+        self.assertEqual(next(c['mark'] for c in screen.cards if c['id'] == zone), 'Protect zone P')
+        mark = next(card['mark'] for card in screen.cards if card['id'] == named)
         self.assertIn(self.case.model.goaldat.player_names[target], mark)
         self.assertTrue(mark.endswith(' P'), mark)
 
@@ -372,7 +403,7 @@ class RealMatch(unittest.TestCase):
         _Window.open_match_day)
     del _Window
 
-    def test_a_pending_request_does_not_stop_r_and_the_match_is_the_originals_with_no_key(self):
+    def test_a_pending_request_is_offered_once_after_r_and_the_match_is_the_originals_with_no_key(self):
         from PySide6.QtCore import Qt
         from goal2.ui.native_half_time import NativeBenchStopScreen, NativeHalfTimeScreen
         from goal2.ui.native_review import NativeReviewScreen
@@ -398,8 +429,10 @@ class RealMatch(unittest.TestCase):
         def step():
             current = self.window.current()
             if current is pitch and pitch.stop_box.open:
-                shown.append(pitch.stop_box.texts())
-                self.key(Qt.Key.Key_Return)
+                if pitch.stop_box.timed and driver.waiting is not None and driver.waiting['decision'] not in shown:
+                    shown.append(driver.waiting['decision'])   # left alone: it ends by itself
+                elif not pitch.stop_box.timed:
+                    self.key(Qt.Key.Key_Return)
             elif isinstance(current, ChooseScreen):
                 self.key(Qt.Key.Key_C)
             elif isinstance(current, (NativeHalfTimeScreen, NativeBenchStopScreen)) and current.phase == 'ready':
@@ -416,8 +449,8 @@ class RealMatch(unittest.TestCase):
         passed = [values for context, values in driver.choices if context == 'substitution_opportunity']
         self.assertGreater(len(passed), 20, 'the quick engine asks at each minute without a goal')
         self.assertTrue(all(values == {'opportunity': 'timeout'} for values in passed))
-        self.assertEqual(shown, [], 'nothing stops R but half time and the end')
-        self.assertFalse(any('OPPORTUNITY' in line for line in pitch.lines), pitch.lines)
+        self.assertEqual(len(shown), 1, 'the request is offered once; then nothing stops R but half time and the end')
+        self.assertEqual(sum('OPPORTUNITY' in line for line in pitch.lines), 1, pitch.lines)
         reference = pypy_engine.call('goal2.tests.native_quick_reference:direct_quick_match', self.raw, sent['quick'], driver.choices,
                                      pause_at=sent['pause'])
         self.assertEqual([(e['kind'], e['minute'], list(e['score'])) for e in driver.events],

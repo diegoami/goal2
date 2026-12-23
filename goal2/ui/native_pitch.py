@@ -148,7 +148,7 @@ class NativePitchController:
         self._dropped = self._refused = 0; self._bench_requested = False; self.bench_retry = False
         self.substitution_flow = False   # [T385] the pause asked for belongs to Enter's substitution request, which asks again itself
         self.substitution_requested = False
-        self._quick_from = 0         # [T388] the answers given before the latest R
+        self._offers_from = 0        # [T388] the answers given up to the last shown offer's
         self.effects = None
 
     @property
@@ -270,7 +270,6 @@ class NativePitchController:
         if self.goal is not None or self.notice is not None or self._reading: return
         self.goal_window.clear()
         self.driver.quick_result(); self.note = HANG_ON
-        self._quick_from = len(self.driver.choices)
 
     def passes_offer(self, data):
         """[designed: owner playtest, #1202; T388] After R an ordinary substitution offer is passed at once, with no notice and no wait.
@@ -280,13 +279,23 @@ class NativePitchController:
         minute without a goal of a quick one; a pass leaves the byte set, so a quick result asks again every minute. [confirmed:
         seg_0791_07.c, 0791:7FCF `timed_notice`] With no key it plays on by itself after the notice's time, which is the answer
         given here: the match is the original's, without the waits. Two offers are still shown: a missing goalkeeper, whose menu
-        8062 opens whatever the key, and the first one after a request the player made since the last R."""
+        8062 opens whatever the key, and [designed: owner, 2026-12-23, #1204] the first one after the player's own request, made
+        before R or after it, for the original's time. An injury's offers are passed."""
         return (self.quick and data.get('context') == 'substitution_opportunity' and data.get('keeper_unavailable') is False
-                and not any(values.get('request_substitution') for _, values in self.driver.choices[self._quick_from:]))
+                and not self._own_request())
+
+    def _own_request(self):
+        """Whether the player asked for a substitution and has not been shown an offer, changed the team or cancelled since."""
+        for _, values in reversed(self.driver.choices[self._offers_from:]):
+            if values.get('substitutions'):
+                return False
+            if 'request_substitution' in values:
+                return values['request_substitution']
+        return False
 
     def offer_answered(self):
-        """A shown offer was answered: after R, the next ones are passed again."""
-        self._quick_from = len(self.driver.choices)
+        """A shown offer was answered: after R, the next ones are passed until the player asks again."""
+        self._offers_from = len(self.driver.choices)
 
     @property
     def has_bench(self):

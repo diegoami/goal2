@@ -346,8 +346,10 @@ acknowledgements, and the match the player watched is the match the engine publi
   the player's own cancel clears it. While it is set the original offers a substitution at each dead ball of a watched half, and at each
   minute without a goal of a quick result; with no key the notice ends after 4 s and the match plays on. [designed: owner playtest, #1202] After R the native
   pitch gives that same no-key answer at once, without the notice, so the match is the original's; the commentary gets no line for it.
-  R at an open offer passes it (the original would open the bench, as for any key but Esc). Two offers still stop: a missing
-  goalkeeper's, whose menu the original opens whatever the key, and the first one after a request made since R. At normal pace every
+  R at an open offer passes it (the original would open the bench, as for any key but Esc). Two offers are still shown: a missing
+  goalkeeper's, whose menu the original opens whatever the key, and [designed: owner, 2026-12-23, #1204] the first one after the player's
+  own request, made before R or after it, for the original's 4 s. The offers of an outfield injury are passed: the bench at half time, or
+  Esc, is where the player replaces him. At normal pace every
   offer is shown, as in the original [designed: owner, #636]; the paused bench cancels the request.
 - **The stops** [designed: T167; T180]: once every sample before it is shown, the controller holds the decision the
   match waits on (`stop`) and the match day shows it (below): no stop keeps a default answer. The other side's
