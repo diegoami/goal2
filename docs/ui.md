@@ -292,11 +292,10 @@ stage the route has not reached says so instead of showing rows.
   `Italy …… 2030` leader prints its year only.
 - **S11** (on the 16 × 32 grid, T211b: the list in a frame across the 90 columns, its heading on the rule, the column names in brown over sixteen rows, the original's own number) lists the round, each fixture's kind (*friendly*, *qualifying*), ✓ on your own match and what happens at
   kick-off (*your match*, *auto result*); **↑↓** scroll, **Esc** back. Enter on your own match names the desk's
-  *play next game* (the route starts your match there) and says it is always watched (owner decision 1). The
-  original's ✓ toggle on another country's match is not built: the engine plays only
-  the managed country's match watched (`prepare_watched` refuses another fixture, and the world refuses a watched
-  silent row), so Enter there says it comes later. *Cancel or rearrange* your own friendly has no call on the route
-  and says so too. The two sides have no *home* and *away* headings yet; the model knows the home side since T167 (`DesktopModel.home`, #562).
+  *play next game* (the route starts your match there) and says it is always watched (owner decision 1). On
+  a native career Enter ticks or unticks another country's match [T356], and cancels or rearranges your own friendly [T357]; the legacy
+  model says both come later. [confirmed: goal2-archaeology F023, 1771:6617] The original marks every match of your own group to be
+  watched when it builds the stage, so those start ticked, and the list's note says so [T388, #1201]. The two sides have no *home* and *away* headings yet; the model knows the home side since T167 (`DesktopModel.home`, #562).
 - **S12**: the displays (Qualifying, Finals, Championship) and the continents (Europe, Africa, Americas, Asia) as
   tabs, a click on a tab as its key; the group's table P W D L F A T beside its twelve matches. **↑↓** group,
   **Space** continent, **←→** display, **Ins** the Championship results on the Finals display only, where the original
@@ -339,9 +338,19 @@ acknowledgements, and the match the player watched is the match the engine publi
   acknowledged as it arrives; *HANG ON A TICK* stands where *R result* was, `t156-267-quick-hang-on`; on the native
   route the engine takes the original's R at its next key poll, in your own match and in a watched match of two other
   countries [T383, T385], so the rest of the match is the original's quick result, and the boards are QUICK RESULT
-  boards with no man of the match [T378]), **F9**
+  boards with no man of the match [T378]; after R an ordinary substitution offer is passed at once, below), **F9**
   toggles the authored kick and whistle cues in watched play [designed: #431]. **Esc** opens the paused bench.
   During live play, **Enter** requests a substitution for the next legal stoppage [designed: owner playtest, T372].
+- **R and the substitution offers** [T388, #1202]. [confirmed: goal2-archaeology `static/goal-exe/named/seg_0791_08.c`, 0791:8062;
+  `seg_0791_07.c`, 0791:7FCF; `seg_0791_12.c`, 0791:D733] A request (Enter, or an injury) sets DS:9B40, and within a match only a substitution or
+  the player's own cancel clears it. While it is set the original offers a substitution at each dead ball of a watched half, and at each
+  minute without a goal of a quick result; with no key the notice ends after 4 s and the match plays on. [designed: owner playtest, #1202] After R the native
+  pitch gives that same no-key answer at once, without the notice, so the match is the original's; the commentary gets no line for it.
+  R at an open offer passes it (the original would open the bench, as for any key but Esc). Two offers are still shown: a missing
+  goalkeeper's, whose menu the original opens whatever the key, and [designed: owner, 2026-12-23, #1204] the first one after the player's
+  own request, made before R or after it, for the original's 4 s. The offers of an outfield injury are passed: the bench at half time, or
+  Esc, is where the player replaces him. At normal pace every
+  offer is shown, as in the original [designed: owner, #636]; the paused bench cancels the request.
 - **The stops** [designed: T167; T180]: once every sample before it is shown, the controller holds the decision the
   match waits on (`stop`) and the match day shows it (below): no stop keeps a default answer. The other side's
   substitution (S18's notice) and a bench answer's report that refuses a pair (S19) hold the display until a key; the

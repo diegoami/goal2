@@ -135,5 +135,25 @@ class Editor(z.WindowPipe):
             self.key(Qt.Key.Key_Escape)
         self.assert_boundary()
 
+    def test_the_captain_page_shows_the_mark_the_bench_shows(self):
+        """[T388; owner playtest 2026-12-23] The bench named the man; the captain page said *Protect zone P*, the card's word for any mark
+        of the player's own. [confirmed: 1771:42BC, one card for every page; t156-043-captain.png]"""
+        from goal2.ui.s16_choose import ChooseScreen
+        word = self.starter_with_a_pick()
+        target = self.c.view.marking_targets[0]
+        for goal, expected in ((target, full_name(self.owner, target)), (0, "Protect zone")):
+            self.c.set_marking(word, goal)
+            self.settle()
+            self.flow.play(self.win.current())
+            page = self.win.current()
+            self.assertIsInstance(page, ChooseScreen)
+            page.timer.stop()
+            mark = page.cards[page.eleven.index(word)]["mark"]
+            self.assertTrue(mark.startswith(expected) and mark.endswith(" P"), mark)
+            self.assertEqual([card["mark"] for card in page.cards], [self.flow.model.card(w)["mark"] for w in page.eleven],
+                             "the engine's own picks too")
+            self.win.pop()
+        self.assert_boundary()
+
 if __name__ == "__main__":
     unittest.main()

@@ -180,7 +180,7 @@ class Window(unittest.TestCase):
         from goal2.ui.s18_stop import SUBSTITUTION_OPPORTUNITY
 
         case = self.case
-        box = self.show(False, quick=True)
+        box = self.show(False)   # [T388, #1202] at normal pace: after R the offer is passed, not shown (test_playtest_fixes_t388)
         self.assertEqual(box.opportunity_timer.interval(), 4000)
         self.assertEqual(box.headline.text(), SUBSTITUTION_OPPORTUNITY)
         with self.assertRaises(ValueError):

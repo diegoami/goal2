@@ -46,7 +46,7 @@ class Words(unittest.TestCase):
         names = [''] * 129
         names[4], names[20] = 'Poland', 'Holland'
         view = SimpleNamespace(eleven=[1, 2], captain_choices=[1, 2])
-        stub = SimpleNamespace(model=SimpleNamespace(held_block_reason='', snapshot=view, state=None,
+        stub = SimpleNamespace(model=SimpleNamespace(held_block_reason='', snapshot=view, state=None, card=None,
                                                      goaldat=SimpleNamespace(country_names=names)),
                                fixture=SimpleNamespace(side_a=20, side_b=4), window=MagicMock(), kick_off=None)
         with patch('goal2.ui.s16_choose.ChooseScreen') as choose, patch('goal2.ui.s17_pitch.suggested_captain',

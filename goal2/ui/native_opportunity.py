@@ -29,6 +29,7 @@ class NativeOpportunityFlow:
             return False
         if self.phase == 'answering':
             if self.driver.waiting is None:
+                self.pitch.controller.offer_answered()
                 self.pitch.set_enter(*self.enter_before)
                 return True
             self.retry()
@@ -39,7 +40,10 @@ class NativeOpportunityFlow:
             elif view.snapshot.decision != self.decision:
                 raise ValueError('The substitution prompt lost its verified decision.')
             elif self.pitch.window_.current() is self.pitch and not self.pitch.controller.commentary_paused:
-                self.show(view)
+                if self.pitch.controller.passes_offer(view.snapshot.data):
+                    self.respond(None)   # [T388] R came while the offer was being read
+                else:
+                    self.show(view)
         return False
 
     def show(self, view):
@@ -59,6 +63,16 @@ class NativeOpportunityFlow:
         self.driver.answer_choice(self.decision, answer)
         self.phase = 'answering'
         self.pitch.set_enter('', lambda: None)
+
+    def quick(self):
+        """[designed: #1202; T388] R at the offer: it is passed. A missing goalkeeper's stays open: R waits for the bench it opens."""
+        if self.phase not in ('open', 'retry'):
+            return   # being read or answered: `update` passes it, or shows the player's own request once
+        self.pitch.controller.offer_answered()   # the player has seen this one
+        if self.phase == 'retry':
+            self.request_read()
+        elif self.pitch.controller.passes_offer(self.driver.stopped_view.snapshot.data):
+            self.pitch.stop_box.answer(None)
 
     def retry(self):
         self.phase = 'retry'
