@@ -9,7 +9,8 @@ taken into a host op (the rig, `experiments/E044-fixture-list-edits/fixture_list
 
 A cancelled friendly makes the next press a `0791:BB2F` preparation (no match); a rearranged one stops at `0791:F1F6` with the new sides, kind 1.
 """
-from goal2.core.views import MANAGER_INITIALS, MANAGER_NAMES, Memory, PLAYER_INITIALS, PLAYER_NAMES
+from goal2.core.views import (COUNTRY_NAMES, COUNTRY_ORDER, GROUP_TABLES, MANAGER_INITIALS, MANAGER_NAMES, Memory, PLAYER_INITIALS,
+                              PLAYER_NAMES)
 from goal2.engine.original_match import Image
 from goal2.engine.original_match.image import (COUNTRIES_PTR, COUNTRY_SIZE, FIXTURE_SIZE, FIXTURES_PTR, GAME_PTR, MANAGERS_PTR, N_COUNTRIES,
                                                 N_PLAYERS, NAME_LEN, PLAYER_SIZE, PLAYERS_PTR)
@@ -31,6 +32,10 @@ CANCELLED = 0
 MANAGERS = 135                      # [confirmed: F024/F034] the coaches 1..128 and the managers 129..134, from word 0
 GAME_BLOCK = 0x10E                  # [confirmed: F031, 1771:027B]
 RNG_WORDS = (0x7B62, 0x8336)        # [confirmed: F004]
+GROUPS_SIZE = 0x1C00                # [confirmed: F023, 1771:9028] two classes of 0xE00 bytes from [DS:A933]
+# [T390, #1197] the far pointers the career is read through: they are saved with it, and nothing points them again on load
+POINTERS = (COUNTRIES_PTR, PLAYERS_PTR, MANAGERS_PTR, GAME_PTR, FIXTURES_PTR, LISTS_PTR, GROUP_TABLES, COUNTRY_ORDER, COUNTRY_NAMES,
+            PLAYER_NAMES, PLAYER_INITIALS, MANAGER_NAMES, MANAGER_INITIALS)
 
 
 class Script:
@@ -226,14 +231,15 @@ def expected_edit(image, number, opponent=None):
 
 
 def career_blocks(image):
-    """[T386, #1192] The career's own tables the fixture list never writes, as (name, start, size). [measured: T386, the reference state] a
-    cancel and a rearrange leave every one of them as it was."""
+    """[T386, #1192] The career's own tables the fixture list never writes, as (name, start, size), and [T390, #1197] the pointers they are
+    read through. [measured: T386, T390, the reference state and a new Denmark career] a cancel and a rearrange leave every one as it was."""
     far, data = image.far, image.DS * 16
     return (('players', far(PLAYERS_PTR), PLAYER_SIZE * N_PLAYERS), ('countries', far(COUNTRIES_PTR), COUNTRY_SIZE * N_COUNTRIES),
             ('game block', far(GAME_PTR), GAME_BLOCK), ('player surnames', far(PLAYER_NAMES), NAME_LEN * N_PLAYERS),
             ('player initials', far(PLAYER_INITIALS), N_PLAYERS), ('managers', far(MANAGERS_PTR), 3 * MANAGERS),
             ('manager names', far(MANAGER_NAMES), 13 * MANAGERS), ('manager initials', far(MANAGER_INITIALS), MANAGERS),
-            *(('random numbers', data + word, 2) for word in RNG_WORDS))
+            ('group tables', far(GROUP_TABLES), GROUPS_SIZE),
+            *(('random numbers', data + word, 2) for word in RNG_WORDS), *(('table pointers', data + word, 4) for word in POINTERS))
 
 
 def verify_edit(source, edited, number, opponent=None):

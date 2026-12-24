@@ -210,9 +210,14 @@ class Serve(unittest.TestCase):
 
     def test_a_served_delay_takes_the_core_under_a_millisecond(self):
         """Done-when 2's bound, on the whistle's 1,708 calls: the core's whole handling of a call (the hook, the count,
-        the listener, the served state), its mean and 99th percentile; a single call may meet the host's scheduler."""
+        the listener, the served state), its mean and 99th percentile.
+
+        [T390, #1038] A busy host stops calls at random, and then more than one in a hundred can pass a millisecond. The replay
+        is the same each time, so a call the core is slow at is slow in every run: each call counts with the least of three
+        runs. [measured: T390] With twelve busy processes on four cores the 99th percentile of one run is 8 to 12 ms, and
+        of the least of three 0.16 ms, as on an idle machine."""
         from goal2.core.runner import Core
-        spent, real = [], Core._on_delay
+        blob, spent, real = at_pose(WIDE - 1), [], Core._on_delay
 
         def timed(core, replay):
             t = time.perf_counter()
@@ -221,8 +226,13 @@ class Serve(unittest.TestCase):
             finally:
                 spent.append(time.perf_counter() - t)
         with patch.object(Core, "_on_delay", timed):
-            play(at_pose(WIDE - 1), True, steps=2)
-        spent.sort()
+            runs = []
+            for _ in range(3):
+                spent.clear()
+                play(blob, True, steps=2)
+                runs.append(list(spent))
+        self.assertEqual(len({len(run) for run in runs}), 1, "the same calls in every run")
+        spent = sorted(map(min, *runs))
         self.assertGreaterEqual(len(spent), WHISTLE_MS)
         self.assertLess(sum(spent) / len(spent), 1e-3)
         self.assertLess(spent[len(spent) * 99 // 100], 1e-3)
@@ -312,11 +322,12 @@ class Window(unittest.TestCase):
         self.assertTrue(self.pump(w, 5, until=lambda: r.views.currentWidget() is r.replays.view))
         self.assertEqual(timed_left_ms(m.core), PROMPT_MS)
         before = m.core.save()
-        first = r.replays.left()
+        started, first = time.monotonic(), r.replays.left()
         self.assertGreater(first, PROMPT_MS / 1000 - 0.5)
         self.pump(w, 0.5)
-        second = r.replays.left()
-        self.assertAlmostEqual(first - second, 0.5, delta=0.15)
+        waited, second = time.monotonic() - started, r.replays.left()
+        self.assertGreaterEqual(waited, 0.5)
+        self.assertAlmostEqual(first - second, waited, delta=0.15)   # [T390, #1038] the time that passed here, not the time asked
         self.assertRegex(r.replays.countdown.text(), r"asks for \d\.\d s more; then the match goes on without a replay")
         self.assertEqual(m.core.save(), before)       # the original waits at its poll meanwhile (T140)
         self.assertFalse(w.core_jobs.busy)

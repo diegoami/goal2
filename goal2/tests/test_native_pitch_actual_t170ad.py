@@ -131,12 +131,13 @@ class NativeWindow(unittest.TestCase):
         beats=[];timer=QTimer();timer.setInterval(2);timer.timeout.connect(lambda:beats.append(True));timer.start()
         self.addCleanup(timer.stop)
         now = time.monotonic()
-        end = now + 900
+        from goal2.tests.stall_guard import StallGuard, driver_progress
+        guard = StallGuard(120, lambda: driver_progress(driver), clock=time.monotonic)   # [T390] a hang, not a slow machine
         goal_record = None
         played = []
         held_paint = None
         with patch('goal2.ui.native_pitch.time',SimpleNamespace(monotonic=lambda:now)):
-            while time.monotonic()<end and driver.status not in ('resumed','lost','closed'):
+            while not guard.stalled() and driver.status not in ('resumed','lost','closed'):
                 now+=1.;screen.tick();self.app.processEvents();time.sleep(.0005)
                 if screen.replay is not None:
                     sample = screen.replay.frame

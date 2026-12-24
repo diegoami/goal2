@@ -79,19 +79,51 @@ class Screens(unittest.TestCase):
         screen = OpponentScreen(self.window(), [(12, 'Belgium'), (27, 'Wales')], lambda number: None)
         self.assertEqual(screen.shown_rows(), [('Belgium',), ('Wales',)])
 
-    def test_the_board_draws_its_bars_and_prints_no_count(self):
+    def board(self, goals=0, bars=((699, 555), (0, 0)), phase='full'):
         from goal2.ui.s20_board import COUNTERS, BoardScreen, board
-        full = {'final_score': [1, 0], 'statistics': {k: [1, 2] for k, _ in COUNTERS}, 'bars': [[699, 555], [0, 0]],
+        full = {'final_score': [1, 0], 'statistics': {k: [1, 2] for k, _ in COUNTERS}, 'bars': [list(b) for b in bars],
                 'man_of_the_match': None}
+        events = [dict(kind='goal', minute=m, score=[0, m], data=dict(team=1, player=1)) for m in range(1, goals + 1)]
         kits = SimpleNamespace(colour=lambda team: ('#ff5555', '#ffffff')[team])
         model = SimpleNamespace(goaldat=SimpleNamespace(player_names=[''] * 10, player_initials=[''] * 10), state=None)
-        screen = BoardScreen(self.window(), model, ['One', 'Two'], 'FRIENDLY', 'full', board([], 'full', False, final_board=full),
-                             lambda note: None, kits)
+        window = self.window()
+        window.resize(1440, 1080)
+        screen = window.push(BoardScreen(window, model, ['One', 'Two'], 'FRIENDLY', phase, board(events, phase, False, final_board=full),
+                                         lambda note: None, kits))
+        window.show()
+        self.app.processEvents()
+        return screen
+
+    def test_the_board_draws_its_bars_and_prints_no_count(self):
+        screen = self.board()
         self.assertEqual(screen.bar_cells, [10, None])
         possession = screen.bar_labels[0].text()
         self.assertEqual(possession.count('█'), 24)
         self.assertNotIn('699', possession)
         self.assertNotIn('decoded', possession)
+
+    def test_the_bars_stand_under_the_originals_scale(self):
+        """[T390, #1189; confirmed: t156-119-halftime-board.png] 50 over the middle of both bars, which stand one above the other;
+        with long scorer lists they stand side by side, each under its own scale."""
+        from goal2.ui.cells import cell_w
+        from goal2.ui.s20_board import BAR_CELLS, BAR_SCALE
+        self.assertEqual((len(BAR_SCALE), BAR_SCALE.index('50')), (BAR_CELLS + 2, BAR_CELLS // 2))
+        for goals, scales in ((0, 1), (9, 2)):
+            with self.subTest(goals=goals):
+                screen = self.board(goals, bars=((699, 555), (420, 700)))
+                self.assertEqual([scale.text() for scale in screen.bar_scales], [BAR_SCALE] * scales)
+                boxes = [label.geometry() for label in screen.bar_labels]
+                for number, box in enumerate(boxes):
+                    scale = screen.bar_scales[number if scales == 2 else 0]
+                    cell = cell_w(scale)
+                    self.assertAlmostEqual(box.right() - BAR_CELLS * cell, scale.geometry().left() + cell, delta=2)   # the bar's first cell
+                    self.assertAlmostEqual(box.right() + cell, scale.geometry().right(), delta=2)
+                    self.assertGreaterEqual(box.top(), scale.geometry().bottom())
+                self.assertEqual(boxes[0].top() == boxes[1].top(), scales == 2)
+
+    def test_a_board_without_bars_has_no_scale(self):
+        screen = self.board(phase='half')
+        self.assertEqual((screen.bar_scales, screen.bar_cells), ([], [None, None]))
 
 
 @requires.need(modules=('PySide6',), files=('GOAL.DAT',))
