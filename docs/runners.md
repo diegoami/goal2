@@ -37,6 +37,10 @@ If a runner is offline, milestone validation waits; that does not block unrelate
 | `goal2-WINDOWS-BJ0PUMB-linux` | the owner's PC, WSL (Ubuntu) | `goal2-slow-linux` | `~/actions-runner/goal2` | systemd user service `goal2-runner` |
 | `goal2-it13` | the owner's second computer (IT13), Windows, 6 gate jobs | `goal2-slow` | `C:\Users\diego\ghr-goal2` | `goal2-runner.cmd` in the Startup folder, at logon |
 | `goal2-IT13-linux` | the owner's second computer (IT13), WSL (Ubuntu), 6 gate jobs | `goal2-slow-linux` | `~/actions-runner/goal2` | systemd user service `goal2-runner` |
+| `goal2-RogallyX-lynx-linux` | the owner's handheld (ROG Ally X), WSL (Ubuntu) | `goal2-slow-linux` | `~/actions-runner/goal2` | systemd user service `goal2-runner`; **keep it off for full suites** |
+
+[measured: 2026-12-23, run 51417335183] The handheld took 1.7 times as long as the owner's PC and stood still for about a minute, so 11 of the 324 modules
+it finished ran out of time. It shares the Linux queue while its service runs: `systemctl --user disable --now goal2-runner` keeps it out.
 
 Runners with the same label share one queue: two Windows machines check two PRs at once, and when one is
 off the other takes the work. Check them on GitHub (Settings → Actions → Runners) or:
@@ -89,7 +93,8 @@ as the owner (`gh auth login`), or from Settings → Actions → Runners → *Ne
 
 1. `git`, `curl`, `unzip`, systemd, `uv` (`curl -LsSf https://astral.sh/uv/install.sh | sh`) and offscreen Qt's
    libraries (`sudo apt install libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3`); the script lists
-   what is missing. WSL needs `systemd=true` in `/etc/wsl.conf`.
+   what is missing. GitHub's runner also needs `libicu` (`sudo apt install libicu-dev`), which the script does not check: without it the
+   registration stops at "Libicu's dependencies is missing". WSL needs `systemd=true` in `/etc/wsl.conf`.
 2. Then:
 
    ```bash
