@@ -580,3 +580,4 @@ operational status.
 - [T386](T386.md): the v0.2 milestone review's first findings: a watched match asks its goal questions, half time under help, the friendly edit's check; the slow tests T377, T379 and T380 left behind (#1191 to #1194).
 - [T387](T387.md): the 0.2.0 release notes, from the milestone's result: what a player gets, the known limits and the checks at `ef9c5904` (#1129).
 - [T388](T388.md): the 0.2.0 playtest's defects: R passes the substitution offers, the fixture list says that your group's matches start ticked, the captain and taker pages name the man a player marks (#1201, #1202, #1203).
+- [T389](T389.md): the 0.2.0 release notes made final at `eb4daf44`, and the runner list with the handheld (#1129).
