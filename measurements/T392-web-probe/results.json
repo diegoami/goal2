@@ -1,0 +1,119 @@
+{
+ "commit": "adfeacf",
+ "machine": "cloud container, 4 cores, nothing else running",
+ "browser": "Chromium 158.0.8127.88 headless, module Web Worker",
+ "pyodide": "314.0.8 (npm)",
+ "wasm_memory_mb": 108,
+ "runtime_loaded_s": 2.43,
+ "files_ready_s": 2.51,
+ "total_s": 778.78,
+ "identical_to_pypy": true,
+ "pypy": {
+  "import_and_tables": {
+   "s": 0.1
+  },
+  "new_game": {
+   "s": 4.3,
+   "hash": "95d830dc9ff1e607"
+  },
+  "open": {
+   "s": 0.02
+  },
+  "r1_press_to_match": {
+   "s": 1.16,
+   "presses": 1,
+   "status": "match"
+  },
+  "r1_match": {
+   "s": 146.78,
+   "quick": false,
+   "frames": 4493,
+   "events": 1190,
+   "first_frames": 1.27,
+   "ms_per_frame_median": 33.2,
+   "ms_per_frame_p95": 48.8,
+   "events_hash": "ce7907a4ab014530",
+   "frames_hash": "67d1f10add0c8de9"
+  },
+  "r1_rest_of_round": {
+   "s": 0.31,
+   "status": "complete",
+   "state_hash": "4af9728ae6130013"
+  },
+  "r2_press_to_match": {
+   "s": 0.19,
+   "presses": 1,
+   "status": "match"
+  },
+  "r2_match": {
+   "s": 2.97,
+   "quick": true,
+   "frames": 143,
+   "events": 113,
+   "first_frames": 0.51,
+   "ms_per_frame_median": 17.5,
+   "ms_per_frame_p95": 94.3,
+   "events_hash": "b77fa618eb386431",
+   "frames_hash": "210f7a4b48b42499"
+  },
+  "r2_rest_of_round": {
+   "s": 0.14,
+   "status": "complete",
+   "state_hash": "668270b23c44d2f2"
+  }
+ },
+ "chromium": {
+  "import_and_tables": {
+   "s": 0.21
+  },
+  "new_game": {
+   "s": 11.07,
+   "hash": "95d830dc9ff1e607"
+  },
+  "open": {
+   "s": 0.02
+  },
+  "r1_press_to_match": {
+   "s": 2.88,
+   "presses": 1,
+   "status": "match"
+  },
+  "r1_match": {
+   "s": 741.12,
+   "quick": false,
+   "frames": 4493,
+   "events": 1190,
+   "first_frames": 2.19,
+   "ms_per_frame_median": 174.0,
+   "ms_per_frame_p95": 230.7,
+   "events_hash": "ce7907a4ab014530",
+   "frames_hash": "67d1f10add0c8de9"
+  },
+  "r1_rest_of_round": {
+   "s": 1.95,
+   "status": "complete",
+   "state_hash": "4af9728ae6130013"
+  },
+  "r2_press_to_match": {
+   "s": 0.82,
+   "presses": 1,
+   "status": "match"
+  },
+  "r2_match": {
+   "s": 17.48,
+   "quick": true,
+   "frames": 143,
+   "events": 113,
+   "first_frames": 3.69,
+   "ms_per_frame_median": 102.4,
+   "ms_per_frame_p95": 515.8,
+   "events_hash": "b77fa618eb386431",
+   "frames_hash": "210f7a4b48b42499"
+  },
+  "r2_rest_of_round": {
+   "s": 0.69,
+   "status": "complete",
+   "state_hash": "668270b23c44d2f2"
+  }
+ }
+}

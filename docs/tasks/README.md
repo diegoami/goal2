@@ -583,3 +583,4 @@ operational status.
 - [T389](T389.md): the 0.2.0 release notes made final at `eb4daf44`, and the runner list with the handheld (#1129).
 - [T390](T390.md): what 0.2 left over: match waits that end on a hang and not on a slow machine, the 1 ms check of the old core, the bench order; the board's bars under the original's scale; the friendly edit's check of the pointers (#1199, #1205, #1038, #1189, #1197).
 - [T391](T391.md): a computer that sleeps or is busy does not end a match: the engine's time limit counts work (goal2-archaeology T149, #565).
+- [T392](T392.md): the web app's decisions (GOAL.DAT, host, speed, scope) and the engine measured in a real browser: identical results, a watched match in 12 minutes (#1130).
