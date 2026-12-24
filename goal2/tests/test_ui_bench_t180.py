@@ -409,9 +409,13 @@ class Bench(unittest.TestCase):
         self.assertEqual(first["timeout_ms"],10000 if walk.out["first_stop"]["keeper_unavailable"] else 4000)
         at = walk.order.index("PitchScreen+S18:substitution")
         # [designed: #714, T203/#663] Esc/Enter opens the legal bench directly: the box closes first (the accept
-        # travels to the engine before the stop's bench arrives — the plain PitchScreen between), then the bench
-        # with the play menu below (MenuScreen "stop", as first_stop's menu_below asserts).
-        self.assertEqual(walk.order[at + 1:at + 4], ["PitchScreen", "BenchScreen:now", "MenuScreen:stop"])
+        # travels to the engine before the stop's bench arrives), then the bench with the play menu below (MenuScreen
+        # "stop", as first_stop's menu_below asserts). [T390, #1205] The plain pitch between them lasts until the engine's
+        # reply, and the walker looks once a round: a reply within the round leaves no sample of it.
+        after = walk.order[at + 1:at + 4]
+        if after[0] == "PitchScreen":
+            after = after[1:]
+        self.assertEqual(after[:2], ["BenchScreen:now", "MenuScreen:stop"])
         self.assertEqual(walk.out["first_stop"]["record"]["menu_below"],"stop")
         # [designed: #714, T203] The walker's swap at the bench was acknowledged before Esc opened the menu: a
         # confirmed swap clears the opportunity presentation (BenchAnswer.opportunity_visible; s15 shows TIMES's

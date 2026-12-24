@@ -140,7 +140,7 @@ class Op(unittest.TestCase):
                 (self.result['rearranged']['state'], dict(kind=1, refused=False),
                  friendly_edit_check(self.result['cancelled']['state'], 1, OPPONENT))):
             blocks = career_blocks(Image.from_state(reply, tables))
-            self.assertEqual(len(blocks), 10)
+            self.assertEqual(len(blocks), 11 + 13)   # [T390, #1197] the tournament's group tables, and the thirteen pointers
             for name, start, size in blocks:
                 for at in (start, start + size - 1):
                     with self.subTest(table=name, at=at - start, kind=fields['kind']):

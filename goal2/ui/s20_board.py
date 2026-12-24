@@ -20,7 +20,8 @@ Everything shown is what the bridge's events and outcome give (`board`); nothing
 - the bar rows are drawn as the original draws them [confirmed: goal2-archaeology static/goal-exe/named/seg_0791_01.c,
   0791:006C draw_summary_statistic_bar, ported in T123; 0791:0106; F026 "possession" and "territory" are the board's
   labels]: 24 cells, the first LOW16(second word × 24) ÷ (the words' wrapped 16-bit sum) in team 1's colour (DS:832F,
-  the home side, side B) and the rest in team 0's (DS:832E); no bar when the sum wraps to 0. No number is shown [T381];
+  the home side, side B) and the rest in team 0's (DS:832E); no bar when the sum wraps to 0. No number of the match is shown [T381]; the two bars stand under the original's
+  scale, with its 50 over the middle [T390];
 - after a quick result (R on S17, or N to the watch question) a QUICK RESULT banner stands in place of the
   statistics, the scorers kept, as in the original (t156-270, t156-310).
 
@@ -47,6 +48,9 @@ TIMES = {"half": "HALF TIME", "extra": "EXTRA TIME", "full": "FULL TIME",
          # [designed: S15 offers *match stats* at a substitution stop and a pause too; S15's own words]
          "stop": "MATCH STOPPED", "pause": "PAUSED"}
 BAR_CELLS = 24   # [confirmed: 0791:006C] the bar's cells
+# [confirmed: t156-119-halftime-board.png] the scale over the bars: a corner over the colon each side of them, a tick every four
+# cells and 50 over the middle, in the labels' magenta
+BAR_SCALE = "┌───┬───┬───50───┬───┬───┐"
 
 
 def summary_bar(first, second):
@@ -183,6 +187,7 @@ class BoardScreen(Screen):
         self.stat_rows = []
         self.bar_labels = []
         self.bar_cells = []
+        self.bar_scales = []
         self.banner = stats if quick else None
         if quick:
             from goal2.ui.stencil import StencilTitle
@@ -208,7 +213,11 @@ class BoardScreen(Screen):
                 line.setCursor(Qt.CursorShape.ArrowCursor)
                 inner.put(line,0,row if dense else (1,2,3,5,6,7,9,10,11)[row-1],90)
                 self.stat_rows.append(tuple(line.texts()))
-            for row,(name,values) in enumerate(zip(("possession","territory"),data["bars"] or (None,None))):
+            # [confirmed: t156-119-halftime-board.png, t156-192-fulltime-board.png] The original stacks the two bars under one
+            # scale. [designed: T391, #1189] So here, the scale on the section's own rule; long scorer lists leave the board no
+            # row for it, so there the bars stand side by side, each under its own scale.
+            places = ((17, 10, 11), (61, 10, 11)) if dense else ((32, 12, 13), (32, None, 14))
+            for (at, scale_row, bar_row), name, values in zip(places, ("possession", "territory"), data["bars"] or (None, None)):
                 cells = summary_bar(values[0], values[1]) if values is not None else None
                 if values is None:
                     text = f"{name}: {NOT_YET}"
@@ -216,15 +225,17 @@ class BoardScreen(Screen):
                     text = f"{name}:"
                 else:
                     # [T381] team 1 (side B, the home side) from the left in its kit, team 0 after it in its kit
-                    text = (f'{name}: <span style="color:{kits.colour(1)}">{"█" * cells}</span>'
+                    text = (f'{name}:<span style="color:{kits.colour(1)}">{"█" * cells}</span>'
                             f'<span style="color:{kits.colour(0)}">{"█" * (BAR_CELLS - cells)}</span>')
-                cols = 65 if row == 0 else (89 if row == 1 else 90)
-                bar_text = inner.text(text,"sub",0,(10 if dense else 13)+row,cols)
+                left = at - len(name)   # the colon is under the scale's left corner, the bar's cells right of it
+                bar_text = inner.text(text, "sub", left, bar_row, at + BAR_CELLS + 1 - left)
                 bar_text.setTextFormat(Qt.TextFormat.RichText)
                 self.bar_cells.append(cells)
                 self.bar_labels.append(bar_text)
-                if row == 1 or cols == 65:
-                    bar_text.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                if scale_row is not None and values is not None:
+                    scale = inner.text(BAR_SCALE, "sub", at, scale_row, len(BAR_SCALE))
+                    colour(scale, theme.KEY_HINT)
+                    self.bar_scales.append(scale)
         if not dense and not quick:
             # [designed: owner, #667; T213] Split the counters at their existing gaps. Repeat the countries at the
             # discipline section so its columns still name the sides; these are headings, never new match values.
@@ -233,7 +244,11 @@ class BoardScreen(Screen):
             inner.put(FrameRule(names[home]),0,8,17)
             inner.put(FrameRule("discipline"),18,8,54)
             inner.put(FrameRule(names[away]),73,8,17)
-            inner.put(FrameRule("possession and territory"),0,12,90)
+            if self.bar_scales:   # the scale stands between the rule's two parts
+                inner.put(FrameRule("possession and territory"),0,12,31)
+                inner.put(FrameRule(""),59,12,31)
+            else:
+                inner.put(FrameRule("possession and territory"),0,12,90)
         stats_at = scorers_at + (scorer_rows + 1 if dense else 4)
         body.put(stats, (body.cols - stats_cols) // 2, stats_at, stats_cols, stats_rows + 1)
         # [designed: T260] The existing save question takes one row below the complete board.

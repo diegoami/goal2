@@ -5,7 +5,6 @@ from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-import time
 import unittest
 
 from goal2.tests import pypy_engine, requires
@@ -118,13 +117,21 @@ class Window(unittest.TestCase):
         self.until(lambda: self.day.native.disposed, limit=15, check_failures=False)
 
     def until(self, predicate, *, step=None, limit=120, check_failures=True):
+        """[T390, #1199] `limit` is how long nothing may happen (no reply, no painted sample, no other screen), not how long
+        the wait may take: a whole match at normal pace takes as long as the machine needs."""
         from PySide6.QtTest import QTest
+        from goal2.tests.stall_guard import StallGuard, driver_progress
 
-        deadline = time.monotonic() + limit
+        def progress():
+            day = getattr(self, 'day', None)
+            pitch = getattr(day, 'pitch', None)
+            return (getattr(day, 'phase', None), id(self.window.current()) if self.window.stack else None,
+                    driver_progress(pitch.controller.driver if pitch is not None else None))
+        guard = StallGuard(limit, progress)
         while not predicate():
             if check_failures:
                 self.assertEqual(self.failures, [])
-            if time.monotonic() >= deadline:
+            if guard.stalled():
                 current = self.window.current()
                 pitch = self.day.pitch
                 driver = pitch.controller.driver if pitch is not None else None
@@ -299,9 +306,8 @@ class Window(unittest.TestCase):
                     self.assertEqual(self.day.phase, 'playing')
                 self.key(Qt.Key.Key_Return)
 
-        # [measured: T346; slow runs 49717875612 / 49717878517] a whole match takes 119 s alone and more beside the suite's eight
-        # parallel jobs; the wait only guards against a hang, so its budget is a match's, not a screen's
-        self.until(lambda: self.day.phase == 'complete', step=advance_visible_stop, limit=600)
+        # [T346, T390] the wait only guards against a hang: `until` ends it when nothing happens for its usual time
+        self.until(lambda: self.day.phase == 'complete', step=advance_visible_stop)
         self.assertTrue(edited_half and visited_review)
         self.assertEqual(self.boundaries, [])
         self.assertEqual(pitch.enter_hint_text(), 'Resume round')
