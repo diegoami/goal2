@@ -267,14 +267,21 @@ class PortMachine(Machine):
         start = self.pc()
         self._resume_lin = None if fresh or start==self.no_replay_at else start
         self.no_replay_at = None
-        deadline = time.monotonic()+timeout_s
+        # T149: the limit is on work. A step counts for a second at most, so a computer that slept has not used it
+        # up; over it, the process's own processor time decides, so neither has a computer busy with something else.
+        spent, last, started = 0.0, time.monotonic(), time.process_time()
         self.running = True
         try:
             while True:
                 # T117: pc() once a step; an io_tap is told of both calls, as before.
                 pc = self.pc()
                 if pc==until:break
-                if time.monotonic() > deadline:raise PortError('plain dispatch time limit exceeded')
+                now = time.monotonic()
+                spent += now-last if now-last < 1.0 else 1.0
+                last = now
+                if spent > timeout_s:
+                    spent = time.process_time()-started
+                    if spent > timeout_s:raise PortError('plain dispatch time limit exceeded')
                 self._dispatch(self.pc() if self.io_tap is not None else pc)
                 if self.error is not None:
                     error, self.error = self.error, None

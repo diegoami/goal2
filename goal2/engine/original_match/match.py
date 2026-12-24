@@ -228,7 +228,8 @@ class Match:
         prompt, after the set-up's own reseed (default: none, the original's). ticks: also yield one `tick` event
         per tick. record_draws: keep every main-RNG write from the captain prompt to the full-time board (the
         engine check). delay_byte: the speed byte [A923]+0x3F at the captain prompt (the engine check).
-        timeout_s: the most one stretch between two events may take (normally well under a second).
+        timeout_s: the most one stretch between two events may take (normally well under a second). The port
+          counts work: not the time a computer slept or did something else (T149). The original's is wall time.
         live_players: boolean opt-in to current managed squad records at decisions, as
           player_records [[word,20-byte-record.hex()], ...] in current squad order. False
           keeps the legacy options/event shape; True changes no guest state or match timing (#682).
