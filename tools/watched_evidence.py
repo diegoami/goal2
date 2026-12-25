@@ -7,7 +7,9 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "eab86b089b28864f4ce670be68442f9fdedfaf92"
+SOURCE = "eb80930f8d9412429170eddeff2e7eaf85316139"
+# [designed: T394] T150 and T151 (goal2-archaeology #761, #762): shorter paths for the registers, memory and calls in port/{__init__,engine,guest,mem,
+# runtime}.py, and two new files, port/_compiled.py and port/_fast.pyx, the optional compiled part. No rule module changes.
 # [designed: T391] T149 (goal2-archaeology #759) changes port/engine.py (the time limit counts work) and one docstring of match.py.
 # [designed: T383] T148 (goal2-archaeology #757) changes match.py alone: Match.quick(), R in play without a decision.
 # [designed: T368] The merged T147 changes match.py and screens.py for ordinary-pause tactics.

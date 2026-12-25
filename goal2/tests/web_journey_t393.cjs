@@ -16,6 +16,7 @@ const [url, goalDat, pictures] = process.argv.slice(2);
     let page = await open();
     await page.goto(url);
     await at(page, "start"); await shot(page, "start");
+    seen.compiled = await page.$eval("#page", node => node.dataset.compiled);
     await page.keyboard.press("Enter");
     await at(page, "managers");
     await page.keyboard.press("ArrowRight"); await page.keyboard.press("Enter");

@@ -62,6 +62,9 @@ addEventListener("keydown", event => {
 const key = (keys, caption, words, run, more) => ({ keys: [keys].flat(), caption, words, run, ...more });
 const enter = (words, run) => key("Enter", "Enter", words, run, { enter: true });
 
+/** Hand the worker a GOAL.DAT. The page notes whether the engine's compiled part is in use. */
+const load = async file => { page.dataset.compiled = (await ask("load", {}, file)).compiled; };
+
 /** A failure no screen has words for: what happened, and the way back. */
 function broken(error) {
   show("broken", () => {
@@ -120,7 +123,7 @@ async function data() {
     let file;
     try { file = await read(); } catch (error) { failures.push(`${from}: ${error.message}`); }
     if (!file) return false;
-    try { await ask("load", {}, file.slice(0)); } catch (error) {
+    try { await load(file.slice(0)); } catch (error) {
       if (!error.refusal) throw error;          // the game itself did not start: no other file will help
       failures.push(`${from}: ${error.message}`);
       return false;
@@ -148,7 +151,7 @@ function importFile(messages) {
       const file = input.files[0];
       if (!file) return;
       const bytes = await file.arrayBuffer();
-      try { await ask("load", {}, bytes.slice(0)); } catch (error) { return error.refusal ? importFile([`${file.name}: ${error.message}`]) : broken(error); }
+      try { await load(bytes.slice(0)); } catch (error) { return error.refusal ? importFile([`${file.name}: ${error.message}`]) : broken(error); }
       await stored(bytes);
       start();
     };

@@ -134,11 +134,13 @@ class Installed:
 def runner(entry, variant, mem, calls):
     """The port at its entry: a PortFrame (port/guest.py, T59) runs it and returns to the caller, at once for a plain
     function, after its last guest call for a generator; done(frame) is called at that return (the proof, prove.py)."""
+    from ._compiled import native
     from .guest import PortFrame
+    quick = native.PortFrame if native is not None and isinstance(mem, native.FastMem) else PortFrame
 
     def run(machine, done=None):
         calls[entry.address] = calls.get(entry.address, 0) + 1
-        PortFrame(machine, mem, entry, variant, done).start()
+        (quick if machine.io_tap is None else PortFrame)(machine, mem, entry, variant, done).start()
     run.entry = entry
     return run
 

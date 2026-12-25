@@ -3,7 +3,8 @@
     python tools/build_web.py build [--out dist/web] [--goal-dat-url URL] [--downloads DIR]
     python tools/build_web.py serve [--out dist/web] [--port 8000] [--goal-dat FILE]
 
-The folder: goal2/webapp/static as it is; `pyodide/`, the pinned release's runtime; `goal2.zip`, goal2's own modules without the window's;
+The folder: goal2/webapp/static as it is; `pyodide/`, the pinned release's runtime; `goal2.zip`, goal2's own modules without the window's, with the
+engine's compiled part (goal2/webapp/engine) beside its source;
 `theme.css` and `glyphs.json`, written from goal2/ui's colours and line-art letters so that they have one source; `config.json`, with the URL the
 page loads GOAL.DAT from (default `GOAL.DAT`, beside the page). GOAL.DAT itself is never in the folder: whoever deploys puts it at that URL (CLAUDE.md
 rule 14). `serve` serves the folder on this computer, with GOAL.DAT read from FILE, for a try or a test.
@@ -32,6 +33,7 @@ RUNTIME = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.
 PACKAGES = ("core", "data", "desktop", "engine", "game", "webapp")
 WINDOW = {"PySide6", "pygame", "unicorn"}       # what a browser does not have: a module that imports one of them stays out
 FONT = "PxPlus_IBM_VGA_8x16.ttf"
+COMPILED = ROOT / "goal2/webapp/engine"         # the engine's compiled part for the browser, and build.json, its record
 
 
 def fetch(folder):
@@ -67,12 +69,26 @@ def modules():
             where = path.relative_to(ROOT / "goal2" / package).parts
             if not path.is_file() or "__pycache__" in where or where[0] in ("static", "fonts") or path.suffix in (".md", ".pyx", ".so", ".pyd"):
                 continue
+            if package == "webapp" and where[0] == "engine":
+                continue                        # its module goes beside its source: compiled()
             if path.suffix == ".py" and imports(path) & WINDOW:
                 continue
             if path.suffix.lower() in FORBIDDEN:
                 raise SystemExit(f"{path}: an original game's file type does not go into the web app (CLAUDE.md rule 14)")
             files.append(path)
     return files
+
+
+def compiled():
+    """[designed: T394] The engine's compiled part and its place in the zip; refused unless it is the one built from the vendored source."""
+    record = json.loads((COMPILED / "build.json").read_text(encoding="utf8"))
+    module = COMPILED / record["module"]
+    for path, wanted in ((module, record["sha256"]), (ROOT / record["source"], record["source_sha256"])):
+        if hashlib.sha256(path.read_bytes()).hexdigest() != wanted:
+            raise SystemExit(f"{path} is not the one of {COMPILED / 'build.json'}: build the module again (docs/web-app.md)")
+    if record["pyodide"] != PYODIDE["version"]:
+        raise SystemExit(f"the compiled part is for Pyodide {record['pyodide']}, not {PYODIDE['version']}")
+    return module, str(Path(record["source"]).with_name(record["module"]).as_posix())
 
 
 def theme_css():
@@ -113,9 +129,9 @@ def build(out=OUT, goal_dat_url="GOAL.DAT", downloads=ROOT / ".cache" / "web"):
         for name in RUNTIME:
             (out / "pyodide" / name).write_bytes(archive.extractfile(f"package/{name}").read())
     with zipfile.ZipFile(out / "goal2.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in modules():
+        for path, name in [*((path, path.relative_to(ROOT).as_posix()) for path in modules()), compiled()]:
             # A fixed date: the same source gives the same file.
-            archive.writestr(zipfile.ZipInfo(path.relative_to(ROOT).as_posix(), (2026, 1, 1, 0, 0, 0)), path.read_bytes(), zipfile.ZIP_DEFLATED)
+            archive.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), path.read_bytes(), zipfile.ZIP_DEFLATED)
     (out / "theme.css").write_text(theme_css(), encoding="utf8")
     (out / "glyphs.json").write_text(json.dumps(glyphs(), ensure_ascii=False, separators=(",", ":")), encoding="utf8")
     return out
