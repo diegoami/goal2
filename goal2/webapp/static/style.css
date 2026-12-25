@@ -23,6 +23,9 @@ svg { overflow: visible; fill: none; stroke-width: 2; }
 .frame > .name { position: absolute; left: 16px; top: 0; background: var(--ground); }
 .rule::before { content: ""; position: absolute; left: 0; right: 0; top: 15px; height: 2px; background: var(--frame-dark); }
 .rule > span { position: relative; background: var(--ground); }
+.cut { overflow: hidden; }
+/* A box over a screen, and that screen behind it (goal2/ui/s21_save.py). */
+#page .dim { background: var(--ground); opacity: 0.6; } #page .over { background: var(--ground); }
 .box { border: 2px solid var(--frame-dark); }
 .bar { background: var(--bar-empty); } .bar > i { display: block; height: 100%; background: var(--bar-filled); }
 .paper { border: 2px solid; outline: 2px solid; outline-offset: -8px; text-align: center; }

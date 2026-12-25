@@ -32,6 +32,7 @@ PYODIDE = {"version": "314.0.8", "url": "https://registry.npmjs.org/pyodide/-/py
 RUNTIME = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
 PACKAGES = ("core", "data", "desktop", "engine", "game", "webapp")
 WINDOW = {"PySide6", "pygame", "unicorn"}       # what a browser does not have: a module that imports one of them stays out
+WITHOUT_WINDOW = ("goal2/ui/__init__.py", "goal2/ui/saves.py")     # the saved games' format, one for the desktop and the browser (T395)
 FONT = "PxPlus_IBM_VGA_8x16.ttf"
 COMPILED = ROOT / "goal2/webapp/engine"         # the engine's compiled part for the browser, and build.json, its record
 
@@ -63,7 +64,7 @@ def imports(path):
 def modules():
     """goal2's files for the browser: every module that loads without the window's libraries, and the data files beside them."""
     from check_premerge import FORBIDDEN
-    files = [ROOT / "goal2" / "__init__.py"]
+    files = [ROOT / "goal2" / "__init__.py", *(ROOT / name for name in WITHOUT_WINDOW)]
     for package in PACKAGES:
         for path in sorted((ROOT / "goal2" / package).rglob("*")):
             where = path.relative_to(ROOT / "goal2" / package).parts

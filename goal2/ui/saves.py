@@ -189,6 +189,11 @@ def read_meta(path):
     return name, saved
 
 
+def is_native(path) -> bool:
+    """Whether the save holds a native career (version 2)."""
+    return _metadata(path)[2] == NATIVE_VERSION
+
+
 def _metadata(path):
     with _named_archive(path) as (_, metadata):
         return metadata

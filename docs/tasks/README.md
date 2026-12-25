@@ -586,3 +586,4 @@ operational status.
 - [T392](T392.md): the web app's decisions (GOAL.DAT, host, speed, scope) and the engine measured in a real browser: identical results, a watched match in 12 minutes (#1130).
 - [T393](T393.md): the web app's shell: the build of the folder to upload, GOAL.DAT from the host or the player, a new career up to the desk (#1130).
 - [T394](T394.md): the faster engine, on the desktop and, with its compiled part, in the web app (goal2-archaeology T150, T151; #1130).
+- [T395](T395.md): the web app's career screens: squad, tactics, fixtures, and saves kept in the browser in the desktop's file format (#1130).

@@ -24,6 +24,8 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer
 
+from goal2.game.fixture_words import (CHECK, EDIT_NOTE, FRIENDLY_SAID, LATER_FRIENDLY, LATER_WATCH, NOTE, OWN_WATCHED,  # noqa: F401
+                                      TOGGLE_NOTE, action)
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
 from goal2.ui.cells import CellPara, Cells, FittedCellLabel
@@ -41,46 +43,6 @@ VISIBLE = 16
 # a kind of up to 33 (the longest stage's word, `model.kind_word`) and what happens at kick-off, 11 at most.
 WIDTHS = (6, 16, 3, 16, 34, 15)
 ALIGNS = (Qt.AlignmentFlag.AlignHCenter, Qt.AlignmentFlag.AlignRight, Qt.AlignmentFlag.AlignHCenter, None, None, None)
-CHECK = "✓"   # [confirmed: t156-224-fixture-list.png, the mark on the watched row]
-LATER_WATCH = ("Watching another country's match comes later (#570): this route's engine plays only "
-               "your own match watched.")
-LATER_FRIENDLY = ("Cancelling or rearranging your own friendly comes later (#571): this route has no "
-                  "call for it yet.")
-# [confirmed: goal2-archaeology F023; static/goal-exe/named/seg_1771_05.c, 1771:6617 `mark_group_fixtures_managed`] The original itself
-# marks every match of the managed country's group 0xFE, to be watched, when it builds the stage. [designed: #1201; T388] The list says
-# so: the ✓ on a rival's match was taken for a tick that had moved.
-TOGGLE_NOTE = ("✓ marks a match you will watch: your own, always, and the others you tick with Enter.\n"
-               "The matches of your own group start ticked.")
-EDIT_NOTE = ("✓ Watch match. Your group's matches start ticked; Enter changes any tick but your own.\n"
-             "Enter cancels your friendly or picks a new opponent for a cancelled one.")
-FRIENDLY_SAID = {"cancelled": "Your friendly is cancelled. Enter on it picks a new opponent.",
-                 "rearranged": "Your friendly is arranged against the country you picked.",
-                 "refused": "That country cannot take a friendly yet: its oldest match is still to be played. The friendly stays cancelled."}
-OWN_WATCHED = "Your own matches are always watched: play next game on the desk kicks this one off."
-NOTE = ("✓ marks a match you will watch: your own, always. The right column says what happens at kick-off; the rest "
-        "comes later.")
-
-
-def action(row, toggles=False, edits=False):
-    """(what happens at kick-off, the Enter hint, Enter's answer) for one fixture row of the model.
-
-    [confirmed: t156-224-fixture-list.png; M244-G1A-03 steps 4–5] The original prints what Enter will do for the
-    highlighted row, and the wording follows the row. On this route your own match is started from the desk, so its
-    caption says that rather than promising a watch this screen cannot perform."""
-    if toggles and not row["own"]:
-        # [designed: T356, #570; confirmed: T146, F030 section 3] the original's ✓ toggle: a ticked fixture is asked about and shown
-        return ("watch match", "Auto result: Enter", "") if row["watch"] else ("auto result", "Watch match: Enter", "")
-    if row["own"] and edits and row["kind"] == 1:
-        # [designed: T357, #571; confirmed: T146] Enter on your own pending friendly cancels it, as the original's list does
-        return "your match", "Cancel the friendly: Enter", ""
-    if row["own"] and edits and row["kind"] == 0:
-        return "cancelled", "Rearrange: Enter", ""
-    if row["own"]:
-        if row["kind"] == 1:
-            return "your match", "Cancel or rearrange: later", LATER_FRIENDLY
-        return "your match", "Play next game on the desk", OWN_WATCHED
-    return "auto result", "Watch match: later", LATER_WATCH
-
 
 BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 2   # no title bar: #673's corner block and stencil title take its row
 # [designed: owner, 2026-11-28, #673/#674; T247; confirmed: fixtures-watch.png] The corner block at the top left, the
