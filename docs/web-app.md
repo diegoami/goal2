@@ -16,8 +16,9 @@ open then were made on 2026-12-24, below.
   (sha256 `e4f9f700b98282f5...`); PyPy 3.11 91.3 s; CPython 3.13 (worker process) 213.3 s. A real browser was measured on 2026-12-24, below.
 - **B. Rust compiled to WebAssembly**: needs goal2rust to become a complete engine with no Python at runtime (today a hybrid, 87 of 422 routines
   native, that cannot be built for wasm). Swaps in behind the same worker protocol.
-- The UI: PySide6 does not run in a browser; the screens of `goal2/ui` are redone in HTML/JS from the design mockups
-  (`docs/design/ui-2026-11/mockups`); saves go to the browser (IndexedDB) with export and import; fresh careers only.
+- The UI: PySide6 does not run in a browser; the screens of `goal2/ui` are redone in HTML/JS. [designed: T393, correcting this page's
+  earlier word] The target is the one of [docs/design/README.md](design/README.md), the original's text grid as `goal2/ui` draws it, not the
+  2026-11 mockups. Saves go to the browser (IndexedDB) with export and import; fresh careers only.
 
 ## The owner's decisions of 2026-12-24 (#1130)
 [designed: owner, 2026-12-24]
@@ -46,9 +47,26 @@ of both matches, the state after each round.
 - Memory: 108 MB. Goal2's own files are 0.9 MB zipped; Pyodide is about 13 MB before the transfer's compression.
 - Not measured: Firefox, Safari, a phone, a slow connection.
 
+## The page, and how to try it
+[designed: T393] `goal2/webapp`: `static/` is the page (`grid.js` the 90 x 28 grid's parts, `app.js` the screens and their keys, `worker.js` the Web
+Worker that holds Python) and `host.py` answers the page's requests in the worker, from the readers the desktop's screens use. No career rule is
+in the page. The colours and the line-art letters are written from `goal2/ui` by the build, so they have one source.
+
+```bash
+python3 tools/build_web.py build
+```
+
+```bash
+python3 tools/build_web.py serve --goal-dat /path/to/GOAL.DAT
+```
+
+The first writes `dist/web`, about 14 MB, the folder to upload; `--goal-dat-url` names where the page finds GOAL.DAT (default: beside the page). The
+second serves it at `http://127.0.0.1:8000/`. The page checks GOAL.DAT by its SHA-256; when the URL fails, the player picks their own copy, which stays in
+that browser. So far: S01's import, S02, S03 (one manager), S04, S05 and S06, whose options say that they are still to come.
+
 ## Order of work
 [designed: main session, 2026-12-24] One task each, numbered when it starts:
-1. **The shell**: a build script that makes the folder to upload, the worker with `SeasonWorker`'s messages over `postMessage`, the start page,
+1. **The shell** (T393): a build script that makes the folder to upload, the worker with `SeasonWorker`'s messages over `postMessage`, the start page,
    GOAL.DAT from the configured URL or the player's file (checked by its hash), a new career up to the main menu. Tested with Playwright.
 2. **The career screens**: main menu, squad, tactics, fixtures; saves in the browser (IndexedDB) with export and import.
 3. **The match**: pitch, commentary, half time, bench, quick result, round results. The time per frame is profiled here first.

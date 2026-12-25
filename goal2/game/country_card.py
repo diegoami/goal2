@@ -16,6 +16,11 @@ TEAM_TACTICS = (('defence system', 5), ('protection', 6), ('offside', 7))
 PLAYER_DEFAULTS = (('positioning', 1), ('possession', 2), ('passing', 3), ('tackling', 4), ('marking', 8))
 UNDECODED = ('status', 'skill', 'ranking top', 'strips', 'team skills', 'performance', 'characteristics')
 
+# [confirmed: F008 DS:699A] a code's line, by the code itself.
+CODE_LINE = {'G': 'goalkeeper', 'S': 'defence', 'C': 'defence', 'b': 'defence', 'B': 'defence',
+             'D': 'midfield', 'Ç': 'midfield', 'm': 'midfield', 'M': 'midfield', 'F': 'midfield',
+             'w': 'midfield', 'W': 'midfield', '¢': 'attack', '$': 'attack'}
+
 
 def tactic_word(memory, element, bit):
     """[confirmed: F008] elements 1..4 at DS:6AA0 + 32 i + 16 bit and marking at DS:0E90 + 11 bit;
@@ -72,3 +77,23 @@ def card(state, country, goaldat, *, memory=None, performance_context=...):
             if name not in {'status', 'skill', 'team skills', 'performance', 'characteristics', 'ranking top', 'strips'}),
     }
 
+
+def characteristic_view(descriptors):
+    """[derived: proposed F038] Crop the original's rows20..23/columns46..61.
+
+    Highlight extents retain their original 80-column row-major coordinates;
+    they are never clamped to16. Subsequent descriptor text is drawn before its
+    own highlight, in the original order. Cells outside this viewport stay out
+    of the card; the decoded full extent remains available in the card data.
+    """
+    cells = {(row, column): ['■', False] for row in range(20, 24) for column in range(46, 62)}
+    for d in descriptors:
+        start = (d['row'] - 1) * 80 + d['column'] - 1
+        for offset, character in enumerate(d['text']):
+            row, column = divmod(start + offset, 80)
+            key = (row + 1, column + 1)
+            if key in cells:cells[key] = [character, False]
+        for (row, column), cell in cells.items():
+            if start <= (row - 1) * 80 + column - 1 < start + d['cells']:
+                cell[1] = True
+    return [[tuple(cells[row, column]) for column in range(46, 62)] for row in range(20, 24)]
