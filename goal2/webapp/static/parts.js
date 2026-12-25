@@ -1,5 +1,5 @@
 // [designed: T393, T395, T396, #1130] What the career's and the match's screens share: a line that is read out, a list's keys, a player's card, the news.
-import { W, bar, corner, facts, frame, page, pair, put, text } from "./grid.js";
+import { COLS, W, bar, corner, facts, frame, page, pair, put, text } from "./grid.js";
 import { enter, key, show } from "./shell.js";
 
 /** What a screen has to say, read out as it changes. */
@@ -49,5 +49,24 @@ export function bulletin(pages, then, at = 0) {
     count.style.background = "var(--ground)";
     put(page, "button", 38, 25, 14, 1, "plate center", "hit any key").onclick = next;
     return [key("any", "", "", next), enter("Next page", next)];
+  });
+}
+
+// -- S21's boxes -------------------------------------------------------------------------------------------------
+/** A box over the dimmed screen that `under` paints. */
+export function over(under, title, rows) {
+  under();
+  put(page, "i", 0, 0, COLS, 26, "dim");
+  const box = frame(page, title, 21, 24 - rows, 48, rows + 1, "label");
+  box.classList.add("over");
+  return box;
+}
+/** A yes or no, Esc for neither. */
+export function question(under, title, words, yes, no, stay) {
+  show("question", () => {
+    const box = over(under, title, 5);
+    say(`${words} (Y/N)`, "bright", 0.125, 1, 47, 3, box);
+    [["Yes Y", 32, yes], ["No N", 40, no]].forEach(([label, col, run]) => { const button = put(box, "button", col, 5, label.length + 2, 1, "plate", ` ${label} `); button.tabIndex = -1; button.onclick = run; });
+    return [key("y", "Y", "yes", yes), key("n", "N", "no", no), key("Escape", "Esc", "back", stay)];
   });
 }

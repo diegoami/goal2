@@ -5,7 +5,7 @@
 
 The folder: goal2/webapp/static as it is; `pyodide/`, the pinned release's runtime; `goal2.zip`, goal2's own modules without the window's, with the
 engine's compiled part (goal2/webapp/engine) beside its source;
-`theme.css` and `glyphs.json`, written from goal2/ui's colours and line-art letters so that they have one source; `config.json`, with the URL the
+`kick.wav` and `whistle.wav`, goal2's own match sounds; `theme.css` and `glyphs.json`, written from goal2/ui's colours and line-art letters so that they have one source; `config.json`, with the URL the
 page loads GOAL.DAT from (default `GOAL.DAT`, beside the page). GOAL.DAT itself is never in the folder: whoever deploys puts it at that URL (CLAUDE.md
 rule 14). `serve` serves the folder on this computer, with GOAL.DAT read from FILE, for a try or a test.
 """
@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import ast
 import hashlib
+import io
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -22,6 +23,7 @@ import shutil
 import sys
 import tarfile
 import urllib.request
+import wave
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +34,7 @@ PYODIDE = {"version": "314.0.8", "url": "https://registry.npmjs.org/pyodide/-/py
 RUNTIME = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
 PACKAGES = ("ai", "core", "data", "desktop", "engine", "game", "webapp")
 WINDOW = {"PySide6", "pygame", "unicorn"}       # what a browser does not have: a module that imports one of them stays out
-WITHOUT_WINDOW = ("goal2/ui/__init__.py", "goal2/ui/saves.py", "goal2/ui/kits.py")   # the saved games' format and the kits' rule, one for both (T395, T396)
+WITHOUT_WINDOW = ("goal2/ui/__init__.py", "goal2/ui/saves.py", "goal2/ui/replays.py", "goal2/ui/kits.py")   # the saved games', the recorded goals' and the kits' rules, one for both (T395, T396, T398)
 FONT = "PxPlus_IBM_VGA_8x16.ttf"
 COMPILED = ROOT / "goal2/webapp/engine"         # the engine's compiled part for the browser, and build.json, its record
 
@@ -114,6 +116,16 @@ def glyphs():
     return {name: found[name] for name in ("CONDENSE", "GAP", "SPACE", "GLYPHS")}
 
 
+def cue(name):
+    """[designed: T398] A match sound of goal2/ui/match_sound.py, goal2's own, as a WAV file."""
+    from goal2.ui.match_sound import SAMPLE_RATE, samples
+    file = io.BytesIO()
+    with wave.open(file, "wb") as sound:
+        sound.setparams((1, 2, SAMPLE_RATE, 0, "NONE", "not compressed"))
+        sound.writeframes(samples(name))
+    return file.getvalue()
+
+
 def build(out=OUT, goal_dat_url="GOAL.DAT", downloads=ROOT / ".cache" / "web"):
     """Write the folder anew; returns it."""
     out, package = Path(out), fetch(downloads)
@@ -133,6 +145,8 @@ def build(out=OUT, goal_dat_url="GOAL.DAT", downloads=ROOT / ".cache" / "web"):
         for path, name in [*((path, path.relative_to(ROOT).as_posix()) for path in modules()), compiled()]:
             # A fixed date: the same source gives the same file.
             archive.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), path.read_bytes(), zipfile.ZIP_DEFLATED)
+    for name in ("kick", "whistle"):
+        (out / f"{name}.wav").write_bytes(cue(name))
     (out / "theme.css").write_text(theme_css(), encoding="utf8")
     (out / "glyphs.json").write_text(json.dumps(glyphs(), ensure_ascii=False, separators=(",", ":")), encoding="utf8")
     return out

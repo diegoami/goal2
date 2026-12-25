@@ -589,3 +589,4 @@ operational status.
 - [T395](T395.md): the web app's career screens: squad, tactics, fixtures, and saves kept in the browser in the desktop's file format (#1130).
 - [T396](T396.md): the web app's match day: the pitch, the stops, the bench and the round's results, played by the desktop's own parts (#1130).
 - [T397](T397.md): the web app's team during the match: the squad at the menu before it, tactics, positions and marks at its stops (#1130).
+- [T398](T398.md): the web app's goal replays, saved goals and match sounds (#1130).
