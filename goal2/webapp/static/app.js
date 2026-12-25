@@ -1,7 +1,8 @@
 // [designed: T393, #1130] The web app's screens and their keys. Each screen is drawn on the 90 x 28 grid as goal2/ui draws it (docs/ui.md); what it
 // shows comes from host.py. A screen is a function that draws the page and returns its keys: [{ keys, caption, words, run, enter }].
 import { desk, question } from "./career.js";
-import { COLS, W, corner, dos, fit, frame, page, put, rule, runs, setGlyphs, strips, text, traits } from "./grid.js";
+import { COLS, corner, dos, fit, frame, page, put, rule, runs, setGlyphs, strips, text, traits } from "./grid.js";
+import { bulletin } from "./parts.js";
 import { HANG_ON, ask, broken, busy, enter, key, load, savedGames, show, store, when } from "./shell.js";
 
 // -- S01 and S02 -------------------------------------------------------------------------------------------------
@@ -285,32 +286,6 @@ function countries(list) {
     draw();
   }
   draw();
-}
-
-// -- S05 ---------------------------------------------------------------------------------------------------------
-/** [confirmed: bulletin.png, t156-011; #680, T269] The news: three papers, any key for the next page. */
-function bulletin(pages, then, at = 0) {
-  if (!pages.length) return then();
-  const next = () => at + 1 < pages.length ? bulletin(pages, then, at + 1) : then();
-  show("bulletin", () => {
-    for (let row = 1; row < 25; row++) Object.assign(put(page, "i", row <= 5 ? 13 : 0, row, 1, 1).style, { width: `${(row <= 5 ? 77 : 90) * W}px`, height: "2px", background: "var(--frame-dark)", marginTop: "-2px" });
-    corner();
-    const styles = { left: [2, 7, 27, 16, "#aaaaaa", "#aa0000", "#000000"], middle: [30, 5, 30, 19, "#0000aa", "#ffaa00", "#ffffff"], right: [61, 7, 27, 16, "#00aa00", "#ffffff", "#000000"] };
-    for (const [name, [col, row, cols, rows, ground, head, ink]] of Object.entries(styles)) {
-      const { masthead, lines } = pages[at][name], paper = put(page, "article", col, row, cols, rows, "paper");
-      Object.assign(paper.style, { background: ground, color: ink, borderColor: ground, outlineColor: ink });
-      text(paper, masthead, "center", 1, 1, cols - 2).style.color = head;
-      text(paper, lines.join("\n"), "center", 1, 3, cols - 2, lines.length);
-      for (let line = lines.length + 4; line < rows - 1; line++)
-        for (const from of [1, cols / 2 + 0.5]) Object.assign(put(paper, "i", from, line, cols / 2 - 1.5, 1).style, { background: `repeating-linear-gradient(90deg, ${ground} 0 5px, transparent 5px 16px), linear-gradient(transparent 9px, ${ink} 9px 11px, transparent 11px 15px, ${ink} 15px 17px, transparent 17px 21px, ${ink} 21px 23px, transparent 23px)` });
-      if (name === "left" && rows - lines.length - 4 >= 6) put(paper, "i", 5, lines.length + 5, cols - 10, rows - lines.length - 8).style.background =
-        `conic-gradient(${ink} 25%, transparent 0 50%, ${ink} 0 75%, transparent 0) 0 0 / 4px 4px`;     // the halftone picture
-    }
-    const count = text(page, `FRONT PAGE · ${at + 1} OF ${pages.length}`, "bright right", 59, 0, 29);
-    count.style.background = "var(--ground)";
-    put(page, "button", 38, 25, 14, 1, "plate center", "hit any key").onclick = next;
-    return [key("any", "", "", next), enter("Next page", next)];
-  });
 }
 
 // -- the start ---------------------------------------------------------------------------------------------------

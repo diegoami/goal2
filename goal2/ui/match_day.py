@@ -41,12 +41,8 @@ import json
 
 from PySide6.QtCore import QTimer
 
-# [confirmed: goal2-archaeology F030 at 1bd066ca, 0791:E80D] The kinds the original asks "Do you want to watch this
-# match?" for at the second stage whatever the fixture's mark: 8, 200, 201, 203, and 101, 103 when the second
-# country's continent has a manager. The managed country's friendlies and qualifiers are never asked (T156-R1 steps
-# 42, 264); the first stage asks only for a marked fixture of two computer sides.
-WATCH_ASKED = (8, 200, 201, 203)
-WATCH_ASKED_MANAGED_CONTINENT = (101, 103)
+from goal2.desktop.native_match_model import asks_watch
+
 SETTINGS = "settings.json"   # [designed: T167] the window's own settings in the data folder
 
 
@@ -70,14 +66,6 @@ def store_action_replay(path, on):
         path.write_text(json.dumps(data, indent=1))
     except OSError:
         pass   # the flag stays for this window; nothing else depends on the file
-
-
-def asks_watch(model, fixture):
-    """Whether the original asks *Do you want to watch this match?* before this managed fixture. [confirmed: F030]"""
-    if fixture.kind in WATCH_ASKED:
-        return True
-    return (fixture.kind in WATCH_ASKED_MANAGED_CONTINENT
-            and model.continent(fixture.side_b) == model.continent(model.state.managed_country))
 
 
 def for_window(window, model):

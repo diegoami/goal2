@@ -59,8 +59,8 @@ engine, never loads it.
 
 ## The page, and how to try it
 [designed: T393] `goal2/webapp`: `static/` is the page (`grid.js` the 90 x 28 grid's parts, `shell.js` the requests, the keys and the store, `app.js` the screens up to the
-desk, `career.js` those of an open career, `worker.js` the Web
-Worker that holds Python) and `host.py` answers the page's requests in the worker, from the readers the desktop's screens use. No career rule is
+desk, `career.js` those of an open career, `match.js` those of a match day with `pitch.js`'s field, `parts.js` what they share, `worker.js` the Web
+Worker that holds Python) and `host.py`, with `match.py` for the match day, answers the page's requests in the worker, from the readers the desktop's screens use. No career rule is
 in the page. The colours and the line-art letters are written from `goal2/ui` by the build, so they have one source.
 
 ```bash
@@ -74,7 +74,23 @@ python3 tools/build_web.py serve --goal-dat /path/to/GOAL.DAT
 The first writes `dist/web`, about 14 MB, the folder to upload; `--goal-dat-url` names where the page finds GOAL.DAT (default: beside the page). The
 second serves it at `http://127.0.0.1:8000/`. The page checks GOAL.DAT by its SHA-256; when the URL fails, the player picks their own copy, which stays in
 that browser. So far: S01's import, S02, S03 (one manager), S04, S05, S06, and from the desk the squad with a player's tactics (S08, S09), the team's
-tactics (S10), the fixture list (S11) and saving (S21); *team info*, *tournament*, *history* and *play next game* say that they are still to come.
+tactics (S10), the fixture list (S11), saving (S21) and *play next game* (below); *team info*, *tournament* and *history* say that they are still to come.
+
+## The match day
+[designed: T396] *Play next game* plays the round with the desktop's own parts: `NativeSeasonOwner`, `PrematchController`, `NativeMatchDriver` and
+`SeasonPublication` run unchanged in the worker, and `match.py`'s `LocalEngine` answers them in the place of the desktop's PyPy process. [measured:
+`goal2/tests/test_webapp_t396.py`] Two rounds give the same answers, samples and careers as over that process, and a round gives the career that the
+desktop's window leaves.
+- **The way**: the round's results so far (S14), the match menu (S15), the captain (S16), the pitch (S17), the board and the menu at half time (S20, S15),
+  the board at the end, the round's results and the news, the desk. A round is published at its end; a page closed before that loses the round.
+- **The pitch**: the page asks for four samples at a time, keeps 0.4 s of them in stock and draws the marks between two samples, so the picture moves
+  60 times a second. [measured: 2026-12-25, headless Chromium in a cloud container] The engine gives 29 samples a second, half the *normal* speed: a whole watched
+  match takes about 2 min 10 s, and a speed above the engine's own changes nothing.
+- **Keys**: ←→ speed, ↑↓ display, R the quick result, Space the commentary, Enter a request for a substitution, Esc the bench. A set-piece taker, the
+  order of a shoot-out and a substitution offer are asked as on the desktop.
+- **The bench**: substitutions at half time and at an offered stop, the request at a pause, the statistics. Not yet: the tactics, positions, marks and new names
+  at a stop, and changes to the team at the menu before the match (make them on the desk).
+- **Not yet**: the goal questions and replays, the saved boards, sound, the other side's players and tactics.
 
 ## Saved games in the browser
 [designed: T395] A save is the desktop's own `.native.g2game` file (docs/ui.md, "Saved games"), written and checked by the same code, `goal2/ui/saves.py`. The
@@ -87,5 +103,6 @@ says so, and the career stays unsaved. Leaving with changes that are not saved a
 1. **The shell** (T393): a build script that makes the folder to upload, the worker with `SeasonWorker`'s messages over `postMessage`, the start page,
    GOAL.DAT from the configured URL or the player's file (checked by its hash), a new career up to the main menu. Tested with Playwright.
 2. **The career screens** (T395): main menu, squad, tactics, fixtures; saves in the browser (IndexedDB) with export and import.
-3. **The match**: pitch, commentary, half time, bench, quick result, round results. The time per frame is profiled here first.
-4. **Release**: the upload to Cloudflare and the owner's playtest.
+3. **The match** (T396): pitch, commentary, half time, bench with substitutions, quick result, round results.
+4. **The team during the match**: tactics, positions and marks at the stops, and the squad at the menu before the match.
+5. **Release**: the upload to Cloudflare and the owner's playtest.

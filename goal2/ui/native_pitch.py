@@ -11,6 +11,7 @@ from PySide6.QtCore import Qt
 
 from goal2.core.views import Memory
 from goal2.desktop.match_view import Display, SPEEDS
+from goal2.desktop.native_match_model import NativeEventNames, SubstitutionOffers, lineups, watched_state
 from goal2.desktop.watched import pitch_identity
 from goal2.engine.original_match.image import Image
 from goal2.game.native_choice import opportunity_duration
@@ -26,89 +27,7 @@ BENCH_STOPS = ('half_time', 'pause', 'substitution', 'extra_time', 'substitution
 SUBSTITUTION_QUEUED = 'Substitution requested. Open the bench at the next stoppage.'
 
 
-def watched_state(image, identities):
-    """[designed: T356, #570] Decoder-only state of a watched computer match: both squads and the roles come from the route
-    boundary's own memory, the names and renames from the career's identity (the pre-match view does this for a managed match)."""
-    from goal2.game.state import GameState
-    managed = image.managed_countries()[0]
-    squad = list(image.squad(managed))
-    countries = list(image.countries())
-    state = GameState(list(image.players()), countries, managed, squad, image.rd(0x7B62), image.rd(0x8336), {}, b'',
-                      image.memory_component(), starting_eleven=squad[:11], country_tactics=countries[managed][0x2D])
-    state.player_renames = deepcopy(identities.player_renames)
-    state.manager_name = identities.manager_name
-    return state
-
-
-def lineups(state, sides, name):
-    """[T386, #1194] Both sides' formation and eleven as the match menu lists them (`MenuScreen._lineup`), for the goals saved
-    from a watched match. [confirmed: F008, F024] The first eleven words of a country's record are its eleven."""
-    from goal2.game import roles
-    codes, lines = roles.tables(state)
-    result = {}
-    for side, country in enumerate(sides):
-        record = state.countries[country]
-        eleven = [int.from_bytes(record[2 * k:2 * k + 2], 'little') for k in range(11)]
-        positions = [state.players[word][6] for word in eleven]
-        formation = '-'.join(str(sum(1 for p in positions if p < 14 and lines[p] == line)) for line in (1, 2, 3))
-        result[str(side)] = (formation, [(codes[p] if p < 14 else '?', name(word)) for word, p in zip(eleven, positions)])
-    return result
-
-
-class NativeEventNames:
-    """[designed: #1144] Rename only the presentation copy of a native match event."""
-
-    def __init__(self, image, goaldat, driver):
-        from goal2.desktop.core_names import NamesPolicy
-        from goal2.engine.original_match.image import names_and_templates
-
-        self.driver = driver
-        self.kickoff = Memory(image)
-        self.policy = NamesPolicy(goaldat) if goaldat is not None else None
-        self.templates = () if self.policy is None else names_and_templates(
-            self.kickoff.read_bytes, image.DS, image.far)[1]
-        self._memory = self._resolver = None
-
-    def names(self, word):
-        memory = self.driver.names_memory
-        if self._resolver is None or self._memory is not memory:
-            self._memory = memory
-            self._view = self.kickoff if memory is None else Memory(Image.from_memory_component(memory))
-            if self.policy is not None:
-                self._resolver = self.policy.resolver(self._view, self.driver.name_intent)
-        original = self._view.raw_player_name(word)
-        return original, original if self._resolver is None else self._resolver(word, original)
-
-    def event(self, event):
-        from goal2.engine.original_match.image import N_PLAYERS
-        from goal2.game.pool_names import FIRST
-
-        rendered = deepcopy(event)
-        data = rendered['data']
-        if event['kind'] == 'commentary':
-            players, template = data.get('players'), data.get('template')
-            if (isinstance(players, (list, tuple)) and len(players) == 2
-                    and type(template) is int and 0 <= template < len(self.templates)):
-                text = self.templates[template]
-                # [confirmed: Match._flush, commentary ring] Unused player words need not identify a player.
-                named = [(marker, word) for marker, word in zip(('\x01', '\x02'), players) if marker in text]
-                if (all(type(word) is int and 0 <= word < N_PLAYERS for _, word in named)
-                        and any(word >= FIRST for _, word in named)):
-                    for marker, word in named:
-                        surname = self.names(word)[1].partition(' ')[2] if word else ''
-                        text = text.replace(marker, f' {surname} ')
-                    data['text'] = ' '.join(text.split())
-        else:
-            for id_field, name_field in (('player', 'name'), ('off', 'off_name'), ('on', 'on_name')):
-                word = data.get(id_field)
-                if type(word) is int and FIRST <= word < N_PLAYERS and name_field in data:
-                    original, shown = self.names(word)
-                    if data[name_field] == original.partition(' ')[2]:
-                        data[name_field] = shown.partition(' ')[2]
-        return rendered
-
-
-class NativePitchController:
+class NativePitchController(SubstitutionOffers):
     """Presentation adapter; the native driver alone consumes its reply queue."""
 
     def __init__(self, model, native, connection=None, *, name_intent=None):
@@ -148,7 +67,6 @@ class NativePitchController:
         self._dropped = self._refused = 0; self._bench_requested = False; self.bench_retry = False
         self.substitution_flow = False   # [T385] the pause asked for belongs to Enter's substitution request, which asks again itself
         self.substitution_requested = False
-        self._offers_from = 0        # [T388] the answers given up to the last shown offer's
         self.effects = None
 
     @property
@@ -270,32 +188,6 @@ class NativePitchController:
         if self.goal is not None or self.notice is not None or self._reading: return
         self.goal_window.clear()
         self.driver.quick_result(); self.note = HANG_ON
-
-    def passes_offer(self, data):
-        """[designed: owner playtest, #1202; T388] After R an ordinary substitution offer is passed at once, with no notice and no wait.
-
-        [confirmed: goal2-archaeology static/goal-exe/named/seg_0791_08.c, 0791:8062 `check_substitutions`; seg_0791_12.c, 0791:D733] the
-        original offers a substitution while its request byte DS:9B40 is set, at each dead ball of a watched half and at each
-        minute without a goal of a quick one; a pass leaves the byte set, so a quick result asks again every minute. [confirmed:
-        seg_0791_07.c, 0791:7FCF `timed_notice`] With no key it plays on by itself after the notice's time, which is the answer
-        given here: the match is the original's, without the waits. Two offers are still shown: a missing goalkeeper, whose menu
-        8062 opens whatever the key, and [designed: owner, 2026-12-23, #1204] the first one after the player's own request, made
-        before R or after it, for the original's time. An injury's offers are passed."""
-        return (self.quick and data.get('context') == 'substitution_opportunity' and data.get('keeper_unavailable') is False
-                and not self._own_request())
-
-    def _own_request(self):
-        """Whether the player asked for a substitution and has not been shown an offer, changed the team or cancelled since."""
-        for _, values in reversed(self.driver.choices[self._offers_from:]):
-            if values.get('substitutions'):
-                return False
-            if 'request_substitution' in values:
-                return values['request_substitution']
-        return False
-
-    def offer_answered(self):
-        """A shown offer was answered: after R, the next ones are passed until the player asks again."""
-        self._offers_from = len(self.driver.choices)
 
     @property
     def has_bench(self):

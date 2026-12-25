@@ -38,6 +38,7 @@ import math
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QFrame
 
+from goal2.desktop.native_match_model import substitution_text  # noqa: F401
 from goal2.ui import cells, theme
 from goal2.ui.cells import CellLabel, CellPara
 from goal2.ui.screen import Clickable
@@ -321,25 +322,6 @@ def score_line(names, score, minute):
     """'Norway 0 - 1 Holland, 83′' with the home side first, as the pitch's header. [designed: s18-match-stop.png]"""
     from goal2.ui.pitch import HOME
     return f"{names[HOME]} {score[HOME]} - {score[1 - HOME]} {names[1 - HOME]}, {minute}′"
-
-
-def substitution_text(model, decision):
-    """The SUBSTITUTION OPPORTUNITY's detail: who is injured, or the substitutions asked for at a pause.
-    [confirmed: the kit's Match._on_notice: the original offers the notice after an injury or a requested
-    substitution (0791:8062)]"""
-    from goal2.ui.squad_card import full_name
-    data = decision.data
-    injured = [w for w in data.get("injured") or [] if w in (data.get("eleven") or [])]
-    parts = []
-    if injured:
-        parts.append(", ".join(full_name(model, w) for w in injured) + (" is" if len(injured) == 1 else " are")
-                     + " injured.")
-    if data.get("requested"):
-        parts.append("Your requested substitutions can be made now.")
-    if data.get("refused"):
-        # [confirmed: the kit's Match._on_menu] the original refused the eleven: offered again, with its message
-        parts.append(f"The original refused the eleven: {data['refused']}.")
-    return " ".join(parts) or "Your side may make a substitution."
 
 
 def opponent_text(model, event):

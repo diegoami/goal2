@@ -13,14 +13,25 @@ from pathlib import Path
 SHIRTS = 0x9D80         # [confirmed: F008/F002, original 1771:157D; T200] three colours a country, as goal2/ui/kits.py's TABLE
 
 
+def page_card(shown, player):
+    """A player's card (goal2/game/player_card.py) as the page draws it."""
+    fields = ("full_name", "age", "caps", "goals", "height", "foot", "position", "club_position", "cards", "readiness", "skills", "tactics", "mark")
+    return dict({name: shown[name] for name in fields}, player=player, code=shown["role"], line=shown["line"], stars=shown["performance_bar"],
+                characteristics=[[name, word, bar] for name, word, bar, _ in shown["characteristics"]])
+
+
 class Host:
     REQUESTS = ("load", "opening", "browse", "card", "start", "desk", "squad", "position", "own_tactic", "pick", "move", "fill", "assistant",
-                "team", "team_tactic", "fixtures", "watch", "friendly", "opponents", "save", "not_kept", "open", "close")
+                "team", "team_tactic", "fixtures", "watch", "friendly", "opponents", "save", "not_kept", "open", "close",
+                "round", "kick_off", "play", "answer", "finish", "leave")
+
+    DURING = ("kick_off", "play", "answer", "finish", "leave", "load")       # what the page may ask while a round is played
 
     def __init__(self, folder):
         self.goal_dat_path = Path(folder) / "GOAL.DAT"
         self.goal_dat = self.tables = self.clock = self.career = None
         self.worlds = {}
+        self.day = None                 # the round being played (match.py)
         self.assisted = None            # the campaign and the revision the assistant left, for a second request on the same page (T183l)
 
     def request(self, name, text="{}"):
@@ -28,11 +39,13 @@ class Host:
         if name not in self.REQUESTS:
             raise ValueError(f"unknown request {name!r}")
         try:
+            if self.day is not None and name not in self.DURING:
+                raise ValueError("Finish the round first.")
             answer = getattr(self, name)(**json.loads(text))
         except ValueError as exc:       # the readers' and the engine's own refusals, in words for the player
             answer = {"error": str(exc)}
         if self.career is not None:
-            answer["unsaved"] = self.career.unsaved
+            answer["unsaved"] = self.career.unsaved or self.day is not None     # a round being played is lost with the page, too
         return json.dumps(answer, ensure_ascii=False)
 
     def load(self):
@@ -44,6 +57,7 @@ class Host:
         data = self.goal_dat_path.read_bytes()
         goaldat.load(data)              # refuses any other file
         self.goal_dat, self.tables = data, engine_tables.load()
+        self.leave()
         self.worlds, self.career = {}, None
         return {"ok": True, "compiled": _compiled.native is not None}
 
@@ -172,11 +186,7 @@ class Host:
         def row(source):
             if source["id"] is None:
                 return None
-            shown = card(model.state, source["id"], model.goaldat)
-            fields = ("full_name", "age", "caps", "goals", "height", "foot", "position", "club_position", "cards", "readiness", "skills",
-                      "tactics", "mark")
-            return dict({name: shown[name] for name in fields}, player=source["id"], code=source["role"], line=source["line"],
-                        stars=shown["performance_bar"], characteristics=[[name, word, bar] for name, word, bar, _ in shown["characteristics"]])
+            return dict(page_card(card(model.state, source["id"], model.goaldat), source["id"]), code=source["role"], line=source["line"])
         view = model.view()
         rows = view["players"][:20]
         for word in model.campaign.extra_squad:
@@ -305,6 +315,53 @@ class Host:
     def opponents(self):
         self._campaign()
         return {"countries": self.career.friendly_opponents()}
+
+    # -- the round (S14 to S20) ------------------------------------------------------------------------------------------
+    def _round(self, work):
+        """One step of the round. One that fails ends it, and the career stays as it was before *play next game*; a refused answer does not."""
+        from goal2.webapp.match import Refused
+        if self.day is None:
+            raise ValueError("No round is being played.")
+        try:
+            screens = work(self.day)
+        except Refused:
+            raise
+        except Exception:
+            self.leave()
+            raise
+        if isinstance(screens, list) and screens[-1]["screen"] == "desk":
+            self.day = None
+        return screens
+
+    def round(self):
+        """*Play next game*: the screens up to the first match, or to the desk when the round has none of the player's."""
+        from goal2.data import goaldat
+        from goal2.webapp.match import MatchDay
+        if self.career is None:
+            raise ValueError("No career is open.")
+        if self.career.desk_view(data_path=self.goal_dat_path).sacked:
+            raise ValueError("The manager has been dismissed.")
+        self.day = MatchDay(self.career, goaldat.load(self.goal_dat), self.goal_dat_path)
+        return {"screens": self._round(lambda day: day.begin())}
+
+    def kick_off(self, captain=None):
+        return {"screens": self._round(lambda day: day.kick_off(captain))}
+
+    def play(self, count, key=None):
+        return self._round(lambda day: day.play(count, key))
+
+    def answer(self, **chosen):
+        return self._round(lambda day: day.answer(**chosen))
+
+    def finish(self):
+        return {"screens": self._round(lambda day: day.finish())}
+
+    def leave(self):
+        """The round is given up: nothing of it is published."""
+        if self.day is not None:
+            self.day.close()
+            self.day = None
+        return {}
 
     # -- saved games (S02, S21) ----------------------------------------------------------------------------------------
     def _saved(self, path):

@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 
+from goal2.desktop.native_match_model import stopped_card
 from goal2.game.country_card import PLAYER_DEFAULTS, TEAM_TACTICS, card
 from goal2.game.player_card import card as player_card, readiness
 from goal2.ui import theme
@@ -14,24 +15,6 @@ from goal2.ui.s15_match_menu import MenuScreen
 from goal2.ui.s19_bench import (MAKE_NOW, MAKE_NOW_GREEN, NO_MORE, UNLIMITED, VIEW,
                                BenchAnswer, build_bench_layout)
 from goal2.ui.squad_card import colour, last_on_the_bar
-
-
-def stopped_card(state, data, view, word):
-    """[confirmed: goal2-archaeology static/goal-exe/named/seg_1771_03.c, 1771:42BC; mark-named-opponent.png] A player's card at a
-    verified stop, with the man he marks by name: one routine draws it on every page of the original. [T388] It was the bench's alone;
-    the taker's page said *Protect zone P* for a named man."""
-    player = player_card(state, word, data, in_match=True)   # [T380]
-    if word in view.squad and view.record(word)[6] >= 2:
-        target = view.marking_word(word)
-        if 0 < target < len(data.player_names):
-            protected = ' P' if view.record(word)[16] & 0x40 else ''
-            # [designed: owner playtest, 2026-12-20] the marked opponent's role code in brackets, as the squad
-            # strip prints it (roles.role), with the name the card already showed.
-            from goal2.game import roles
-            code = roles.role(state, view.record(target)[6])[0]
-            role = f' ({code})' if code != '?' else ''
-            player['mark'] = f'{data.player_initials[target]} {data.player_names[target]}{role}{protected}'
-    return player
 
 
 class NativeEditableStopScreen(NativeReviewScreen):

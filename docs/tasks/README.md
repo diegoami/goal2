@@ -587,3 +587,4 @@ operational status.
 - [T393](T393.md): the web app's shell: the build of the folder to upload, GOAL.DAT from the host or the player, a new career up to the desk (#1130).
 - [T394](T394.md): the faster engine, on the desktop and, with its compiled part, in the web app (goal2-archaeology T150, T151; #1130).
 - [T395](T395.md): the web app's career screens: squad, tactics, fixtures, and saves kept in the browser in the desktop's file format (#1130).
+- [T396](T396.md): the web app's match day: the pitch, the stops, the bench and the round's results, played by the desktop's own parts (#1130).

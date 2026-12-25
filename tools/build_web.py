@@ -30,9 +30,9 @@ OUT = ROOT / "dist" / "web"
 PYODIDE = {"version": "314.0.8", "url": "https://registry.npmjs.org/pyodide/-/pyodide-314.0.8.tgz",
            "sha256": "9a52704e0ae5b07aaacb8e4fed9f1658e8024694a078695ea45ac79dee4cefcb"}
 RUNTIME = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
-PACKAGES = ("core", "data", "desktop", "engine", "game", "webapp")
+PACKAGES = ("ai", "core", "data", "desktop", "engine", "game", "webapp")
 WINDOW = {"PySide6", "pygame", "unicorn"}       # what a browser does not have: a module that imports one of them stays out
-WITHOUT_WINDOW = ("goal2/ui/__init__.py", "goal2/ui/saves.py")     # the saved games' format, one for the desktop and the browser (T395)
+WITHOUT_WINDOW = ("goal2/ui/__init__.py", "goal2/ui/saves.py", "goal2/ui/kits.py")   # the saved games' format and the kits' rule, one for both (T395, T396)
 FONT = "PxPlus_IBM_VGA_8x16.ttf"
 COMPILED = ROOT / "goal2/webapp/engine"         # the engine's compiled part for the browser, and build.json, its record
 
