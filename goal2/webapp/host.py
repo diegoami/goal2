@@ -39,9 +39,9 @@ def team_page(image, country, opponent):
 class Host:
     REQUESTS = ("load", "opening", "browse", "card", "start", "desk", "squad", "position", "own_tactic", "pick", "move", "fill", "assistant",
                 "team", "team_tactic", "fixtures", "watch", "friendly", "opponents", "save", "not_kept", "open", "close",
-                "round", "menu", "kick_off", "play", "answer", "finish", "leave")
+                "round", "menu", "kick_off", "play", "answer", "finish", "leave", "record")
 
-    DURING = ("kick_off", "play", "answer", "finish", "leave", "load")       # what the page may ask while a round is played
+    DURING = ("kick_off", "play", "answer", "finish", "leave", "load", "record")       # what the page may ask while a round is played
     AT_MENU = ("menu", "squad", "position", "own_tactic", "pick", "move", "team", "team_tactic")     # and at the menu before its match, of that match
 
     def __init__(self, folder):
@@ -403,6 +403,13 @@ class Host:
         self._campaign()
         path = saves.write(self.career, self.goal_dat_path.with_name("saves"), name)
         return dict(self._saved(path), file=str(path))
+
+    def record(self, name, goal):
+        """[designed: T181, T398] A goal the page has shown, as the desktop's recording of that name (goal2/ui/replays.py), checked and written by the
+        same code. The worker hands the page the bytes of `file`; the page keeps them in the browser."""
+        from goal2.ui import replays
+        path = replays.write(self.goal_dat_path.with_name("recordings"), "goal", name, goal)
+        return {"name": replays.read(path)["name"], "file": str(path)}
 
     def not_kept(self):
         """The browser did not keep the last save: the career is unsaved again."""

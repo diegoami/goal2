@@ -1,8 +1,8 @@
 // [designed: T393, #1130] The web app's screens and their keys. Each screen is drawn on the 90 x 28 grid as goal2/ui draws it (docs/ui.md); what it
 // shows comes from host.py. A screen is a function that draws the page and returns its keys: [{ keys, caption, words, run, enter }].
-import { desk, question } from "./career.js";
+import { desk } from "./career.js";
 import { COLS, corner, dos, fit, frame, page, put, rule, runs, setGlyphs, strips, text, traits } from "./grid.js";
-import { bulletin } from "./parts.js";
+import { bulletin, question } from "./parts.js";
 import { HANG_ON, ask, broken, busy, enter, key, load, savedGames, show, store, when } from "./shell.js";
 
 // -- S01 and S02 -------------------------------------------------------------------------------------------------

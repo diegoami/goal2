@@ -86,11 +86,17 @@ export async function busy(work, refused = broken) {
   try { return await work(); } catch (error) { if (drawn === at || !error.refusal) (error.refusal ? refused : broken)(error); }
 }
 
-// -- the browser's store: GOAL.DAT when the player gave it, and the saved games ------------------------------------
+// -- what the player prefers, kept in this browser ------------------------------------------------------------------
+/** `replay`: S15's automatic action replay, on as in a new career (t156-042); `muted`: the match's sound (F9). */
+export const settings = { replay: true, muted: false };
+try { Object.assign(settings, JSON.parse(localStorage.getItem("goal2") ?? "{}")); } catch { /* a browser that keeps nothing: these are for this visit */ }
+export function prefer(name, value) { settings[name] = value; try { localStorage.setItem("goal2", JSON.stringify(settings)); } catch { /* as above */ } }
+
+// -- the browser's store: GOAL.DAT when the player gave it, the saved games and the saved goals ----------------------
 let opened;
 const database = () => opened ??= new Promise((resolve, reject) => {
-  const opening = indexedDB.open("goal2", 2);
-  opening.onupgradeneeded = () => { for (const name of ["files", "saves"]) if (!opening.result.objectStoreNames.contains(name)) opening.result.createObjectStore(name); };
+  const opening = indexedDB.open("goal2", 3);
+  opening.onupgradeneeded = () => { for (const name of ["files", "saves", "goals"]) if (!opening.result.objectStoreNames.contains(name)) opening.result.createObjectStore(name); };
   opening.onsuccess = () => resolve(opening.result);
   opening.onerror = () => reject(opening.error);
 });
@@ -100,7 +106,7 @@ export async function store(name, call, ...args) {
   return new Promise((resolve, reject) => { transaction.oncomplete = () => resolve(asked.result); transaction.onerror = transaction.onabort = () => reject(transaction.error); });
 }
 /** The saved games, newest first; none in a browser that keeps nothing. */
-export const savedGames = async () => (await store("saves", "getAll").catch(() => [])).sort((a, b) => b.saved.localeCompare(a.saved));
+export const savedGames = async (name = "saves") => (await store(name, "getAll").catch(() => [])).sort((a, b) => b.saved.localeCompare(a.saved));
 /** The time a game was saved, as goal2/ui/saves.py's `when`. */
 export function when(saved) {
   const at = new Date(saved), now = new Date(), clock = [at.getHours(), at.getMinutes()].map(part => String(part).padStart(2, "0")).join(":");

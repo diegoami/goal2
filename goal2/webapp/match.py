@@ -12,11 +12,12 @@ import threading
 import time
 from types import SimpleNamespace
 
-from goal2.desktop.native_match_model import (HeldModel, NativeEventNames, NativeRoundIdentity, SubstitutionOffers, asks_watch, next_player_tactic, stopped_card,
+from goal2.desktop.native_match_model import (HeldModel, NativeEventNames, NativeRoundIdentity, SubstitutionOffers, asks_watch, lineups, next_player_tactic, stopped_card,
                                               substitution_text, suggested_captain, watched_state)
 from goal2.engine.original_match.image import Image
 from goal2.game.native_driver import NativeMatchDriver
 from goal2.game.native_season import NativeSeasonOwner
+from goal2.game.pool_names import FIRST
 from goal2.game.season import SeasonSession
 from goal2.game.season_worker import SeasonRequestError, SeasonWorker, validate_request
 from goal2.game.watched_jobs import MatchEngine
@@ -306,7 +307,7 @@ class MatchDay(SubstitutionOffers):
         self._offers_from, self._told, self._refused = 0, 0, 0
         self.wanted, self.requested, self.note = None, False, ""
         identity = pitch_identity(SimpleNamespace(state=state, goaldat=self.goaldat), fixture)
-        return {"screen": "pitch", **identity, "kind": kind_word(fixture.kind, fixture.stage), "kits": self._kits(image, sides), "order": DRAW_ORDER}
+        return {"screen": "pitch", "lineups": lineups(state, sides, lambda word: self._name(word)), **identity, "kind": kind_word(fixture.kind, fixture.stage), "kits": self._kits(image, sides), "order": DRAW_ORDER}
 
     def play(self, count, key=None):
         """The next `count` samples at most, with the events up to them, to the next stop or the end. `key`: "quick" (R), "bench" (Esc) or
@@ -347,8 +348,16 @@ class MatchDay(SubstitutionOffers):
             self._tick()
         self.driver.set_held(False)
 
+    def _name(self, word):
+        """[designed: T352, #1133, #1144] A player's name in the match, as goal2/ui/native_pitch.py's `goal_scorer`: a pool player's is the career's."""
+        original, shown = self.names.names(word)
+        return original if word < FIRST else shown
+
     def _told_so_far(self, frames, **more):
         events = [self.names.event(event) for event in self.driver.events_since(self._told)]
+        for event in events:
+            if event["kind"] == "goal" and event["data"].get("player"):
+                event["data"]["scorer"] = self._name(event["data"]["player"])
         self._told += len(events)
         return {"frames": frames, "events": events, "note": self.note, "requested": self.requested, **more}
 

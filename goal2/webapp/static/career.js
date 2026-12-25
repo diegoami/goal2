@@ -1,7 +1,8 @@
 // [designed: T393, T395, #1130] The screens of an open career: the desk (S06), the fixture list (S11) and saving (S21), drawn as goal2/ui draws them. host.py makes every change; what a list may do comes from it.
 import { COLS, corner, divider, frame, page, pair, put, stencil, text } from "./grid.js";
+import { goals } from "./goals.js";
 import { playRound } from "./match.js";
-import { say, upDown } from "./parts.js";
+import { over, question, say, upDown } from "./parts.js";
 import { squad, tactics } from "./team.js";
 import { HANG_ON, ask, busy, enter, key, savedGames, show, store, unsaved } from "./shell.js";
 
@@ -55,7 +56,7 @@ export async function desk(leave, note = "", on = 0) {
     show("desk", () => {
       paint();
       return [...upDown(on, options.length, i => { on = i; note = ""; draw(); }), key("t", "T", "team tactics", () => tactics(view.squad, back), { top: true }), key(" ", "Space", "squad", choose(4), { top: true }),
-        key("F7", "F7", "save", save(name => back(`Saved as “${name}”.`))), key("F10", "F10", "quit", quit), key([], "↑↓", "choose"),
+        key("F3", "F3", "goals", () => goals(back), { top: true }), key("F7", "F7", "save", save(name => back(`Saved as “${name}”.`))), key("F10", "F10", "quit", quit), key([], "↑↓", "choose"),
         enter(options[on][0][0].toUpperCase() + options[on][0].slice(1).replace(/ \(.*/, ""), choose(on))];
     }, { tone: "heading" });
   }
@@ -126,24 +127,6 @@ function opponents(countries, chosen, back, on = 0) {
 }
 
 // -- S21 ---------------------------------------------------------------------------------------------------------
-/** A box over the dimmed screen that `under` paints. */
-function over(under, title, rows) {
-  under();
-  put(page, "i", 0, 0, COLS, 26, "dim");
-  const box = frame(page, title, 21, 24 - rows, 48, rows + 1, "label");
-  box.classList.add("over");
-  return box;
-}
-/** A yes or no, Esc for neither. */
-export function question(under, title, words, yes, no, stay) {
-  show("question", () => {
-    const box = over(under, title, 5);
-    say(`${words} (Y/N)`, "bright", 0.125, 1, 47, 3, box);
-    [["Yes Y", 32, yes], ["No N", 40, no]].forEach(([label, col, run]) => { const button = put(box, "button", col, 5, label.length + 2, 1, "plate", ` ${label} `); button.tabIndex = -1; button.onclick = run; });
-    return [key("y", "Y", "yes", yes), key("n", "N", "no", no), key("Escape", "Esc", "back", stay)];
-  });
-}
-
 /** F7: the name of the saved game, kept in this browser; then `then(name)`. */
 function saveGame(under, last, then, stay) {
   let name = last ?? "", fresh = Boolean(last), problem = "";

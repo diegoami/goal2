@@ -59,7 +59,7 @@ engine, never loads it.
 
 ## The page, and how to try it
 [designed: T393] `goal2/webapp`: `static/` is the page (`grid.js` the 90 x 28 grid's parts, `shell.js` the requests, the keys and the store, `app.js` the screens up to the
-desk, `career.js` those of an open career, `match.js` those of a match day with `pitch.js`'s field, `team.js` the squad's and the tactics' for both, `parts.js` what they share, `worker.js` the Web
+desk, `career.js` those of an open career, `match.js` those of a match day with `pitch.js`'s field, `team.js` the squad's and the tactics' for both, `goals.js` the replays and the saved goals, `sound.js` the match's sounds, `parts.js` what they share, `worker.js` the Web
 Worker that holds Python) and `host.py`, with `match.py` for the match day, answers the page's requests in the worker, from the readers the desktop's screens use. No career rule is
 in the page. The colours and the line-art letters are written from `goal2/ui` by the build, so they have one source.
 
@@ -92,7 +92,12 @@ desktop's window leaves.
   pool, positions, a player's tactics and the man he marks can still change; the assistant and the empty extra places are the desk's. [confirmed: goal2-archaeology #754,
   0791:8062] At half time and at an offered stop the bench has substitutions, positions, a player's tactics and marks; at a pause his tactics, his mark and the request; the team's
   tactics are in the menu at every stop. Each change goes to the engine at once, and its refusal is said. The career has them when the round is published.
-- **Not yet**: a new name for a player, the goal questions and replays, the saved boards, sound, the other side's players and tactics.
+- **Goals** [designed: T398; confirmed: T156-R1 steps 175-178, 0791:0C65]: after a goal the match waits for *action replay?* and, after Y, *save this goal?*. The replay is the
+  last 600 samples shown at most, drawn again by the page; the engine plays nothing twice. **Ins** at a match menu turns the questions off and on. A saved goal is the desktop's
+  `.g2goal` file, written and checked by `goal2/ui/replays.py` and kept in IndexedDB; **F3** on the desk lists, plays, exports and removes them.
+- **Sound** [designed: #431, T398]: goal2's own kick and whistle, written by the build from `goal2/ui/match_sound.py`; **F9** mutes them. The kick has its own rule, since the
+  desktop's finds none in the engine's samples (#1215). No title tune: the desktop reads it from the player's GOAL.EXE, which the web app does not have. Ins and F9 are kept in localStorage.
+- **Not yet**: a new name for a player, the saved boards, the other side's players and tactics.
 
 ## Saved games in the browser
 [designed: T395] A save is the desktop's own `.native.g2game` file (docs/ui.md, "Saved games"), written and checked by the same code, `goal2/ui/saves.py`. The
@@ -107,4 +112,5 @@ says so, and the career stays unsaved. Leaving with changes that are not saved a
 2. **The career screens** (T395): main menu, squad, tactics, fixtures; saves in the browser (IndexedDB) with export and import.
 3. **The match** (T396): pitch, commentary, half time, bench with substitutions, quick result, round results.
 4. **The team during the match** (T397): tactics, positions and marks at the stops, and the squad at the menu before the match.
-5. **Release**: the upload to Cloudflare and the owner's playtest.
+5. **Goals and sound** (T398): replays, saved goals, the kick and the whistle.
+6. **Release**: the upload to Cloudflare and the owner's playtest.
