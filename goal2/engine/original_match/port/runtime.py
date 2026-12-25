@@ -30,6 +30,7 @@ flag is left as it came: a difference there is counted as scratch by the proof, 
 import struct
 
 from . import Registry
+from ._compiled import native
 from .mem import PortError, s16
 from .pilot import rand
 
@@ -59,33 +60,56 @@ def args(mem, n):
     return struct.unpack("<%dH" % n, mem.read(mem.ss_lin(sp + (4 if far else 2)), 2 * n))
 
 
+def write_runs(mem, pend):
+    """The stack words collected in `pend`, written to memory in order (later writes win), one write per run of bytes."""
+    at = mem._at(STACK_AT)
+    if len(pend) == 1:
+        addr, data = pend[0]
+        mem._write(addr, len(data), int.from_bytes(data, "little"), at)
+    else:
+        lo = min(a for a, _ in pend)
+        hi = max(a + len(d) for a, d in pend)
+        buf = bytearray(hi - lo)
+        seen = bytearray(hi - lo)
+        for a, d in pend:
+            buf[a - lo:a - lo + len(d)] = d
+            seen[a - lo:a - lo + len(d)] = b"\x01" * len(d)
+        i, n = 0, hi - lo
+        while i < n:
+            if seen[i]:
+                j = i
+                while j < n and seen[j]:
+                    j += 1
+                mem._write(lo + i, j - i, int.from_bytes(buf[i:j], "little"), at)
+                i = j
+            else:
+                i += 1
+    del pend[:]
+
+
 class Regs:
     """A routine's registers: read from the machine when first used, written back by store() (only those it set). The
     16-bit registers are masked at every assignment; `al` and `ah` are the halves of AX. SP and BP are the stack the
-    listing's code would have at this point (see the module doc); `push`, `enter`, `leave`, `local8`, `local16` write it,
-    collected and written to memory by flush()/store() in runs (one write for a frame's contiguous words): a direct write of
-    the port to its own frame's locals is preceded by flush()."""
+    listing's code would have at this point (see the module doc); `push`, `enter`, `leave`, `local8`, `local16` write it.
+    [T150] On the plain engine these words go to memory at once when no listener watches the stack's segment; elsewhere they
+    are collected and written by flush()/store() in runs (one write for a frame's contiguous words): a direct write of the
+    port to its own frame's locals is preceded by flush()."""
     _NAMES = ("ax", "bx", "cx", "dx", "si", "di", "es", "sp", "bp")
-    _NAME_SET = frozenset(_NAMES)       # T117: the same names, for the membership tests on every access
-    __slots__ = ("_mem", "_v", "_dirty", "_flags_on", "_flags_off", "_ss", "_pending", "_bps", "_fresh")
+    _NAME_SET = frozenset(_NAMES)
+    __slots__ = ("_mem", "_flags_on", "_flags_off", "_ss", "_pending", "_bps", "_fresh", "_dirty", "_raw") + tuple("_" + n for n in _NAMES)
 
     def __init__(self, mem, resumed=False):
-        """resumed: after a guest call the machine's SP is where the port left it (stored before the call); else it is
-        the entry's, which the port frame has (no read)."""
-        # Plain slot assignments: Regs has no __setattr__ of its own since T117.
         self._fresh = not resumed
         self._mem = mem
-        self._v = {}
-        self._dirty = set()
-        self._flags_on = 0
-        self._flags_off = 0
-        self._ss = None
+        self._ax = self._bx = self._cx = self._dx = self._si = self._di = self._es = self._sp = self._bp = None
+        self._dirty = self._flags_on = self._flags_off = 0
         self._pending = []
         self._bps = []
-
-    def __getattr__(self, name):
-        # T117: the registers are properties (below); this is reached for any other missing name only.
-        raise AttributeError(name)
+        raw = mem.stack_raw
+        if raw is None:
+            self._ss = self._raw = None
+        else:
+            self._ss, self._raw = raw()
 
     @property
     def al(self):
@@ -93,7 +117,8 @@ class Regs:
 
     @al.setter
     def al(self, v):
-        self.ax = (self.ax & 0xFF00) | (v & 0xFF)
+        self._ax = (self.ax & 0xFF00) | (v & 0xFF)
+        self._dirty |= 1
 
     @property
     def ah(self):
@@ -101,136 +126,244 @@ class Regs:
 
     @ah.setter
     def ah(self, v):
-        self.ax = (self.ax & 0xFF) | ((v & 0xFF) << 8)
+        self._ax = (self.ax & 0xFF) | ((v & 0xFF) << 8)
+        self._dirty |= 1
 
     @property
     def ss(self):
         v = self._ss
         if v is None:
-            v = self._mem.reg("ss")
-            object.__setattr__(self, "_ss", v)
+            v = self._ss = self._mem.reg("ss")
         return v
 
-    # -- the stack ---------------------------------------------------------------------------------------------------
-    def _put(self, off, data):
-        self._pending.append((self.ss * 16 + (off & M16), data))
-
+    # -- the stack
+    # Each bit of _dirty is a name's place in _NAMES (AX 1 ... ES 64, SP 128, BP 256).
     def push(self, value):
-        sp = (self.sp - 2) & M16
-        self._pending.append((self.ss * 16 + sp, (value & M16).to_bytes(2, "little")))
-        self.sp = sp
+        sp = self._sp
+        if sp is None:
+            sp = self.sp
+        self._sp = sp = (sp - 2) & 0xFFFF
+        self._dirty |= 128
+        raw = self._raw
+        if raw is not None:
+            a = self._ss * 16 + sp
+            raw[a] = value & 0xFF
+            raw[a + 1] = value >> 8 & 0xFF
+        else:
+            self._pending.append((self.ss * 16 + sp, (value & M16).to_bytes(2, "little")))
 
     def enter(self, size=0):
         """push bp; mov bp, sp; sub sp, size."""
-        bp = self.bp
+        bp = self._bp
+        if bp is None:
+            bp = self.bp
         self._bps.append(bp)
         self.push(bp)
-        self.bp = self.sp
-        self.sp = self.sp - size
+        self._bp = sp = self._sp
+        self._sp = (sp - size) & 0xFFFF
+        self._dirty |= 384
 
     def leave(self):
         """mov sp, bp; pop bp."""
-        self.sp = self.bp
+        sp = self.bp
         if self._bps:
-            self.bp = self._bps.pop()
+            self._bp = self._bps.pop()
         else:                                          # after a guest call: the frame was written to memory
             self.flush()
-            self.bp = self._mem.u16(self._mem.ss_lin(self.sp))
-        self.sp = self.sp + 2
+            self._bp = self._mem.u16(self._mem.ss_lin(sp))
+        self._sp = (sp + 2) & 0xFFFF
+        self._dirty |= 384
 
     def local8(self, off, value):
-        self._pending.append((self.ss * 16 + ((self.bp + off) & M16), bytes((value & 0xFF,))))
+        raw = self._raw
+        if raw is not None:
+            raw[self._ss * 16 + ((self.bp + off) & 0xFFFF)] = value & 0xFF
+        else:
+            self._pending.append((self.ss * 16 + ((self.bp + off) & M16), bytes((value & 0xFF,))))
 
     def local16(self, off, value):
-        self._pending.append((self.ss * 16 + ((self.bp + off) & M16), (value & M16).to_bytes(2, "little")))
+        raw = self._raw
+        if raw is not None:
+            a = self._ss * 16 + ((self.bp + off) & 0xFFFF)
+            raw[a] = value & 0xFF
+            raw[a + 1] = value >> 8 & 0xFF
+        else:
+            self._pending.append((self.ss * 16 + ((self.bp + off) & M16), (value & M16).to_bytes(2, "little")))
+
+    def _put(self, off, data):
+        raw = self._raw
+        a = self.ss * 16 + (off & M16)
+        if raw is not None:
+            raw[a:a + len(data)] = data
+        else:
+            self._pending.append((a, data))
 
     def flush(self):
-        """The stack words collected so far, written to memory in order (later writes win), one write per run of bytes."""
-        pend = self._pending
-        if not pend:
-            return
-        mem = self._mem
-        at = mem._at(STACK_AT)
-        if len(pend) == 1:
-            addr, data = pend[0]
-            mem._write(addr, len(data), int.from_bytes(data, "little"), at)
-        else:
-            lo = min(a for a, _ in pend)
-            hi = max(a + len(d) for a, d in pend)
-            buf = bytearray(hi - lo)
-            seen = bytearray(hi - lo)
-            for a, d in pend:
-                buf[a - lo:a - lo + len(d)] = d
-                seen[a - lo:a - lo + len(d)] = b"\x01" * len(d)
-            i, n = 0, hi - lo
-            while i < n:
-                if seen[i]:
-                    j = i
-                    while j < n and seen[j]:
-                        j += 1
-                    mem._write(lo + i, j - i, int.from_bytes(buf[i:j], "little"), at)
-                    i = j
-                else:
-                    i += 1
-        del pend[:]
+        """The stack words collected so far, written to memory."""
+        if self._pending:
+            write_runs(self._mem, self._pending)
 
-    # -- flags -------------------------------------------------------------------------------------------------------
+    # -- flags
     def cld(self):
-        object.__setattr__(self, "_flags_off", self._flags_off | DF)
-        object.__setattr__(self, "_flags_on", self._flags_on & ~DF)
+        self._flags_off |= DF
+        self._flags_on &= ~DF
 
     def std(self):
-        object.__setattr__(self, "_flags_on", self._flags_on | DF)
-        object.__setattr__(self, "_flags_off", self._flags_off & ~DF)
+        self._flags_on |= DF
+        self._flags_off &= ~DF
 
     def arith(self, bits):
         """The six arithmetic flags as the listing's last flag-setting instruction leaves them."""
-        object.__setattr__(self, "_flags_on", (self._flags_on & ~ARITH) | bits)
-        object.__setattr__(self, "_flags_off", self._flags_off | (ARITH & ~bits))
+        self._flags_on = (self._flags_on & ~ARITH) | bits
+        self._flags_off |= ARITH & ~bits
 
     def reload(self):
         """After a call of the original's code: its registers are what the callee left."""
-        self._v.clear()
-        self._dirty.clear()
+        self._ax = self._bx = self._cx = self._dx = self._si = self._di = self._es = self._sp = self._bp = None
+        self._dirty = 0
 
     def store(self, stack=False):
         """The stack words and the registers set, written to the machine. SP and BP only with stack=True (before a guest
         call: PortFrame puts them back at the port's return)."""
-        self.flush()
-        for name in self._dirty:
-            if stack or (name != "sp" and name != "bp"):
-                self._mem.set_reg(name, self._v[name])
-        self._dirty.clear()
+        if self._pending:
+            self.flush()
+        d = self._dirty
+        self._dirty = 0
+        mem = self._mem
+        regs = mem.plain_registers
+        if regs is not None:
+            if d & 1: regs["eax"] = regs["eax"] & 0xFFFF0000 | self._ax
+            if d & 2: regs["ebx"] = regs["ebx"] & 0xFFFF0000 | self._bx
+            if d & 4: regs["ecx"] = regs["ecx"] & 0xFFFF0000 | self._cx
+            if d & 8: regs["edx"] = regs["edx"] & 0xFFFF0000 | self._dx
+            if d & 16: regs["esi"] = regs["esi"] & 0xFFFF0000 | self._si
+            if d & 32: regs["edi"] = regs["edi"] & 0xFFFF0000 | self._di
+            if d & 64: regs["es"] = self._es
+            if stack:
+                if d & 128: regs["esp"] = regs["esp"] & 0xFFFF0000 | self._sp
+                if d & 256: regs["ebp"] = regs["ebp"] & 0xFFFF0000 | self._bp
+        else:
+            for i, name in enumerate(self._NAMES):
+                if d >> i & 1 and (stack or i < 7):
+                    mem.set_reg(name, getattr(self, "_" + name))
         if self._flags_on or self._flags_off:
-            f = self._mem.reg("eflags")
-            self._mem.set_reg("eflags", (f & ~self._flags_off) | self._flags_on)
-            object.__setattr__(self, "_flags_on", 0)
-            object.__setattr__(self, "_flags_off", 0)
+            f = mem.reg("eflags")
+            mem.set_reg("eflags", (f & ~self._flags_off) | self._flags_on)
+            self._flags_on = self._flags_off = 0
 
-
-
-def _register_property(name):
-    """[T117] A Regs register as a property, doing what Regs.__getattr__/__setattr__ did: read from the
-    machine when first used (SP of a fresh frame from the entry), masked to 16 bits at every assignment."""
-    def get(self):
-        v = self._v.get(name)
+    @property
+    def ax(self):
+        v = self._ax
         if v is None:
-            if name == "sp" and self._fresh:
-                v = self._mem._entries[-1][0]
-            else:
-                v = self._mem.reg(name) & M16
-            self._v[name] = v
+            v = self._ax = self._mem.reg("ax") & M16
         return v
 
-    def put(self, value):
-        self._v[name] = value & M16
-        self._dirty.add(name)
-    return property(get, put)
+    @ax.setter
+    def ax(self, value):
+        self._ax = value & 0xFFFF
+        self._dirty |= 1
+
+    @property
+    def bx(self):
+        v = self._bx
+        if v is None:
+            v = self._bx = self._mem.reg("bx") & M16
+        return v
+
+    @bx.setter
+    def bx(self, value):
+        self._bx = value & 0xFFFF
+        self._dirty |= 2
+
+    @property
+    def cx(self):
+        v = self._cx
+        if v is None:
+            v = self._cx = self._mem.reg("cx") & M16
+        return v
+
+    @cx.setter
+    def cx(self, value):
+        self._cx = value & 0xFFFF
+        self._dirty |= 4
+
+    @property
+    def dx(self):
+        v = self._dx
+        if v is None:
+            v = self._dx = self._mem.reg("dx") & M16
+        return v
+
+    @dx.setter
+    def dx(self, value):
+        self._dx = value & 0xFFFF
+        self._dirty |= 8
+
+    @property
+    def si(self):
+        v = self._si
+        if v is None:
+            v = self._si = self._mem.reg("si") & M16
+        return v
+
+    @si.setter
+    def si(self, value):
+        self._si = value & 0xFFFF
+        self._dirty |= 16
+
+    @property
+    def di(self):
+        v = self._di
+        if v is None:
+            v = self._di = self._mem.reg("di") & M16
+        return v
+
+    @di.setter
+    def di(self, value):
+        self._di = value & 0xFFFF
+        self._dirty |= 32
+
+    @property
+    def es(self):
+        v = self._es
+        if v is None:
+            v = self._es = self._mem.reg("es") & M16
+        return v
+
+    @es.setter
+    def es(self, value):
+        self._es = value & 0xFFFF
+        self._dirty |= 64
+
+    @property
+    def sp(self):
+        v = self._sp
+        if v is None:
+            v = self._sp = self._mem._entries[-1][0] if self._fresh else self._mem.reg("sp") & M16
+        return v
+
+    @sp.setter
+    def sp(self, value):
+        self._sp = value & 0xFFFF
+        self._dirty |= 128
+
+    @property
+    def bp(self):
+        v = self._bp
+        if v is None:
+            v = self._bp = self._mem.reg("bp") & M16
+        return v
+
+    @bp.setter
+    def bp(self, value):
+        self._bp = value & 0xFFFF
+        self._dirty |= 256
 
 
-for _name in Regs._NAMES:
-    setattr(Regs, _name, _register_property(_name))
-del _name
+PythonRegs = Regs
+if native is not None:            # T151: the same registers as C data
+    Regs = native.Regs
+
 
 def invoke(mem, R, cs_paragraph, ret_ip, core, *args, pushes=()):
     """`push w1; ... push wn; push cs; call core` (or `call far core`): the words, the segment (None for a near call) and

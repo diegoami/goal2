@@ -42,10 +42,20 @@ of both matches, the state after each round.
 | Rest of the round | 0.3 s | 2.0 s |
 | Own match with R at the start | 3.0 s | 17.5 s |
 
-- [derived] Only the watched match is slow: about 6 frames a second, under the slowest speed setting (10; normal is 60). Everything else is a short
+- [measured: T394, goal2-archaeology `notes/T151/chromium-career.json`, 2026-12-25, other jobs beside it] **With the faster engine (T394) the same
+  career takes, in Chromium: new career 3.3 s, own match with the pitch 135 s (2 min 15 s), own match with R 3.2 s**, every hash unchanged.
+- [derived] In the table, only the watched match is slow: about 6 frames a second, under the slowest speed setting (10; normal is 60). Everything else is a short
   wait. The 390 s above were another match, without frames, under Node.
 - Memory: 108 MB. Goal2's own files are 0.9 MB zipped; Pyodide is about 13 MB before the transfer's compression.
 - Not measured: Firefox, Safari, a phone, a slow connection.
+
+## The faster engine
+[designed: owner, 2026-12-25; T394; goal2-archaeology T150, T151] The vendored engine reads and writes its registers and memory on shorter paths, for the
+desktop too. In the browser those parts run as C: `goal2/webapp/engine` holds the module built from the vendored
+`goal2/engine/original_match/port/_fast.pyx`, and `build.json` its hashes and versions. The build puts it beside its source in `goal2.zip`, and
+refuses it when the source, the module or Pyodide's version has changed. To build it again: Emscripten and Pyodide's cross-build headers at the
+versions in `build.json`, then goal2-archaeology's `tools/build_fast_engine.py --wasm`; the same source gives the same bytes. PyPy, the desktop's
+engine, never loads it.
 
 ## The page, and how to try it
 [designed: T393] `goal2/webapp`: `static/` is the page (`grid.js` the 90 x 28 grid's parts, `app.js` the screens and their keys, `worker.js` the Web

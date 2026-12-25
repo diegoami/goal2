@@ -33,6 +33,9 @@ class Mem:
     set_reg(name, value); lin(address 'SSSS:OOOO') -> linear; seg(paragraph) -> runtime segment; DS; and, for the
     kit's sites, _site(address), _key(site), _keypressed(site)."""
 
+    stack_raw = None            # [T150] the plain engine's short cuts (port/engine.py); None: the ordinary path
+    plain_registers = None
+
     # -- reads ---------------------------------------------------------------------------------------------
     def u8(self, linear):
         return self.read(linear, 1)[0]

@@ -32,14 +32,16 @@ class Host:
         return json.dumps(answer, ensure_ascii=False)
 
     def load(self):
-        """Check the GOAL.DAT the page put at `goal_dat_path` [confirmed: F002 R001, its size and SHA-256]."""
+        """Check the GOAL.DAT the page put at `goal_dat_path` [confirmed: F002 R001, its size and SHA-256]. `compiled`: whether the engine runs with
+        its compiled part (T394); without it the results are the same and slower."""
         from goal2.data import goaldat
+        from goal2.engine.original_match.port import _compiled
         from goal2.game import engine_tables
         data = self.goal_dat_path.read_bytes()
         goaldat.load(data)              # refuses any other file
         self.goal_dat, self.tables = data, engine_tables.load()
         self.worlds, self.career = {}, None
-        return {"ok": True}
+        return {"ok": True, "compiled": _compiled.native is not None}
 
     @staticmethod
     def _start_year(year):

@@ -112,6 +112,19 @@ class Folder(unittest.TestCase):
         self.assertEqual([name for name in names if Path(name).suffix.lower() in FORBIDDEN], [])
         self.assertEqual(json.loads((self.out / "config.json").read_text()), {"goal_dat_url": "https://example.invalid/GOAL.DAT"})
 
+    def test_the_engines_compiled_part_is_the_one_of_the_vendored_source(self):
+        """T394: its module is in the zip beside its source, and a record that no longer fits stops the build."""
+        name = "goal2/engine/original_match/port/_fast.cpython-314-wasm32-emscripten.so"
+        self.assertEqual(zipfile.ZipFile(self.out / "goal2.zip").read(name), (build_web.COMPILED / Path(name).name).read_bytes())
+        self.assertNotIn("goal2/webapp/engine/build.json", zipfile.ZipFile(self.out / "goal2.zip").namelist())
+        for field in ("sha256", "source_sha256", "pyodide"):
+            stale = self.root / field
+            shutil.copytree(build_web.COMPILED, stale)
+            record = json.loads((stale / "build.json").read_text())
+            (stale / "build.json").write_text(json.dumps({**record, field: "other"}))
+            with self.subTest(field), patch.object(build_web, "COMPILED", stale), self.assertRaises(SystemExit):
+                build_web.compiled()
+
     def test_the_same_source_gives_the_same_files(self):
         self.assertEqual((self.out / "goal2.zip").read_bytes(), (self.again / "goal2.zip").read_bytes())
 
@@ -175,6 +188,7 @@ class Browser(unittest.TestCase):
 
     def test_a_new_career_reaches_the_desk(self):
         seen = self.seen
+        self.assertEqual(seen["compiled"], "true")          # T394: the engine's compiled part is in use
         self.assertIn("come later", seen["two"])
         self.assertEqual((seen["first"][:3], len(seen["first"])), (["Denmark", "Germany", "Holland"], 16))
         self.assertIn("Denmark", seen["kept"])

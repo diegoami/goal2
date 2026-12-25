@@ -44,7 +44,7 @@ class CompetitiveTests(accepted.CompetitiveTests):
 
 class ConsumerAcceptanceTests(unittest.TestCase):
     def test_exact_source_and_scenario_selector(self):
-        self.assertEqual(SOURCE, "eab86b089b28864f4ce670be68442f9fdedfaf92")
+        self.assertEqual(SOURCE, "eb80930f8d9412429170eddeff2e7eaf85316139")
         self.assertEqual(verify_vendor(), 54)
         for index in range(3):
             tree = selected_source("def main():\n scenarios = [1,2,3]\n assert True\n", index)

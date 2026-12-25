@@ -1,0 +1,11 @@
+{
+ "note": "[designed: T394] The engine's compiled part for the browser, built from goal2/engine/original_match/port/_fast.pyx by goal2-archaeology's tools/build_fast_engine.py --wasm. The build is reproducible: the same source and versions give the same bytes. tools/build_web.py refuses it when either hash differs.",
+ "module": "_fast.cpython-314-wasm32-emscripten.so",
+ "sha256": "9742aee906a174b95c77d080d958792f0c814ad75b1814291dd0177b0fa53275",
+ "source": "goal2/engine/original_match/port/_fast.pyx",
+ "source_sha256": "a3de2f139457e90963fbb31919c14d001172f1890f5297b1019b9eefea47fbd7",
+ "upstream": "eb80930f8d9412429170eddeff2e7eaf85316139",
+ "cython": "3.3.2",
+ "emscripten": "5.0.3",
+ "pyodide": "314.0.8"
+}
