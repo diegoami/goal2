@@ -6,21 +6,50 @@ Poor performance is accepted at first. **GOAL.DAT is not a requirement for the p
 ## GOAL.DAT, and rule 14
 [designed: owner, 2026-12-16, confirmed in the session] **The repository and its releases stay clean**: no GOAL2 byte is committed or published
 as a release asset (CLAUDE.md rule 14 is unchanged). The web build fetches GOAL.DAT from **a URL the deployment configures** (same origin, or a
-CORS-enabled host). The owner puts the file on that host; no session uploads it. The file is 44,040 bytes. Open, the owner's: whether to host the file
-unchanged or only what the game reads from it (a derived extract, as `ds.hex` and `code_data.hex` are, owner 2026-10-31), whether "bring your own
-file" stays as a fallback, and which host serves the app.
+CORS-enabled host). The owner puts the file on that host; no session uploads it. The file is 44,040 bytes. The choices left
+open then were made on 2026-12-24, below.
 
 ## How the engine runs
 - **A. Pyodide** (CPython compiled to WebAssembly), the Python game layer and the sealed engine unchanged, the engine in a Web Worker; the worker's
   request/reply messages map to `postMessage`. [measured: 2026-12-16, one watched match of 1079 events (reference savestate, Fixture(7, 19, 21),
   seed 257), in-process, same container] Pyodide 314.0.8 (CPython 3.14) under Node 22: **390.1 s** and a final memory **identical** to PyPy's
-  (sha256 `e4f9f700b98282f5...`); PyPy 3.11 91.3 s; CPython 3.13 (worker process) 213.3 s. Not measured: a real browser, other devices, a Web Worker's
-  overhead, memory, how much of a round's other matches need the engine.
+  (sha256 `e4f9f700b98282f5...`); PyPy 3.11 91.3 s; CPython 3.13 (worker process) 213.3 s. A real browser was measured on 2026-12-24, below.
 - **B. Rust compiled to WebAssembly**: needs goal2rust to become a complete engine with no Python at runtime (today a hybrid, 87 of 422 routines
   native, that cannot be built for wasm). Swaps in behind the same worker protocol.
 - The UI: PySide6 does not run in a browser; the screens of `goal2/ui` are redone in HTML/JS from the design mockups
   (`docs/design/ui-2026-11/mockups`); saves go to the browser (IndexedDB) with export and import; fresh careers only.
 
-## Open questions (the owner's)
-1. GOAL.DAT unchanged, an extract, or both with the bring-your-own fallback? 2. The host. 3. May a first browser release take minutes per watched
-match?
+## The owner's decisions of 2026-12-24 (#1130)
+[designed: owner, 2026-12-24]
+1. **GOAL.DAT**: the page loads the whole, unchanged file from the host; when that fails, the player picks their own copy.
+2. **Host**: Cloudflare, the app and GOAL.DAT from the owner's account. The owner uploads GOAL.DAT; it stays out of GitHub.
+3. **Speed**: a watched match may be slow in the first version. The Python engine runs unchanged under Pyodide (route A).
+4. **Scope**: a playable core first: new career, main menu, squad, tactics, fixtures, the match with half time and bench, results, save and
+   load. History, replays, renaming a player and the other extras come in later versions.
+
+## Measured in a browser
+[measured: T392, 2026-12-24, `measurements/T392-web-probe/`] A new career from GOAL.DAT and its first two rounds, through `SeasonWorker` in a
+Web Worker of headless Chromium 158, beside PyPy 3.11 on the same machine. **Every result is identical**: the new career, the events and frames
+of both matches, the state after each round.
+
+| Step | PyPy | Chromium |
+| --- | --- | --- |
+| Page start: runtime and files, from the same machine | - | 2.5 s |
+| New career | 4.3 s | 11.1 s |
+| Play, to the first match | 1.2 s | 2.9 s |
+| **Own match with the pitch** (4,493 frames) | 147 s | **741 s** (12 min 21 s) |
+| Rest of the round | 0.3 s | 2.0 s |
+| Own match with R at the start | 3.0 s | 17.5 s |
+
+- [derived] Only the watched match is slow: about 6 frames a second, under the slowest speed setting (10; normal is 60). Everything else is a short
+  wait. The 390 s above were another match, without frames, under Node.
+- Memory: 108 MB. Goal2's own files are 0.9 MB zipped; Pyodide is about 13 MB before the transfer's compression.
+- Not measured: Firefox, Safari, a phone, a slow connection.
+
+## Order of work
+[designed: main session, 2026-12-24] One task each, numbered when it starts:
+1. **The shell**: a build script that makes the folder to upload, the worker with `SeasonWorker`'s messages over `postMessage`, the start page,
+   GOAL.DAT from the configured URL or the player's file (checked by its hash), a new career up to the main menu. Tested with Playwright.
+2. **The career screens**: main menu, squad, tactics, fixtures; saves in the browser (IndexedDB) with export and import.
+3. **The match**: pitch, commentary, half time, bench, quick result, round results. The time per frame is profiled here first.
+4. **Release**: the upload to Cloudflare and the owner's playtest.
