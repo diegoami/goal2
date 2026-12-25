@@ -12,7 +12,7 @@ import threading
 import time
 from types import SimpleNamespace
 
-from goal2.desktop.native_match_model import (HeldModel, NativeEventNames, NativeRoundIdentity, SubstitutionOffers, asks_watch, stopped_card,
+from goal2.desktop.native_match_model import (HeldModel, NativeEventNames, NativeRoundIdentity, SubstitutionOffers, asks_watch, next_player_tactic, stopped_card,
                                               substitution_text, suggested_captain, watched_state)
 from goal2.engine.original_match.image import Image
 from goal2.game.native_driver import NativeMatchDriver
@@ -24,6 +24,7 @@ from goal2.game.watched_jobs import MatchEngine
 QUICK_STEP = .5         # seconds of a quick result before the page hears of it
 ROLES = {2: "corner", 3: "penalty", 4: "free kick", 5: "goal kick"}     # [confirmed: F030, DS:0A29]
 QUEUED = "Substitution requested. The bench opens at the next stoppage."
+EDITS = ("substitute", "request", "position", "club", "tactic", "team")
 BENCH = ("half_time", "extra_time", "substitution", "pause")
 
 
@@ -216,6 +217,7 @@ class MatchDay(SubstitutionOffers):
         from goal2.desktop.model import kind_word
         managed = self.season.managed_country
         return {"teams": [self._side(state, goaldat, country, eleven if country == managed else None) for country in reversed(sides)],
+                "side": goaldat.country_names[managed],
                 "kind": kind_word(self.fixture.kind, self.fixture.stage), "kits": self._kits(Image.from_memory_component(state.mem), sides)}
 
     @staticmethod
@@ -234,10 +236,41 @@ class MatchDay(SubstitutionOffers):
                 "captain": {"players": [page_card(self.model.card(word), word) for word in view.eleven], "current": current,
                             "available": list(view.captain_choices)}, "said": said}
 
-    def kick_off(self, captain):
-        """[confirmed: E031 C38] The captain, then the match; the original can refuse the eleven, and the menu stays."""
+    @property
+    def at_menu(self):
+        """Whether the match waits at the menu before kick-off, where the team can still be changed."""
+        return self.model is not None and self.controller is not None and self.controller.status == "ready"
+
+    def change(self, edit):
+        """[confirmed: archaeology T133-T137] One change to the team at the menu, made by the engine in the held match; what it has to say."""
+        try:
+            edit(self.model)
+        except ValueError as exc:
+            return str(exc)
+        return self._confirm()
+
+    def set_team_tactic(self, element):
+        self.controller.set_team_tactic(element, not self.model.team_tactics >> (element - 1) & 1)
+
+    def squad(self, said=""):
+        """S08 over the held match: the twenty and the places beside it, the pool, and every player's card with the man he marks."""
+        from goal2.webapp.host import page_card
+
+        def row(source):
+            return dict(page_card(self.model.card(source["id"]), source["id"]), code=source["role"], line=source["line"], marks=self.model.can_mark(source["id"]))
+        view = self.model.view()
+        rows = {source["id"]: source for source in view["players"]}
+        return {"country": view["country_name"], "capacity": self.squad_capacity, "held": True, "said": said,
+                "squad": [row(rows[word]) if word else None for word in view["squad_slots"]], "pool": [row(source) for source in self.model.pool_view()["reserves"]]}
+
+    def team(self):
+        from goal2.webapp.host import team_page
+        state, sides, country = self.model.state, self.controller.view.sides, self.season.managed_country
+        return team_page(Image.from_memory_component(state.mem), country, self.goaldat.country_names[sides[1 - sides.index(country)]])
+
+    def _confirm(self):
+        """The engine's answer to the pre-match menu, read; the original's refusal, or nothing."""
         controller, refusal = self.controller, ""
-        controller.play(captain=captain)
         while controller.status not in ("handoff", "ready", "lost"):
             kind, value = self.season.replies.get(timeout=60)
             controller.receive(kind, value)
@@ -245,9 +278,13 @@ class MatchDay(SubstitutionOffers):
                 refusal = next((event["data"]["refused"] for event in value.get("events", ()) if event["data"].get("refused")), refusal)
         if controller.status == "lost":
             raise ValueError(controller.message)
-        if controller.status == "ready":
-            return [self.menu(refusal or controller.message)]
-        return [self._kick_off()]
+        return refusal or controller.message
+
+    def kick_off(self, captain):
+        """[confirmed: E031 C38] The captain, then the match; the original can refuse the eleven, and the menu stays."""
+        self.controller.play(captain=captain)
+        said = self._confirm()
+        return [self.menu(said) if self.controller.status == "ready" else self._kick_off()]
 
     # -- S17 -------------------------------------------------------------------------------------------------------------
     def _kick_off(self):
@@ -373,8 +410,17 @@ class MatchDay(SubstitutionOffers):
             stop.update(self._match(state, goaldat, self.view.sides, self.view.eleven), left=data["substitutions_left"],
                         now=data["substitutions_now"] is True and context != "extra_time", requested=data.get("request_substitution"),
                         unlimited=self.fixture.kind == 1 or data["substitutions_left"] == 255,
-                        players=[word and dict(self._player(state, goaldat, word), hurt=word in injured) or None for word in words])
+                        players=[word and dict(self._player(state, goaldat, word), hurt=word in injured, marks=bool(self.view.marking_targets(word))) or None
+                                 for word in words],
+                        # [confirmed: 0791:8062, archaeology #754] positions at a legal substitution, a player's own tactics at a pause too
+                        positions=data["substitutions_now"] is True and context != "extra_time", own=context != "extra_time", team=self._team(state))
         return stop
+
+    def _team(self, state):
+        """The team's page (S10), from the stopped match's memory."""
+        from goal2.webapp.host import team_page
+        country, sides = self.view.managed_country, self.view.sides
+        return team_page(Image.from_memory_component(state.mem), country, self.goaldat.country_names[sides[1 - sides.index(country)]])
 
     def _player(self, state, goaldat, word):
         from goal2.webapp.host import page_card
@@ -393,15 +439,30 @@ class MatchDay(SubstitutionOffers):
                 "counters": [[label, values["counters"][key]] for key, label in COUNTERS],
                 "bars": [summary_bar(*pair) for pair in values["bars"]], "best": name(best) if best else ""}
 
-    def answer(self, decision, action, player=None, order=None, pair=None):
+    def _edit(self, action, player, pair, element):
+        """The one change that `action` asks for, as the engine takes it at a stop; None when there is nothing to change."""
+        if action == "substitute":
+            return {"substitutions": [pair]}
+        if action == "request":
+            return {"request_substitution": not self.view.snapshot.data["request_substitution"]}
+        if action == "team":
+            return {"tactics": {element: not self.view.snapshot.data["tactics"] >> (element - 1) & 1}}
+        if action == "tactic":
+            return next_player_tactic(self.view, player, element)
+        record = self.view.record(player)       # [confirmed: F008] +6 his position, +7 his club position
+        target = record[7] if action == "club" else (record[6] + 1) % 14
+        return {"positions": {player: target}} if target < 14 and target != record[6] else None
+
+    def answer(self, decision, action, player=None, order=None, pair=None, element=None):
         """The player's answer: "play" on, a "taker" (`player`, None for no key), an "order", an "offer" taken or "pass"ed, a substitution
-        (`pair`: off, on) or the "request" for one turned on or off. An edit answers with the stop it returns to."""
+        (`pair`: off, on), the "request" for one turned on or off, a `player`'s next "position" or his "club" position, the next step of his own
+        "tactic" (`element` 1 to 4, 5 the man he marks) or of the "team"'s. An edit answers with the stop it returns to."""
         driver = self.driver
         waiting = driver.waiting
         if waiting is None or waiting["decision"] != decision:
             raise Refused("The match has gone on since.")
         context = waiting["event"]["data"]["context"]
-        edit = action in ("substitute", "request")
+        edit = action in EDITS
         if action in ("taker", "order", "offer", "pass"):
             try:
                 driver.answer_choice(decision, {"taker": player} if action == "taker" else {"shootout_order": order} if action == "order"
@@ -413,8 +474,12 @@ class MatchDay(SubstitutionOffers):
         elif context == "post_match":
             driver.answer({"post_match_exit": True})
         else:
-            change = {"substitutions": [pair]} if action == "substitute" else {"request_substitution": not self.view.snapshot.data["request_substitution"]}
-            values = {"edit_only": True, **change} if edit else {}
+            values, before = {}, None
+            if edit:
+                change = self._edit(action, player, pair, element)
+                if change is None:
+                    return self._told_so_far([], stop=self._stop())
+                values, before = {"edit_only": True, **change}, self._held_values(player)
             try:
                 if context == "half_time":
                     driver.answer_half_time(values)
@@ -426,7 +491,14 @@ class MatchDay(SubstitutionOffers):
         if driver.status != "decision":
             return {}
         refused = next((event["data"].get("reason") for event in driver.events_since(self._told) if event["kind"] == "refused"), "")
-        return self._told_so_far([], stop=self._stop(driver.message or refused))
+        stop = self._stop(driver.message or refused)
+        if edit and player and not stop["said"] and self._held_values(player) == before:
+            stop["said"] = "The game kept it as it was."
+        return self._told_so_far([], stop=stop)
+
+    def _held_values(self, player):
+        """What an edit of a player can change: his record and the man he marks."""
+        return player and (self.view.record(player), player in self.view.squad and self.view.marking_word(player))
 
     def finish(self):
         """After the whistle: the match goes back to the round, which goes on to the next one or to its end."""

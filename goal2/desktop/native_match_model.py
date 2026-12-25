@@ -192,6 +192,23 @@ class NativeEventNames:
         return rendered
 
 
+def next_player_tactic(view, word, line):
+    """[confirmed: F010, 1771:4B61, 1771:49B8] The edit that steps a line of a player's own tactics (S09) at a verified stop: 1 to 4 from the
+    team's to his own two and back, 5 to the next man he can mark, the protected zone first; None when the line cannot step."""
+    if line > 4:
+        targets = view.marking_targets(word)
+        if not targets:
+            return None
+        current = view.marking_word(word)
+        inherited = view.snapshot.data['context'] == 'pause' and not view.record(word)[16] & 0x40
+        value = targets[(targets.index(current) + 1) % len(targets)] if not inherited and current in targets else targets[0]
+        return {'marking': {word: value}} if inherited or current != value else None
+    byte = view.record(word)[15]
+    personal = bool(byte & (1 << (line + 3)))
+    value = (None if byte & (1 << (line - 1)) else True) if personal else False
+    return {'own_tactics': {word: {line: value}}}
+
+
 class SubstitutionOffers:
     """[T388] Which substitution offers a match after R passes. Its user has `quick` and `driver`, the match's NativeMatchDriver."""
 

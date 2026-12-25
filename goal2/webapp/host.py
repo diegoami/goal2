@@ -20,12 +20,29 @@ def page_card(shown, player):
                 characteristics=[[name, word, bar] for name, word, bar, _ in shown["characteristics"]])
 
 
+def team_page(image, country, opponent):
+    """S10's page of `country`: its card's fields and the eight settings."""
+    from goal2.core import views
+    from goal2.desktop.native_team_info import read_card
+    from goal2.game.country_card import characteristic_view
+    card = read_card(image, country)
+    traits = card["characteristics"]
+    return {"country": card["name"], **{name: card[name] for name in ("status", "manager", "formation", "strips", "world", "top_world",
+                                                                      "continent", "continental", "top_continental")},
+            "skill": card["skill"] or "", "opponent": opponent,
+            "skills": [[bar["line"], bar["cells"]] for bar in card["team_skills"]["bars"]],
+            "averages": [[row["field"], row["text"]] for row in traits["numbers"]],
+            "characteristics": [[row["field"], cells] for row, cells in zip(traits["descriptors"], characteristic_view(traits["descriptors"]))],
+            "tactics": [{name: row[name] for name in ("element", "name", "word")} for row in views.team_tactics(image, country)["rows"]]}
+
+
 class Host:
     REQUESTS = ("load", "opening", "browse", "card", "start", "desk", "squad", "position", "own_tactic", "pick", "move", "fill", "assistant",
                 "team", "team_tactic", "fixtures", "watch", "friendly", "opponents", "save", "not_kept", "open", "close",
-                "round", "kick_off", "play", "answer", "finish", "leave")
+                "round", "menu", "kick_off", "play", "answer", "finish", "leave")
 
     DURING = ("kick_off", "play", "answer", "finish", "leave", "load")       # what the page may ask while a round is played
+    AT_MENU = ("menu", "squad", "position", "own_tactic", "pick", "move", "team", "team_tactic")     # and at the menu before its match, of that match
 
     def __init__(self, folder):
         self.goal_dat_path = Path(folder) / "GOAL.DAT"
@@ -39,7 +56,7 @@ class Host:
         if name not in self.REQUESTS:
             raise ValueError(f"unknown request {name!r}")
         try:
-            if self.day is not None and name not in self.DURING:
+            if self.day is not None and name not in self.DURING and not (name in self.AT_MENU and self.day.at_menu):
                 raise ValueError("Finish the round first.")
             answer = getattr(self, name)(**json.loads(text))
         except ValueError as exc:       # the readers' and the engine's own refusals, in words for the player
@@ -179,7 +196,10 @@ class Host:
         return None
 
     def squad(self, said=None):
-        """S08: the twenty and the extra places, the pool, and every player's card. `said`: what the last edit has to say."""
+        """S08: the twenty and the extra places, the pool, and every player's card. `said`: what the last edit has to say. At the menu before a
+        match this and the edits below are those of the held match, made by its engine; the career has them once the round is published."""
+        if self.day is not None:
+            return self.day.squad(said or "")
         from goal2.game.player_card import card
         model = self._model()
 
@@ -197,10 +217,15 @@ class Host:
     def position(self, player, key):
         """R, the next position, or C, the club position."""
         from goal2.game.native_position import edit_position
+        if self.day is not None:
+            return self.squad(self.day.change(lambda model: model.club_position(player) if key == "C" else model.set_position(player, 1)))
         return self.squad(self._edit("player-position", edit_position(self._campaign().state, player, key)))
 
     def own_tactic(self, player, element):
+        """The next step of a line of his own tactics; line 5, at the menu before a match, is the man he marks."""
         from goal2.game.native_own_tactic import cycle_own_tactic
+        if self.day is not None:
+            return self.squad(self.day.change(lambda model: model.step_mark(player) if element == 5 else model.own_tactic(player, element)))
         return self.squad(self._edit("player-tactic", cycle_own_tactic(self._campaign().state, player, element)))
 
     def _pool_refusal(self, player):
@@ -211,12 +236,17 @@ class Host:
 
     def pick(self, player):
         """The first Enter on a pool player."""
+        if self.day is not None:
+            return {"said": ""}
         return {"said": self._pool_refusal(player) or ""}
 
     def move(self, first, second):
         """The second Enter. A player of an extra place is a pool word that the career holds beside the twenty [designed: T336], so he
         changes places with a pool player there, and with one of the twenty through the original's own exchange."""
         from goal2.game.native_roster_move import move_player
+        if self.day is not None:
+            pair = (first, second) if first in self.day.controller.view.squad else (second, first)
+            return self.squad(self.day.change(lambda model: model.exchange(*pair)))
         campaign = self._campaign()
         extras = [word for word in (first, second) if word in campaign.extra_squad]
         if len(extras) != 1:
@@ -260,27 +290,20 @@ class Host:
         return self.squad(assistant_said(reply["selection"]))
 
     # -- the team's tactics (S10) --------------------------------------------------------------------------------------
-    def team(self):
+    def team(self, said=""):
         from goal2.core import views
-        from goal2.desktop.native_team_info import read_card
         from goal2.engine.original_match.image import Image
-        from goal2.game.country_card import characteristic_view
         from goal2.game.native_squad_menu import active_manager
+        if self.day is not None:
+            return dict(self.day.team(), said=said)
         image = Image.from_state(self._campaign().state, self.tables)
-        country = active_manager(image)[0]
-        card, opponent = read_card(image, country), views.desk(image)["opponent"]
-        traits = card["characteristics"]
-        return {"country": card["name"], **{name: card[name] for name in ("status", "manager", "formation", "strips", "world", "top_world",
-                                                                          "continent", "continental", "top_continental")},
-                "skill": card["skill"] or "", "opponent": opponent["name"] if opponent else "",
-                "skills": [[bar["line"], bar["cells"]] for bar in card["team_skills"]["bars"]],
-                "averages": [[row["field"], row["text"]] for row in traits["numbers"]],
-                "characteristics": [[row["field"], cells] for row, cells in
-                                    zip(traits["descriptors"], characteristic_view(traits["descriptors"]))],
-                "tactics": [{name: row[name] for name in ("element", "name", "word")} for row in views.team_tactics(image, country)["rows"]]}
+        opponent = views.desk(image)["opponent"]
+        return dict(team_page(image, active_manager(image)[0], opponent["name"] if opponent else ""), said=said)
 
     def team_tactic(self, element):
         from goal2.game.native_team_tactic import toggle_team_tactic
+        if self.day is not None:
+            return self.team(self.day.change(lambda model: self.day.set_team_tactic(element)))
         self._edit("team-tactic", toggle_team_tactic(self._campaign().state, element))
         return self.team()
 
@@ -343,6 +366,10 @@ class Host:
             raise ValueError("The manager has been dismissed.")
         self.day = MatchDay(self.career, goaldat.load(self.goal_dat), self.goal_dat_path)
         return {"screens": self._round(lambda day: day.begin())}
+
+    def menu(self):
+        """The menu before the match again, with what was changed there."""
+        return {"screens": self._round(lambda day: [day.menu()])}
 
     def kick_off(self, captain=None):
         return {"screens": self._round(lambda day: day.kick_off(captain))}
