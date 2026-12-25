@@ -32,6 +32,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
+from goal2.desktop.native_countries import GROUP, native_countries, native_first_match, ordered
 from goal2.game.country_card import NOT_DECODED, card as country_card
 from goal2.game.identities import MANAGER_MAX
 from goal2.ui import theme
@@ -44,7 +45,6 @@ from goal2.ui.kits import DOS, TABLE
 from goal2.ui.screen import Screen
 from goal2.ui.start_look import coloured_codes, refresh
 
-GROUP = 16           # [confirmed: T156-R1 step 3; s04-country.html] the list shows 16 countries at a time
 # [designed: T211b; docs/design/ui-2026-11/proposal/README.md] The cells of S04 and S07: 90 columns and the 25 rows between the title row
 # and the two key rows. The card is 60 columns (34 and 25 with a cell between), the list at its right 29 (a country's 15 characters,
 # or one of 14 and the mark "next opponent", with room for a rank of three digits): 60 + 1 + 29 = 90.
@@ -101,31 +101,6 @@ class Job:
         return self
 
 
-def native_countries(image):
-    """[confirmed: 000E:715E, T170br `views.ranked_countries`; F023 the continent byte +0x2C] The list's rows from a
-    native world, in `DesktopModel.countries()`'s shape: (number, name, world rank, continent, rank within it)."""
-    from goal2.core import views
-    memory = views.Memory(image)
-    return [(row["country"], row["name"], row["world_rank"], memory.country(row["country"], 0x2C),
-             row["continent_rank"]) for row in views.ranked_countries(image)]
-
-
-def native_first_match(image, country):
-    """[designed: T328, as `DesktopModel.summary()`'s `campaign: next`] The country's first coming fixture in a native
-    world: the season and stage, the opponent and the kind."""
-    from goal2.core import views
-    from goal2.desktop.model import STAGES
-    from goal2.game.native_new_game import season
-    year, stage = season(image)
-    rows = views.country_fixtures(image, country)
-    if not rows:
-        return f"{year} {STAGES.get(stage, '')}: Stage complete"
-    row = rows[0]
-    opponent = row["second_name"] if row["first"] == country else row["first_name"]
-    kind = "Friendly" if row["kind"] == 1 else "Qualifier" if row["kind"] in (2, 5) else STAGES.get(stage, "Competitive")
-    return f"{year} {STAGES.get(stage, '')}: {opponent} / {kind}"
-
-
 def native_snapshot(image):
     """A read-only Team info view over a browser world, for the players screen (Space)."""
     from goal2.desktop.native_team_info import NativeTeamInfoView
@@ -145,14 +120,6 @@ def averages(state, words=None):
     records = [state.players[word] for word in words]
     values = {"age": [r[1] for r in records], "caps": [r[8] | r[9] << 8 for r in records]}
     return {key: sum(v) // len(v) for key, v in values.items()}
-
-
-def ordered(countries, continental):
-    """The countries in the list's order: under `continental` by continent (Europe, America, Africa, Asia) and their
-    rank within it, else by world rank. `countries` are `DesktopModel.countries()` rows (number, name, world,
-    continent, rank within it). [confirmed: t156-005-country-holland.png, m244-team-info-2030.png; #559]"""
-    key = (lambda c: (c[3], c[4], c[0])) if continental else (lambda c: (c[2], c[0]))
-    return sorted(countries, key=key)
 
 
 class CountryCard(Cells):

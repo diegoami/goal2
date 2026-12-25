@@ -8,41 +8,16 @@ from PySide6.QtCore import Qt, QSize, QRectF
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import QWidget
 from goal2.desktop.player_card import BLACK, WHITE, GREY, RED, CYAN, YELLOW, GREEN, MAGENTA, GOLD, LINE
-from goal2.game.country_card import NOT_DECODED
+from goal2.game.country_card import CODE_LINE, NOT_DECODED, characteristic_view  # noqa: F401  (the views import them here)
 
 WIDTH, HEIGHT = 740, 640
 NARROW_WIDTH, NARROW_HEIGHT = 300, 1320
-# [confirmed: F008 DS:699A] a code's line, by the code itself.
-CODE_LINE = {'G': 'goalkeeper', 'S': 'defence', 'C': 'defence', 'b': 'defence', 'B': 'defence',
-             'D': 'midfield', 'Ç': 'midfield', 'm': 'midfield', 'M': 'midfield', 'F': 'midfield',
-             'w': 'midfield', 'W': 'midfield', '¢': 'attack', '$': 'attack'}
 # [designed: T144] goal2's colours for the original's black-on-grey highlight and its empty cells
 # (the glyph and the highlight are F036/F038's; these hex values are this rebuild's palette).
 TEAM_HIGHLIGHT, TEAM_EMPTY = '#aaaaaa', '#aa00aa'
 # [designed: T144] Team Info's natural page size, and the smallest share of it the
 # compact panels shrink to uniformly, so the tactics view keeps the page's 10 % reserve (T107/T141).
 TEAM_INFO_WIDTH, TEAM_INFO_HEIGHT, TEAM_INFO_SHRINK = 300, 600, 0.5
-
-
-def characteristic_view(descriptors):
-    """[derived: proposed F038] Crop the original's rows20..23/columns46..61.
-
-    Highlight extents retain their original 80-column row-major coordinates;
-    they are never clamped to16. Subsequent descriptor text is drawn before its
-    own highlight, in the original order. Cells outside this viewport stay out
-    of the card; the decoded full extent remains available in the card data.
-    """
-    cells = {(row, column): ['■', False] for row in range(20, 24) for column in range(46, 62)}
-    for d in descriptors:
-        start = (d['row'] - 1) * 80 + d['column'] - 1
-        for offset, character in enumerate(d['text']):
-            row, column = divmod(start + offset, 80)
-            key = (row + 1, column + 1)
-            if key in cells:cells[key] = [character, False]
-        for (row, column), cell in cells.items():
-            if start <= (row - 1) * 80 + column - 1 < start + d['cells']:
-                cell[1] = True
-    return [[tuple(cells[row, column]) for column in range(46, 62)] for row in range(20, 24)]
 
 
 class CountryCardView(QWidget):

@@ -1,0 +1,31 @@
+/* [designed: owner, 2026-11-08, #666, #667; T393] The original's text page: 90 x 28 cells of 16 x 32, drawn 4:3 (each row stretched
+   1.2 times, as goal2/ui/theme.py's STRETCH), one text size, the colours of theme.css (written from theme.py by tools/build_web.py). */
+@font-face { font-family: "PxPlus IBM VGA 8x16"; src: url("PxPlus_IBM_VGA_8x16.ttf") format("truetype"); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--ground); overflow: hidden; }
+#page { position: absolute; left: 0; top: 0; width: 1440px; height: 896px; transform-origin: 0 0; overflow: hidden;
+  background: var(--ground); color: var(--text-normal); font: 32px/32px "PxPlus IBM VGA 8x16", monospace; white-space: pre; }
+#page > *, .at { position: absolute; }
+button { font: inherit; color: inherit; background: none; border: 0; text-align: left; white-space: pre; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--value); outline-offset: -2px; }
+input { font: inherit; color: var(--on-highlight); background: var(--highlight); border: 0; outline: 0; }
+svg { overflow: visible; fill: none; stroke-width: 2; }
+/* The title page's own ground, as goal2/ui/title_page.py's TITLE_GROUND. */
+#page .ground { background: #0b111c; }
+.right { text-align: right; } .center { text-align: center; } .wrap { white-space: pre-wrap; }
+.bright { color: var(--text-bright); } .value { color: var(--value); } .label { color: var(--card-label); }
+.heading { color: var(--heading); } .red { color: var(--card-heading); } .hint { color: var(--key-hint); } .bad { color: var(--title-banner); }
+.goalkeeper { color: var(--goalkeeper); } .defence { color: var(--defence); } .midfield { color: var(--midfield); } .attack { color: var(--attack); }
+.on, .plate { background: var(--highlight); color: var(--on-highlight); }
+.on * { color: var(--on-highlight); }
+/* A frame: a rule through the middle of its first row, with its label on it, and the lines round the rows under it. */
+.frame::before { content: ""; position: absolute; inset: 15px 0 0 0; border: 2px solid var(--frame-dark); }
+.frame > .name { position: absolute; left: 16px; top: 0; background: var(--ground); }
+.rule::before { content: ""; position: absolute; left: 0; right: 0; top: 15px; height: 2px; background: var(--frame-dark); }
+.rule > span { position: relative; background: var(--ground); }
+.box { border: 2px solid var(--frame-dark); }
+.bar { background: var(--bar-empty); } .bar > i { display: block; height: 100%; background: var(--bar-filled); }
+.paper { border: 2px solid; outline: 2px solid; outline-offset: -8px; text-align: center; }
+#keys button { position: static; } #keys { width: 1440px; }
+@media (prefers-reduced-motion: no-preference) { .busy::after { content: "_"; animation: blink 1s steps(2) infinite; } }
+@keyframes blink { 50% { opacity: 0; } }

@@ -1,0 +1,164 @@
+"""[designed: owner, 2026-12-16 and 2026-12-24, #1130; T393] The web app: a folder of files any web host can serve (docs/web-app.md).
+
+    python tools/build_web.py build [--out dist/web] [--goal-dat-url URL] [--downloads DIR]
+    python tools/build_web.py serve [--out dist/web] [--port 8000] [--goal-dat FILE]
+
+The folder: goal2/webapp/static as it is; `pyodide/`, the pinned release's runtime; `goal2.zip`, goal2's own modules without the window's;
+`theme.css` and `glyphs.json`, written from goal2/ui's colours and line-art letters so that they have one source; `config.json`, with the URL the
+page loads GOAL.DAT from (default `GOAL.DAT`, beside the page). GOAL.DAT itself is never in the folder: whoever deploys puts it at that URL (CLAUDE.md
+rule 14). `serve` serves the folder on this computer, with GOAL.DAT read from FILE, for a try or a test.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import re
+import shutil
+import sys
+import tarfile
+import urllib.request
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
+OUT = ROOT / "dist" / "web"
+PYODIDE = {"version": "314.0.8", "url": "https://registry.npmjs.org/pyodide/-/pyodide-314.0.8.tgz",
+           "sha256": "9a52704e0ae5b07aaacb8e4fed9f1658e8024694a078695ea45ac79dee4cefcb"}
+RUNTIME = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
+PACKAGES = ("core", "data", "desktop", "engine", "game", "webapp")
+WINDOW = {"PySide6", "pygame", "unicorn"}       # what a browser does not have: a module that imports one of them stays out
+FONT = "PxPlus_IBM_VGA_8x16.ttf"
+
+
+def fetch(folder):
+    """The pinned Pyodide package, downloaded once into `folder`."""
+    path = Path(folder) / PYODIDE["url"].rsplit("/", 1)[1]
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(PYODIDE["url"]) as reply:
+            path.write_bytes(reply.read())
+    found = hashlib.sha256(path.read_bytes()).hexdigest()
+    if found != PYODIDE["sha256"]:
+        raise SystemExit(f"{path}: SHA-256 {found}, not the pinned {PYODIDE['sha256']}")
+    return path
+
+
+def imports(path):
+    """The top-level packages a module imports when it is loaded."""
+    names = set()
+    for node in ast.parse(path.read_text(encoding="utf8")).body:
+        if isinstance(node, ast.Import):
+            names |= {alias.name.split(".")[0] for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            names.add(node.module.split(".")[0])
+    return names
+
+
+def modules():
+    """goal2's files for the browser: every module that loads without the window's libraries, and the data files beside them."""
+    from check_premerge import FORBIDDEN
+    files = [ROOT / "goal2" / "__init__.py"]
+    for package in PACKAGES:
+        for path in sorted((ROOT / "goal2" / package).rglob("*")):
+            where = path.relative_to(ROOT / "goal2" / package).parts
+            if not path.is_file() or "__pycache__" in where or where[0] in ("static", "fonts") or path.suffix in (".md", ".pyx", ".so", ".pyd"):
+                continue
+            if path.suffix == ".py" and imports(path) & WINDOW:
+                continue
+            if path.suffix.lower() in FORBIDDEN:
+                raise SystemExit(f"{path}: an original game's file type does not go into the web app (CLAUDE.md rule 14)")
+            files.append(path)
+    return files
+
+
+def theme_css():
+    """goal2/ui/theme.py's colours as custom properties."""
+    from goal2.ui import theme
+    colours = {name: value for name, value in vars(theme).items() if name.isupper() and isinstance(value, str) and re.fullmatch("#[0-9a-f]{6}", value)}
+    return ":root {\n" + "".join(f"  --{name.lower().replace('_', '-')}: {value};\n" for name, value in colours.items()) + "}\n"
+
+
+def glyphs():
+    """goal2/ui/stencil.py's letters and measures, read from its source: the module itself needs the window's library."""
+    found = {}
+    for node in ast.parse((ROOT / "goal2/ui/stencil.py").read_text(encoding="utf8")).body:
+        target = node.targets[0] if isinstance(node, ast.Assign) else node.target if isinstance(node, ast.AnnAssign) else None
+        if isinstance(target, ast.Tuple):
+            found |= dict(zip((name.id for name in target.elts), ast.literal_eval(node.value)))
+        elif isinstance(target, ast.Name) and target.id in ("CONDENSE", "SPACE", "GLYPHS"):
+            found[target.id] = ast.literal_eval(node.value)
+        elif isinstance(target, ast.Subscript) and target.value.id == "GLYPHS":
+            letter = ast.literal_eval(target.slice)
+            found["GLYPHS"][letter] = [found["SPACE"], []] if letter == " " else ast.literal_eval(node.value)
+    return {name: found[name] for name in ("CONDENSE", "GAP", "SPACE", "GLYPHS")}
+
+
+def build(out=OUT, goal_dat_url="GOAL.DAT", downloads=ROOT / ".cache" / "web"):
+    """Write the folder anew; returns it."""
+    out, package = Path(out), fetch(downloads)
+    if out.exists():
+        if not (out / "config.json").is_file():
+            raise SystemExit(f"{out} is not a web app folder: remove it or name another")
+        shutil.rmtree(out)
+    shutil.copytree(ROOT / "goal2/webapp/static", out)
+    (out / "config.json").write_text(json.dumps({"goal_dat_url": goal_dat_url}) + "\n", encoding="utf8")
+    shutil.copy(ROOT / "goal2/ui/fonts" / FONT, out)
+    shutil.copy(ROOT / "goal2/ui/fonts/LICENSE.TXT", out / "font-license.txt")
+    (out / "pyodide").mkdir()
+    with tarfile.open(package) as archive:
+        for name in RUNTIME:
+            (out / "pyodide" / name).write_bytes(archive.extractfile(f"package/{name}").read())
+    with zipfile.ZipFile(out / "goal2.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in modules():
+            # A fixed date: the same source gives the same file.
+            archive.writestr(zipfile.ZipInfo(path.relative_to(ROOT).as_posix(), (2026, 1, 1, 0, 0, 0)), path.read_bytes(), zipfile.ZIP_DEFLATED)
+    (out / "theme.css").write_text(theme_css(), encoding="utf8")
+    (out / "glyphs.json").write_text(json.dumps(glyphs(), ensure_ascii=False, separators=(",", ":")), encoding="utf8")
+    return out
+
+
+def server(out=OUT, port=0, goal_dat=None):
+    """An HTTP server for the folder on this computer only; /GOAL.DAT is `goal_dat`'s file, or missing."""
+    class Handler(SimpleHTTPRequestHandler):
+        extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm"}
+
+        def __init__(self, *args):
+            super().__init__(*args, directory=str(out))
+
+        def translate_path(self, path):
+            return str(goal_dat) if goal_dat and path.split("?")[0] == "/GOAL.DAT" else super().translate_path(path)
+
+        def log_message(self, *args):
+            pass
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    make = commands.add_parser("build")
+    make.add_argument("--goal-dat-url", default="GOAL.DAT")
+    make.add_argument("--downloads", default=ROOT / ".cache" / "web")
+    serve = commands.add_parser("serve")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--goal-dat")
+    for command in (make, serve):
+        command.add_argument("--out", default=OUT)
+    args = parser.parse_args(argv)
+    if args.command == "build":
+        print(build(args.out, args.goal_dat_url, args.downloads))
+        return
+    with server(args.out, args.port, args.goal_dat) as httpd:
+        print(f"http://127.0.0.1:{httpd.server_port}/  (Ctrl+C ends it)", flush=True)
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,33 @@
+// [designed: T393, #1130] The page's Web Worker: Python (Pyodide) with goal2's own files, and host.py answering the page's requests in turn.
+import { loadPyodide } from "./pyodide/pyodide.mjs";
+
+const FOLDER = "/goal2";
+let host;
+
+async function open() {
+  const [python, files] = await Promise.all([loadPyodide({ indexURL: "./pyodide/" }), bytes("goal2.zip")]);
+  python.unpackArchive(files, "zip", { extractDir: FOLDER });
+  python.FS.mkdirTree("/data");
+  host = python.runPython(`import sys\nsys.path.insert(0, "${FOLDER}")\nfrom goal2.webapp.host import Host\nHost("/data")`);
+  return python;
+}
+
+async function bytes(url) {
+  const reply = await fetch(url);
+  if (!reply.ok) throw new Error(`${url}: ${reply.status}`);
+  return reply.arrayBuffer();
+}
+
+const ready = open();
+let queue = ready;
+onmessage = ({ data: { id, name, args, file } }) => {
+  queue = queue.catch(() => {}).then(async () => {
+    try {
+      const python = await ready;
+      if (file) python.FS.writeFile("/data/GOAL.DAT", new Uint8Array(file));
+      postMessage({ id, answer: JSON.parse(host.request(name, JSON.stringify(args ?? {}))) });
+    } catch (error) {
+      postMessage({ id, failure: String(error.message ?? error) });
+    }
+  });
+};
