@@ -59,7 +59,7 @@ engine, never loads it.
 
 ## The page, and how to try it
 [designed: T393] `goal2/webapp`: `static/` is the page (`grid.js` the 90 x 28 grid's parts, `shell.js` the requests, the keys and the store, `app.js` the screens up to the
-desk, `career.js` those of an open career, `match.js` those of a match day with `pitch.js`'s field, `parts.js` what they share, `worker.js` the Web
+desk, `career.js` those of an open career, `match.js` those of a match day with `pitch.js`'s field, `team.js` the squad's and the tactics' for both, `parts.js` what they share, `worker.js` the Web
 Worker that holds Python) and `host.py`, with `match.py` for the match day, answers the page's requests in the worker, from the readers the desktop's screens use. No career rule is
 in the page. The colours and the line-art letters are written from `goal2/ui` by the build, so they have one source.
 
@@ -88,9 +88,11 @@ desktop's window leaves.
   match takes about 2 min 10 s, and a speed above the engine's own changes nothing.
 - **Keys**: ←→ speed, ↑↓ display, R the quick result, Space the commentary, Enter a request for a substitution, Esc the bench. A set-piece taker, the
   order of a shoot-out and a substitution offer are asked as on the desktop.
-- **The bench**: substitutions at half time and at an offered stop, the request at a pause, the statistics. Not yet: the tactics, positions, marks and new names
-  at a stop, and changes to the team at the menu before the match (make them on the desk).
-- **Not yet**: the goal questions and replays, the saved boards, sound, the other side's players and tactics.
+- **The team** [designed: T397]: at the menu before the match the squad (S08, S09) and the team's tactics (S10) are the desk's screens over the match that waits, so swaps, the
+  pool, positions, a player's tactics and the man he marks can still change; the assistant and the empty extra places are the desk's. [confirmed: goal2-archaeology #754,
+  0791:8062] At half time and at an offered stop the bench has substitutions, positions, a player's tactics and marks; at a pause his tactics, his mark and the request; the team's
+  tactics are in the menu at every stop. Each change goes to the engine at once, and its refusal is said. The career has them when the round is published.
+- **Not yet**: a new name for a player, the goal questions and replays, the saved boards, sound, the other side's players and tactics.
 
 ## Saved games in the browser
 [designed: T395] A save is the desktop's own `.native.g2game` file (docs/ui.md, "Saved games"), written and checked by the same code, `goal2/ui/saves.py`. The
@@ -104,5 +106,5 @@ says so, and the career stays unsaved. Leaving with changes that are not saved a
    GOAL.DAT from the configured URL or the player's file (checked by its hash), a new career up to the main menu. Tested with Playwright.
 2. **The career screens** (T395): main menu, squad, tactics, fixtures; saves in the browser (IndexedDB) with export and import.
 3. **The match** (T396): pitch, commentary, half time, bench with substitutions, quick result, round results.
-4. **The team during the match**: tactics, positions and marks at the stops, and the squad at the menu before the match.
+4. **The team during the match** (T397): tactics, positions and marks at the stops, and the squad at the menu before the match.
 5. **Release**: the upload to Cloudflare and the owner's playtest.

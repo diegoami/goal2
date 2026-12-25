@@ -1,8 +1,8 @@
-// [designed: T393, T395, #1130] The screens of an open career: the desk (S06), the squad (S08) with a player's tactics (S09), the team's tactics (S10),
-// the fixture list (S11) and saving (S21), drawn as goal2/ui draws them. host.py makes every change; what a list may do comes from it.
-import { COLS, bar, corner, divider, facts, frame, page, pair, put, roster, runs, stencil, strips, text, traits } from "./grid.js";
+// [designed: T393, T395, #1130] The screens of an open career: the desk (S06), the fixture list (S11) and saving (S21), drawn as goal2/ui draws them. host.py makes every change; what a list may do comes from it.
+import { COLS, corner, divider, frame, page, pair, put, stencil, text } from "./grid.js";
 import { playRound } from "./match.js";
-import { characteristics, playerCard, say, skills, upDown } from "./parts.js";
+import { say, upDown } from "./parts.js";
+import { squad, tactics } from "./team.js";
 import { HANG_ON, ask, busy, enter, key, savedGames, show, store, unsaved } from "./shell.js";
 
 const LATER = "This part of the web app is still to come.";
@@ -54,157 +54,10 @@ export async function desk(leave, note = "", on = 0) {
     const quit = () => unsaved ? question(paint, "quit", "Do you want to save this game?", save(leave), leave, draw) : leave();
     show("desk", () => {
       paint();
-      return [...upDown(on, options.length, i => { on = i; note = ""; draw(); }), key("t", "T", "team tactics", () => tactics(view, back), { top: true }), key(" ", "Space", "squad", choose(4), { top: true }),
+      return [...upDown(on, options.length, i => { on = i; note = ""; draw(); }), key("t", "T", "team tactics", () => tactics(view.squad, back), { top: true }), key(" ", "Space", "squad", choose(4), { top: true }),
         key("F7", "F7", "save", save(name => back(`Saved as “${name}”.`))), key("F10", "F10", "quit", quit), key([], "↑↓", "choose"),
         enter(options[on][0][0].toUpperCase() + options[on][0].slice(1).replace(/ \(.*/, ""), choose(on))];
     }, { tone: "heading" });
-  }
-  draw();
-}
-
-// -- S08 and S09 -------------------------------------------------------------------------------------------------
-const PAGE = 20;
-
-async function squad(back) {
-  let view = await busy(() => ask("squad"));
-  if (!view) return;
-  let side = "squad", picked = null, note = "", line = null;        // `picked`: { player } or { place }, an empty place; `line`: the open tactics' line
-  const at = { squad: 0, pool: 0 };
-  const rows = () => view[side], current = () => rows()[at[side]] ?? null;
-  const name = word => [...view.squad, ...view.pool].find(player => player?.player === word).full_name;
-  /** One change by host.py: the screen says `wait`, then shows the new squad with each list's cursor on the same player. */
-  function change(request, args, wait, done = () => {}) {
-    note = wait; draw();
-    busy(async () => {
-      const answer = await ask(request, args), kept = Object.entries(at).map(([list, i]) => [list, view[list][i]?.player]);
-      if (answer.squad) {
-        view = answer;
-        for (const [list, word] of kept) at[list] = Math.max(0, word ? view[list].findIndex(player => player?.player === word) : Math.min(at[list], view[list].length - 1));
-      }
-      note = answer.said; done(answer); draw();
-    }, error => { note = error.message; picked = null; draw(); });
-  }
-  function press() {
-    const player = current();
-    if (!player && side === "pool") return;
-    if (!player) {                      // [designed: T336] an empty place: the picked pool player, or the one picked next, fills it
-      const place = at.squad - PAGE;
-      if (picked?.side === "pool") return fill(place, picked.player);
-      picked = { place }; side = "pool"; note = "Choose a player from the pool for this place.";
-      return draw();
-    }
-    const word = player.player;
-    if (picked?.player === word) picked = null;
-    else if (!picked || picked.side === side && side === "pool" || picked.place !== undefined) {
-      if (side === "pool") return picked?.place !== undefined ? fill(picked.place, word)
-        : change("pick", { player: word }, "Checking pool selection…", ({ said }) => { picked = said ? null : { side: "pool", player: word }; });
-      picked = { side, player: word };
-    } else return change("move", { first: picked.player, second: word }, "Moving players…", () => { picked = null; });
-    note = ""; draw();
-  }
-  const fill = (place, player) => change("fill", { place, player }, "Moving players…", ({ said }) => { picked = null; if (said === "Extra place filled.") { side = "squad"; at.squad = PAGE + place; } });
-  const assistant = () => {
-    if (side !== "squad") { note = "Left: show your squad, then A for the assistant."; return draw(); }
-    picked = null;
-    change("assistant", {}, `The assistant is choosing your ${view.capacity}-place squad.`);
-  };
-  const go = i => { at[side] = i; note = ""; draw(); }, turn = to => () => { side = to; note = ""; draw(); };
-  const position = letter => () => current() && change("position", { player: current().player, key: letter }, "Changing position…");
-  const list = (choose, card) => {
-    const from = side === "pool" ? Math.floor(at.pool / PAGE) * PAGE : 0, shown = rows().slice(from, side === "pool" ? from + PAGE : undefined);
-    roster(side === "squad" ? view.country : `Pool ${from + 1}-${from + shown.length} of ${rows().length}`, shown.map(player => player && [player.full_name, player.code, player.line]),
-      { current: at[side] - from, squad: side === "squad", choose: card && (i => { if (from + i === at[side]) choose(); else go(from + i); }) });
-  };
-  function draw() {
-    if (line !== null) return drawTactics();
-    show("squad", () => {
-      const player = current();
-      corner();
-      [["squad", `Squad (${view.capacity})`, 13], ["pool", "Pool", 25]].forEach(([to, words, col]) => { const button = put(page, "button", col, 0, words.length + 2, 1, to === side ? "on" : "bright", ` ${words} `); button.tabIndex = -1; button.onclick = turn(to); });
-      say(note, "", 13, 2, 56, 3);
-      if (player) playerCard(player);
-      if (picked) {
-        text(page, picked.place !== undefined ? "Fill the empty place" : `Put ${name(picked.player)} here`, "value", 0, 23);
-        text(page, picked.place !== undefined ? "Enter on a pool player to select him." : picked.side === "squad" ? "Enter: swap · → pool, Enter on his replacement · Enter on him: keep" : "← squad, Enter on the one he replaces · Enter on him: keep", "", 0, 24);
-      } else text(page, "←→ switch lists · ↑↓ find a player · Enter to select", "hint", 1, 24);
-      list(press, true);
-      return [key("r", "R", "next position", position("R"), { top: true }), key("c", "C", "club position", position("C"), { top: true }),
-        key("t", "T", "his tactics", () => { if (player) { line = 0; note = ""; draw(); } }, { top: true }), key(["a", "Insert"], "A", "assistant", assistant, { top: true }),
-        ...upDown(at[side], rows().length, go), key("ArrowLeft", "", "", turn("squad")), key("ArrowRight", "", "", turn("pool")), key([], "↑↓", "player"), key([], "←→", "squad / pool"),
-        key("Escape", "Esc", picked ? "put him back" : "desk", () => { if (picked) { picked = null; note = ""; draw(); } else back(); }),
-        enter(picked ? "Put here" : player ? "Move player" : "Fill place", press)];
-    });
-  }
-  /** S09: the highlighted player's own four lines. */
-  function drawTactics() {
-    const player = current(), alter = () => change("own_tactic", { player: player.player, element: line + 1 }, "Changing personal tactic…");
-    const choose = i => { line = (i + player.tactics.length) % player.tactics.length; note = ""; draw(); };
-    show("player-tactics", () => {
-      corner();
-      let box = frame(page, "player tactics", 13, 0, 56, 5);
-      text(box, player.code, player.line, 0.125, 1); text(box, player.full_name, "bright", 3, 1);
-      text(box, [player.position, `club position ${player.club_position}`, player.readiness].filter(Boolean).join(" · "), "", 0.125, 2);
-      skills(frame(page, "skills", 0, 5, 34, 13), player);
-      box = frame(page, "his own tactics", 35, 5, 34, 6);
-      player.tactics.forEach(([name, word, own], i) => {
-        const button = put(box, "button", 0.125, 1 + i, 33.75, 1, i === line ? "on" : "bright", name);
-        text(button, word + (own ? " P" : ""), "", 11, 0);
-        button.tabIndex = -1;
-        button.onclick = () => i === line ? alter() : choose(i);
-      });
-      text(page, "↑↓ select · Enter to alter", "hint", 36, 11);
-      characteristics(frame(page, "characteristics", 35, 12, 34, 6), player, 8, "bright");
-      say(note || "P marks a personal tactic.", "", 0, 19, 69, 3);
-      list();
-      return [key(["ArrowUp", "ArrowLeft"], "", "", () => choose(line - 1)), key(["ArrowDown", "ArrowRight"], "", "", () => choose(line + 1)), key([], "↑↓", "line"),
-        key("Escape", "Esc", "back to the card", () => { line = null; note = ""; draw(); }), enter("Alter tactic", alter)];
-    });
-  }
-  draw();
-}
-
-// -- S10 ---------------------------------------------------------------------------------------------------------
-async function tactics(home, back) {
-  let team = await busy(() => ask("team")), line = 0, note = "";
-  if (!team) return;
-  function alter() {
-    const { element, name, word: before } = team.tactics[line];
-    note = "Applying team tactics…"; draw();
-    busy(async () => { team = await ask("team_tactic", { element }); note = `Changed just now: ${name} ${before} → ${team.tactics[line].word}.`; draw(); }, error => { note = error.message; draw(); });
-  }
-  const go = i => { line = i; note = ""; draw(); };
-  const row = (box, i, at) => {
-    const button = put(box, "button", 0.125, at, 33.75, 1, i === line ? "on" : "bright", team.tactics[i].name);
-    text(button, team.tactics[i].word, "", 15, 0);
-    button.tabIndex = -1;
-    button.onclick = () => i === line ? alter() : go(i);
-  };
-  function draw() {
-    show("team-tactics", () => {
-      corner();
-      text(page, `formation ${team.formation}${team.opponent && `\nnext ${team.opponent}`}`, "", 13, 0, 21, 2);
-      let box = frame(page, "team", 0, 5, 34, 11);
-      text(box, team.country, "bright", 0.125, 1);
-      ["status", "manager", "skill", "formation"].forEach((name, i) => pair(box, name, team[name], 2 + i));
-      text(box, "strips", "label", 0.125, 6); strips(box, team.strips, 10, 6);
-      text(box, "now", "", 10, 7); text(box, "top", "", 18, 7);
-      [["world", team.world, team.top_world], [team.continent, team.continental, team.top_continental]].forEach(([name, now, top], i) => { pair(box, name, now, 8 + i); text(box, top, "bright", 18, 8 + i); });
-      runs(box, home.squad.slice(0, 11).map(([code, position]) => [`${code} `, position]), 0.125, 10, 33);
-      box = frame(page, "skills", 0, 16, 34, 5);
-      team.skills.forEach(([name, cells], i) => { text(box, name, "label", 0.125, 1 + i); bar(box, cells, 25, 8.75, 1 + i, 25, name); });
-      box = frame(page, "team tactics", 35, 0, 34, 4);
-      for (let i = 0; i < 3; i++) row(box, i, 1 + i);
-      box = frame(page, "player defaults", 35, 5, 34, 6);
-      for (let i = 3; i < 8; i++) row(box, i, i - 2);
-      text(page, "Use ↑↓ to move", "hint", 36, 11);
-      box = frame(page, "characteristics", 35, 12, 34, 8);
-      facts(box, team.averages.map(([name, value]) => [name, value, 17]), 0, 1, 2, "value");
-      traits(box, team.characteristics, 0.125, 4);
-      say(note || "The last five lines are the defaults every player follows unless his own tactics say otherwise (P).", note ? "value" : "", 35, 21, 34, 5);
-      stencil(page, "Tactics", 71, 0, 18, 3, "text-bright");
-      roster(team.country, home.squad.map(([code, position, player]) => [player, code, position]), { row: 3 });
-      return [...upDown(line, team.tactics.length, go), key([], "↑↓", "line"), key("Escape", "Esc", "desk", () => back()), enter("Change tactic", alter)];
-    });
   }
   draw();
 }

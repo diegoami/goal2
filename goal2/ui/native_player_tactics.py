@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
 
+from goal2.desktop.native_match_model import next_player_tactic
 from goal2.game import roles
 from goal2.ui.s09_player_tactics import LINES, MARK, PlayerTacticsScreen
 from goal2.ui.s19_bench import BenchAnswer
@@ -57,20 +58,10 @@ class NativePlayerTacticsScreen(PlayerTacticsScreen):
                 or self.window_.current() is not self):
             return
         element = self.line + 1
-        if element > len(LINES):
-            targets = parent.snapshot.marking_targets(self.word)
-            if not targets:
-                return
-            inherited = self.paused and not parent.snapshot.record(self.word)[16] & 0x40
-            index = targets.index(self.current_mark) if not inherited and self.current_mark in targets else -1
-            value = targets[(index + 1) % len(targets)]
-            if inherited or self.current_mark != value:
-                self.submit(element, value, {'marking': {self.word: value}})
-            return
-        byte = parent.snapshot.record(self.word)[15]
-        personal = bool(byte & (1 << (element + 3)))
-        value = (None if byte & (1 << (element - 1)) else True) if personal else False
-        self.submit(element, value, {'own_tactics': {self.word: {element: value}}})
+        edit = next_player_tactic(parent.snapshot, self.word, element)
+        if edit is not None:
+            value = edit['marking'][self.word] if element > len(LINES) else edit['own_tactics'][self.word][element]
+            self.submit(element, value, edit)
 
     def submit(self, element, value, edit):
         parent = self.parent_bench

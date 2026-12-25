@@ -1,8 +1,9 @@
 // [designed: T396, #1130] The screens of a match day: the round's results (S14), the match menu (S15), a player chosen (S16), the pitch (S17) with
 // its stops (S18), the bench (S19) and the board (S20), drawn as goal2/ui draws them. match.py plays the round; the page only paces what it shows.
 import { COLS, W, H, corner, dos, frame, page, put, roster, rule, runs, stencil, text } from "./grid.js";
-import { HANG_ON, ask, broken, busy, enter, key, show } from "./shell.js";
+import { ask, broken, busy, enter, key, show } from "./shell.js";
 import { bulletin, playerCard, say, upDown } from "./parts.js";
+import { playerTactics, squad, tactics } from "./team.js";
 import { HOME, MARKS, field } from "./pitch.js";
 
 const SPEEDS = [10, 15, 30, 60, 120, 240];              // [designed: owner, 2026-10-21] samples a second, as goal2/desktop/match_view.py
@@ -82,9 +83,10 @@ function menu({ teams, kind, kits, score = [0, 0] }, phase, options, { note = ""
         text(box, code, line, i ? 27 : 1, 2 + n); text(box, name, `${line} cut ${i ? "right" : ""}`, i ? 1 : 3, 2 + n, 25);
       });
     });
-    text(page, "Use ↑↓ to select\nEnter to open option", "hint center", 30, 8, 30, 2);
+    const top = options.length > 3 ? 8 : 11;
+    text(page, "Use ↑↓ to select\nEnter to open option", "hint center", 30, top - 3, 30, 2);
     options.forEach(([words, run], i) => {
-      const button = put(page, "button", 30, 11 + 3 * i, 30, 2, `box center ${i === on ? "on" : "heading"}`, words);
+      const button = put(page, "button", 30, top + 3 * i, 30, 2, `box center ${i === on ? "on" : "heading"}`, words);
       button.tabIndex = -1;
       button.onclick = () => run(again);
     });
@@ -105,12 +107,16 @@ function before(match, back, watch = match.asks_watch ? null : true) {
     next(answer.screens, back);
   };
   const play = () => choose({ ...match.captain, title: `${match.teams[0].country} v ${match.teams[1].country}`, words: "Choose your captain to kick off",
-    wait: "No key for 10 s: kick off with the computer's captain.", verb: "Captain: kick off", side: match.teams.find(team => team.eleven[0][2] === match.captain.players[0].full_name)?.country ?? "" }, kick);
-  const open = (note = match.said) => menu(match, "before", [["▶ play · choose your captain", play]], { note });
+    wait: "No key for 10 s: kick off with the computer's captain.", verb: "Captain: kick off", side: match.side }, kick);
+  // [confirmed: archaeology T133-T137] the team can still be changed here, in the match that waits; the menu is read again after it
+  const again = () => busy(async () => before((await ask("menu")).screens[0], back, watch), async error => { await ask("leave"); back(error.message); });
+  const side = match.teams.find(team => team.country === match.side), change = { team: () => tactics(side.eleven.map(([code, line, name]) => [code, line, name]), again, { label: "match menu" }), players: () => squad(again, "match menu") };
+  const options = play => [["team tactics", change.team], ["players", change.players], play], keys = [key("t", "T", "team tactics", change.team), key(" ", "Space", "players", change.players)];
+  const open = (note = match.said) => menu(match, "before", options(["▶ play · choose your captain", play]), { note, keys });
   if (watch === null) {               // [confirmed: E031 C35; F030] the original asks this before some matches only
     const answered = yes => () => { watch = yes; open(yes ? "You watch this match." : "A quick result."); };
-    menu(match, "before", [["▶ play", again => again(0, "Answer the question first: Y to watch, N for a quick result.")]],
-      { note: "Do you want to watch this match? (Y/N)", keys: [key("y", "Y", "watch", answered(true)), key("n", "N", "quick result", answered(false))] });
+    menu(match, "before", options(["▶ play", stay => stay(2, "Answer the question first: Y to watch, N for a quick result.")]),
+      { note: "Do you want to watch this match? (Y/N)", keys: [...keys, key("y", "Y", "watch", answered(true)), key("n", "N", "quick result", answered(false))] });
   } else open();
 }
 
@@ -282,7 +288,7 @@ function pitch(match, back) {
   /** Back to the pitch after a stop. */
   function resume() { end = null; over = false; last = performance.now(); draw(); pull(); }
   /** The answer to a stop; an edit comes back with the stop as it is then. */
-  async function reply(stop, action, { on: row, ...more } = {}) {
+  async function reply(stop, action, more, then) {
     const answer = await step("answer", { decision: stop.decision, action, ...more }, words => { on = false; back(words); });
     if (!answer) return;
     events.push(...answer.events ?? []);
@@ -290,10 +296,10 @@ function pitch(match, back) {
     tell(events.length);
     requested = answer.requested;
     const made = answer.events.find(event => event.kind === "substitution" && event.data.team === managed)?.data;
-    stopped(answer.stop, row ?? 0, answer.stop.said || (made ? `${made.on_name} on for ${made.off_name} off.` : ""));
+    const said = answer.stop.said || (made ? `${made.on_name} on for ${made.off_name} off.` : "");
+    then ? then(answer.stop, said) : stopped(answer.stop, said);
   }
-  /** `on`, `said`: the bench's row and what it has to say, when an edit comes back. */
-  function stopped(stop, on = null, said = stop.said) {
+  function stopped(stop, said = stop.said) {
     const { context } = stop, own_side = names[managed], play = () => reply(stop, "play"), board = then => statistics(stop.board, names, kits, kind, then);
     if (context === "post_match") return board(play);
     if (context === "substitution_opportunity") return offer(stop);
@@ -302,10 +308,22 @@ function pitch(match, back) {
       return choose({ ...stop, title: order ? "Penalty shoot-out" : kind, words, side: own_side, takers: order ? stop.takers : 0, wait: order ? `Pick ${stop.takers} takers in order.` : "No key for 10 s: play on with the current taker.",
         verb: order ? "Add to the order" : `${stop.what[0].toUpperCase()}${stop.what.slice(1)} taker` }, value => order ? reply(stop, "order", { order: value }) : reply(stop, "taker", { player: value }));
     }
-    const phase = stop.board.phase, sheet = (said = "") => bench(stop, own_side, { menu: breaks, play, board: () => board(() => sheet()), reply: (...args) => reply(stop, ...args), said, on: on ?? 0 });
-    const breaks = () => menu({ ...stop, kind: stop.kind }, phase, [["players", () => sheet()], ["match stats", () => board(breaks)], [`▶ play · ${phase === "half" ? "second half" : phase === "extra" ? "extra time" : "resume the match"}`, play]], { note: stop.said, escape: play });
+    const phase = stop.board.phase, row = word => Math.max(0, stop.players.findIndex(player => player?.player === word));
+    /** An edit by the engine: the stop it comes back to takes the place of this one, then the screen that asked goes on. */
+    const edit = (action, more, then) => reply(stop, action, more, (now, words) => { stop = now; then(words); });
+    const sheet = (words = "", on = 0) => bench(stop, own_side, { menu: breaks, play, board: () => board(() => sheet("", on)), words, on, own: own_lines,
+      edit: (action, more, at, word) => edit(action, more, said => sheet(said, word ? row(word) : at)) });
+    const own_lines = (word, line = 0, note = "") => {
+      const player = stop.players[row(word)];
+      playerTactics(player, { line, note, go: to => own_lines(word, to), back: () => sheet("", row(word)), list: () => squadron(stop, own_side, row(word)),
+        alter: () => edit("tactic", { player: word, element: line + 1 }, said => own_lines(word, line, said || "Tactic confirmed. The match is still stopped.")) });
+    };
+    const team = () => tactics(stop.players.filter(Boolean).map(player => [player.code, player.line, player.full_name]), breaks, { label: "match menu", load: async () => stop.team,
+      change: element => new Promise(resolve => edit("team", { element }, said => resolve({ ...stop.team, said }))) });
+    const breaks = () => menu(stop, phase, [["team tactics", team], ["players", () => sheet()], ["match stats", () => board(breaks)], [`▶ play · ${phase === "half" ? "second half" : phase === "extra" ? "extra time" : "resume the match"}`, play]],
+      { note: stop.said, escape: play, keys: [key("t", "T", "team tactics", team), key(" ", "Space", "players", () => sheet())] });
     // [confirmed: T156-R1 steps 118-124] at a break the board first, then the menu, whose *players* opens the bench
-    if (on !== null || context === "substitution" || context === "pause") sheet(said); else board(breaks);
+    if (context === "substitution" || context === "pause") sheet(said); else board(breaks);
   }
   /** S18: [confirmed: 0791:7FCF] the offer waits its own time; a key opens the bench, none plays on. */
   function offer(stop) {
@@ -360,18 +378,20 @@ function pitch(match, back) {
 }
 
 // -- S19 ---------------------------------------------------------------------------------------------------------
+/** The twenty at a stop, at the right of the bench and of a player's tactics. */
+const squadron = ({ players }, side, on, more) => roster(side, players.map(player => player && [player.full_name, player.code, player.hurt ? "bad" : player.line]), { current: on, ...more });
 /** The bench at a stop: two players change places at once, as the original's; [confirmed: t156-124-halftime-bench.png]. */
-function bench(stop, side, { menu: up, play, board, reply, said, on }) {
+function bench(stop, side, { menu: up, play, board, edit, own, words, on }) {
   const { players, now, left, unlimited, context } = stop, request = context === "pause" && typeof stop.requested === "boolean";
-  let first = null, note = said;
+  let first = null, note = words;
   const go = i => { on = i; note = ""; draw(); };
   const mode = now ? left ? context === "half_time" ? "MAKE SUBSTITUTIONS NOW" : "SUBSTITUTION OPPORTUNITY" : "NO MORE SUBSTITUTES" : request ? stop.requested ? "SUBSTITUTION REQUESTED" : "REQUEST A SUBSTITUTION" : "NO SUBSTITUTIONS NOW";
   function press() {
-    if (request) return reply("request", { on });
+    if (request) return edit("request", {}, on);
     if (!now || !left || !players[on]) return;
     if (first === on) first = null;
     else if (first === null || first < 11 === on < 11) first = on;
-    else return reply("substitute", { on, pair: (first < 11 ? [first, on] : [on, first]).map(i => players[i].player) });
+    else return edit("substitute", { pair: (first < 11 ? [first, on] : [on, first]).map(i => players[i].player) }, on);
     note = first === null ? "" : first < 11 ? "Select an available bench player to put on." : "Select a starter to take off.";
     draw();
   }
@@ -384,9 +404,11 @@ function bench(stop, side, { menu: up, play, board, reply, said, on }) {
       text(page, `${TIMES[stop.board.phase].toLowerCase()} · ${stop.minute}′\n${stop.teams[0].country} ${stop.score[HOME]}-${stop.score[away]} ${stop.teams[1].country}`, "wrap", 43, 2, 26, 3);
       if (players[on]) playerCard(players[on]);
       say(note || (now && left ? "Select both players to make the substitution here, before Play." : request ? "Substitutions are made at the next stoppage after a request." : ""), "value", 0, 23, 69, 3);
-      roster(side, players.map(player => player && [player.full_name, player.code, player.hurt ? "bad" : player.line]), { current: on, marks: { [first]: "*" }, choose: i => i === on ? press() : go(i) });
+      squadron(stop, side, on, { marks: { [first]: "*" }, choose: i => i === on ? press() : go(i) });
+      const word = players[on]?.player, turn = action => () => edit(action, { player: word }, on, word);
       const verb = request ? stop.requested ? "Cancel request" : "Request substitution" : now && left && players[on] ? first === on ? "Unmark this player" : on < 11 ? "Take off this player" : "Put on this player" : "";
-      return [...upDown(on, players.length, go), key([], "↑↓", "player"), key("s", "S", "statistics", board), key(" ", "Space", "play", play), key("Escape", "Esc", "match menu", up), ...verb ? [enter(verb, press)] : []];
+      return [...word && stop.positions ? [key("r", "R", "next position", turn("position"), { top: true }), key("c", "C", "club position", turn("club"), { top: true })] : [],
+        ...word && stop.own ? [key("t", "T", "his tactics", () => own(word), { top: true })] : [], key("s", "S", "statistics", board, { top: true }), ...upDown(on, players.length, go), key([], "↑↓", "player"), key(" ", "Space", "play", play), key("Escape", "Esc", "match menu", up), ...verb ? [enter(verb, press)] : []];
     });
   }
   draw();

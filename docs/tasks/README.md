@@ -588,3 +588,4 @@ operational status.
 - [T394](T394.md): the faster engine, on the desktop and, with its compiled part, in the web app (goal2-archaeology T150, T151; #1130).
 - [T395](T395.md): the web app's career screens: squad, tactics, fixtures, and saves kept in the browser in the desktop's file format (#1130).
 - [T396](T396.md): the web app's match day: the pitch, the stops, the bench and the round's results, played by the desktop's own parts (#1130).
+- [T397](T397.md): the web app's team during the match: the squad at the menu before it, tactics, positions and marks at its stops (#1130).
