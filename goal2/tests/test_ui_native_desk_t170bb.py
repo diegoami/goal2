@@ -990,7 +990,7 @@ class Journey(unittest.TestCase):
         self.key(Qt.Key.Key_Insert)
         with patch('goal2.game.engine_process.EngineProcess.__init__',
                    side_effect=AssertionError('player browsing cannot launch an engine')), \
-             patch('goal2.ui.native_squad.pool', side_effect=AssertionError('player browsing cannot read the pool')):
+             patch('goal2.desktop.native_squad_model.pool', side_effect=AssertionError('player browsing cannot read the pool')):
             for pointer in (False, True):
                 with self.subTest(pointer=pointer):
                     if pointer:

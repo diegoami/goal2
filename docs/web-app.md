@@ -58,7 +58,8 @@ versions in `build.json`, then goal2-archaeology's `tools/build_fast_engine.py -
 engine, never loads it.
 
 ## The page, and how to try it
-[designed: T393] `goal2/webapp`: `static/` is the page (`grid.js` the 90 x 28 grid's parts, `app.js` the screens and their keys, `worker.js` the Web
+[designed: T393] `goal2/webapp`: `static/` is the page (`grid.js` the 90 x 28 grid's parts, `shell.js` the requests, the keys and the store, `app.js` the screens up to the
+desk, `career.js` those of an open career, `worker.js` the Web
 Worker that holds Python) and `host.py` answers the page's requests in the worker, from the readers the desktop's screens use. No career rule is
 in the page. The colours and the line-art letters are written from `goal2/ui` by the build, so they have one source.
 
@@ -72,12 +73,19 @@ python3 tools/build_web.py serve --goal-dat /path/to/GOAL.DAT
 
 The first writes `dist/web`, about 14 MB, the folder to upload; `--goal-dat-url` names where the page finds GOAL.DAT (default: beside the page). The
 second serves it at `http://127.0.0.1:8000/`. The page checks GOAL.DAT by its SHA-256; when the URL fails, the player picks their own copy, which stays in
-that browser. So far: S01's import, S02, S03 (one manager), S04, S05 and S06, whose options say that they are still to come.
+that browser. So far: S01's import, S02, S03 (one manager), S04, S05, S06, and from the desk the squad with a player's tactics (S08, S09), the team's
+tactics (S10), the fixture list (S11) and saving (S21); *team info*, *tournament*, *history* and *play next game* say that they are still to come.
+
+## Saved games in the browser
+[designed: T395] A save is the desktop's own `.native.g2game` file (docs/ui.md, "Saved games"), written and checked by the same code, `goal2/ui/saves.py`. The
+page keeps it in the browser's IndexedDB under its name. The start page continues the newest one; Y lists them, with **E** export (the file, for a
+backup or the desktop), **I** import (an export, or a native career's file from the desktop) and **Del** remove. A browser that keeps nothing
+says so, and the career stays unsaved. Leaving with changes that are not saved asks first; so does closing the page.
 
 ## Order of work
 [designed: main session, 2026-12-24] One task each, numbered when it starts:
 1. **The shell** (T393): a build script that makes the folder to upload, the worker with `SeasonWorker`'s messages over `postMessage`, the start page,
    GOAL.DAT from the configured URL or the player's file (checked by its hash), a new career up to the main menu. Tested with Playwright.
-2. **The career screens**: main menu, squad, tactics, fixtures; saves in the browser (IndexedDB) with export and import.
+2. **The career screens** (T395): main menu, squad, tactics, fixtures; saves in the browser (IndexedDB) with export and import.
 3. **The match**: pitch, commentary, half time, bench, quick result, round results. The time per frame is profiled here first.
 4. **Release**: the upload to Cloudflare and the owner's playtest.

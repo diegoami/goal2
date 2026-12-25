@@ -14,12 +14,14 @@ SHIRTS = 0x9D80         # [confirmed: F008/F002, original 1771:157D; T200] three
 
 
 class Host:
-    REQUESTS = ("load", "opening", "browse", "card", "start", "desk")
+    REQUESTS = ("load", "opening", "browse", "card", "start", "desk", "squad", "position", "own_tactic", "pick", "move", "fill", "assistant",
+                "team", "team_tactic", "fixtures", "watch", "friendly", "opponents", "save", "not_kept", "open", "close")
 
     def __init__(self, folder):
         self.goal_dat_path = Path(folder) / "GOAL.DAT"
         self.goal_dat = self.tables = self.clock = self.career = None
         self.worlds = {}
+        self.assisted = None            # the campaign and the revision the assistant left, for a second request on the same page (T183l)
 
     def request(self, name, text="{}"):
         """The page's entry: a request's name and its arguments as JSON; the answer, or {"error": why}, as JSON."""
@@ -29,6 +31,8 @@ class Host:
             answer = getattr(self, name)(**json.loads(text))
         except ValueError as exc:       # the readers' and the engine's own refusals, in words for the player
             answer = {"error": str(exc)}
+        if self.career is not None:
+            answer["unsaved"] = self.career.unsaved
         return json.dumps(answer, ensure_ascii=False)
 
     def load(self):
@@ -123,8 +127,7 @@ class Host:
         """S06: the manager's desk of the open career."""
         from goal2.desktop.core_roles import role_code
         from goal2.desktop.model import CHAMPIONSHIPS, CONTINENTS, MANAGER, PHASES, STAGES, WORLD_CUP
-        if self.career is None:
-            raise ValueError("No career is open.")
+        campaign = self._campaign()
         view = self.career.desk_view(data_path=self.goal_dat_path)
         championship = {name.casefold(): CHAMPIONSHIPS[number] for number, name in CONTINENTS.items()}
         if view.stage in PHASES:        # as goal2/ui/native_desk.py
@@ -135,9 +138,204 @@ class Host:
 
         def country(team):
             return dict(name=team.name, world=team.world_rank, continent=team.continent, continental=team.continent_rank)
-        campaign = self.career.campaign
         return {"year": view.year, "title": title, "phase": phase, "manager": view.manager.name.strip() or MANAGER, "rating": view.rating,
                 "number": view.manager.number, "team": country(view.team), "sacked": view.sacked,
                 "opponent": None if view.fixture is None else {**country(view.fixture.opponent), "kind": view.fixture.text},
                 "squad": [[role_code({"position": row.position, "code": row.code}), row.line, row.name] for row in view.squad + view.extras],
-                "capacity": campaign.squad_capacity, "free": campaign.extra_squad.count(None)}
+                "capacity": campaign.squad_capacity, "free": campaign.extra_squad.count(None), "save": self.career.save_name}
+
+    # -- the squad (S08, S09) ------------------------------------------------------------------------------------------
+    def _campaign(self):
+        if self.career is None:
+            raise ValueError("No career is open.")
+        return self.career.campaign
+
+    def _model(self):
+        from goal2.desktop.native_squad_model import NativeSquadModel
+        return NativeSquadModel(self._campaign(), self.goal_dat_path)
+
+    def _edit(self, action, result):
+        """Publish one engine edit on the career, as the desktop does with its worker's reply; the original's refusal, in words, or None."""
+        from goal2.desktop.native_squad_model import REFUSALS
+        campaign = self._campaign()
+        if result.get("refusal") is not None:
+            return REFUSALS[result["refusal"]]
+        campaign.publish_management(result["state"], action=action, revision=campaign.revision, input_hash=result["input_hash"],
+                                    output_hash=result["output_hash"])
+        return None
+
+    def squad(self, said=None):
+        """S08: the twenty and the extra places, the pool, and every player's card. `said`: what the last edit has to say."""
+        from goal2.game.player_card import card
+        model = self._model()
+
+        def row(source):
+            if source["id"] is None:
+                return None
+            shown = card(model.state, source["id"], model.goaldat)
+            fields = ("full_name", "age", "caps", "goals", "height", "foot", "position", "club_position", "cards", "readiness", "skills",
+                      "tactics", "mark")
+            return dict({name: shown[name] for name in fields}, player=source["id"], code=source["role"], line=source["line"],
+                        stars=shown["performance_bar"], characteristics=[[name, word, bar] for name, word, bar, _ in shown["characteristics"]])
+        view = model.view()
+        rows = view["players"][:20]
+        for word in model.campaign.extra_squad:
+            rows.append(next((row for row in view["players"][20:] if row["id"] == word), {"id": None}))
+        return {"country": view["country_name"], "capacity": model.campaign.squad_capacity, "squad": [row(source) for source in rows],
+                "pool": [row(source) for source in model.pool_view()["reserves"]], "said": said or ""}
+
+    def position(self, player, key):
+        """R, the next position, or C, the club position."""
+        from goal2.game.native_position import edit_position
+        return self.squad(self._edit("player-position", edit_position(self._campaign().state, player, key)))
+
+    def own_tactic(self, player, element):
+        from goal2.game.native_own_tactic import cycle_own_tactic
+        return self.squad(self._edit("player-tactic", cycle_own_tactic(self._campaign().state, player, element)))
+
+    def _pool_refusal(self, player):
+        """[confirmed: F031/DEA6] The original's own gate on a pool player: no change of squad during the finals or on tour."""
+        from goal2.desktop.native_squad_model import REFUSALS
+        from goal2.game.native_roster_move import check_pool_pick
+        return REFUSALS.get(check_pool_pick(self._campaign().state, player)["refusal"])
+
+    def pick(self, player):
+        """The first Enter on a pool player."""
+        return {"said": self._pool_refusal(player) or ""}
+
+    def move(self, first, second):
+        """The second Enter. A player of an extra place is a pool word that the career holds beside the twenty [designed: T336], so he
+        changes places with a pool player there, and with one of the twenty through the original's own exchange."""
+        from goal2.game.native_roster_move import move_player
+        campaign = self._campaign()
+        extras = [word for word in (first, second) if word in campaign.extra_squad]
+        if len(extras) != 1:
+            return self.squad(self._edit("squad-move", move_player(campaign.state, first, second)))
+        extra, other = extras[0], second if first == extras[0] else first
+        place = campaign.extra_squad.index(extra)
+        if other not in {row["id"] for row in self._model().view()["players"][:20]}:
+            return self.fill(place, other)
+        refused = self._edit("squad-move", move_player(campaign.state, other, extra))
+        if refused is None:
+            campaign.fill_extra(place, other)
+        return self.squad(refused)
+
+    def fill(self, place, player):
+        """A pool player into an extra place [designed: T336]."""
+        refused = self._pool_refusal(player)
+        if refused is None:
+            self._model().fill_extra(place, player)
+        return self.squad(refused or "Extra place filled.")
+
+    def assistant(self):
+        """[confirmed: T183a/F031] A: the original assistant's twenty, as the desktop asks for it (goal2/game/native_assistant_job.py)."""
+        from goal2.desktop.native_squad_model import REFUSALS, assistant_said
+        from goal2.game import native_extended
+        from goal2.game.season_worker import SeasonWorker
+        campaign, worker = self._campaign(), SeasonWorker()
+        worker.dispatch({"op": "season", "request": 1, "action": "open", "state": campaign.state})
+        held, places = campaign.canonical_hash, campaign.squad_capacity - 20
+        offer = worker.assistant({"op": "season_assistant", "request": 1, "action": "prepare", "input_hash": held,
+                                  "prepared_page": self.assisted == (campaign, campaign.revision), "extra_places": places})
+        if not offer["selection"]["allowed"]:
+            return self.squad(REFUSALS[offer["selection"]["refusal"]])
+        reply = worker.assistant({"op": "season_assistant", "request": 2, "action": "commit", "proposal": offer["proposal"]})
+        extras = reply["selection"].get("extra_squad") if places else None
+        if extras is not None:
+            native_extended.validate(campaign.squad_capacity, extras, reply["state"])
+        self._edit("select-twenty", {"state": reply["state"], "input_hash": held, "output_hash": reply["observation"]["output_hash"]})
+        if extras is not None:
+            campaign.set_extra_squad(extras)
+        self.assisted = campaign, campaign.revision
+        return self.squad(assistant_said(reply["selection"]))
+
+    # -- the team's tactics (S10) --------------------------------------------------------------------------------------
+    def team(self):
+        from goal2.core import views
+        from goal2.desktop.native_team_info import read_card
+        from goal2.engine.original_match.image import Image
+        from goal2.game.country_card import characteristic_view
+        from goal2.game.native_squad_menu import active_manager
+        image = Image.from_state(self._campaign().state, self.tables)
+        country = active_manager(image)[0]
+        card, opponent = read_card(image, country), views.desk(image)["opponent"]
+        traits = card["characteristics"]
+        return {"country": card["name"], **{name: card[name] for name in ("status", "manager", "formation", "strips", "world", "top_world",
+                                                                          "continent", "continental", "top_continental")},
+                "skill": card["skill"] or "", "opponent": opponent["name"] if opponent else "",
+                "skills": [[bar["line"], bar["cells"]] for bar in card["team_skills"]["bars"]],
+                "averages": [[row["field"], row["text"]] for row in traits["numbers"]],
+                "characteristics": [[row["field"], cells] for row, cells in
+                                    zip(traits["descriptors"], characteristic_view(traits["descriptors"]))],
+                "tactics": [{name: row[name] for name in ("element", "name", "word")} for row in views.team_tactics(image, country)["rows"]]}
+
+    def team_tactic(self, element):
+        from goal2.game.native_team_tactic import toggle_team_tactic
+        self._edit("team-tactic", toggle_team_tactic(self._campaign().state, element))
+        return self.team()
+
+    # -- the fixture list (S11) ----------------------------------------------------------------------------------------
+    def fixtures(self, said=""):
+        from goal2.game.fixture_words import EDIT_NOTE, action
+        self._campaign()
+        listing = self.career.fixture_list()
+        rows = []
+        for row in listing["rows"]:
+            happens, enter, answer = action(row, True, True)
+            rows.append({"number": row["fixture_id"], "watch": row["watch"], "own": row["own"], "kind": row["kind"], "kind_name": row["kind_name"],
+                         "sides": [[row[side + "_name"], row["own"] and row[side] == listing["managed"]] for side in ("first", "second")],
+                         "happens": happens, "enter": enter.removesuffix(": Enter"), "answer": answer})
+        return {"round": listing["round"], "rows": rows, "empty": listing.get("empty_text", ""), "note": EDIT_NOTE, "said": said}
+
+    def watch(self, fixture):
+        """Enter on another country's match: the original's tick [T356]."""
+        from goal2.game.native_fixture_watch import toggle_fixture_watch
+        campaign = self._campaign()
+        watched = self.career.finish_fixture_watch(dict(toggle_fixture_watch(campaign.state, fixture), revision=campaign.revision))
+        return self.fixtures("You will watch this match." if watched else "This match gets an automatic result.")
+
+    def friendly(self, fixture, opponent=None):
+        """Enter on the player's own friendly: cancelled, or arranged again with `opponent` [T357]."""
+        from goal2.game.fixture_words import FRIENDLY_SAID
+        from goal2.game.native_friendly_edit import edit_friendly
+        campaign = self._campaign()
+        outcome = self.career.finish_friendly_edit(dict(edit_friendly(campaign.state, fixture, opponent), revision=campaign.revision))
+        return self.fixtures(FRIENDLY_SAID[outcome])
+
+    def opponents(self):
+        self._campaign()
+        return {"countries": self.career.friendly_opponents()}
+
+    # -- saved games (S02, S21) ----------------------------------------------------------------------------------------
+    def _saved(self, path):
+        from goal2.ui import saves
+        name, when = saves.read_meta(path)
+        return dict(self.career.summary(), name=name, saved=when.isoformat())
+
+    def save(self, name):
+        """The career as the desktop's save of that name (goal2/ui/saves.py). The worker hands the page the bytes of `file`; the page
+        keeps them in the browser and says `not_kept` when it could not."""
+        from goal2.ui import saves
+        self._campaign()
+        path = saves.write(self.career, self.goal_dat_path.with_name("saves"), name)
+        return dict(self._saved(path), file=str(path))
+
+    def not_kept(self):
+        """The browser did not keep the last save: the career is unsaved again."""
+        self._campaign()
+        self.career.saved = None
+        return {}
+
+    def close(self):
+        """Back to the title page: no career is open."""
+        self.career = None
+        return {}
+
+    def open(self):
+        """The save the page put beside GOAL.DAT, this browser's own or a file from the desktop, read by the desktop's validating loader."""
+        from goal2.ui import saves
+        path = self.goal_dat_path.with_name("save.g2game")
+        if not saves.is_native(path):
+            raise ValueError("This save is from goal2's first version, which this page cannot play.")
+        self.career = saves.load(path, None, native=True)
+        return self._saved(path)

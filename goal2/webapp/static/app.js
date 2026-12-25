@@ -1,86 +1,8 @@
 // [designed: T393, #1130] The web app's screens and their keys. Each screen is drawn on the 90 x 28 grid as goal2/ui draws it (docs/ui.md); what it
 // shows comes from host.py. A screen is a function that draws the page and returns its keys: [{ keys, caption, words, run, enter }].
-import { COLS, H, W, corner, fit, frame, page, put, rule, runs, setGlyphs, stencil, text } from "./grid.js";
-
-const HANG_ON = "Hang on a tick";       // [confirmed: T156-R1 step 2] the original's words while a game is prepared
-const DOS = ["#000000", "#0000aa", "#00aa00", "#00aaaa", "#aa0000", "#aa00aa", "#aa5500", "#aaaaaa",
-  "#555555", "#5555ff", "#55ff55", "#55ffff", "#ff5555", "#ff55ff", "#ffff55", "#ffffff"];
-
-// -- the worker --------------------------------------------------------------------------------------------------
-const worker = new Worker("worker.js", { type: "module" }), waiting = new Map();
-let requests = 0;
-worker.onmessage = ({ data: { id, answer, failure } }) => {
-  const { resolve, reject } = waiting.get(id);
-  waiting.delete(id);
-  if (failure) reject(new Error(failure));
-  else if (answer.error) reject(Object.assign(new Error(answer.error), { refusal: true }));
-  else resolve(answer);
-};
-worker.onerror = event => { for (const { reject } of waiting.values()) reject(new Error(event.message || "the game's worker stopped")); waiting.clear(); };
-/** One request of host.py. A refusal in words for the player rejects with `refusal`. */
-const ask = (name, args, file) => new Promise((resolve, reject) => {
-  waiting.set(++requests, { resolve, reject });
-  worker.postMessage({ id: requests, name, args, file }, file ? [file] : []);
-});
-
-// -- the screens' frame ------------------------------------------------------------------------------------------
-let bindings = [], typing = null, drawn = 0;
-/** Draw a screen: the page is emptied, `draw` fills it and names its keys; `type` takes printable characters. */
-function show(name, draw, { tone = "hint", type = null } = {}) {
-  drawn += 1;
-  page.replaceChildren();
-  page.dataset.screen = name;
-  bindings = draw() ?? [];
-  typing = type;
-  const lines = [bindings.filter(b => b.top), bindings.filter(b => !b.top)];
-  lines.forEach((line, i) => {
-    const bar = put(page, "nav", 0, 26 + i, COLS, 1);
-    bar.id = i ? "keys" : "keys-top";
-    let col = 0;
-    for (const b of line.filter(b => b.words)) {
-      const words = b.enter ? ` ${b.words} Enter ` : "", width = b.enter ? words.length : b.caption.length + 1 + b.words.length;
-      const button = put(bar, "button", col, 0, width, 1, b.enter ? "plate" : "", words);
-      if (!b.enter) button.append(Object.assign(document.createElement("span"), { textContent: b.caption, className: tone === "hint" ? "bright" : "" }),
-        Object.assign(document.createElement("span"), { textContent: ` ${b.words}`, className: tone }));
-      button.style.position = "absolute";
-      button.tabIndex = -1;
-      button.onclick = () => b.run?.();
-      col += width + 2;
-    }
-  });
-}
-addEventListener("keydown", event => {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement && event.target.type === "file") return;
-  const any = bindings.find(b => b.keys.includes("any"));
-  if (["Shift", "Control", "Alt", "Meta"].includes(event.key)) return;
-  if (typing && (event.key === "Backspace" || event.key.length === 1)) { event.preventDefault(); typing(event.key); return; }
-  const binding = bindings.find(b => b.keys.some(key => key.toLowerCase() === event.key.toLowerCase())) ?? any;
-  if (!binding) return;
-  event.preventDefault();
-  binding.run?.();
-});
-const key = (keys, caption, words, run, more) => ({ keys: [keys].flat(), caption, words, run, ...more });
-const enter = (words, run) => key("Enter", "Enter", words, run, { enter: true });
-
-/** Hand the worker a GOAL.DAT. The page notes whether the engine's compiled part is in use. */
-const load = async file => { page.dataset.compiled = (await ask("load", {}, file)).compiled; };
-
-/** A failure no screen has words for: what happened, and the way back. */
-function broken(error) {
-  show("broken", () => {
-    corner();
-    text(page, "goal2 stopped", "bad", 14, 1);
-    text(page, `${error.message}\n\nReload the page to start again.`, "wrap", 0, 7, COLS, 16);
-    return [enter("Reload", () => location.reload())];
-  });
-}
-/** Run `work` while the current screen shows it is busy; a refusal goes to `refused`, anything else to the broken screen. */
-async function busy(work, refused = broken) {
-  const at = drawn;
-  bindings = [];
-  typing = null;
-  try { return await work(); } catch (error) { if (drawn === at || !error.refusal) (error.refusal ? refused : broken)(error); }
-}
+import { desk, question } from "./career.js";
+import { COLS, W, corner, dos, fit, frame, page, put, rule, runs, setGlyphs, strips, text, traits } from "./grid.js";
+import { HANG_ON, ask, broken, busy, enter, key, load, savedGames, show, store, when } from "./shell.js";
 
 // -- S01 and S02 -------------------------------------------------------------------------------------------------
 /** [confirmed: title-load-prompt.png; T291] The original's title page. */
@@ -98,21 +20,6 @@ function titlePage(foot, line = "THE international soccer management game") {
   const status = text(page, foot, "heading center", 0, 24, COLS);
   status.setAttribute("role", "status");
   return status;
-}
-
-const STORE = "goal2", FILE = "GOAL.DAT";
-const database = () => new Promise((resolve, reject) => {
-  const opening = indexedDB.open(STORE, 1);
-  opening.onupgradeneeded = () => opening.result.createObjectStore("files");
-  opening.onsuccess = () => resolve(opening.result);
-  opening.onerror = () => reject(opening.error);
-});
-async function stored(value) {
-  try {
-    const files = (await database()).transaction("files", value ? "readwrite" : "readonly").objectStore("files");
-    const asked = value ? files.put(value, FILE) : files.get(FILE);
-    return await new Promise((resolve, reject) => { asked.onsuccess = () => resolve(asked.result); asked.onerror = () => reject(asked.error); });
-  } catch { return undefined; }         // a browser that keeps nothing: the player picks the file again next time
 }
 
 /** [designed: owner, 2026-12-24] GOAL.DAT from the deployment's URL; when that fails, the player's own copy, kept in this browser. */
@@ -135,7 +42,7 @@ async function data() {
     if (!reply.ok) throw new Error(`the file is not there (${reply.status})`);
     return reply.arrayBuffer();
   })) return start();
-  if (await offer("the copy kept in this browser", () => stored())) return start();
+  if (await offer("the copy kept in this browser", () => store("files", "get", "GOAL.DAT").catch(() => undefined))) return start();
   importFile(failures);
 }
 
@@ -152,7 +59,7 @@ function importFile(messages) {
       if (!file) return;
       const bytes = await file.arrayBuffer();
       try { await load(bytes.slice(0)); } catch (error) { return error.refusal ? importFile([`${file.name}: ${error.message}`]) : broken(error); }
-      await stored(bytes);
+      await store("files", "put", bytes, "GOAL.DAT").catch(() => {});    // a browser that keeps nothing: the player picks the file again next time
       start();
     };
     page.append(input);
@@ -160,14 +67,87 @@ function importFile(messages) {
   });
 }
 
-function start() {
+/** Leave the open career, if there is one, for the title page. */
+const leave = () => { ask("close").catch(() => {}); start(); };
+async function start(note = "") {
+  const games = await savedGames(), [newest] = games;
   show("start", () => {
-    titlePage("Enter to start a new game");
-    const box = frame(page, "new game", 6, 5, 78, 7);
-    text(box, "Take a country through qualifying to the finals.", "bright", 0, 1);
-    text(box, "The whole game runs in this page: nothing is sent to a server.", "", 0, 2);
-    text(box, "This is an early version: a career opens up to the manager's desk and\ncannot be saved yet.", "", 0, 4, 78, 2);
-    return [enter("New game", () => managers())];
+    titlePage(newest ? "Do you want to load a saved game? (Y/N)" : "Enter to start a new game");
+    const box = frame(page, newest ? "continue" : "new game", 6, 5, 78, 7);
+    if (newest) {
+      const line = put(box, "button", 0.125, 1, 77.75, 2, "on", `Continue ${newest.country}, ${newest.year_stage}`);
+      line.onclick = () => open(newest);
+      ["manager", "next"].forEach((name, i) => { text(box, name, "label", 0.125, 3 + i); text(box, newest[name], "bright", 8, 3 + i); });
+      text(box, "saved", "label", 0.125, 5); text(box, `“${newest.name}” · ${when(newest.saved)}`, "bright", 8, 5);
+    } else {
+      text(box, "Take a country through qualifying to the finals.", "bright", 0, 1);
+      text(box, "The whole game runs in this page: nothing is sent to a server.", "", 0, 2);
+      text(box, "This is an early version: you can choose your squad and tactics and save.\nThe matches cannot be played yet.", "", 0, 4, 78, 2);
+    }
+    if (note) text(page, note, "bad wrap", 6, 12, 78, 1).setAttribute("role", "alert");
+    const file = picker();
+    return [...newest ? [key("y", "Y", "load a saved game", () => savedList(games), { top: true })] : [], key("n", "N", "new game", () => managers(), { top: true }),
+      key("i", "I", "import a save", () => file.click(), { top: true }), newest ? enter("Continue", () => open(newest)) : enter("New game", () => managers())];
+  }, { tone: "value" });
+}
+
+/** The page's file field for a save: another browser's export, or a native career's file from the desktop. */
+function picker() {
+  const input = Object.assign(document.createElement("input"), { type: "file", id: "save-file", hidden: true });
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    const bytes = await file.arrayBuffer();
+    await busy(async () => {
+      const { unsaved, ...record } = await ask("open", {}, bytes.slice(0)), there = (await savedGames()).some(game => game.name === record.name);
+      const keep = async () => { const kept = await store("saves", "put", { ...record, file: file.name, bytes }, record.name).then(() => true, () => false);
+        if (!kept) await ask("not_kept");
+        desk(leave, kept ? `“${record.name}” is imported.` : "Imported, but this browser does not keep it."); };
+      if (there) question(() => titlePage("Import a save"), "import", `A save named “${record.name}” is there already. Replace it?`, keep, leave, leave);
+      else await keep();
+    }, error => start(`${file.name}: ${error.message}`));
+  };
+  page.append(input);
+  return input;
+}
+
+const open = (game, games) => busy(async () => { await ask("open", {}, game.bytes.slice(0)); desk(leave); },
+  error => games ? savedList(games, games.indexOf(game), `“${game.name}” cannot be opened: ${error.message}`) : start(`“${game.name}” cannot be opened: ${error.message}`));
+
+/** S02's named list, after Y [designed: owner, 2026-12-02, #1035]; exporting and removing a save are the browser's: it has no folder to look in. */
+function savedList(games, on = 0, note = "") {
+  const SHOWN = 5, top = Math.max(0, Math.min(on - 2, games.length - SHOWN)), game = games[on], go = i => savedList(games, Math.max(0, Math.min(games.length - 1, i)));
+  const output = () => {
+    const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([game.bytes])), download: game.file });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    savedList(games, on, `“${game.name}” is exported as ${game.file}.`);
+  };
+  const remove = () => question(() => savedPage(), "remove", `Remove “${game.name}” from this browser?`, async () => {
+    await store("saves", "delete", game.name);
+    const left = games.filter(other => other !== game);
+    left.length ? savedList(left, Math.min(on, left.length - 1)) : start();
+  }, () => go(on), () => go(on));
+  function savedPage() {
+    titlePage("Which saved game? ↑↓ choose, Y or Enter load, Esc back", "");
+    const box = frame(page, "saved games", 0, 5, COLS, 12);
+    box.classList.add("over");
+    const at = [["name", 0.125, 17], ["country", 18, 15], ["year_stage", 34, 23], ["next", 58, 15], ["saved", 74, 15]];
+    at.forEach(([name, col]) => text(box, name === "year_stage" ? "year · stage" : name, "label", col, 1));
+    games.slice(top, top + SHOWN).forEach((saved, i) => {
+      const line = put(box, "button", 0, 2 + 2 * i, COLS, 2, top + i === on ? "on" : "bright");
+      line.dataset.save = saved.name;
+      line.tabIndex = -1;
+      at.forEach(([name, col, cols]) => text(line, name === "saved" ? when(saved.saved) : saved[name], "wrap cut", col, 0, cols, 2));
+      line.onclick = () => top + i === on ? open(game, games) : go(top + i);
+    });
+    text(page, note, "value wrap", 0, 18, COLS, 2).setAttribute("role", "status");
+  }
+  show("saves", () => {
+    savedPage();
+    const file = picker(), load = () => open(game, games);
+    return [key("y", "Y", "load", load, { top: true }), key("n", "N", "new game", () => managers(), { top: true }), key("e", "E", "export", output, { top: true }), key("i", "I", "import", () => file.click(), { top: true }),
+      key("Delete", "Del", "remove", remove, { top: true }), key("ArrowUp", "", "", () => go(on - 1)), key("ArrowDown", "", "", () => go(on + 1)), key([], "↑↓", "choose save"), key("Escape", "Esc", "back", () => start()), enter("Load", load)];
   }, { tone: "value" });
 }
 
@@ -198,7 +178,7 @@ function managers(year = String(new Date().getFullYear()), chosen = 1, note = ""
     text(page, "2 to 6: coming later", "", 56, 13);
     const step = by => () => managers(year, Math.min(6, Math.max(1, chosen + by)));
     return [key("Tab", "Tab", "starting year", () => managers(year, chosen, "", !editing), { top: true }), key("ArrowLeft", "←", "", step(-1)),
-      key("ArrowRight", "→", "", step(1)), key([], "←→", "number"), key("Escape", "Esc", "back to title", start), enter("Accept", accept)];
+      key("ArrowRight", "→", "", step(1)), key([], "←→", "number"), key("Escape", "Esc", "back to title", () => start()), enter("Accept", accept)];
   }, { tone: "value", type: editing ? letter => managers(letter === "Backspace" ? year.slice(0, -1) : /\d/.test(letter) && year.length < 4 ? year + letter : year, chosen, "", true) : null });
 }
 
@@ -218,7 +198,7 @@ function countryCard(card) {
   });
   pair("formation", card.formation, 5);
   text(box, "strips", "label", SUB, 6);
-  (card.strips ?? [7, 7, 7]).forEach((colour, i) => { text(box, "☻", "", SUB + 10 + i * 2, 6).style.color = DOS[colour & 15]; });
+  strips(box, card.strips, SUB + 10, 6);
   left("line-up", 7);
   runs(box, card.eleven.map(([code, line]) => [`${code} `, line]), 0.125, 8, LEFT - 1);
   left("skills", 9);
@@ -238,10 +218,7 @@ function countryCard(card) {
   right("player defaults", 5); card.player_defaults.forEach((row, i) => line(row, 6 + i));
   right("characteristics", 11);
   runs(box, card.averages.flatMap(([name, value]) => [[`${name} `, "label"], [`${value}   `, "value"]]), AT + 0.25, 12, RIGHT - 1);
-  card.characteristics.forEach(([name, cells], i) => {
-    text(box, name, "label", AT + 0.25, 13 + i);
-    cells.forEach(([letter, lit], c) => { const node = text(box, letter === "■" ? "▪" : letter, lit ? "on" : letter === "■" ? "hint" : "value", AT + 9 + c, 13 + i); node.setAttribute("aria-hidden", letter === "■"); });
-  });
+  traits(box, card.characteristics, AT + 0.25, 13);
 }
 
 function countries(list) {
@@ -254,7 +231,7 @@ function countries(list) {
   const begin = () => {
     if (!name.trim()) { note = "Type the manager's name.\nEnter: start · Esc: cancel\n14 characters maximum"; error = true; return draw(); }
     note = `${HANG_ON}:\nstarting the career…`; error = false; draw();
-    busy(async () => { const { pages } = await ask("start", { country: chosen().number, name }); bulletin(pages, desk); }, why => { note = why.message; error = true; draw(); });
+    busy(async () => { const { pages } = await ask("start", { country: chosen().number, name }); bulletin(pages, () => desk(leave)); }, why => { note = why.message; error = true; draw(); });
   };
   /** The card of the highlighted country: asked for once it has been highlighted for a moment, and kept. */
   function card() {
@@ -280,7 +257,7 @@ function countries(list) {
         const country = byNumber.get(number), row = put(box, "button", 0.125, 1 + i, 28.75, 1, from + i === index ? "on" : "bright");
         row.dataset.country = country.name;
         const shirt = put(row, "i", 0.4, 0.25, 1, 1);
-        Object.assign(shirt.style, { width: "12px", height: "14px", background: DOS[country.shirt & 15], border: "1px solid var(--text-normal)" });
+        Object.assign(shirt.style, { width: "12px", height: "14px", background: dos(country.shirt), border: "1px solid var(--text-normal)" });
         text(row, country.name, "", 1.8, 0, 20);
         text(row, continental ? country.continental : country.world, "right", 24, 0, 4.6);
         row.tabIndex = -1;
@@ -334,50 +311,6 @@ function bulletin(pages, then, at = 0) {
     put(page, "button", 38, 25, 14, 1, "plate center", "hit any key").onclick = next;
     return [key("any", "", "", next), enter("Next page", next)];
   });
-}
-
-// -- S06 ---------------------------------------------------------------------------------------------------------
-async function desk() {
-  const view = await busy(() => ask("desk"));
-  if (!view) return;
-  const later = "This part of the web app is still to come.";
-  const options = ["team info", "fixture list", "tournament", "history", `select squad (${view.capacity}, ${view.free} free)`, "play next game"];
-  let on = 0, note = view.sacked ? "The manager has been dismissed." : "";
-  const ranks = (box, team, row) => [["world", team.world], [team.continent, team.continental]].forEach(([name, rank], i) => { text(box, name, "label", 0.125, row + i); text(box, rank, "bright", 8, row + i); });
-  const choose = i => () => { on = i; note = later; draw(); };
-  function draw() {
-    show("desk", () => {
-      corner();
-      const words = view.title.split(" "), cup = view.title === "World Cup";
-      if (cup) { stencil(page, "World cup", 12, 1, 18, 3, "title-banner"); text(page, view.year, "value center", 12, 0, 18); text(page, view.phase, "value center", 12, 4, 18); }
-      else {
-        stencil(page, words.slice(0, -1).join(" "), 12, 0, 18, 2, "title-banner"); stencil(page, words.at(-1), 12, 3, 18, 2, "title-banner");
-        text(page, `${view.year} ${view.phase}`.trim(), "value center", 12, 2, 18);
-      }
-      let box = frame(page, "manager", 0, 5, 30, 3, "label");
-      text(box, "name", "label", 0.125, 1); text(box, view.manager, "bright", 8, 1); text(box, "rating", "label", 0.125, 2); text(box, view.rating, "bright", 8, 2);
-      box = frame(page, "team", 0, 9, 30, 4, "label");
-      text(box, view.team.name, "bright", 0.125, 1); ranks(box, view.team, 2);
-      box = frame(page, "next opponents", 0, 14, 30, 5, "label");
-      if (view.opponent) { text(box, view.opponent.name, "value", 0.125, 1); ranks(box, view.opponent, 2); text(box, view.opponent.kind, "", 1, 4); } else text(box, "No scheduled match", "", 0.125, 1);
-      box = frame(page, "managers", 0, 20, 30, 3, "label");
-      text(box, `${view.number} · ${view.manager}\n(${view.team.name})`, "bright", 0.125, 1, 29, 2);
-      options.forEach((words, i) => {
-        const button = put(page, "button", 31, 1 + 3 * i + (i === 5 ? 1 : 0), 34, 2, `box ${i === on ? "on" : "heading"}`, ` ${words}`);
-        button.tabIndex = -1;
-        button.onclick = choose(i);
-      });
-      if (view.opponent) { text(page, view.opponent.name, "value", 32, 15); text(page, view.opponent.kind, "", 32, 16).style.background = "var(--ground)"; }
-      const line = text(page, note, "wrap bad", 31, 20, 34, 3);
-      line.setAttribute("role", "status");
-      box = frame(page, view.team.name.toLowerCase(), 66, 0, 24, 1 + view.squad.length + 1);
-      view.squad.forEach(([code, position, player], i) => text(box, `${code} ${player}`, position, 0.5, 1 + i + (i > 10 ? 1 : 0), 23));
-      text(page, "Use ↑↓ to\nfind option\nHit Enter to\nselect option", "hint center", 66, 22, 24, 4);
-      return [key("ArrowUp", "", "", () => { on = Math.max(0, on - 1); note = ""; draw(); }), key("ArrowDown", "", "", () => { on = Math.min(options.length - 1, on + 1); note = ""; draw(); }),
-        key([], "↑↓", "choose"), enter(options[on][0].toUpperCase() + options[on].slice(1).replace(/ \(.*/, ""), choose(on))];
-    }, { tone: "heading" });
-  }
-  draw();
 }
 
 // -- the start ---------------------------------------------------------------------------------------------------

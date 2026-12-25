@@ -20,6 +20,7 @@ import io
 import zipfile
 import zlib
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -245,8 +246,15 @@ class _RawSavestate:
         self.mem_write(self._prog.ds_base + off, data)
 
 
-def _wrap_raw(vga: bytes, mem: "bytearray | bytes") -> _RawSavestate:
+@lru_cache(maxsize=1)
+def _read_only(vga: bytes, mem: bytes) -> _RawSavestate:
     return _RawSavestate(vga, mem)
+
+
+def _wrap_raw(vga: bytes, mem: "bytearray | bytes") -> _RawSavestate:
+    """[designed: T395] Bytes cannot change, so the last reader made over them is used again: finding the program scans the guest's whole
+    conventional memory, and one player card asks five times."""
+    return _read_only(vga, mem) if type(vga) is type(mem) is bytes else _RawSavestate(vga, mem)
 
 
 def _players_bytes(state) -> bytes:

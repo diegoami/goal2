@@ -24,8 +24,14 @@ onmessage = ({ data: { id, name, args, file } }) => {
   queue = queue.catch(() => {}).then(async () => {
     try {
       const python = await ready;
-      if (file) python.FS.writeFile("/data/GOAL.DAT", new Uint8Array(file));
-      postMessage({ id, answer: JSON.parse(host.request(name, JSON.stringify(args ?? {}))) });
+      if (file) python.FS.writeFile(`/data/${name === "load" ? "GOAL.DAT" : "save.g2game"}`, new Uint8Array(file));
+      const answer = JSON.parse(host.request(name, JSON.stringify(args ?? {})));
+      if (answer.file) {                // a saved game: its bytes go to the page, which keeps them
+        answer.bytes = python.FS.readFile(answer.file).buffer;
+        python.FS.unlink(answer.file);
+        answer.file = answer.file.split("/").pop();
+      }
+      postMessage({ id, answer }, answer.bytes ? [answer.bytes] : []);
     } catch (error) {
       postMessage({ id, failure: String(error.message ?? error) });
     }

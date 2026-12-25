@@ -1,6 +1,10 @@
 // [designed: owner, #666, #667; T393] The page's parts, placed by cell as goal2/ui/cells.py places them: 90 columns, 28 rows.
 export const COLS = 90, ROWS = 28, W = 16, H = 32;
 export const page = document.getElementById("page");
+const DOS = ["#000000", "#0000aa", "#00aa00", "#00aaaa", "#aa0000", "#aa00aa", "#aa5500", "#aaaaaa",
+  "#555555", "#5555ff", "#55ff55", "#55ffff", "#ff5555", "#ff55ff", "#ffff55", "#ffffff"];
+/** The colour of a VGA attribute, as the strips and the shirts are stored. */
+export const dos = attribute => DOS[attribute & 15];
 let glyphs = {};
 export const setGlyphs = data => { glyphs = data; };
 
@@ -98,4 +102,65 @@ export function stencil(parent, words, col, row, cols, rows, colour) {
       node.append(polyline(points.map(([px, py]) => [left + pen / 2 + (x + px * CONDENSE) * unit, (pen / 2 + py * unit) / stretch]), colour));
     x += advance(letter);
   }
+}
+
+// -- the parts of the squad and the team screens (goal2/ui/cell_parts.py, goal2/ui/country_parts.py; T395) --------
+/** A label and its value on one line. */
+export function pair(parent, label, value, row, at = 10, className = "bright") {
+  text(parent, label, "label", 0.125, row);
+  return text(parent, value, className, at, row);
+}
+
+/** A bar of `cells` blocks, `filled` of them lit. */
+export function bar(parent, filled, cells, col, row, cols, label) {
+  const node = put(parent, "div", col, row, cols, 1);
+  if (filled === null) return node;
+  const block = cols * W / cells;
+  Object.assign(node.style, { height: "20px", marginTop: "6px", background: `repeating-linear-gradient(90deg, transparent 0 ${block - 1}px, var(--ground) ${block - 1}px ${block}px), ` +
+    `linear-gradient(90deg, var(--bar-filled) ${filled * block}px, var(--bar-empty) 0)` });
+  node.setAttribute("role", "img");
+  node.setAttribute("aria-label", `${label}: ${filled} of ${cells}`);
+  return node;
+}
+
+/** Frames side by side, each a label over its value: [[label, value, cols, label's class], ...]. */
+export function facts(parent, cells, col, row, rows, className) {
+  for (const [label, value, cols, name = "red"] of cells) {
+    const box = frame(parent, label, col, row, cols, rows, name);
+    box.style.width = `${cols * W + 2}px`;
+    text(box, value, `wrap ${className}`, 0.125, 1, cols - 0.5, rows - 1);
+    col += cols;
+  }
+}
+
+/** The three strips of a team, a face each. */
+export const strips = (parent, colours, col, row) =>
+  (colours ?? [7, 7, 7]).forEach((colour, i) => { text(parent, "☻", "", col + i * 2, row).style.color = dos(colour); });
+
+/** A team's four characteristics, each word written over its bar. */
+export function traits(parent, rows, col, row) {
+  rows.forEach(([name, cells], i) => {
+    text(parent, name, "label", col, row + i);
+    cells.forEach(([letter, lit], c) => { const node = text(parent, letter === "■" ? "▪" : letter, lit ? "on" : letter === "■" ? "hint" : "value", col + 9 + c, row + i); node.setAttribute("aria-hidden", letter === "■"); });
+  });
+}
+
+/** The rule between the eleven and a bench that has no row to spare. */
+export const divider = (box, cols) => { Object.assign(put(box, "i", 0, 12, cols, 1).style, { height: "1px", background: "var(--frame-dark)" }); };
+
+/** The list at the right, 20 cells wide: the eleven, then the bench under a gap, or under a rule when the list is longer than twenty; or a page of the
+    pool. `rows`: [name, code, line], null for an empty place; `choose(i)` answers a click. */
+export function roster(label, rows, { row = 0, current = -1, squad = true, choose } = {}) {
+  const gap = squad && rows.length === 20 ? 1 : 0, box = frame(page, label.toLowerCase(), 70, row, 20, 1 + rows.length + gap);
+  Object.assign(put(box, "i", 17, 0.5, 1, rows.length + gap + 0.5).style, { width: "2px", background: "var(--frame-dark)" });
+  if (squad && !gap) divider(box, 20);
+  rows.forEach((player, i) => {
+    const line = put(box, "button", 0.125, 1 + i + (i > 10 ? gap : 0), 19.75, 1, i === current ? "on" : player?.[2] ?? "");
+    line.tabIndex = -1;
+    line.dataset.row = i;
+    text(line, player?.[0] ?? "Empty place", "cut", 0.875, 0, 16);
+    if (player) text(line, player[1], "", 17.875, 0);
+    if (choose) line.onclick = () => choose(i);
+  });
+  return box;
 }
