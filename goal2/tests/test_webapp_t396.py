@@ -201,6 +201,9 @@ class Rounds(unittest.TestCase):
         again = [answer["stop"] for name, asked, answer in self.seen["asked"] if asked.get("action") == "substitute"][1]
         self.assertTrue(again["said"])
         self.assertEqual([again["players"][4]["player"], again["players"][13]["player"]], self.seen["swapped"][:2])
+        for name, asked, answer in self.seen["asked"]:
+            if "stop" in answer:        # the page reads these of every stop, a refused edit's too
+                self.assertLessEqual({"frames", "events", "note", "requested"}, set(answer), asked)
 
     def test_samples_carry_the_events_before_them(self):
         told, last = 0, -1
@@ -432,6 +435,7 @@ class Browser(unittest.TestCase):
         self.assertIn("SUBSTITUTION OPPORTUNITY", seen["offer"])
         self.assertEqual((seen["bench"][0][1], seen["bench"][0][12]), (seen["bench"][1][12], seen["bench"][1][1]))
         self.assertIn(" on for ", seen["made"])
+        self.assertEqual(seen["refused"], ["That bench player is unavailable.", seen["bench"][1]])     # who went off stays off
         self.assertIn("MATCH STOPPED", seen["stop menu"])
         self.assertIn("possession", seen["stop board"])
 

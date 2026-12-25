@@ -421,7 +421,7 @@ class MatchDay(SubstitutionOffers):
                 else:
                     {"pause": driver.answer_pause, "substitution": driver.answer_substitution, "extra_time": driver.answer_extra_time}[context](decision, values)
             except ValueError as exc:   # refused before it was sent: the stop is as it was
-                return {"stop": self._stop(str(exc))}
+                return self._told_so_far([], stop=self._stop(str(exc)))
         self._settle()
         if driver.status != "decision":
             return {}

@@ -36,6 +36,8 @@ const [url, save, pictures] = process.argv.slice(2);
     await at("bench"); seen.bench = [await roster()]; await press("ArrowDown", "Enter"); for (let i = 0; i < 11; i++) await press("ArrowDown"); await shot("bench");
     from = Date.now(); await press("Enter"); await page.waitForFunction(() => document.querySelector("[role=status]")?.textContent.includes(" on for ")); seen.times.substitution = Date.now() - from;
     seen.made = await page.textContent("[role=status]"); seen.bench.push(await roster()); await shot("bench-made");
+    await press("Enter"); for (let i = 0; i < 11; i++) await press("ArrowUp"); await press("Enter"); await page.waitForFunction(() => document.querySelector("[role=status]")?.textContent.includes("unavailable"));
+    seen.refused = [await page.textContent("[role=status]"), await roster()];
     await press("Escape"); await at("menu"); seen["stop menu"] = await all(); await press("ArrowUp", "Enter"); await at("board"); seen["stop board"] = await all(); await shot("board"); await press("Enter"); await at("menu"); await press("Escape");
     // R: the rest at once, with the boards at half time and at the end.
     await at("pitch"); from = Date.now(); await press("r");
