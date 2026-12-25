@@ -76,6 +76,7 @@ export function broken(error) {
     return [enter("Reload", () => location.reload())];
   });
 }
+addEventListener("unhandledrejection", event => broken(event.reason));      // a fault of the page itself: said, never a frozen screen
 /** Run `work` while the current screen shows it is busy; a refusal goes to `refused`, anything else to the broken screen. */
 export async function busy(work, refused = broken) {
   const at = drawn;

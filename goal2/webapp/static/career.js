@@ -1,13 +1,11 @@
 // [designed: T393, T395, #1130] The screens of an open career: the desk (S06), the squad (S08) with a player's tactics (S09), the team's tactics (S10),
 // the fixture list (S11) and saving (S21), drawn as goal2/ui draws them. host.py makes every change; what a list may do comes from it.
 import { COLS, bar, corner, divider, facts, frame, page, pair, put, roster, runs, stencil, strips, text, traits } from "./grid.js";
+import { playRound } from "./match.js";
+import { characteristics, playerCard, say, skills, upDown } from "./parts.js";
 import { HANG_ON, ask, busy, enter, key, savedGames, show, store, unsaved } from "./shell.js";
 
 const LATER = "This part of the web app is still to come.";
-/** What a screen has to say, read out as it changes. */
-const say = (words, className, col, row, cols, rows, parent = page) => { const line = text(parent, words, `wrap ${className}`, col, row, cols, rows); line.setAttribute("role", "status"); return line; };
-/** The keys of a list of `count`: ↑↓ move, and stop at its ends. */
-const upDown = (index, count, go) => [key("ArrowUp", "", "", () => go(Math.max(0, index - 1))), key("ArrowDown", "", "", () => go(Math.min(count - 1, index + 1)))];
 
 // -- S06 ---------------------------------------------------------------------------------------------------------
 /** The desk of the open career; `leave` goes to the title page. */
@@ -17,7 +15,7 @@ export async function desk(leave, note = "", on = 0) {
   if (view.sacked) note = "The manager has been dismissed.";
   const back = (words = "") => desk(leave, words, on);
   const options = [["team info"], ["fixture list", () => fixtures(back)], ["tournament"], ["history"],
-    [`select squad (${view.capacity}, ${view.free} free)`, () => squad(back)], ["play next game"]];
+    [`select squad (${view.capacity}, ${view.free} free)`, () => squad(back)], ["play next game", () => { note = `${HANG_ON}…`; draw(); playRound(back); }]];
   const ranks = (box, team, row) => [["world", team.world], [team.continent, team.continental]].forEach(([name, rank], i) => pair(box, name, rank, row + i, 8));
   const choose = i => () => { on = i; note = ""; if (options[i][1]) options[i][1](); else { note = LATER; draw(); } };
   function paint() {
@@ -66,23 +64,6 @@ export async function desk(leave, note = "", on = 0) {
 
 // -- S08 and S09 -------------------------------------------------------------------------------------------------
 const PAGE = 20;
-const skills = (box, player) => player.skills.forEach(([name, value], i) => { text(box, name, "label", 0.125, 1 + i); bar(box, value, 25, 11, 1 + i, 20, name); });
-function characteristics(box, player, cols, className) {
-  player.characteristics.forEach(([name, word, value], i) => { text(box, name, "label", 0.125, 1 + i); bar(box, value, 14, 11, 1 + i, cols, name); text(box, word, className, 12 + cols, 1 + i); });
-}
-/** The player's card, as goal2/ui/cell_parts.py's GridCard places it: 69 x 18 cells from row 5. */
-function playerCard(player) {
-  let box = frame(page, "name", 0, 5, 16, 2, "label");
-  text(box, player.code, player.line, 0.125, 1); text(box, player.full_name, "bright cut", 2, 1, 13.8);
-  facts(page, [["age", player.age, 5], ["caps", player.caps, 6], ["goals", player.goals, 7], ["height", player.height, 8], ["foot", player.foot, 12],
-    ["performance", "*".repeat(player.stars), 15]], 16, 5, 2, player.line);
-  facts(page, [["position", player.position, 19], ["club position", player.club_position, 19], ["cards", player.cards.join(", ") || "none", 17]], 0, 7, 3, player.line);
-  facts(page, [["readiness", player.readiness, 13.9, "label"]], 55, 7, 3, ["injured", "suspended", "sent off"].includes(player.readiness) ? "bad" : "bright");
-  skills(frame(page, "skills", 0, 10, 33, 13), player);
-  box = frame(page, "tactics", 34, 10, 35, 6);
-  [...player.tactics.map(([name, word, own]) => [name, word + (own ? " P" : "")]), ["mark", player.mark || "—"]].forEach(([name, word], i) => pair(box, name, word, 1 + i, 11));
-  characteristics(frame(page, "characteristics", 34, 16, 35, 6), player, 9, player.line);
-}
 
 async function squad(back) {
   let view = await busy(() => ask("squad"));

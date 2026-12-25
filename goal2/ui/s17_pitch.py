@@ -55,6 +55,7 @@ from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QWidget
 
 from goal2.desktop.match_view import MAX_BACKLOG, PLAYBACK_RATE, Display
+from goal2.desktop.native_match_model import best_leader, suggested_captain  # noqa: F401
 from goal2.desktop.pygame_viewer import MARKS
 from goal2.ui import cells, theme
 from goal2.ui.cells import CellLabel, CellPara, Cells, FittedCellLabel
@@ -104,33 +105,6 @@ STOPS = {"half_time": "HALF TIME", "substitution": "SUBSTITUTION OPPORTUNITY", "
 # Every decision the match day answers is held for its screens [designed: T167; T180]: S20/S15, S16, S18 and S19.
 STOPS_SHOWN = ("half_time", "extra_time", "set_piece", "shootout_order", "substitution", "pause")
 BENCH = ("half_time", "pause", "substitution")   # [confirmed: watched_match.BENCH_CONTEXTS]
-
-
-def suggested_captain(state):
-    """The original's best leader in the eleven, as T143 picks it (`best_leader`), on the Python route's records; None
-    when nobody is available: the original then picks at kick-off [designed: T143]."""
-    eleven = set(state.starting_eleven or state.managed_squad[:11])
-    return best_leader(state.players, [w for w in state.managed_squad if w in eleven])
-
-
-def best_leader(players, eleven):
-    """T143's rule over player records: the eleven in squad order, the available players (positive signed energy,
-    status elements 8, 6 and 3 clear), leadership the Pascal remainder of (rating - profile) / 8 as a word, halved
-    below 21, the first of equals [derived: F029, archaeology 2ec0fff4; 0791:1F3C, 1771:3216; goal2/core/views.py
-    `_captain_recommendation`, which reads the same records from the Core's memory and needs Unicorn to import]."""
-    best_word, best = None, 0xFFFF
-    for word in eleven[:11]:
-        player = players[word]
-        energy = player[0x0E] - 256 if player[0x0E] > 127 else player[0x0E]
-        if energy <= 0 or any(player[0x10] >> (element - 1) & 1 for element in (8, 6, 3)):
-            continue
-        difference = player[3] - player[5]
-        leadership = (difference - int(difference / 8) * 8) & 0xFFFF
-        if player[1] < 21:
-            leadership //= 2
-        if (best - 0x10000 if best > 0x7FFF else best) < 0 or best < leadership:
-            best_word, best = word, leadership
-    return best_word
 
 
 def engine_fixture(pending):

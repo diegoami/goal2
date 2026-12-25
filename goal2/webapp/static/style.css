@@ -32,3 +32,6 @@ svg { overflow: visible; fill: none; stroke-width: 2; }
 #keys button { position: static; } #keys { width: 1440px; }
 @media (prefers-reduced-motion: no-preference) { .busy::after { content: "_"; animation: blink 1s steps(2) infinite; } }
 @keyframes blink { 50% { opacity: 0; } }
+/* The match (T396): the newest commentary at the foot of its box, and the cue that a substitution can be made. */
+.tail { display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; } .now { color: #55ff55; }
+@media (prefers-reduced-motion: no-preference) { .now { animation: blink 1s steps(2, jump-none) infinite; } }

@@ -17,6 +17,7 @@ import html
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLineEdit, QSizePolicy, QVBoxLayout, QWidget
 
+from goal2.desktop.native_match_model import full_name  # noqa: F401
 from goal2.ui import theme
 from goal2.ui.screen import Clickable, label
 
@@ -192,13 +193,6 @@ class Row(Clickable):
             self.setStyleSheet(f"#listRow {{ background: {theme.GROUND}; {rule} }}")
         for cell, tone in zip(self.cells, self.tones):
             colour(cell, theme.BAD if self.property("injured") else theme.ON_HIGHLIGHT if self.on else tone)
-
-
-def full_name(model, word):
-    """[confirmed: F008] The card's name: the initial and the surname (renames applied, T92)."""
-    goaldat = model.goaldat
-    initial = goaldat.player_initials[word] if word < len(goaldat.player_initials) else ""
-    return (initial + " " if initial else "") + goaldat.player_names[word]
 
 
 def squad_rows(model, *, include_extra=False):

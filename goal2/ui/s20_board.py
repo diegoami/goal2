@@ -34,73 +34,21 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 
+from goal2.game.match_board import BAR_CELLS, COUNTERS, EVENT_COUNTERS, board, summary_bar  # noqa: F401
 from goal2.ui import theme
 from goal2.ui.pitch import HOME
 from goal2.ui.screen import Screen
 from goal2.ui.squad_card import colour, full_name
 
-# The design's nine counters, in the original board's order. [confirmed: the kit's STAT_NAMES; s20-board.html]
-COUNTERS = (("corners", "corners"), ("free_kicks", "free kicks"), ("penalties", "penalties"), ("shots", "shots"),
-            ("on_target", "on target"), ("saves", "saves"), ("fouls", "fouls"), ("bookings", "bookings"),
-            ("red_cards", "red cards"))
-EVENT_COUNTERS = {"bookings": "booking", "red_cards": "sending_off"}   # counted from the events at half time
 TIMES = {"half": "HALF TIME", "extra": "EXTRA TIME", "full": "FULL TIME",
          # [designed: S15 offers *match stats* at a substitution stop and a pause too; S15's own words]
          "stop": "MATCH STOPPED", "pause": "PAUSED"}
-BAR_CELLS = 24   # [confirmed: 0791:006C] the bar's cells
 # [confirmed: t156-119-halftime-board.png] the scale over the bars: a corner over the colon each side of them, a tick every four
 # cells and 50 over the middle, in the labels' magenta
 BAR_SCALE = "┌───┬───┬───50───┬───┬───┐"
 
 
-def summary_bar(first, second):
-    """[confirmed: 0791:006C, T123's port] The cells of team 1's colour among the bar's 24 (the rest are team 0's), from the
-    statistic's two words: LOW16(second * 24) // the wrapped 16-bit sum (XOR DX,DX discards the product's high word);
-    None when the sum wraps to 0, where the original writes nothing."""
-    total = (first + second) & 0xFFFF
-    if total == 0:
-        return None
-    return ((second * BAR_CELLS) & 0xFFFF) // total
-
-
 NOT_YET = "at full time"   # what a counter the route has only at the final whistle says before it [designed: T167]
-
-
-def board(events, phase, quick, *, final_board=None, stop_board=None):
-    """The board's data from the events shown (dicts with kind, minute, score, data): {'score' [team 0, team 1],
-    'half_time' (or None), 'scorers' [[(name, minute)] per team], 'counters' {name: [t0, t1] or None},
-    'bars' [[t0, t1], [t0, t1]] or None, 'man_of_the_match' (word or None), 'quick'}.
-    A verified retained full-time board takes precedence over the displayed events' totals."""
-    score = list(events[-1]["score"]) if events else [0, 0]
-    half = next((list(e["score"]) for e in events if e["kind"] == "half_time"), None)
-    scorers = [[], []]
-    for e in events:
-        # [confirmed: the kit's Match._flush] a goal taken back is a `goal` event with no scorer row (player 0)
-        if e["kind"] == "goal" and e["data"].get("player"):
-            scorers[e["data"]["team"]].append((e["data"].get("player"), e["minute"]))
-    full = None
-    if phase == "full":
-        full = final_board if final_board is not None else next(
-            (e["data"] for e in events if e["kind"] == "full_time"), None
-        )
-    elif stop_board is not None:
-        # [T379] a stop's board: the counters and bars as the stopped match holds them; no man of the match yet
-        full = {"statistics": stop_board["statistics"], "bars": stop_board["bars"], "man_of_the_match": None}
-    counters = {}
-    for key, _ in COUNTERS:
-        if full is not None:
-            counters[key] = list(full["statistics"][key])
-        elif key in EVENT_COUNTERS:
-            counters[key] = [sum(1 for e in events if e["kind"] == EVENT_COUNTERS[key] and e["data"].get("team") == t)
-                             for t in (0, 1)]
-        else:
-            counters[key] = None
-    if full is not None:
-        score = list(full["final_score"]) if phase == "full" else score
-    return {"score": score, "half_time": half, "scorers": scorers, "counters": counters,
-            "bars": [list(b) for b in full["bars"]] if full is not None else None,
-            # [confirmed: t156-310-quick-fulltime.png; finding F014 (A-MATCH-6): a quick result names no man of the match]
-            "man_of_the_match": full["man_of_the_match"] if full is not None and not quick else None, "quick": quick}
 
 
 class BoardScreen(Screen):

@@ -1,28 +1,14 @@
 """[designed: T170bb] The shared S06 presentation for a loaded native owner."""
 
-from types import SimpleNamespace
-
 from goal2.data.goaldat import load as load_goaldat
 from goal2.desktop.core_roles import role_code
+from goal2.desktop.native_match_model import NativeRoundIdentity
 from goal2.desktop.model import CHAMPIONSHIPS, CONTINENTS, MANAGER, PHASES, STAGES, WORLD_CUP
 from goal2.ui.native_match_day import NativeMatchDay
 from goal2.ui.s06_desk import DeskScreen
 
 
 _CONTINENT_CHAMPIONSHIPS = {name.casefold(): CHAMPIONSHIPS[number] for number, name in CONTINENTS.items()}
-
-
-class _NativeRoundIdentity:
-    """[designed: T170bc] Names and manager identity for the retained round's screens."""
-
-    def __init__(self, data, view, name_intent):
-        self.goaldat = data
-        self.name_intent = name_intent
-        self.state = SimpleNamespace(managed_country=view.team.country,
-                                     manager_name=view.manager.name, player_renames={})
-
-    def rename_player(self, *_):
-        raise ValueError('Player renaming is unavailable during a native round.')
 
 
 class NativeDeskScreen(DeskScreen):
@@ -94,7 +80,7 @@ class NativeDeskScreen(DeskScreen):
             view = self.model.desk_view()
             if view.sacked:
                 return self.say('The manager has been dismissed.')
-            identity = _NativeRoundIdentity(load_goaldat(self.window_.target.goal_dat.read_bytes()), view,
+            identity = NativeRoundIdentity(load_goaldat(self.window_.target.goal_dat.read_bytes()), view,
                                             self.model.campaign.name_intent)
             self.native_round = NativeMatchDay(
                 self.window_, identity, self.model.campaign.state,

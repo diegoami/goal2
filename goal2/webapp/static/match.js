@@ -1,0 +1,393 @@
+// [designed: T396, #1130] The screens of a match day: the round's results (S14), the match menu (S15), a player chosen (S16), the pitch (S17) with
+// its stops (S18), the bench (S19) and the board (S20), drawn as goal2/ui draws them. match.py plays the round; the page only paces what it shows.
+import { COLS, W, H, corner, dos, frame, page, put, roster, rule, runs, stencil, text } from "./grid.js";
+import { HANG_ON, ask, broken, busy, enter, key, show } from "./shell.js";
+import { bulletin, playerCard, say, upDown } from "./parts.js";
+import { HOME, MARKS, field } from "./pitch.js";
+
+const SPEEDS = [10, 15, 30, 60, 120, 240];              // [designed: owner, 2026-10-21] samples a second, as goal2/desktop/match_view.py
+const BATCH = 4, BUFFER = 0.4;                          // [measured: goal2-archaeology notes/T150-engine-speed] few samples a request, and a short stock of them
+const WAIT = 10000;                                     // [confirmed: F030, 0791:CC7B] with no key the current pick stands
+const away = 1 - HOME;
+
+/** *Play next game*: the round's screens in turn; `back(words)` returns to the desk. */
+export async function playRound(back) {
+  const answer = await busy(() => ask("round"), error => back(error.message));
+  if (answer) next(answer.screens, back);
+}
+function next([screen, ...rest], back) {
+  const on = () => next(rest, back);
+  if (screen.screen === "news") bulletin(screen.pages, on);
+  else if (screen.screen === "round") results(screen, on);
+  else if (screen.screen === "menu") before(screen, back);
+  else if (screen.screen === "pitch") pitch(screen, back);
+  else back("Round complete.");
+}
+/** A step of the round; one that fails ends the round, and the desk says why. */
+const step = (name, args, back) => busy(() => ask(name, args), async error => { await ask("leave"); back(error.message); });
+
+// -- S14 ---------------------------------------------------------------------------------------------------------
+const PACES = [1600, 1000, 600, 300, 120], LINES = 17;   // [designed: T167] milliseconds between two results
+function results({ after, settled = [], match, rows }, on) {
+  const shown = after ? [...settled, ...match ? [{ ...match, note: "your match" }] : []] : [], coming = [...rows];
+  let pace = 2, paused = false, timer = 0;
+  const arrive = () => { shown.push(coming.shift()); draw(); };
+  const go = () => { clearTimeout(timer); on(); };
+  function draw() {
+    clearTimeout(timer);
+    if (coming.length && !paused) timer = setTimeout(arrive, PACES[pace]);
+    show("round", () => {
+      corner();
+      stencil(page, "RESULTS", 66, 1, 22, 3, "text-bright");
+      if (coming.length) text(page, `${paused ? "paused" : "results arriving"} · speed ${pace + 1}/${PACES.length}`, "value right", 50, 0, 39);
+      const box = put(page, "section", 6, 5, 78, 21, "box"), mine = after ? null : { ...match, note: "your match is next" };
+      box.style.borderColor = "var(--heading)";
+      (mine ? [...shown.slice(1 - LINES), mine] : shown.slice(-LINES)).forEach((row, i) => {
+        const line = put(box, "div", 2, 1 + i, 74, 1), tone = row.note ? "value" : "";
+        line.dataset.result = i;
+        text(line, row.home_name, "value right", 0, 0, 16); text(line, row.score ? row.score.join(" - ") : "v", `${tone || "bright"} center`, 16, 0, 9);
+        text(line, row.away_name, "value", 25, 0, 16); text(line, row.note ? `${row.kind_name} · ${row.note}` : row.kind_name, `${tone || "hint"} cut`, 41, 0, 33);
+      });
+      const faster = by => () => { pace = Math.max(0, Math.min(PACES.length - 1, pace + by)); draw(); };
+      return [...coming.length ? [key(" ", "Space", paused ? "resume" : "pause", () => { paused = !paused; draw(); }), key("ArrowLeft", "", "", faster(-1)), key("ArrowRight", "", "", faster(1)), key([], "←→", "speed")] : [],
+        enter(after ? "Continue round" : "To your match", go)];
+    });
+  }
+  draw();
+}
+
+// -- the band over S15 and S17 --------------------------------------------------------------------------------------
+/** [confirmed: t156-045-kick-off.png] The two sides with their goals, the home side over the away side, and the frame of the kind of match. */
+function band(names, kits, score, kind, cols) {
+  const box = frame(page, "", 13, 0, 20, 4);
+  [HOME, away].forEach((side, i) => {
+    text(box, names[side].padEnd(15, "-"), "", 0.125, 1 + 2 * i).style.color = dos(kits.shirt[side]);
+    text(box, score[side], "bright center box", 16, 1 + 2 * i, 3);
+  });
+  text(box, "versus", "", 0.125, 2);
+  return frame(page, kind.toLowerCase(), 33, 0, cols, 4);
+}
+const TIMES = { before: "before kick-off", half: "HALF TIME", extra: "EXTRA TIME", stop: "MATCH STOPPED", pause: "PAUSED", full: "FULL TIME" };
+/** S15: both elevens and the `options` [[words, run], ...], the last one *play*. */
+function menu({ teams, kind, kits, score = [0, 0] }, phase, options, { note = "", keys = [], escape, on = options.length - 1 }) {
+  const again = (to, words = note) => menu({ teams, kind, kits, score }, phase, options, { note: words, keys, escape, on: to });
+  show("menu", () => {
+    corner();
+    const names = [teams[1].country, teams[0].country], inside = band(names, kits, score, kind, 57);
+    text(inside, `location: ${names[HOME]}\n${TIMES[phase]}`, "wrap", 0.5, 1, 55, 2);
+    teams.forEach((team, i) => {
+      const box = frame(page, team.country, i ? 61 : 0, 5, 29, 13);
+      text(box, `formation ${team.formation}`, "value center", 1, 1, 27);
+      team.eleven.forEach(([code, line, name], n) => {
+        text(box, code, line, i ? 27 : 1, 2 + n); text(box, name, `${line} cut ${i ? "right" : ""}`, i ? 1 : 3, 2 + n, 25);
+      });
+    });
+    text(page, "Use ↑↓ to select\nEnter to open option", "hint center", 30, 8, 30, 2);
+    options.forEach(([words, run], i) => {
+      const button = put(page, "button", 30, 11 + 3 * i, 30, 2, `box center ${i === on ? "on" : "heading"}`, words);
+      button.tabIndex = -1;
+      button.onclick = () => run(again);
+    });
+    say(note, "value", 30, 20, 30, 4);
+    stencil(page, "bench", 40, 24, 10, 2, "card-label");
+    const run = () => options[on][1](again);
+    return [...upDown(on, options.length, i => again(i, "")), key([], "↑↓", "option"), ...keys, ...escape ? [key("Escape", "Esc", "resume match", escape)] : [], enter(options[on][0].replace("▶ ", "").split(" · ")[0].replace(/^./, letter => letter.toUpperCase()), run)];
+  });
+}
+
+// -- S15 and S16 before the match ------------------------------------------------------------------------------------
+function before(match, back, watch = match.asks_watch ? null : true) {
+  const kick = async captain => {
+    const answer = await step("kick_off", { captain }, back);
+    if (!answer) return;
+    if (answer.screens[0].screen === "menu") return before(answer.screens[0], back, watch);   // the original refused the eleven
+    answer.screens[0].quick = !watch;
+    next(answer.screens, back);
+  };
+  const play = () => choose({ ...match.captain, title: `${match.teams[0].country} v ${match.teams[1].country}`, words: "Choose your captain to kick off",
+    wait: "No key for 10 s: kick off with the computer's captain.", verb: "Captain: kick off", side: match.teams.find(team => team.eleven[0][2] === match.captain.players[0].full_name)?.country ?? "" }, kick);
+  const open = (note = match.said) => menu(match, "before", [["▶ play · choose your captain", play]], { note });
+  if (watch === null) {               // [confirmed: E031 C35; F030] the original asks this before some matches only
+    const answered = yes => () => { watch = yes; open(yes ? "You watch this match." : "A quick result."); };
+    menu(match, "before", [["▶ play", again => again(0, "Answer the question first: Y to watch, N for a quick result.")]],
+      { note: "Do you want to watch this match? (Y/N)", keys: [key("y", "Y", "watch", answered(true)), key("n", "N", "quick result", answered(false))] });
+  } else open();
+}
+
+/** S16: one of the eleven, or an order of `takers`. [confirmed: F030] No key for ten seconds leaves the computer's pick; ↑↓ start the wait again. */
+function choose({ players, current, available, title, words, wait, verb, side, takers = 0 }, answer) {
+  let on = Math.max(0, players.findIndex(player => player.player === current)), timer = 0, done = false;
+  const picks = [];
+  const give = value => { if (done) return; done = true; clearTimeout(timer); answer(value); };
+  const press = () => {
+    const word = players[on].player;
+    if (!available.includes(word) || picks.includes(word)) return;
+    if (!takers) return give(word);
+    picks.push(word);
+    if (picks.length >= takers) give(picks); else draw();
+  };
+  const go = i => { on = (i + players.length) % players.length; draw(); };
+  function draw() {
+    clearTimeout(timer);
+    if (!takers) timer = setTimeout(give, WAIT, null);
+    show("choose", () => {
+      corner();
+      const box = put(page, "section", 14, 0, 55, 5, "box");
+      text(box, title, "", 1, 0, 53); text(box, words, "value", 1, 1, 53); text(box, wait, "wrap", 1, 2, 53, 2);
+      playerCard(players[on]);
+      roster(side, players.map(player => [player.full_name, player.code, player.line]), { row: takers ? 0 : 11, current: on, choose: i => i === on ? press() : go(i) });
+      if (takers) {
+        const order = frame(page, "kick order", 70, 13, 20, 1 + takers);
+        for (let i = 0; i < takers; i++) text(order, `${i + 1} ${players.find(player => player.player === picks[i])?.full_name ?? ""}`, "value cut", 1, 1 + i, 18.5);
+      } else text(page, "Use ↑↓ to move", "hint", 71, 24);
+      return [key("ArrowUp", "", "", () => go(on - 1)), key("ArrowDown", "", "", () => go(on + 1)), key([], "↑↓", "player"), key("c", "C", takers ? "fill remaining" : "computer select", () => give(takers ? picks : null)),
+        ...takers ? [key("Escape", "Esc", "undo a pick", () => { picks.pop(); draw(); })] : [], enter(verb, press)];
+    });
+  }
+  draw();
+}
+
+// -- S20 ---------------------------------------------------------------------------------------------------------
+const SCALE = "┌───┬───┬───50───┬───┬───┐", CELLS = 24;    // [confirmed: t156-119-halftime-board.png; 0791:006C]
+function statistics(board, names, kits, kind, on) {
+  show("board", () => {
+    corner();
+    const colour = side => dos(kits.shirt[side]), sides = [HOME, away];
+    text(page, names[HOME], "", 13, 0).style.color = colour(HOME);
+    text(page, `${board.score[HOME]}  ${board.score[away]}`, "bright", 30, 0); text(page, names[away], "", 41, 0).style.color = colour(away);
+    text(page, TIMES[board.phase], "bright right", 59, 0, 30);
+    const half = board.half_time && board.phase !== "half" ? `half time ${board.half_time[HOME]}:${board.half_time[away]} · ` : "";
+    text(page, half + kind, "right", 13, 1, 76);
+    if (board.best) text(page, `MAN OF THE MATCH ${board.best}`, "value", 13, 2);
+    else if (!board.quick) { text(page, "MATCH", "label", 13, 3); stencil(page, "STATISTICS", 19, 2, 70, 3, "card-label"); }
+    const rows = Math.max(1, ...board.scorers.map(side => Math.ceil(side.length / 2))), dense = rows > 3;
+    sides.forEach((side, i) => {
+      const box = frame(page, `${names[side]} scorers`, 46 * i, 5, 44, 1 + rows), lines = board.scorers[side].map(([name, minute]) => `${name} ${minute}′`);
+      for (let row = 0; row < rows; row++) text(box, lines.slice(2 * row, 2 * row + 2).join(" · ") || (row ? "" : "—"), "value cut", 0.5, 1 + row, 43);
+    });
+    const top = dense ? 6 + rows : 9;
+    if (board.quick) {                  // [confirmed: t156-270-quick-halftime.png]
+      const box = frame(page, "", 25, top, 40, dense ? 13 : 16);
+      stencil(box, "QUICK", 1, 2, 38, 5, "key-hint"); stencil(box, "RESULT", 1, 8, 38, 5, "key-hint");
+    } else {
+      const box = frame(page, "match statistics", 0, top, COLS, dense ? 13 : 16), titled = (words, col, row, cols) => { if (!dense) rule(box, words, col, row, cols); };
+      sides.forEach((side, i) => text(box, names[side], "center", 60 * i, 1, 30));
+      board.counters.forEach(([name, values], i) => {
+        const row = 1 + (dense ? i + 1 : [1, 2, 3, 5, 6, 7, 9, 10, 11][i]);
+        sides.forEach((side, n) => text(box, values[side], "bright center", 60 * n, row, 30)); text(box, name, "center", 30, row, 30);
+      });
+      titled("goal attempts", 0.5, 5, 89); titled(names[HOME], 0.5, 9, 17); titled("discipline", 18, 9, 54); titled(names[away], 73, 9, 16.5);
+      titled("possession and territory", 0.5, 13, 31); titled("", 59, 13, 30.5);
+      ["possession", "territory"].forEach((name, i) => {
+        const col = dense ? [17, 61][i] : 32, row = dense ? 12 : 14 + i, lit = board.bars[i];
+        if (dense || !i) text(box, SCALE, "hint", col, dense ? 11 : 13);
+        const line = runs(box, [[`${name}:`, ""], ["█".repeat(lit ?? 0), "home"], ["█".repeat(lit === null ? 0 : CELLS - lit), "away"]], col - name.length, row, name.length + CELLS + 2);
+        for (const [part, side] of [["home", HOME], ["away", away]]) line.querySelector(`.${part}`).style.color = colour(side);
+      });
+    }
+    return [enter("Continue", on)];
+  });
+}
+
+// -- S17 ---------------------------------------------------------------------------------------------------------
+const SEGMENTS = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
+/** [confirmed: 0791:970C, t156-045-kick-off.png] The minutes left, in large digits; empty boxes before the first minute. */
+function clock(left) {
+  const box = put(page, "div", 83, 0, 7, 4), wide = 3 * W, high = 4 * H, thick = 12, half = high / 2;
+  box.setAttribute("role", "img"); box.setAttribute("aria-label", left === null ? "not started" : `${left} minutes left`);
+  const bars = { a: [0, 0, wide, thick], d: [0, high - thick, wide, thick], g: [0, half - thick / 2, wide, thick], f: [0, 0, thick, half], e: [0, half, thick, half], b: [wide - thick, 0, thick, half], c: [wide - thick, half, thick, half] };
+  [...String(left ?? "").padStart(2)].forEach((digit, i) => {
+    const place = put(box, "i", 4 * i, 0, 3, 4, digit === " " ? "box" : "");
+    for (const segment of SEGMENTS[digit] ?? "") { const [x, y, w, h] = bars[segment]; Object.assign(put(place, "i", 0, 0, 0, 0).style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, background: "var(--heading)" }); }
+  });
+}
+const STOPS = { half_time: "HALF TIME", substitution: "SUBSTITUTION OPPORTUNITY", pause: "PAUSE", substitution_opportunity: "SUBSTITUTION OPPORTUNITY", extra_time: "EXTRA TIME", shootout_order: "PENALTY SHOOT-OUT", set_piece: "SET PIECE TAKER", post_match: "MATCH REVIEW" };
+
+function pitch(match, back) {
+  const { countries: names, kits, managed, kind } = match, own = managed !== null, picture = field(match);
+  const stock = [], events = [], lines = [];            // samples to show; every event; the commentary's [words, side]
+  let at = 0, told = 0, made = 30, asking = false, end = null, pressed = null, quick = false, over = false;
+  let speed = 3, style = 1, last = 0, requested = false, note = "", notice = null, reading = null, on = true;
+  let minute = 0, left = null, score = [0, 0];
+
+  /** Ask for the next samples while fewer than `BUFFER` seconds of them are in stock. */
+  async function pull() {
+    if (asking || end || !on || !quick && stock.length - at > Math.max(2 * BATCH, SPEEDS[speed] * BUFFER)) return;
+    asking = true;
+    const began = performance.now(), sent = pressed;
+    pressed = null;
+    try {
+      const answer = await ask("play", { count: BATCH, ...sent && { key: sent } });
+      if (answer.frames.length) made += (answer.frames.length * 1000 / Math.max(1, performance.now() - began) - made) / 20;
+      stock.push(...answer.frames); events.push(...answer.events);
+      if (answer.note) note = answer.note; else if (answer.stop) note = "";
+      requested = answer.requested;
+      if (answer.stop || answer.over) end = answer;
+      if (quick) { stock.splice(0, stock.length - 1); at = 0; tell(events.length); draw(); }
+      else if (answer.note) draw();
+    } catch (error) {
+      on = false;
+      if (!error.refusal) return broken(error);
+      await ask("leave");
+      return back(error.message);
+    }
+    asking = false;
+    pull();
+  }
+  /** Show the events up to `count`; the other side's substitution holds the display until a key [confirmed: t156-149]. */
+  function tell(count) {
+    const from = told;
+    while (told < count && !notice) {
+      const { kind: what, minute: when, data, score: goals } = events[told++];
+      if (what === "commentary") lines.push([`${when}′ ${data.text ?? ""}`, data.team]);
+      else if (what === "decision" && !(quick && data.context === "substitution_opportunity")) {
+        const line = `${when}′ ── ${STOPS[data.context] ?? data.context}`;
+        if (lines.at(-1)?.[0] !== line) lines.push([line, null]);
+      } else if (what === "substitution" && !quick && own && data.team === 1 - managed) notice = `SUBSTITUTION ${data.on_name} on for ${data.off_name}`;
+      if (quick || !stock.length) { minute = when; score = goals; }
+    }
+    return told > from;
+  }
+  /** One picture: the place between two samples moves at the speed asked for, or at the engine's own when that is slower. */
+  function tick(now) {
+    if (!on) return;
+    requestAnimationFrame(tick);
+    const passed = Math.min(0.25, (now - last) / 1000);
+    last = now;
+    if (notice || reading !== null || over) return;
+    if (!quick && stock.length) {
+      const ahead = stock.length - 1 - at, aim = Math.max(BATCH, made * BUFFER);
+      at = Math.min(stock.length - 1, at + passed * (end ? SPEEDS[speed] : Math.min(SPEEDS[speed], made * (ahead > aim ? 1.05 : ahead < aim / 2 ? 0.85 : 1))));
+      stock.splice(0, Math.floor(at)); at -= Math.floor(at);
+      const [a, b] = stock, clockwise = a.minute > 0 ? a.remaining : null, changed = clockwise !== left || a.minute !== minute || String(a.score) !== String(score);
+      [minute, left, score] = [a.minute, clockwise, a.score];
+      if (tell(a.watermark) || changed) draw();
+      picture.paint(a, b, at, style);
+      page.dataset.sample = a.sequence;
+    }
+    if (end && !notice && (quick || stock.length - at <= 1)) return finish();
+    pull();
+  }
+  /** Every sample before the stop or the end is shown. */
+  function finish() {
+    if (tell(events.length)) draw();
+    if (notice) return;
+    over = true;
+    const { stop } = end;
+    if (stop) return stopped(stop);
+    if (own) return leave();
+    draw();
+  }
+  async function leave() { on = false; const answer = await step("finish", {}, back); if (answer) next(answer.screens, back); }
+  /** Back to the pitch after a stop. */
+  function resume() { end = null; over = false; last = performance.now(); draw(); pull(); }
+  /** The answer to a stop; an edit comes back with the stop as it is then. */
+  async function reply(stop, action, { on: row, ...more } = {}) {
+    const answer = await step("answer", { decision: stop.decision, action, ...more }, words => { on = false; back(words); });
+    if (!answer) return;
+    events.push(...answer.events ?? []);
+    if (!answer.stop) return resume();
+    tell(events.length);
+    requested = answer.requested;
+    const made = answer.events.find(event => event.kind === "substitution" && event.data.team === managed)?.data;
+    stopped(answer.stop, row ?? 0, answer.stop.said || (made ? `${made.on_name} on for ${made.off_name} off.` : ""));
+  }
+  /** `on`, `said`: the bench's row and what it has to say, when an edit comes back. */
+  function stopped(stop, on = null, said = stop.said) {
+    const { context } = stop, own_side = names[managed], play = () => reply(stop, "play"), board = then => statistics(stop.board, names, kits, kind, then);
+    if (context === "post_match") return board(play);
+    if (context === "substitution_opportunity") return offer(stop);
+    if (context === "set_piece" || context === "shootout_order") {
+      const order = context === "shootout_order", words = order ? "Choose your penalty takers" : `Choose your ${stop.what} taker`;
+      return choose({ ...stop, title: order ? "Penalty shoot-out" : kind, words, side: own_side, takers: order ? stop.takers : 0, wait: order ? `Pick ${stop.takers} takers in order.` : "No key for 10 s: play on with the current taker.",
+        verb: order ? "Add to the order" : `${stop.what[0].toUpperCase()}${stop.what.slice(1)} taker` }, value => order ? reply(stop, "order", { order: value }) : reply(stop, "taker", { player: value }));
+    }
+    const phase = stop.board.phase, sheet = (said = "") => bench(stop, own_side, { menu: breaks, play, board: () => board(() => sheet()), reply: (...args) => reply(stop, ...args), said, on: on ?? 0 });
+    const breaks = () => menu({ ...stop, kind: stop.kind }, phase, [["players", () => sheet()], ["match stats", () => board(breaks)], [`▶ play · ${phase === "half" ? "second half" : phase === "extra" ? "extra time" : "resume the match"}`, play]], { note: stop.said, escape: play });
+    // [confirmed: T156-R1 steps 118-124] at a break the board first, then the menu, whose *players* opens the bench
+    if (on !== null || context === "substitution" || context === "pause") sheet(said); else board(breaks);
+  }
+  /** S18: [confirmed: 0791:7FCF] the offer waits its own time; a key opens the bench, none plays on. */
+  function offer(stop) {
+    const timer = setTimeout(() => reply(stop, "pass"), stop.ms), open = action => () => { clearTimeout(timer); reply(stop, action); };
+    draw({ headline: "SUBSTITUTION OPPORTUNITY", detail: stop.text, keys: [key("r", "R", "quick result", () => { fast(); open("pass")(); }), key(["Enter", "Escape", "any"], "", "", open("offer")), enter("Open the bench", open("offer"))] });
+  }
+  function fast() { if (quick) return; quick = true; pressed = "quick"; note = ""; stock.splice(0, stock.length - 1); at = 0; tell(events.length); draw(); pull(); }
+
+  const tone = side => side === 0 || side === 1 ? dos(kits.shirt[side]) : "";
+  /** The commentary's lines in a box of `cols` by `rows`, the newest at its foot; `above`: lines left out under it. */
+  function commentary(parent, col, row, cols, rows, above = 0) {
+    const box = put(parent, "div", col, row, cols, rows, "wrap tail");
+    for (const [words, side] of lines.slice(0, lines.length - above).slice(-rows)) { const line = document.createElement("p"); line.textContent = words; line.style.color = tone(side); box.append(line); }
+    return box;
+  }
+  function draw(bar = null) {
+    const speeds = by => () => { speed = Math.max(0, Math.min(SPEEDS.length - 1, speed + by)); draw(); }, styles = by => () => { style = (style + by + MARKS) % MARKS; if (stock[0]) picture.paint(stock[0], stock[1], at, style); draw(); };
+    const ask_for = what => () => { pressed = what; note = what === "bench" ? "Bench requested: it opens when the match stops for it." : "Requesting substitution…"; draw(); pull(); };
+    const read = to => () => { reading = to === null ? null : Math.max(0, Math.min(lines.length - 1, to)); last = performance.now(); draw(); };
+    const line = notice ? { headline: notice, detail: "", keys: [key("any", "", "", () => { notice = null; draw(); }), enter("Continue", () => { notice = null; draw(); })] } : bar;
+    show("pitch", () => {
+      corner();
+      const inside = band(names, kits, score, kind, 50);
+      lines.filter(([, side]) => side !== null).slice(-3).forEach(([words, side], i) => { text(inside, words.replace(/^\d+′ /, ""), "cut", 0.5, 1 + i, 49).style.color = tone(side); });
+      clock(left);
+      page.append(picture.canvas);
+      if (requested) text(page, "SUBSTITUTION REQUESTED", "on center", 1, 6, 62);
+      if (reading === null) {
+        const box = frame(page, "commentary", 65, 6, 25, 20), rows = note ? Math.ceil(note.length / 24) + 1 : 0;
+        commentary(box, 0.25, 1, 24.5, 17 - rows);
+        if (note) say(note, "value", 0.25, 18 - rows, 24.5, rows, box);
+        text(box, own ? `YOUR SIDE: ${names[managed]}` : "", "cut", 0.25, 18, 24.5).style.color = own ? tone(managed) : "";
+      } else {
+        const box = put(page, "section", 49, 5, 41, 21, "box over");
+        box.style.borderColor = "var(--heading)"; commentary(box, 0.5, 0, 39.5, 20.5, reading);
+        return [key("ArrowUp", "", "", read(reading + 1)), key("ArrowDown", "", "", read(reading - 1)), key("PageUp", "", "", read(reading + 18)), key("PageDown", "", "", read(reading - 18)), key("Home", "", "", read(lines.length)), key("End", "", "", read(0)),
+          key([], "↑↓,PgUp,PgDn,Home,End", "view commentary"), key([" ", "Escape"], "Esc", "play", read(null)), enter("Resume match", read(null))];
+      }
+      if (line) {
+        const foot = put(page, "section", 0, 25, COLS, 1, "over");
+        text(foot, ` ${line.headline} `, "on", 0, 0); text(foot, line.detail, "bright", line.headline.length + 4, 0);
+        return line.keys;
+      }
+      if (over) return [enter("Continue round", leave)];
+      return [key("ArrowUp", "", "", styles(-1)), key("ArrowDown", "", "", styles(1)), key([], "↑↓", "display", null, { top: true }), key("ArrowLeft", "", "", speeds(-1)), key("ArrowRight", "", "", speeds(1)), key([], "↔", `speed${"»".repeat(speed + 1)}`, null, { top: true }),
+        key("r", "R", quick ? "HANG ON A TICK" : "result", fast), key(" ", "Space", "commentary", read(0)), ...own && !quick ? [key("Escape", "Esc", "bench", ask_for("bench")), enter("Request substitution", ask_for("substitution"))] : []];
+    });
+  }
+  draw(); picture.paint(null, null, 0, style);
+  if (match.quick) fast();
+  requestAnimationFrame(now => { last = now; tick(now); });
+}
+
+// -- S19 ---------------------------------------------------------------------------------------------------------
+/** The bench at a stop: two players change places at once, as the original's; [confirmed: t156-124-halftime-bench.png]. */
+function bench(stop, side, { menu: up, play, board, reply, said, on }) {
+  const { players, now, left, unlimited, context } = stop, request = context === "pause" && typeof stop.requested === "boolean";
+  let first = null, note = said;
+  const go = i => { on = i; note = ""; draw(); };
+  const mode = now ? left ? context === "half_time" ? "MAKE SUBSTITUTIONS NOW" : "SUBSTITUTION OPPORTUNITY" : "NO MORE SUBSTITUTES" : request ? stop.requested ? "SUBSTITUTION REQUESTED" : "REQUEST A SUBSTITUTION" : "NO SUBSTITUTIONS NOW";
+  function press() {
+    if (request) return reply("request", { on });
+    if (!now || !left || !players[on]) return;
+    if (first === on) first = null;
+    else if (first === null || first < 11 === on < 11) first = on;
+    else return reply("substitute", { on, pair: (first < 11 ? [first, on] : [on, first]).map(i => players[i].player) });
+    note = first === null ? "" : first < 11 ? "Select an available bench player to put on." : "Select a starter to take off.";
+    draw();
+  }
+  function draw() {
+    show("bench", () => {
+      corner();
+      text(page, "tactics & subs", "heading", 13, 0);
+      stencil(page, "Players", 13, 1, 28, 3, "text-bright");
+      text(page, mode, `${now && left ? "now" : "value"} center box`, 43, 0, 26); text(page, unlimited ? "unlimited (friendly)" : left ? `substitutions left ${left}` : "no more substitutes", "center box", 43, 1, 26);
+      text(page, `${TIMES[stop.board.phase].toLowerCase()} · ${stop.minute}′\n${stop.teams[0].country} ${stop.score[HOME]}-${stop.score[away]} ${stop.teams[1].country}`, "wrap", 43, 2, 26, 3);
+      if (players[on]) playerCard(players[on]);
+      say(note || (now && left ? "Select both players to make the substitution here, before Play." : request ? "Substitutions are made at the next stoppage after a request." : ""), "value", 0, 23, 69, 3);
+      roster(side, players.map(player => player && [player.full_name, player.code, player.hurt ? "bad" : player.line]), { current: on, marks: { [first]: "*" }, choose: i => i === on ? press() : go(i) });
+      const verb = request ? stop.requested ? "Cancel request" : "Request substitution" : now && left && players[on] ? first === on ? "Unmark this player" : on < 11 ? "Take off this player" : "Put on this player" : "";
+      return [...upDown(on, players.length, go), key([], "↑↓", "player"), key("s", "S", "statistics", board), key(" ", "Space", "play", play), key("Escape", "Esc", "match menu", up), ...verb ? [enter(verb, press)] : []];
+    });
+  }
+  draw();
+}

@@ -9,6 +9,7 @@ from goal2.core.views import Memory
 from goal2.engine.original_match.image import Image
 from goal2.game.country_card import card as country_card
 from goal2.game.memory_names import overlay
+from goal2.game.match_board import stopped_board
 from goal2.game.player_card import card as player_card
 from goal2.game import selected_bench
 from goal2.game.roles import role
@@ -31,18 +32,6 @@ class ReviewButton(QPushButton):
             f"QPushButton:disabled {{ color: {theme.TEXT_NORMAL}; background: {theme.GROUND}; "
             f"border-color: {theme.FRAME_DARK}; }} "
             f"QPushButton:hover:enabled {{ color: {theme.GROUND}; background: {theme.HIGHLIGHT}; }}")
-
-
-def stopped_board(mem):
-    """[T379; confirmed: the vendored `Match._board` (STATS DS:7B7E, ten bytes a side in STAT_NAMES order; BARS DS:80F2,
-    DS:80F6), 0791:0106 draw_match_summary, t156-119-halftime-board.png] The board's counters and bars as a stopped match's
-    memory holds them: what the original's half-time board draws."""
-    from goal2.engine.original_match.match import BARS, STATS, STAT_NAMES
-
-    image = Image.from_memory_component(mem)
-    stats = [image.rd(STATS + k, 1) for k in range(20)]
-    return {"statistics": {name: [stats[k], stats[10 + k]] for k, name in enumerate(STAT_NAMES)},
-            "bars": [[image.rd(at), image.rd(at + 2)] for at in BARS]}
 
 
 class NativeReviewScreen(Screen):
