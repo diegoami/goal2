@@ -15,7 +15,7 @@ class HeaderViews(App):
         from goal2.desktop.native_team_info import read_card
         before=[bytes(w.memory) for w in screen.worlds];view=screen.card_view   # [designed: T333] the native new game's worlds
         for country in range(1,129):
-            data=read_card(screen.native_world(country),country);view.set_card(data,screen.average,screen.first_match)
+            data=read_card(screen.native_world(country),country);view.set_card(data,managed=False)
             self.app.processEvents()
             self.assertEqual(view.ranks['world'].text(),str(data['world']))
             self.assertEqual(view.ranks['top_world'].text(),str(data['top_world']))
@@ -24,17 +24,23 @@ class HeaderViews(App):
             self.assertEqual(view.shape['strips'].attributes,data['strips'])
         data=copy.deepcopy(screen.card);data.update(top_world=3,top_continental=2,strips=(12,15,9))
         # Explicit display packet: distinguish Now/Top without a played ranking-history claim.
-        view.set_card(data,screen.average,screen.first_match);self.app.processEvents()
+        view.set_card(data,managed=False);self.app.processEvents()
         self.assertEqual(view.ranks['top_world'].text(),'3');self.assertEqual(view.ranks['top_continental'].text(),'2')
         for width,height in ((1440,900),(1800,1125),(2110,1213)):
             window.resize(width,height);self.app.processEvents();window.grab()
             assert_fits(self, window, (width,height))
-            image=view.shape['strips'].grab().toImage()
-            colors={image.pixelColor(x,y).name() for y in range(image.height()) for x in range(image.width())}
-            for index in data['strips']:self.assertIn(DOS[index],colors)
-        data['strips']=None;view.set_card(data,screen.average,screen.first_match);self.app.processEvents()
+            # [T415] the three faces are the card's cells: each on its attribute's colours, and drawn in them
+            from goal2.ui import cells,panels
+            row,cols=panels.TEAM_SHIRTS;shown=view.picture_cells()
+            self.assertEqual([shown[row][col] for col in cols],[(2,index) for index in data['strips']])
+            image=view.grab().toImage();ratio=image.devicePixelRatio();cell,high=cells.cell_w(view)*ratio,cells.row_px(view)*ratio
+            for col,index in zip(cols,data['strips']):
+                colors={image.pixelColor(x,y).name() for y in range(round(row*high),round((row+1)*high)) for x in range(round(col*cell),round((col+1)*cell))}
+                self.assertIn(DOS[index],colors)
+        data['strips']=None;view.set_card(data,managed=False);self.app.processEvents()
         self.assertIsNone(view.shape['strips'].attributes)
-        self.assertEqual(view.shape['strips'].display_attributes,(7,7,7),'original neutral template, not missing data')
+        self.assertEqual([face.attribute for face in view.shape['strips'].faces],[7,7,7],'original neutral template, not missing data')
+        self.assertEqual(view.shape['strips'].text(),'☻ ☻ ☻')
         self.assertEqual([bytes(w.memory) for w in screen.worlds],before)
 
     def test_legacy_game_consumes_fields_and_unsupported_core_card_retains_explicit_fallback(self):

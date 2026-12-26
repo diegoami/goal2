@@ -86,18 +86,11 @@ class Panels(App):
         for width,height in ((1440,900),(1800,1125),(2110,1213)):
             window.resize(width,height);self.app.processEvents();window.grab()
             assert_fits(self, window, (width,height))
-            view=screen.card_view;cells=view.characteristics.cells
-            assert_room(self,window,cells.width()+1,cells.content_size().width())
-            assert_room(self,window,cells.height()+1,cells.content_size().height())
-            self.assertGreaterEqual(cells.font().pixelSize(),round(24*window.frame.scale))
-            for value in view.averages.values.values():
-                self.assertGreaterEqual(value.font().pixelSize(),round(24*window.frame.scale))
-                self.assertEqual(value.palette().color(value.foregroundRole()),QColor(theme.VALUE))
-            for label in (*view.averages.labels.values(),*view.characteristics.labels.values()):
-                self.assertEqual(label.palette().color(label.foregroundRole()),QColor(theme.CARD_LABEL))
-            image=cells.grab().toImage()
-            colors={image.pixelColor(x,y).name() for y in range(image.height()) for x in range(image.width())}
-            self.assertIn('#aaaaaa',colors);self.assertIn('#aa00aa',colors)
+            view=screen.card_view      # [T415] the card's own cells, as large as the page's text
+            self.assertGreaterEqual(view.font().pixelSize(),round(24*window.frame.scale))
+            inks={ink for row in view.picture_cells() for _,ink in row}
+            self.assertLessEqual({5,6,0x70},inks,'unlit blocks, labels and lit cells')
+            self.assertEqual({value.attribute for value in view.averages.values.values()},{14},"Europe's colour")
         self.assertEqual([bytes(w.memory) for w in screen.worlds],before)
         self.key(window,Qt.Key.Key_Down,2);screen.settle()
         self.assertEqual(screen.chosen()[1],'Holland')
