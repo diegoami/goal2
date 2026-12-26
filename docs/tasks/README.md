@@ -596,3 +596,4 @@ operational status.
 - [T402](T402.md): the banner and the round on the native results; PgUp, PgDn, Home and End on the long lists (#1225, #1228).
 - [T403](T403.md): the level of difficulty, the bench's key line, whole letters, F2 and Space on the desk, the finals before they come (#1224, #1226, #1227, #1231, #1232).
 - [T410](T410.md): the original's own screens as sheets of cells for the window and the web app, and the desk on its sheet (#1241).
+- [T411](T411.md): the web app leads to the desktop app: a link to the newest release (#1130, #1238).

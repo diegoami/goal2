@@ -24,6 +24,8 @@ svg { overflow: visible; fill: none; stroke-width: 2; }
 .rule::before { content: ""; position: absolute; left: 0; right: 0; top: 15px; height: 2px; background: var(--frame-dark); }
 .rule > span { position: relative; background: var(--ground); }
 .cut { overflow: hidden; }
+/* The way to the desktop app (T411). */
+.link { text-decoration: underline; text-underline-offset: 4px; }
 /* A sheet of the original's cells (T410): the rows touch, and the words on it have no ground of their own. */
 .sheet > p { height: 32px; }
 /* A box over a screen, and that screen behind it (goal2/ui/s21_save.py). */

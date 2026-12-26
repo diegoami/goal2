@@ -4,6 +4,16 @@ import { enter, key, show } from "./shell.js";
 
 /** What a screen has to say, read out as it changes. */
 export const say = (words, className, col, row, cols, rows, parent = page) => { const line = text(parent, words, `wrap ${className}`, col, row, cols, rows); line.setAttribute("role", "status"); return line; };
+// [designed: owner, 2026-12-26, #1130; T411] The way from the web app to the desktop app: the repository's newest release.
+const RELEASES = "https://github.com/diegoami/goal2/releases/latest";
+/** Open the releases page beside the game, which goes on. */
+export const desktopApp = () => { open(RELEASES, "_blank", "noopener"); };
+/** The link as words on the page: a real link, which the browser can copy or open as the player likes. */
+export function downloadLink(col, row, words = "download the desktop app for Windows") {
+  const link = put(page, "a", col, row, words.length, 1, "heading link", words);
+  Object.assign(link, { href: RELEASES, target: "_blank", rel: "noopener" });
+  return link;
+}
 /** The keys of a list of `count`: ↑↓ move, and stop at its ends. */
 export const upDown = (index, count, go) => [key("ArrowUp", "", "", () => go(Math.max(0, index - 1))), key("ArrowDown", "", "", () => go(Math.min(count - 1, index + 1)))];
 
