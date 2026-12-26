@@ -262,67 +262,6 @@ class RosterDivider(QWidget):
         x=round(17*cell_w(self));painter.drawLine(x,0,x,self.height()-1);painter.end()
 
 
-class BenchStrip(Frame):
-    """[designed: owner playtest, #754] All twenty players keep a one-row baseline, including injured/marked players."""
-    chosen=Signal(int)
-    def __init__(self,cols=20, *, count=20):
-        super().__init__("","red");self.setObjectName("strip");self.cols=cols;self.count=count
-        self.compact = count > 20
-        self.area=Cells(cols,25 if self.compact else 24,"benchRosterRows");self.add(self.area,1)
-        self.gap=SquadRule() if self.compact else RosterDivider()
-        # [designed: owner, 2026-11-27, #862/T241] At 22 places the two sections are named in the rows the
-        # dropped legend frees: a header above the XI and one over the boundary rule, so the last reserve keeps
-        # its row and the eleven and reserves are told apart without counting. Twenty places keeps the
-        # original's unlabelled roster.
-        self.headers = ()
-        if self.compact:
-            self.area.put(self.gap,0,12,cols)
-            self.headers = (self.area.text("starting eleven","sub",0,0,cols),
-                            self.area.text("reserves","sub",0,12,cols))
-            for header in self.headers:
-                colour(header, theme.CARD_LABEL)   # the roster's own labels, as the card's are
-        else:
-            self.area.put(self.gap,0,11,cols)
-        self.rows=[]
-        for i in range(count):
-            row=BenchRosterRow(i);row.chosen.connect(self.chosen.emit)
-            top = 1+i+(1 if i>10 else 0) if self.compact else i+(i>10)
-            self.area.put(row,1,top,cols-2);self.rows.append(row)
-        if self.compact:
-            self.legend = self.area.text("I injured * ^on voff", "sub", 0, 24, cols)
-            marker_words = "I injured · * marked · ^ on · v off"
-            self.legend.setToolTip(marker_words)
-            self.legend.setAccessibleName(marker_words)
-            self.gap.raise_()
-            for header in self.headers:
-                header.raise_()
-        else:
-            self.legend=self.area.text("I injured  * marked","sub",0,22,cols)
-            self.area.text("^ on  v off","sub",0,23,cols)
-
-    def show_rows(self,heading,rows,current=-1,gap=True,injured=(),marks=None):
-        self.set_label(heading);self.gap.setVisible(gap);marks=marks or {}
-        if len(self.headers) > 1:
-            self.headers[1].setVisible(gap)   # the boundary the reserves' header names
-        for i,row in enumerate(self.rows):
-            if self.compact:
-                self.area.move(row,1,1+i+(1 if i>10 else 0),self.cols-2)
-            else:
-                self.area.move(row,1,i+(1 if i>10 and gap else 0),self.cols-2)
-            if i<len(rows):
-                code,line,name=rows[i];tone=LINE_COLOUR.get(line,theme.TEXT_NORMAL)
-                status=("I" if i in injured else " ")+(marks.get(i,"") or " ")
-                row.setProperty("injured",i in injured)
-                row.set((name,status,code),(tone,theme.VALUE,tone))
-                row.setAccessibleName(name+"; position "+code+("; INJURED" if i in injured else "")+("; "+{"*":"marked","^":"put on","v":"taken off"}.get(marks.get(i,""),"") if marks.get(i,"") else ""))
-                row.show()
-            else:row.set(("","",""));row.hide()
-            row.set_on(i==current)
-
-    def shown_texts(self):
-        return [row.texts() for row in self.rows if not row.isHidden()]
-
-
 class CellLineField(LineField):
     """A typed line on the grid (the desk's manager name): its text, then a block cursor one cell wide while it is active, and
     the count. [designed: owner playtest, #754] The active line is highlighted, with a contrasting block cursor."""
@@ -600,4 +539,4 @@ class GridCard(Cells):
 
 
 __all__ = ["CellKeyItem", "CellBar", "CellBars", "CellFacts", "CellLineField", "CellNameLine", "CellRow", "CellTableRow", "CellValues", "CellWrapRow",
-           "GridCard", "GridStrip", "WrapStrip", "BenchStrip", "key_values", "row_px"]
+           "GridCard", "GridStrip", "WrapStrip", "key_values", "row_px"]

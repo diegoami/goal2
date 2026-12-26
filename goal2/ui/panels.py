@@ -17,7 +17,7 @@ from goal2.game import engine_tables
 
 PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190, "championship": 0x1230, "player": 0x486E, "select your team": 0x57F0,
           "assistant": 0x58E6, "pool strip": 0x454C, "players": 0x5A1A, "tactics and substitutions": 0x1704, "substitutions left": 0x47CC, "in the match": 0x6192, "clock": 0x613E, "match corner": 0x5796,
-          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4}
+          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780}
 CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
 COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
 EMPTY = (32, 7)
@@ -224,7 +224,7 @@ def squad(places=20, pool=False, assistant=True):
     return sheet
 
 
-BENCH_MODE, BENCH_LEFT = (1, 38, 24), (4, 58, 3)  # (row, column, cells) of what the bench can do now, in its box, and of the substitutions left
+BENCH_MODE, BENCH_LEFT = (1, 37, 24), (4, 58, 3)  # (row, column, cells) of what the bench can do now, in its box, and of the substitutions left
 
 
 @lru_cache(maxsize=None)
@@ -260,17 +260,19 @@ ELEVEN_ROW, ORDER_ROW, ELEVEN_COUNTRY = 7, 13, (22, 74)       # the first man's 
 
 
 @lru_cache(maxsize=None)
-def choose(order=False):
+def choose(order=False, kicks=11):
     """[confirmed: 0791:CC7B, t156-043-captain.png, m244-shootout-order.png] The eleven under the match's band, or for a shoot-out the eleven over the order."""
     if order:
-        sheet, source = Sheet().unpack("corner").unpack("shoot-out"), Sheet(25, 80).unpack("kick order")
+        sheet, source = Sheet().unpack("order keys").unpack("match corner").unpack("shoot-out"), Sheet(25, 80).unpack("kick order")
+        for row, cells in enumerate(band(Sheet()).cells[:BAND_ROWS]):
+            sheet.put(row, 12, cells[12])                       # the band's left side stays beside the title [confirmed: m244-shootout-order.png]
         rows, first = range(24), 0
     else:
         sheet, source = band(Sheet()), Sheet(25, 80).unpack("eleven")
         rows, first = range(5, 24), 0
     for row in rows:
         for col in range(63, 80):
-            if source.cells[row][col] != EMPTY:
+            if source.cells[row][col] != EMPTY and not (order and row >= ORDER_ROW + kicks):       # `kicks`: the men who can take one
                 sheet.put(row + first, col - 63 + STRIP_AT, source.cells[row][col])
     return sheet
 
@@ -281,7 +283,7 @@ def web():
             "card": player_card().runs(), "pool": squad(22, pool=True).runs(), "pool held": squad(22, pool=True, assistant=False).runs(),
             **{f"squad{places}": squad(places).runs() for places in PLACES}, **{f"squad{places} held": squad(places, assistant=False).runs() for places in PLACES},
             **{f"bench{places}": bench(places).runs() for places in PLACES},
-            "choose": choose().runs(), "order": choose(order=True).runs(),
+            "choose": choose().runs(), **{f"order{kicks}": choose(True, kicks).runs() for kicks in range(1, 12)},
             "places": {"bench": [BENCH_MODE, BENCH_LEFT], "choose": [ELEVEN_ROW, ORDER_ROW, ELEVEN_COUNTRY], "band": [BAND_NAMES, BAND_NAME_AT, BAND_SCORE_AT, BAND_KIND_AT], "card": [CARD_ROW, CARD_VALUES, CARD_MARKS, [CARD_SKILLS, CARD_SKILL_AT], [CARD_TACTICS, CARD_TACTIC_AT, CARD_TACTIC_COLS],
                                 [CARD_TRAITS, CARD_TRAIT_AT, CARD_TRAIT_COLS]],
                        "strip": [STRIP_AT, STRIP_NAME, STRIP_CODE], "options": [DESK_OPTION_AT, DESK_OPTIONS], "banner": BANNER_AT,

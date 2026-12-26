@@ -195,7 +195,6 @@ class PanelStripRow(Clickable):
         self.on = bool(on)
         injured = self.property("injured")            # [designed: owner playtest] an injured man stays red when he is lit, and is named so
         colour(self.name, theme.ON_HIGHLIGHT if on and not injured else self.tones[1])
-        self.setAccessibleName(self.name.text() + (" INJURED" if injured else ""))
         self.update()
 
     def paintEvent(self, event):
@@ -240,6 +239,9 @@ class PanelStrip(QWidget):
             row.set((code, name), (tone, tone))
             row.setProperty("injured", index in injured)
             self.marks[index].setText(marks.get(index, ""), 12 if index in injured else 14)
+            said = {"chosen": "marked", "on": "put on", "off": "taken off", "injured": ""}.get(marks.get(index, ""), marks.get(index, ""))
+            words = "; ".join(filter(None, (name, code and f"position {code}", "INJURED" if index in injured else "", said)))
+            row.setAccessibleName(words)
             row.setVisible(index < len(rows))
             row.set_on(index == current)
 
@@ -434,12 +436,18 @@ class TacticLine(Clickable):
 
 
 class FootNote(CellPara):
-    """What a screen says, on its page's row `row`; more than a line takes the row above too, and what stands there (`over`) makes way."""
+    """What a screen says, on its page's row `row`; more than a line takes the rows above too, and what stands there (`over`) makes way. A third line, which
+    only the longest refusals have, stands on the closing line of the card."""
+    MOST = 3
 
     def __init__(self, page, row, cols, over=()):
         self.place = None
         super().__init__("", "sub")
         colour(self, theme.VALUE)
+        palette = self.palette()
+        palette.setColor(self.backgroundRole(), QColor(theme.GROUND))
+        self.setPalette(palette)
+        self.setAutoFillBackground(True)
         self.over = over
         page.put(self, 0, row, cols)
         self.place = page, row, cols
@@ -449,10 +457,11 @@ class FootNote(CellPara):
         if self.place is None:
             return
         page, row, cols = self.place
-        long = len(self.lines(round(cols * cell_w(self)))) > 1
-        page.move(self, 0, row - long, cols, 1 + long)
+        more = min(self.MOST, max(1, len(self.lines(round(cols * cell_w(self)))))) - 1
+        page.move(self, 0, row - more, cols, 1 + more)
+        self.raise_()
         for widget in self.over:
-            widget.setVisible(not long)
+            widget.setVisible(not more)
 
 
 class PanelOption(Option):

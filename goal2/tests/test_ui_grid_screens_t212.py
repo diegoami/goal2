@@ -19,7 +19,6 @@ import os
 import subprocess
 import sys
 import unittest
-from itertools import groupby
 
 from goal2.ui.squad_card import full_name
 from goal2.tests import requires
@@ -33,13 +32,12 @@ requires.require(modules=("PySide6",))
 from PySide6.QtWidgets import QLabel  # noqa: E402
 
 from goal2.desktop import fixed_page  # noqa: E402
-from goal2.ui import cells, grid_check, theme  # noqa: E402
-from goal2.ui.cell_parts import GridCard, GridStrip  # noqa: E402
+from goal2.ui import cells, grid_check, panels, theme  # noqa: E402
+from goal2.ui.panel_parts import PanelCard  # noqa: E402
 from goal2.ui.cells import CellLabel  # noqa: E402
 from goal2.ui.frame import Frame  # noqa: E402
 from goal2.ui.s16_choose import ChooseScreen  # noqa: E402
 from goal2.ui.corner_block import CornerBlock  # noqa: E402
-from goal2.ui.stencil import StencilTitle  # noqa: E402
 
 TRINIDAD = "Trinidad/Tobago"   # fifteen characters: the longest country name
 
@@ -109,6 +107,7 @@ class Base(GridBase):
 class ChooseOnTheGrid(Base):
     """S16 in each mode it has: the captain, a set-piece taker and the penalty order."""
 
+    SEEN = 60   # [T413] the frames are painted by the page, no widgets of their own
     mode = "captain"
     takers = 11
 
@@ -164,37 +163,29 @@ class ChooseOnTheGrid(Base):
         """It was listed (reflow_pending, grid_pending) until T212: the helpers now hold it to fitting and to the grid."""
         self.not_pending("ChooseScreen", ChooseScreen)
 
-    def test_its_panels_are_frames_and_the_card_is_the_squads(self):
+    def test_its_frames_are_the_sheets_and_the_card_is_the_squads(self):
+        """[T413] The page paints the original's frames: no panel widget draws one of its own."""
         window, screen = self.canonical(self.make)
-        self.assertIsInstance(screen.card, GridCard)
-        self.assertEqual([frame.label for frame in screen.findChildren(Frame)],
-                         ["name", "readiness", "skills", "tactics", "characteristics", "holland"])
+        self.assertIsInstance(screen.card, PanelCard)
+        self.assertEqual(screen.findChildren(Frame), [])
         self.assertEqual(grid_check.cards(window), [])
         self.assertEqual(screen.findChildren(QLabel, "kbd"), [], "no boxed key cap on a grid screen")
 
     def test_the_card_the_strip_and_the_wait_are_where_the_cells_put_them(self):
-        """Keep the decision over the card and the eleven at the foot of the card."""
+        """[T413; confirmed: t156-043-captain.png] The sides and what the match waits for in the band, the eleven beside the card, the country in its box."""
         window, screen = self.canonical(self.make)
         cell, row = cells.cell_w(screen), cells.row_px(screen)
-        self.assertEqual(round(screen.card.width() / cell), GridCard.COLS)
-        self.assertEqual(round(screen.strip.width() / cell), 20)
-        self.assertEqual(round(screen.card.height() / row), GridCard.ROWS)
-        self.assertEqual(round(screen.strip.height() / row), 12, "its rule and the eleven, no taller")
-        gap = screen.strip.x() - (screen.card.x() + screen.card.width())
-        self.assertEqual(round(gap / cell), 1, "one empty cell separates")
-        panel = screen.findChild(cells.Cells, "choicePrompt")
-        self.assertIsNotNone(panel)
-        self.assertIs(screen.wait_box.parentWidget(), panel)
+        self.assertEqual((screen.card.x(), screen.card.y()), (0, round(panels.CARD_ROW * row)))
         self.assertFalse(screen.name_label.isVisibleTo(screen))
-        corner = screen.findChild(CornerBlock)
-        self.assertEqual((corner.x(), corner.y()), (0, 0))
-        self.assertGreater(panel.x(), corner.width())
-        self.assertEqual(panel.height(), row * CornerBlock.ROWS)
-        self.assertEqual(panel.x() + panel.width(), screen.card.width())
-        self.assertIn("Holland v Norway", [label.text() for label in panel.findChildren(QLabel)])
-        self.assertEqual(panel.geometry().bottom() + 1, screen.card.y())
-        self.assertEqual(screen.strip.y() + screen.strip.height(), screen.card.y() + screen.card.height(),
-                         "the eleven is level with the card's foot (no region of the page is left empty)")
+        words = screen.area.shown_text()
+        for expected in ("(c) NE'93", "HOLLAND", "versus", "NORWAY", "use ↑↓ to move"):
+            self.assertIn(expected, words)
+        self.assertGreater(screen.wait_box.x(), 32 * cell - 1, "right of the names and goals, in the band's frame")
+        self.assertLess(screen.wait_box.geometry().right(), 77 * cell)
+        self.assertLess(screen.wait_box.geometry().bottom(), 4 * row)
+        self.assertEqual([round(one.y() / row) for one in screen.strip.rows], list(range(panels.ELEVEN_ROW, panels.ELEVEN_ROW + 11)))
+        self.assertEqual({round(one.x() / cell) for one in screen.strip.rows}, {panels.STRIP_NAME})
+        self.assertEqual((round(screen.strip.country.y() / row), round(screen.strip.country.x() / cell)), panels.ELEVEN_COUNTRY)
         self.assertEqual(len(screen.strip.shown_texts()), 11)
 
     def test_each_mode_says_what_the_match_waits_for_in_the_rows_it_has(self):
@@ -205,53 +196,34 @@ class ChooseOnTheGrid(Base):
                 self.assertTrue(screen.wait_box.isVisibleTo(screen))
                 self.assertLessEqual(len(screen.wait_detail.lines()), 3, screen.wait_detail.text())
 
-    def test_choice_hints_fit_below_the_eleven_or_card(self):
+    def test_the_way_to_choose_is_on_the_page_or_its_keys(self):
+        """[T413] The original's `use ↑↓ to move` is on the sheet; an order's Enter and Esc are on the key rows."""
         for mode in ("captain", "taker", "order"):
             with self.subTest(mode=mode):
                 self.mode = mode
                 window, screen = self.canonical(self.make)
-                hint = screen.area.findChild(QLabel, "hint")
-                self.assertIsNotNone(hint)
-                self.assertTrue(hint.isVisibleTo(screen))
-                self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
+                self.assertEqual("use ↑↓ to move" in screen.area.shown_text(), mode != "order")
                 self.assertEqual(len(screen.strip.shown_texts()), 11)
                 if mode == "order":
-                    self.assertIn("↑↓ then Enter", hint.text())
-                    self.assertIn("Esc to undo", hint.text())
-                    self.assertGreater(hint.y(), screen.card.geometry().bottom())
-                    self.assertLess(hint.geometry().right(), screen.order_panel.x())
-                    self.assertEqual(len(screen.order_slots), 11)
-                else:
-                    self.assertEqual(hint.text(), "Use ↑↓ to move")
-                    self.assertEqual(hint.x(), screen.strip.x())
-                    self.assertGreater(hint.y(), screen.strip.geometry().bottom())
-                self.assertLess(hint.geometry().bottom(), screen.area.height())
-                screen.computer_select()
-                self.assertFalse(hint.isVisibleTo(screen))
+                    self.assertIn((("Esc",), "undo a pick"), screen.key_texts())
+                    self.assertEqual(screen.enter_text.text(), "Add to the order")
 
-    def test_only_the_order_replaces_its_headline_with_the_red_stencil(self):
+    def test_only_the_order_has_the_shoot_outs_title_and_says_what_it_waits_for_under_the_card(self):
         for mode in ("captain", "taker", "order"):
             with self.subTest(mode=mode):
                 self.mode = mode
                 window, screen = self.canonical(self.make)
-                panel = screen.findChild(cells.Cells, "choicePrompt")
-                title = panel.findChild(StencilTitle)
-                if mode != "order":
-                    self.assertIsNone(title)
-                    self.assertTrue(screen.wait_head.isVisibleTo(screen))
-                    self.assertIn("Holland v Norway", [label.text() for label in panel.findChildren(QLabel)])
-                    continue
-                self.assertIsNotNone(title)
-                self.assertEqual((title.text, title.colour), ("Penalty Shoot-out", theme.TITLE_BANNER))
-                self.assertGreaterEqual(title.height(), 1.3 * title.ink_box().height())
-                self.assertLess(title.geometry().bottom(), screen.wait_box.y())
-                self.assertFalse(screen.wait_head.isVisibleTo(screen))
-                self.assertEqual(screen.wait_detail.text(), "Pick 11 takers in order.")
-                screen.wait_detail.setText("The selected player is unavailable. Choose from the available players at this stop.")
-                self.relayout(window)
-                self.assertEqual(len(screen.wait_detail.lines()), 2)
-                self.assertGreaterEqual(screen.wait_detail.height(), cells.row_px(screen, 2))
-                self.assertEqual(len(screen.order_slots), 11)
+                self.assertEqual(screen.wait_head.isVisibleTo(screen), mode != "order")
+                self.assertEqual(screen.area.sheet.runs(), panels.choose(mode == "order").runs())
+                self.assertEqual("HOLLAND" in screen.area.shown_text(), mode != "order")
+                if mode == "order":
+                    self.assertGreaterEqual(screen.wait_box.y(), screen.card.geometry().bottom())
+                    self.assertIn("to select the order", screen.area.shown_text())
+                    self.assertEqual(screen.wait_detail.text(), "Pick 11 takers in order.")
+                    screen.wait_detail.setText("The selected player is unavailable. Choose from the available players at this stop.")
+                    self.relayout(window)
+                    self.assertLessEqual(len(screen.wait_detail.lines()) * cells.row_px(screen), screen.wait_box.height() + 1)
+                    self.assertEqual(len(screen.order_slots), 11)
 
     def test_the_bar_keeps_its_two_rows(self):
         for mode in ("captain", "taker", "order"):
@@ -267,10 +239,9 @@ class ChooseOnTheGrid(Base):
         self.assertEqual([number.text() for number, _ in screen.order_slots],
                          [str(number) for number in range(1, 12)])
         self.assertEqual([name.text() for _, name in screen.order_slots], [""] * 11)
-        for number, name in screen.order_slots:
-            self.assertEqual(name.x() - number.x(), round(3 * cells.cell_w(screen)))
-        self.assertEqual(screen.order_panel.x(), screen.strip.x())
-        self.assertGreater(screen.order_panel.y(), screen.strip.geometry().bottom())
+        for i, (number, name) in enumerate(screen.order_slots):      # [confirmed: m244-shootout-order.png] at the original's numbers, under the eleven
+            self.assertEqual((name.row, name.col, number.row), (panels.ORDER_ROW + i, panels.STRIP_NAME, panels.ORDER_ROW + i))
+        self.assertGreater(panels.ORDER_ROW * cells.row_px(screen), screen.strip.rows[-1].geometry().bottom())
         self.longest(screen)
         for _ in range(10):
             screen.choose()
@@ -293,6 +264,8 @@ class ChooseOnTheGrid(Base):
         self.mode, self.takers = "order", 5
         _, screen = self.canonical(self.make)
         self.assertEqual([number.text() for number, _ in screen.order_slots], ["1", "2", "3", "4", "5"])
+        self.assertNotIn(":  6", screen.area.shown_text(), "nor does the sheet")
+        self.assertEqual({number.col for number, _ in screen.order_slots}, {panels.STRIP_AT + 15}, "over the sheet's own numbers")
 
 
 class FakeBridge:
@@ -591,6 +564,7 @@ class BenchOnTheGrid(Base):
     """S19 in each mode it has (make substitutions now, request, view, refused) and each state of its words: the pair chosen, the
     engine's reports, the longest names, injured/marked players with complete names and uniformly aligned one-row roster entries [designed: owner playtest, #754]."""
 
+    SEEN = 60   # [T413] the frames are painted by the page, no widgets of their own
     mode = "now"
     injured = ()
 
@@ -703,45 +677,30 @@ class BenchOnTheGrid(Base):
         from goal2.ui.s19_bench import BenchScreen
         self.not_pending("BenchScreen", BenchScreen)
 
-    def test_its_panels_are_frames_and_the_card_is_the_squads(self):
+    def test_its_frames_are_the_sheets_and_the_card_is_the_squads(self):
+        """[T413] The page paints the original's frames: no panel widget draws one of its own."""
         window, screen = self.canonical(self.make)
-        self.assertIsInstance(screen.card, GridCard)
-        self.assertEqual([frame.label for frame in screen.findChildren(Frame) if frame.isVisibleTo(screen)],
-                         ["name", "readiness", "skills", "tactics", "characteristics", "holland"])
+        self.assertIsInstance(screen.card, PanelCard)
+        self.assertEqual(screen.findChildren(Frame), [])
         self.assertEqual(grid_check.cards(window), [])
         self.assertEqual(screen.findChildren(QLabel, "kbd"), [], "no boxed key cap on a grid screen")
 
     def test_the_header_the_card_the_feedback_and_the_twenty_are_where_the_cells_put_them(self):
-        """The mode and budget have their own closed boxes above the card, as in T156-R1 step 124."""
-        from goal2.ui.s19_bench import FEEDBACK_ROWS, HEAD_ROWS
+        """[T413; confirmed: t156-124-halftime-bench.png] The mode and the number left stand in the original's boxes, the match and the words under the card."""
+        from goal2.ui.s19_bench import CONTEXT_ROW, NOTE_ROW
         window, screen = self.canonical(self.make)
         cell, row = cells.cell_w(screen), cells.row_px(screen)
-        self.assertEqual(round(screen.card.width() / cell), GridCard.COLS)
-        self.assertEqual(round(screen.card.height() / row), GridCard.ROWS)
-        self.assertEqual(round(screen.strip.width() / cell), 20)
-        self.assertEqual(round(screen.strip.height() / row), 26, "down to the foot of the body")
-        self.assertEqual(round((screen.strip.x() - screen.card.x() - screen.card.width()) / cell), 1, "one empty cell separates")
-        top = screen.mode_label.mapTo(screen, screen.mode_label.rect().topLeft()).y()
-        self.assertEqual(screen.card.mapTo(screen, screen.card.rect().topLeft()).y(), top + HEAD_ROWS * row)
-        corner = screen.findChild(CornerBlock)
-        title = screen.findChild(StencilTitle)
-        self.assertEqual((corner.x(), corner.y()), (0, 0))
-        self.assertEqual(title.text, "Players")
-        self.assertGreaterEqual(title.x(), corner.width())
-        self.assertEqual(screen.note.y(), screen.card.y() + screen.card.height())
-        self.assertEqual(round(screen.note.height() / row), FEEDBACK_ROWS)
-        mode = screen.mode_label.parentWidget()
-        budget = screen.counter.parentWidget()
-        self.assertIs(mode.parentWidget(), screen.area)
-        self.assertIs(budget.parentWidget(), screen.area)
-        self.assertEqual(mode.x(), budget.x())
-        self.assertEqual(mode.geometry().bottom() + 1, budget.y())
-        for box in (mode, budget):
-            image = box.grab().toImage()
-            for x, y in ((0, image.height() // 2), (image.width() - 1, image.height() // 2),
-                         (image.width() // 2, 0), (image.width() // 2, image.height() - 1)):
-                self.assertEqual(image.pixelColor(x, y).name(), theme.FRAME)
+        self.assertEqual((screen.card.x(), screen.card.y()), (0, round(panels.CARD_ROW * row)))
+        for label, (at, col, cols) in ((screen.mode_label, panels.BENCH_MODE), (screen.counter, panels.BENCH_LEFT)):
+            self.assertEqual((round(label.y() / row), round(label.x() / cell), round(label.width() / cell)), (at, col, cols))
+            self.assertIs(label.parentWidget(), screen.area)
+        words = screen.area.shown_text()
+        for expected in ("(c) NE'93", "tactics and", "substitutions left"):
+            self.assertIn(expected, words)
+        self.assertEqual([round(one.y() / row) for one in screen.strip.rows], [panels.strip_row(i) for i in range(20)])
+        self.assertEqual((round(screen.context.y() / row), round(screen.note.y() / row)), (CONTEXT_ROW, NOTE_ROW))
         self.assertEqual(screen.counter.text(), "substitutions: unlimited (friendly)" if screen.answer.friendly else "substitutions left 5")
+        self.assertEqual(QLabel.text(screen.counter), "∞" if screen.answer.friendly else "5")
 
     def test_the_request_button_fits_in_the_header(self):
         self.mode = "request"
@@ -750,26 +709,27 @@ class BenchOnTheGrid(Base):
         self.assertEqual(screen.request_button.height(), cells.row_px(screen))
         self.assertIs(screen.request_button.parentWidget(), screen.area)
         self.assertLess(screen.request_button.geometry().bottom(), screen.card.y())
-        self.assertGreaterEqual(screen.mode_label.width(), 34 * round(cells.cell_w(screen)) - 1)
+        self.assertGreater(screen.request_button.x(), screen.counter.geometry().right())
+        self.assertLess(screen.request_button.geometry().right(), panels.STRIP_AT * cells.cell_w(screen))
 
-    def test_the_note_takes_three_rows_the_longest_refusal_included(self):
+    def test_the_note_takes_the_matchs_row_too_for_the_longest_refusal(self):
         self.mode = "refused"
         window, screen = self.canonical(self.make)
-        rows = screen.note.height() // cells.row_px(screen)
-        self.assertEqual(rows, 3)
         self.assertIn(LONG_REASON, screen.note.text())
-        self.assertLessEqual(len(screen.note.lines()), rows)
+        self.assertLessEqual(len(screen.note.lines()), screen.note.height() // cells.row_px(screen), "all of it is seen")
+        self.assertFalse(screen.context.isVisibleTo(screen), "the match's line makes way")
+        self.mode = "now"
+        window, screen = self.canonical(self.make)
+        self.assertTrue(screen.context.isVisibleTo(screen))
 
-    def test_the_card_says_a_players_live_injury_in_the_two_rows_it_has(self):
-        """"INJURED — live match" is 20 characters, the readiness frame 13: two rows (S08's "ready to play" is one)."""
+    def test_the_card_says_a_players_live_injury(self):
         window, screen = self.canonical(self.make)
         screen.answer.injured.add(self.off)
         screen.row = screen.answer.words().index(self.off)
         screen.refresh()
         self.relayout(window)
         self.assertIn("INJURED", screen.card.readiness.text())
-        self.assertEqual(len(screen.card.readiness.lines()), 2)
-        self.assertLessEqual(len(screen.card.readiness.lines()), screen.card.readiness.height() // cells.row_px(screen))
+        self.assertIn("injured", screen.area.shown_text().lower())
 
     def test_the_bar_keeps_its_two_rows_whatever_enter_says(self):
         """[designed: owner, 2026-11-27, #862/T241] The bar is two rows for each action Enter offers — take off, put
@@ -807,13 +767,13 @@ class BenchOnTheGrid(Base):
         unit=cells.row_px(screen)
         self.assertEqual([row.height() for row in screen.strip.rows],[unit]*20)
         for index,word in enumerate(screen.answer.words()):
-            self.assertEqual(screen.strip.rows[index].cells[0].text(),full_name(screen.model,word))
-        self.assertEqual(screen.strip.rows[1].cells[1].text(),"I*")
+            self.assertEqual(screen.strip.rows[index].name.text(),full_name(screen.model,word))
+        self.assertEqual((screen.strip.marks[1].text(),screen.strip.marks[1].attribute),("chosen",12),"chosen, and red as an injured man is")
         screen.answer.first=None;screen.answer.chosen=[(self.off,self.on)];self.settle(screen)
         words=screen.answer.words()
-        self.assertEqual(screen.strip.rows[words.index(self.off)].cells[1].text(),"Iv")
-        self.assertEqual(screen.strip.rows[words.index(self.on)].cells[1].text()," ^")
-        self.assertIn("I injured",screen.strip.legend.text())
+        self.assertEqual([(screen.strip.marks[words.index(word)].text(),screen.strip.marks[words.index(word)].attribute) for word in (self.off,self.on)],
+                         [("off",12),("on",14)])
+        self.assertIn("INJURED",screen.strip.rows[words.index(self.off)].accessibleName())
         self.assertEqual(screen.strip.rows[2].y(),screen.strip.rows[1].y()+unit)
         self.assertEqual(fixed_page.problems(window),[])
         self.on_the_grid(window)
@@ -825,13 +785,14 @@ class BenchOnTheGrid(Base):
         unit=cells.row_px(screen)
         self.assertEqual(len(screen.strip.shown_texts()),20)
         self.assertEqual([r.height() for r in screen.strip.rows],[unit]*20)
-        self.assertTrue(all('I' in r.cells[1].text() for r in screen.strip.rows))
+        self.assertEqual([mark.text() for mark in screen.strip.marks],["injured"]*20)
         seen=[];screen.strip.chosen.connect(seen.append);screen.strip.rows[19].clicked.emit()
         self.assertEqual(seen,[19])
         self.assertEqual(fixed_page.problems(window),[])
         self.on_the_grid(window)
 
-    def test_the_compact_xi_rule_is_continuous_at_fractional_scaling(self):
+
+    def test_the_frame_of_the_squad_is_continuous_at_fractional_scaling(self):
         env = os.environ | {"QT_QPA_PLATFORM": "offscreen", "QT_SCALE_FACTOR": "1.5"}
         result = subprocess.run(
             [sys.executable, "-c", "from goal2.tests.test_ui_grid_screens_t212 import "
@@ -841,23 +802,19 @@ class BenchOnTheGrid(Base):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_player_card_bars_show_the_exact_number_of_filled_blocks(self):
+        """[T413] Every block of a bar is a cell: lit for the value, else dark; nothing is there before he plays."""
         _, screen = self.canonical(self.make)
-        filled, empty = theme.BAR_FILLED, theme.BAR_EMPTY
-        for panel, name, count in ((screen.card.skills, "keeping", 25),
-                                   (screen.card.characteristics, "fitness", 14)):
-            bar, label = panel.rows[name]
-            self.assertEqual(bar.width() % round(cells.cell_w(screen)), 0)
-            word = label.text()
-            for value in (0, count // 2, count, None):
+        card = screen.card
+        for name, col, count in (("keeping", panels.CARD_SKILL_AT, 25), ("fitness", panels.CARD_TRAIT_AT, panels.CARD_TRAIT_COLS)):
+            bar = (card.skills if name == "keeping" else card.characteristics)[name]
+            row, word = bar.written.row, bar.text()
+            for value in (0, count // 2, count):
                 with self.subTest(name=name, value=value):
-                    panel.set(name, value, count, word)
-                    image = bar.grab().toImage()
-                    line = (image.pixelColor(x, image.height() // 2).name() for x in range(image.width()))
-                    blocks = [colour for colour, _ in groupby(line) if colour in (filled, empty)]
-                    expected = [] if value is None else [filled] * value + [empty] * (count - value)
-                    self.assertEqual(blocks, expected)
-                    self.assertEqual(label.text(), word)
-
+                    bar.set(value, word)
+                    inks = [ink for _, ink in card.picture_cells()[row][col:col + count]]
+                    self.assertTrue(all(ink != 5 for ink in inks[:value]), inks)
+                    self.assertEqual([ink for ink in inks[max(value, len(word) if name == "fitness" else 0):]],
+                                     [5] * (count - max(value, len(word) if name == "fitness" else 0)))
 
 @BENCH
 class Bench22OnTheGrid(Base):
@@ -916,28 +873,21 @@ class Bench22OnTheGrid(Base):
         return (("default", lambda screen: None), ("a pair", pair), ("a mark", marked),
                 ("waiting for the reply", pending), ("longest names", longest), ("two injured", injured))
 
-    def test_the_two_sections_are_named_and_the_last_reserve_keeps_its_row(self):
+    def test_the_two_extra_reserves_have_their_rows_in_the_originals_frame(self):
+        """[T413] The original's frame goes on for two rows more; the rule under the eleven parts it, as in the original."""
         window, screen = self.canonical(self.make)
-        strip = screen.strip
-        self.assertEqual([h.text() for h in strip.headers], ["starting eleven", "reserves"])
-        self.assertTrue(all(h.isVisibleTo(screen) for h in strip.headers))
+        strip, row = screen.strip, cells.row_px(screen)
         self.assertEqual(len(strip.shown_texts()), 22)
-        self.assertEqual(strip.headers[1].y(), strip.gap.y(), "the reserves' header sits on the boundary rule")
-        self.assertLess(strip.headers[0].y(), strip.rows[0].y())
-        self.assertLess(strip.rows[10].y(), strip.headers[1].y())
-        self.assertLess(strip.headers[1].y(), strip.rows[11].y())
+        self.assertEqual([round(one.y() / row) for one in strip.rows], [panels.strip_row(i) for i in range(22)])
         self.assertTrue(strip.rows[-1].isVisibleTo(screen))
-        self.assertLessEqual(strip.rows[-1].geometry().bottom(), strip.area.height())
-        self.assertGreater(strip.legend.y(), strip.rows[-1].geometry().bottom())
-        self.assertEqual(strip.legend.accessibleName(), "I injured · * marked · ^ on · v off")
+        self.assertLess(strip.rows[-1].geometry().bottom(), screen.area.height())
         self.on_the_grid(window)
         self.assertEqual(fixed_page.problems(window), [])
 
-    def test_the_twenty_place_bench_keeps_the_originals_unlabelled_roster(self):
+    def test_the_twenty_place_bench_keeps_the_originals_roster(self):
         window, screen = self.canonical(lambda window: BenchOnTheGrid.make(self, window))
-        self.assertEqual(screen.strip.headers, ())
-        self.assertTrue(screen.strip.legend.isVisibleTo(screen))
         self.assertEqual(len(screen.strip.shown_texts()), 20)
+        self.assertEqual(screen.area.sheet.runs(), panels.bench(20).runs())
 
     def test_enter_says_what_it_does_on_the_key_line(self):
         window, screen = self.canonical(self.make)
@@ -990,35 +940,27 @@ class Bench22OnTheGrid(Base):
 
 
 def assert_fractional_bench_rule():
-    from PySide6.QtCore import QPoint
-    from PySide6.QtWidgets import QApplication, QWidget
-    from goal2.ui.cell_parts import BenchStrip
+    """The line between the eleven and the bench, unbroken at a display of 150%. [T413] It is the sheet's, between the frame's two sides."""
+    from PySide6.QtWidgets import QApplication
+    from goal2.ui.panel_parts import PanelPage
 
     app = QApplication([])
     theme.install(app)
-    window = QWidget()
-    window.resize(400, 1000)
-    strip = BenchStrip(count=22)
-    strip.setParent(window)
-    strip.setGeometry(11, 11, 320, 950)
-    strip.show_rows("Holland", [("D", "defence", f"Player {i + 1}") for i in range(22)], current=0)
-    window.show()
+    page = PanelPage(panels.bench(22), "benchBody")
+    page.resize(round(90 * cells.cell_w(page)), cells.row_px(page, 26))
+    page.show()
     app.processEvents()
-    pixmap = window.grab()
+    pixmap = page.grab()
     ratio = pixmap.devicePixelRatio()
     if ratio != 1.5:
         raise AssertionError(f"Expected a 150% display, got {ratio}")
-    image = pixmap.toImage()
-    origin = strip.gap.mapTo(window, QPoint(0, 0))
-    # [designed: owner, 2026-11-27, #862/T241] the reserves' header sits on the rule's row at its left, so the
-    # line is checked from the end of the label to the strip's right edge
-    left = math.ceil((origin.x() + strip.headers[1].width()) * ratio) + 2
-    right = math.floor((origin.x() + strip.gap.width()) * ratio) - 2
-    row = origin.y() * ratio
-    if not any(all(image.pixelColor(x, y).name() == theme.FRAME for x in range(left, right))
-               for y in range(math.floor(row) - 1, math.ceil(row) + 2)):
+    image, cell, row = pixmap.toImage(), cells.cell_w(page) * ratio, cells.row_px(page) * ratio
+    rule = panels.strip_row(11) - 1
+    left, right = math.ceil((panels.STRIP_AT + 1) * cell), math.floor(panels.STRIP_CODE * cell) - 1
+    lines = [y for y in range(math.floor(rule * row), math.ceil((rule + 1) * row))
+             if all(image.pixelColor(x, y).name() != theme.GROUND for x in range(left, right))]
+    if not lines:
         raise AssertionError("The line between the starting XI and the bench is incomplete")
-
 
 
 if __name__ == "__main__":

@@ -395,9 +395,8 @@ answer the engine receives, sent once, through the bridge, in the order the engi
 - **S16** asks the captain before kick-off ("Choose your captain to kick off"; the highlight on T143's pick; **↑↓**,
   **Enter**, **C** the computer's), confirmed through `DesktopModel.confirm` before the engine is asked; a set-piece
   taker during play (the engine's `set_piece` decision, over the bridge and the pipe: `prompts`); and the shoot-out
-  order (Enter adds, **Esc** undoes). With no key the current pick stands after the original's wait, 10 s (F030). [designed: T212] On the
-  16 × 32 grid S16 is what the match waits for across the top, under it the squad's card (69 × 18 cells) with the eleven in a frame of 20 cells at
-  its right, level with the card's foot (its rule is the country, as the original's box under its list), and the penalty order's lines under them.
+  order (Enter adds, **Esc** undoes). With no key the current pick stands after the original's wait, 10 s (F030). [designed: T413]
+  It stands on the original's sheet (`goal2/ui/panels.py` `choose`): the match's band with what is waited for, the card, the eleven; for a shoot-out the eleven over the order.
 - **S20** shows what the events and the outcome give: the score, the half-time score, the scorers and minutes; at full
   time the original's board as the engine read it (its nine counters, the two bars under the original's scale [T381, T390], the man of the match); at
   half time bookings and red cards from the events, and the rest say *at full time*. On the native route a stop's board
@@ -432,20 +431,15 @@ player makes on S19 is the pair the engine receives, and every refusal the playe
 - **S18's bar** [designed: #893, replacing T212's 40-cell box over the pitch] replaces the key line: as wide as the page, as tall as the
   key line (two rows) or the rows its words take above it, the headline at the left and the answer at the right of its last row
   (`goal2/ui/s18_stop.py`'s docstring has the colours of each kind). The request badge is a row of the pitch's cells.
-- **S19** (`goal2/ui/s19_bench.py`) shows the card, live eleven/bench and the engine's remaining budget. [designed: T212, on the 16 × 32 grid] At the left
-  the mode and its button, the match's words, the substitution's words in a frame of five rows and the squad's card; at the right the twenty in a frame
-  down to the foot, the budget at the right of the title row. A live injury is said after the name (*· INJURED*) and the name then takes two rows of the
-  strip, which has three more than the twenty and the gap need: three injured players fit and a fourth is more than the page has rows for
-  (`fixed_page.problems` says so). The card's *readiness* is a paragraph of two rows (*INJURED — live match*).
+- **S19** (`goal2/ui/s19_bench.py`) shows the card, live eleven/bench and the engine's remaining budget. [designed: T413] It stands
+  on the original's sheet (`goal2/ui/panels.py` `bench`), for 20 or 22 places; the match and the words are under the card, the state of a player beside his name.
   [designed: owner playtest2026-11-05, #599; supersedes T180's queued/deferred UI] At a legal stop, **Enter** on
   two players in either order sends one edit-only answer. The original's returned decision updates the squad
   and counter immediately, before Play; repeat input is held until that reply. Refused pairs stay at the usable
   stopped squad with honest on/off feedback. Esc returns to S15; Play or a further Esc continues. [confirmed: original
   T156-R1 steps124–137] Half-time exchanges already appear in SELECT TEAM before Play.
-- **S19's roster labels and key line** [designed: owner, 2026-11-27, #862; T241]: at 22 places the roster names its two
-  sections — *starting eleven* above the XI and *reserves* on the boundary rule, in the two rows the dropped legend frees;
-  20 places keeps the original's unlabelled roster. Enter's wording is on the key line, as the original's *take off this
-  player* is, instead of a hint row under it; it changes with the state (put on, unmark, cancel, the mode's request).
+- **S19's key line** [designed: owner, 2026-11-27, #862; T241]: Enter's wording is on the key line, as the original's *take off this player* is; it changes with
+  the state (put on, unmark, cancel, the mode's request).
 - **Legal stopped bench cue** [confirmed: owner #608; original `t156-124-halftime-bench.png`]: **MAKE SUBSTITUTIONS NOW** blinks bright green while another immediate swap can be made. The text keeps its space and accessible name during the dark phase. It stops blinking while an edit is awaiting confirmation, with no substitutions left, or when the bench is hidden. [designed: #608] Paint phases are 500 ms; the original cadence has not been measured.
 - **Enter on S17** requests a substitution and continues play until the game offers the bench at a legal stoppage [designed: owner playtest, T372]. **Esc on S17** opens the ordinary paused bench. Its Enter action and request button can set or cancel the request. Bench Esc returns to the match menu. Play or Esc there resumes with the acknowledged request state. Team tactics remain accessible on the menu [designed: owner #610/#612]. **T** opens individual tactics, including marking for eligible outfield players [confirmed: goal2-archaeology #754, T147]. The obsolete bench-request
   note clears as soon as the engine acknowledges the stop (or drops it). At pause, half-time, substitution and extra-time menus, managed team tactics confirm each changed flag through the original before Play. Esc on an in-match menu follows original0791:ED8A, validating the XI and resuming; a held key cannot fall through screens and request another pause. Extra-time substitution availability remains separately tracked in the required fidelity audit611.

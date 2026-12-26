@@ -598,3 +598,4 @@ operational status.
 - [T410](T410.md): the original's own screens as sheets of cells for the window and the web app, and the desk on its sheet (#1241).
 - [T411](T411.md): the web app leads to the desktop app: a link to the newest release (#1130, #1238).
 - [T412](T412.md): the squad, a player's card and his tactics on the original's screen, in the window and the web app (#1241).
+- [T413](T413.md): the bench, the captain, a taker and the order of a shoot-out on the original's screens (#1241).

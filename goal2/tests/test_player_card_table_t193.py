@@ -103,9 +103,10 @@ class BenchTable(unittest.TestCase):
             assert_fits(self, self.window, (width,height))
     def test_long_valid_card_values_and_refusal_feedback_are_not_clipped_or_shortened(self):
         from goal2.desktop import fixed_page
+        # [T413; confirmed: the original's names of positions] the longest position is "defensive midfield".
         # Declared UI-only extreme-field fixture; no natural game state is claimed.
         value=dict(self.bench.card.card)
-        value.update(position='defensive midfielder',club_position='defensive midfielder',foot='two footed',
+        value.update(position='defensive midfield',club_position='defensive midfield',foot='two footed',
                      cards=['carried booking','booked','sent off'])
         for width,height in ((1440,900),(1800,1125),(2110,1213)):
             self.window.resize(width,height)
@@ -115,7 +116,7 @@ class BenchTable(unittest.TestCase):
             self.bench.card.set_card(value)
             for _ in range(3):self.app.processEvents()
             self.assertEqual(self.bench.card.positions.values['cards'].text(),'carried booking, booked, sent off')
-            self.assertEqual(self.bench.card.positions.values['position'].text(),'defensive midfielder')
+            self.assertEqual(self.bench.card.positions.values['position'].text(),'defensive midfield')
             self.assertEqual(self.bench.card.facts.values['foot'].text(),'two footed')
             assert_fits(self, self.window, (width,height))
 if __name__=='__main__':unittest.main()

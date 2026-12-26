@@ -37,7 +37,7 @@ ROLES = {1: "captain", 2: "corner", 3: "penalty", 4: "free kick", 5: "goal kick"
 
 # [designed: owner, 2026-12-26, #1241; T413; confirmed: 0791:CC7B, 0791:9B93; t156-043-captain.png, m244-shootout-order.png] The original's sheets (goal2/ui/panels.py
 # `choose`): the eleven under the match's band, whose frame says what the match waits for; for a shoot-out the eleven over the order of the kicks.
-FOOT_ROW, FOOT_COLS = 24, panels.STRIP_AT - 1
+FOOT_ROW = 24
 
 
 class ChooseScreen(Screen):
@@ -82,7 +82,7 @@ class ChooseScreen(Screen):
         if mode == "order":
             self.bind((Qt.Key.Key_Escape,), "undo a pick", self.undo)
         order = mode == "order"
-        page = self.area = PanelPage(panels.choose(order), "chooseBody")
+        page = self.area = PanelPage(panels.choose(order, min(takers, len(self.eleven))) if order else panels.choose(), "chooseBody")
         self.body_layout.addWidget(page, 1)
         self.card = page.put(PanelCard(), 0, panels.CARD_ROW, PanelCard.COLS, PanelCard.ROWS)
         self.strip = PanelStrip(page, 11, first=1 if order else panels.ELEVEN_ROW, country=(FOOT_ROW, 0) if order else panels.ELEVEN_COUNTRY)
@@ -114,7 +114,8 @@ class ChooseScreen(Screen):
         self.main_layout.removeWidget(self.wait_box)
         colour(self.wait_detail, theme.TEXT_BRIGHT)
         if self.mode == "order":
-            page.put(self.wait_box, 16, FOOT_ROW, FOOT_COLS - 16, 2)
+            self.wait_head.hide()                   # the title and the original's line say it
+            page.put(self.wait_box, 0, FOOT_ROW + 1, page.sheet.cols)
             return
         for row, name in zip(panels.BAND_NAMES, match.split(" v ") if " v " in match else (match, "")):
             page.write(row, panels.BAND_NAME_AT, 15, 15).setText(name.upper())
@@ -123,7 +124,7 @@ class ChooseScreen(Screen):
 
     def _place_order(self, page):
         """The kicks' names, at the original's numbers."""
-        self.order_slots = [(page.write(panels.ORDER_ROW + i, panels.STRIP_AT + 14, 2, right=True), page.write(panels.ORDER_ROW + i, panels.STRIP_NAME, 12))
+        self.order_slots = [(page.write(panels.ORDER_ROW + i, panels.STRIP_AT + 15, 2, right=True), page.write(panels.ORDER_ROW + i, panels.STRIP_NAME, 12))
                             for i in range(min(self.takers, len(self.eleven)))]
         for i, (number, _) in enumerate(self.order_slots):
             number.setText(i + 1)

@@ -61,6 +61,7 @@ class Flow(unittest.TestCase):
         self.assertEqual(decoded.call_count,0,'unchanged XI/roles must preserve fast request/tactics acknowledgements')
     def test_request_button_has_readable_contrast_in_normal_disabled_and_focus_states(self):
         from PySide6.QtGui import QPalette
+        from PySide6.QtWidgets import QPushButton      # [T413] what is seen: its first word
         def luminance(colour):
             channels=[colour.redF(),colour.greenF(),colour.blueF()]
             values=[v/12.92 if v<=0.04045 else ((v+0.055)/1.055)**2.4 for v in channels]
@@ -90,16 +91,17 @@ class Flow(unittest.TestCase):
                 contrast=(light+.05)/(dark+.05)
                 print('T203_BUTTON '+__import__('json').dumps(dict(size=[width,height],state=state,actual_focus=button.hasFocus(),foreground=expected_foreground,background=expected_background,contrast=contrast,foreground_pixels=pixels[expected_foreground],background_pixels=pixels[expected_background])),flush=True)
                 self.assertGreaterEqual(contrast,4.5)
-                self.assertGreaterEqual(button.width(),button.fontMetrics().horizontalAdvance(button.text())+12)
+                self.assertGreaterEqual(button.width(),button.fontMetrics().horizontalAdvance(QPushButton.text(button))+12)
             self.screen.request_button.setEnabled(True)
 
     def test_request_button_and_full_cue_fit_three_sizes(self):
         from PySide6.QtCore import QRect
+        from PySide6.QtWidgets import QPushButton
         for width,height in ((1440,900),(1800,1125),(2110,1213)):
             self.window.resize(width,height);self.app.processEvents();self.screen.refresh()
             button=self.screen.request_button
             self.assertTrue(button.isVisible())
-            self.assertGreaterEqual(button.width(),button.fontMetrics().horizontalAdvance(button.text())+12)
+            self.assertGreaterEqual(button.width(),button.fontMetrics().horizontalAdvance(QPushButton.text(button))+12)
             cue=self.screen.mode_label
             self.assertLessEqual(cue.fontMetrics().horizontalAdvance(cue.text()),cue.contentsRect().width()+1)
             header=button.parentWidget()

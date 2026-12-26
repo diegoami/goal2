@@ -146,8 +146,8 @@ function choose({ players, current, available, title, words, wait, verb, side, t
       // [designed: owner, 2026-12-26, #1241; T413; confirmed: t156-043-captain.png, m244-shootout-order.png] the eleven under the match's band, whose frame says what
       // the match waits for [designed: #523]; for a shoot-out the eleven over the order of the kicks
       const [first, orderRow, countryAt] = panels.places.choose, row = 1;
-      sheet(page, takers ? "order" : "choose");
-      if (takers) { text(page, words, "value", 16, 24); text(page, wait, "", 16, 25); } else {
+      sheet(page, takers ? `order${takers}` : "choose");
+      if (takers) text(page, `${words}. ${wait}`, "value", 0, 25); else {
         const [rows, nameAt, , kindAt] = panels.places.band;
         title.split(" v ").forEach((name, i) => text(page, name.toUpperCase(), "bright written", nameAt, rows[i]));
         text(page, words, "value", kindAt + 1, 1, 44); text(page, wait, "wrap", kindAt + 1, 2, 44, 2);
