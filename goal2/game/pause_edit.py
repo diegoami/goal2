@@ -1,6 +1,6 @@
 """[designed: T170al/T170ap] Guard disjoint edits at an ordinary pause."""
 
-from goal2.game.half_time_edit import validate_names, validate_player_tactics, validate_tactic
+from goal2.game.half_time_edit import validate_names, validate_player_tactics, validate_position, validate_tactic
 
 
 def validate_pause_edit(data, answer, *, mark_targets=None):
@@ -19,6 +19,11 @@ def validate_pause_edit(data, answer, *, mark_targets=None):
         if data.get('context') != 'pause' or data.get('substitutions_now') is not False:
             raise ValueError('Individual tactics require a current ordinary pause.')
         return validate_player_tactics(data, answer, mark_targets=mark_targets, include_bench=True)
+    if set(answer) == {'edit_only', 'positions'}:
+        # [confirmed: goal2-archaeology #763, T152; opengoal2 98663526, 0791:E44F] So are R and C, the player's position.
+        if data.get('context') != 'pause' or data.get('substitutions_now') is not False or answer['edit_only'] is not True:
+            raise ValueError('A position requires a current ordinary pause.')
+        return validate_position(data, answer['positions'])
     validate_request_edit(data, answer)
 
 
