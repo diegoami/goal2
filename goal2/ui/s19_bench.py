@@ -375,7 +375,7 @@ def build_bench_layout(screen, count, choose, request):
     title_cols = status_at - title_at
     subtitle = body.text("tactics & subs", "sub", title_at, 0, title_cols)
     colour(subtitle, theme.HEADING)
-    body.put(StencilTitle("Players", 3, columns=title_cols), title_at, 1, title_cols, 3)
+    body.put(StencilTitle("Players", 3, columns=title_cols), title_at, 1, title_cols, HEAD_ROWS - 1)   # [T403] a row for its tail
     # [confirmed: T156-R1 step 124] Mode and remaining substitutions each have a visible box.
     screen.mode_label = CellLabel("", "h1")
     colour(screen.mode_label, theme.VALUE)

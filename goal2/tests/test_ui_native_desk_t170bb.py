@@ -620,7 +620,7 @@ class Journey(unittest.TestCase):
                     self.key(Qt.Key.Key_Insert)
                     self.assertEqual(page.message, '')
                     self.click(page.display_tabs[2])
-                    self.assertIn('unavailable', page.table_heading.text())
+                    self.assertIn('winner:group&nbsp;A', ''.join(row.text() for row in page.bracket_rows))    # [T403] its places, by name
                     self.click(page.display_tabs[0])
                     self.assertTrue(page.table())
                     self.key(Qt.Key.Key_Escape)

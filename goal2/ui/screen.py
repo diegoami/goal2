@@ -91,6 +91,7 @@ class Binding:
     def __init__(self, keys, captions, text, handler, shown=True):
         self.keys, self.captions, self.text, self.handler, self.shown = tuple(keys), tuple(captions), text, handler, shown
         self.label = None   # the bar's label for this key, once drawn
+        self.shares_row = False   # [T403] an action on a row it shares with the keys every screen has (the native bench's Play)
         self.new_row = False   # [designed: owner, 2026-12-03, #1060; T311] the bar starts a row at this key among the screen's own actions
 
     def run(self):
@@ -417,7 +418,7 @@ class Screen(QWidget):
                 # [T314] The shared keys start the last row, unless the action before them has just opened a row of its own:
                 # then they share that row (S19's Enter action: "its rarer actions move to a second row shared with the
                 # global keys", #1060).
-                after_new_row = previous is not None and previous.new_row
+                after_new_row = previous is not None and (previous.new_row or previous.shares_row)
                 opens_row = binding.new_row or (group and binding is bindings[0] and not after_new_row)
                 if previous is not None and opens_row:
                     brk()

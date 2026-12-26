@@ -4,7 +4,7 @@ This draws our own labels/connections and the stored country/score data at the o
 it never reads or paints the guest text page.
 """
 from goal2.desktop.core_window import TextBoard
-from goal2.desktop.player_card import CYAN, GOLD, GREY, WHITE, YELLOW
+from goal2.desktop.player_card import CYAN, GOLD, GREEN, GREY, WHITE, YELLOW
 
 
 class BracketBoard(TextBoard):
@@ -63,7 +63,9 @@ def bracket_lines(view, managed=(), *, width=80, height=20, world_offset=2, scor
         for index,(country_key,name_key) in enumerate((('first','first_name'),('second','second_name'))):
             name=match[name_key] if match else ''
             colour=YELLOW if match and match[country_key] in managed else WHITE
-            put(s['x'],s['y']+index,name.rjust(15) if name else '.'*15,colour if name else GREY)
+            place=view.get('named',{}).get(number,('',''))[index]   # [T403] the place, until a match is drawn up
+            put(s['x'],s['y']+index,(name or place).rjust(15) if name or place else '.'*15,
+                colour if name else GREEN if place else GREY)
             if match and match['winner']==match[country_key]:put(s['x']+15,s['y']+index,view['winner_mark'],GOLD)
         if match and match['score'] is not None:
             put(s['score_x'],s['score_y'],f"{match['score'][0]}v{match['score'][1]}",GOLD)

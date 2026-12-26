@@ -246,12 +246,11 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
             self.bind((Qt.Key.Key_T,), 'his tactics', self.open_bench_player_tactics)
             self.next_position = self.bench_action('next position', Qt.Key.Key_R,
                                                    lambda: self.change_position(club=False))
+            self.bind((), 'previous position', None, captions=('Shift+R',))
             self.club_position = self.bench_action('club position', Qt.Key.Key_C,
                                                    lambda: self.change_position(club=True))
         self.tactics_button = self.bench_action('Team tactics', self.team_tactics_key, self.open_tactics, shown=False)
         self.bench_action('Play', Qt.Key.Key_Space, self.exit_review)
-        if self.uses_substitutions:
-            self.bind((), 'previous position', None, captions=('Shift+R',))
         for binding in self.bindings:
             if binding.keys in ((Qt.Key.Key_Left, Qt.Key.Key_Right), (Qt.Key.Key_Up,),
                                 (Qt.Key.Key_Down,), (Qt.Key.Key_S,)):
@@ -259,6 +258,14 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
         self.bind((), 'player', None, captions=('↑', '↓'))
         self.enter_bar = self.bind((), '', self.press_enter, captions=('Enter',))
         self.enter_bar.new_row = True
+        self.arrange_keys()
+
+    def arrange_keys(self):
+        """[designed: T403, #1226; as S19's, owner, 2026-12-03, #1060, T314] The highlighted player's keys have the first row to themselves;
+        Enter's action and Play stand on the second with the keys every screen has, so no key is joined to its word."""
+        play = next(b for b in self.bindings if b.text == 'Play')
+        play.shares_row = True
+        self.bindings = [b for b in self.bindings if b not in (self.enter_bar, play)] + [self.enter_bar, play]
         last_on_the_bar(self, self.escape_text)
 
     def bench_action(self, label, key, handler, *, shown=True):

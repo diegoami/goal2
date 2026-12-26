@@ -282,6 +282,8 @@ class TournamentScreen(Screen):
                          str(data["goals_for"]), str(data["goals_against"]), str(data["points"])),
                         (tone,) * len(TABLE))
                 row.show()
+            for row in self.table_rows[len(group["rows"]):]:   # [T403] a group whose places are not decided: an empty table
+                row.set(("",) * len(TABLE))
             for i, row in enumerate(self.match_rows):
                 if i >= len(group["matches"]):
                     row.hide()
@@ -296,8 +298,8 @@ class TournamentScreen(Screen):
         set_para(self.message_label, self.message)
 
     def table(self):
-        """The table as it reads: (team, P, W, D, L, F, A, T) per row; [] when not reached."""
-        return [tuple(row.texts()) for row in self.table_rows if not row.isHidden()]
+        """The table as it reads: (team, P, W, D, L, F, A, T) per row; [] when not reached, an empty table included [T403]."""
+        return [tuple(row.texts()) for row in self.table_rows if not row.isHidden() and any(row.texts())]
 
     def matches(self):
         return [tuple(row.texts()) for row in self.match_rows if not row.isHidden()]

@@ -609,7 +609,7 @@ class PitchScreen(Screen):
         self.bind((Qt.Key.Key_Left,), "", lambda: self.step_speed(-1), captions=("←",), shown=False)
         self.bind((Qt.Key.Key_Right,), "", lambda: self.step_speed(1), captions=("→",), shown=False)
         # [confirmed: t156-045-kick-off.png, `↔-speed»»»»»»`] the speed's chevrons are its caption
-        self.speed_binding = self.bind((), self._speed_text(), lambda: self.step_speed(1), captions=("↔",))
+        self.speed_binding = self.bind((), self._speed_text(), lambda: self.step_speed(1), captions=("←", "→"))   # [T403] the font's ↔ is a blot
         self.result_binding = self.bind((Qt.Key.Key_R,), "result", self.quick_result)
         self.commentary_binding = self.bind((Qt.Key.Key_Space,), "commentary", self.toggle_commentary)
         # [confirmed: match-commentary.png, `↑↓,Pgup,Pgdn,Home,End-view commentary`; #1058, T306] reading's keys
