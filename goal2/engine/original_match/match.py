@@ -734,6 +734,7 @@ class Match:
         tactics: {element 1..8: bool} or the whole byte (bit e-1 = element e; F026; element 8 is man-to-man
           marking for the team).
         positions: {player: position code 0..13} (the formation: F028), made on SELECT TEAM by the original's R key.
+          At an ordinary pause (#763) they are an edit of their own, for a player of the managed twenty.
         marking: {player: opponent player word, or 0} (1771:49B8). In an ordinary pause edit or a
           configured pre-match edit, 0 selects protected zone. Configured pre-match edits accept None for inherit.
         own_tactics: {player: {element 1..4: True, False or None for the team's}} (his own setting, 1771:4B61).
@@ -827,6 +828,15 @@ class Match:
             paused_personal = (context == "pause" and not self.m.rd(S.SUBS_ALLOWED, 1)
                                and bool(marking) != bool(own_tactics)
                                and tactics is None and not (substitutions or positions or names))
+            # [confirmed: E44F `'R', 'C'`, 1771:4952; #763] So is the position: R and C ask for no substitution either.
+            paused_positions = (context == "pause" and not self.m.rd(S.SUBS_ALLOWED, 1) and bool(positions)
+                                and tactics is None and not (substitutions or marking or own_tactics or names))
+            if paused_positions:
+                managed = self._squad(self.opts["managed"])
+                if (not isinstance(positions, dict) or len({str(p) for p in positions}) != len(positions)
+                        or any(type(p) not in (int, str) or not str(p).isdecimal() or not int(p) or int(p) not in managed
+                               or type(c) is not int or not 0 <= c <= 13 for p, c in positions.items())):
+                    raise ValueError("positions at a pause: {player of the managed twenty: position code 0..13}")
             legal_bench = context in ("half_time", "substitution") and (
                 self.m.rd(S.SUBS_ALLOWED, 1)
                 or (bool(names) and not (substitutions or positions or marking or own_tactics)))
@@ -836,7 +846,7 @@ class Match:
             # budget gate and are not deferred. T135 also drives R/C positions through4952.
             pre_match = (context == "pre_match" and self.opts.get("pre_match_edits")
                          and (tactics is not None or substitutions or positions or own_tactics or marking or names))
-            if (not (legal_bench or paused_tactics or paused_personal or pre_match
+            if (not (legal_bench or paused_tactics or paused_personal or paused_positions or pre_match
                      or request_substitution is not None) or quick
                     or speed is not None or taker is not None or shootout_order is not None):
                 raise ValueError("edit_only needs a legal stopped bench, a supported paused-menu edit "

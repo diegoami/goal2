@@ -15,7 +15,17 @@ EMPTY = '—'
 
 
 class NativeHistoryScreen(HistoryScreen):
+    """`others`: what Enter opens, the list of every country, from your own country's page. [T404, #1230; confirmed: opengoal2 98663526,
+    news.pas, the main menu's item 4, `country_list_screen(3)`; manage.pas, 1771:25EA ff.] The original shows your own history first and the
+    list after the next key; Enter there shows the history of the country under the bar."""
     GRID = True
+
+    def __init__(self, window, view, others=None, back=None):
+        if back is not None:
+            self.escape_text = back
+        super().__init__(window, view)
+        if others is not None:
+            self.set_enter('Other countries', others)
 
     def _country_name(self):
         return self.model['name']

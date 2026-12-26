@@ -348,7 +348,7 @@ class SeasonWorker:
                 except ValueError as exc:
                     # [confirmed: goal2-archaeology #754, T147] Personal pause edits are validated before consumption.
                     if (header.get('pause_edit') is True and match.waiting is waiting
-                            and ('own_tactics' in answer or 'marking' in answer)):
+                            and ('own_tactics' in answer or 'marking' in answer or 'positions' in answer)):
                         raise SeasonRequestError(str(exc)) from exc
                     # [confirmed: archaeology T133-T137/#715/#717/#720/#722/#724] These input
                     # validations precede guest/replay consumption. A bad roster
