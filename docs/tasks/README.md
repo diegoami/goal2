@@ -596,3 +596,4 @@ operational status.
 - [T402](T402.md): the banner and the round on the native results; PgUp, PgDn, Home and End on the long lists (#1225, #1228).
 - [T403](T403.md): the level of difficulty, the bench's key line, whole letters, F2 and Space on the desk, the finals before they come (#1224, #1226, #1227, #1231, #1232).
 - [T404](T404.md): the history of every country, from your own as in the original (#1230).
+- [T405](T405.md): R, Shift+R and C at an ordinary pause, with the re-vendor of upstream T152 (#1223).

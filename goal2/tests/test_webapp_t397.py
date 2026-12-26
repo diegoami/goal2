@@ -147,11 +147,10 @@ class Changes(unittest.TestCase):
                 self.assertEqual(sum(a != b for a, b in zip(*words)), 1)
                 moved = stop["players"][5]["player"]
                 positions = [by_player(answers[name])[moved]["position"] for name in ("team", "position", "club")]
-                if stop["positions"]:
-                    self.assertNotEqual(positions[0], positions[1])
-                    self.assertEqual(positions[2], by_player(stop)[moved]["club_position"])
-                else:                   # the original takes no new position in play
-                    self.assertEqual((len(set(positions)), bool(answers["position"]["said"])), (1, True))
+                # [T405, #1223; confirmed: goal2-archaeology T152] the engine takes a position at a pause too, as the original does; the page
+                # offers its keys there once `positions` says so
+                self.assertNotEqual(positions[0], positions[1])
+                self.assertEqual(positions[2], by_player(stop)[moved]["club_position"])
         self.assertEqual([self.seen["stops"][context]["positions"] for context in ("pause", "half_time")], [False, True])
 
 
