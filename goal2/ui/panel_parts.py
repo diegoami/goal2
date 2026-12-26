@@ -119,9 +119,17 @@ class PanelPage(Cells):
             picture.fill(Qt.GlobalColor.transparent)
             self._draw(picture)
             self._picture = size, picture
+        picture = self._picture[1]
+        if not self.isVisible():
+            self._picture = None                 # drawn for a grab: nothing shows it again
         painter = QPainter(self)
-        painter.drawPixmap(0, 0, self._picture[1])
+        painter.drawPixmap(0, 0, picture)
         painter.end()
+
+    def hideEvent(self, event):
+        """A page under another keeps no picture: it is as large as the window, and is drawn again in a moment. [T414]"""
+        self._picture = None
+        super().hideEvent(event)
 
     def _draw(self, picture):
         painter = QPainter(picture)
