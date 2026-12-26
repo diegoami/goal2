@@ -12,6 +12,7 @@ from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
 from goal2.ui.cells import CellPara, Cells
 from goal2.ui.country_parts import framed
+from goal2.ui.list_keys import bind_page_keys, scroll
 from goal2.ui.screen import Screen
 
 VISIBLE = 16        # [confirmed: 26B9] the picker's page
@@ -35,10 +36,7 @@ class OpponentScreen(Screen):
         self.top = 0
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move(-1), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), shown=False)
-        self.bind((Qt.Key.Key_PageUp,), "", lambda: self.move(-VISIBLE), shown=False, captions=("PageUp",))
-        self.bind((Qt.Key.Key_PageDown,), "", lambda: self.move(VISIBLE), shown=False, captions=("PageDown",))
-        self.bind((Qt.Key.Key_Home,), "", lambda: self.move(-len(self.countries)), shown=False, captions=("Home",))
-        self.bind((Qt.Key.Key_End,), "", lambda: self.move(len(self.countries)), shown=False, captions=("End",))
+        bind_page_keys(self, self.jump)
         self.bind((), "scroll", None, captions=("↑", "↓"))
         body = Cells(COLS, ROWS, "opponentBody")
         self.body_layout.addWidget(body, 1)
@@ -77,6 +75,11 @@ class OpponentScreen(Screen):
         if self.countries:
             self.index = max(0, min(self.index + step, len(self.countries) - 1))
             self._show()
+
+    def jump(self, key):
+        """PgUp, PgDn, Home and End. [T402, #1228]"""
+        self.index, self.top = scroll(self.index, self.top, VISIBLE, len(self.countries), key)
+        self._show()
 
     def click_row(self, i):
         n = self.top + i

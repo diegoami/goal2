@@ -175,7 +175,7 @@ def key_name(key) -> str:
     """The caption of a key on the bottom bar."""
     names = {Qt.Key.Key_Escape: "Esc", Qt.Key.Key_Return: "Enter", Qt.Key.Key_Enter: "Enter", Qt.Key.Key_Up: "↑",
              Qt.Key.Key_Down: "↓", Qt.Key.Key_PageUp: "PgUp", Qt.Key.Key_PageDown: "PgDn", Qt.Key.Key_Space: "Space",
-             Qt.Key.Key_Insert: "Ins"}
+             Qt.Key.Key_Insert: "Ins", Qt.Key.Key_Home: "Home", Qt.Key.Key_End: "End"}
     if key in names:
         return names[key]
     if Qt.Key.Key_F1 <= key <= Qt.Key.Key_F12:

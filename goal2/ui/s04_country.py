@@ -42,6 +42,7 @@ from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import (CardRule, CellCharacteristics, CellFactsLine, CellLineBars, CellStripGlyphs,
                                      card_lines, decoded, framed)
 from goal2.ui.kits import DOS, TABLE
+from goal2.ui.list_keys import bind_page_keys, turn_page
 from goal2.ui.screen import Screen
 from goal2.ui.start_look import coloured_codes, refresh
 
@@ -432,6 +433,7 @@ class CountryScreen(Screen):
         self.timer.timeout.connect(self.preview)
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move(-1), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), shown=False)
+        bind_page_keys(self, self.jump)
         self.bind((), "country", None, captions=("↑", "↓"))
         self.bind((Qt.Key.Key_Left,), "", lambda: self.group(-1), captions=("←",), shown=False)
         self.bind((Qt.Key.Key_Right,), "", lambda: self.group(1), captions=("→",), shown=False)
@@ -584,6 +586,13 @@ class CountryScreen(Screen):
             groups = len(self.order) // GROUP
             group = max(0, min(self.index // GROUP + step, groups - 1))
             self.index = group * GROUP + self.index % GROUP
+            self.timer.start()
+            self._show()
+
+    def jump(self, key):
+        """PgUp, PgDn, Home and End. [T402, #1228]"""
+        if not self.naming:
+            self.index = turn_page(self.index, GROUP, len(self.order), key)
             self.timer.start()
             self._show()
 

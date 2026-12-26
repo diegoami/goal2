@@ -283,7 +283,7 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
   Both cues clear during name entry.
 - [confirmed: country-select.png; designed: owner, 2026-12-02, #862; T296] The card is S07's ruled panel (T295). A
   top rank the route has not decoded reads `?` in the ranking's three-cell columns.
-- **Actions**: **↑↓** country, **←→** next group of 16, **Ins** world or continental ranking, **Space** the
+- **Actions**: **↑↓** country, **←→** next group of 16, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **Ins** world or continental ranking, **Space** the
   country's players (the S08 card, read only), **Enter** choose, then **Enter** accept the name,
   **Esc** abort the name / back.
 - **Replaces**: `country-select`, `country-select-name-entry`, `t156-005-country-holland`,
@@ -361,7 +361,7 @@ changing its 14-character limit or the game rules.
   the right half's at the right, leaders between a line's label and its value, and each bar joined to its label.
   [designed: owner, 2026-12-02, #862; T295] It keeps its 60 by 21 cells (halves of 33 and 26 with a rule between)
   and the eleven's role codes under the ranking.
-- **Actions**: **arrows** country, **Ins** ranking, **Space** that country's players (the S08 card, read
+- **Actions**: **arrows** country, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **Ins** ranking, **Space** that country's players (the S08 card, read
   only), **T** its tactics, **Enter** its fixtures, **Esc** desk.
 - **Replaces**: `m244-team-info-2030`, `m244-team-info-players-2030`. [confirmed: M244-G4C-05 steps 2–6]
 
@@ -384,7 +384,7 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   The magenta browse cue uses the same lower space when idle, and the A/Ins cue sits beside the filters on Squad.
   [designed: #1060, T311, T315] The key line is three rows, each spread across the page; the row comes from the pick's
   instructions (a headline and one line), so the card keeps its 69 × 18.
-- **Actions**: **↑↓** player, **←→** squad / pool, **Enter** move player (Enter on a pool player,
+- **Actions**: **↑↓** player, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **←→** squad / pool, **Enter** move player (Enter on a pool player,
   ← back, Enter on the player he replaces), **A** (or **Ins**) the assistant's recommended 20 [designed: owner playtest #766], **R** next position
   (Shift+R back), **C** club position, **T** his tactics, **F2** new name, **Esc** desk.
 - **Replaces**: `m244-squad`, `m244-squad-next`, `m244-pool`, `m244-pool-next`, `m244-position-next`,
@@ -457,7 +457,7 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   the round. [designed: #679, T272, T276] The magenta scroll cue sits at the top right when the selection can
   move. Below it, the selected action's name and the Enter cue tell the player where to find details. Pressing
   Enter replaces the cue with the full explanation for that fixture.
-- **Actions**: **↑↓** scroll, **Enter** the named action, **Esc** desk.
+- **Actions**: **↑↓** scroll, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **Enter** the named action, **Esc** desk.
 - **Replaces**: `fixtures-watch`, `fixtures-auto`, `m244-fixtures`, `m244-fixtures-watch`,
   `t156-224-fixture-list`. [confirmed: T156-R1 step 224; M244-G1A-03 steps 4–5; E031 C17–C18]
 

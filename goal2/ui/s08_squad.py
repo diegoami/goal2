@@ -52,6 +52,7 @@ from goal2.ui.cell_parts import CellTableRow, GridCard, GridStrip
 from goal2.ui.cells import CellLabel, CellPara, Cells, FittedCellLabel
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.frame import PanelOutline
+from goal2.ui.list_keys import bind_page_keys, turn_page
 from goal2.ui.screen import Clickable, Screen
 from goal2.ui.squad_card import colour, full_name, last_on_the_bar, squad_rows
 
@@ -191,6 +192,7 @@ class SquadScreen(Screen):
         self._build()
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move(-1), captions=("",), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), captions=("",), shown=False)
+        bind_page_keys(self, self.jump)
         self.bind((), "player", None, captions=("↑", "↓"))
         self.bind((Qt.Key.Key_Left,), "", lambda: self.show_side("squad"), captions=("",), shown=False)
         self.bind((Qt.Key.Key_Right,), "", lambda: self.show_side("pool"), captions=("",), shown=False)
@@ -488,6 +490,17 @@ class SquadScreen(Screen):
         rows = self.rows()
         if rows:
             self.cursor[self.side] = max(0, min(len(rows) - 1, self.cursor[self.side] + step))
+        self.message = ""
+        self.refresh()
+
+    def jump(self, key):
+        """PgUp, PgDn, Home and End: the pool a page of its strip at a time; the squad, one page, to its first and last man
+        [confirmed: opengoal2 98663526, utility.pas, `move_word`]. [T402, #1228]"""
+        rows = self.rows()
+        if rows and self.side == "pool":
+            self.cursor["pool"] = turn_page(self.cursor["pool"], GridStrip.PAGE, len(rows), key)
+        elif rows:
+            self.cursor["squad"] = 0 if key in (Qt.Key.Key_PageUp, Qt.Key.Key_Home) else len(rows) - 1
         self.message = ""
         self.refresh()
 

@@ -39,7 +39,8 @@ class NativeMatchDay(QObject):
 
     def __init__(self, window, model, state, *, on_boundary, on_failure, on_goal,
                  on_tournament, on_stats, watch=None, show_bulletins=False,
-                 show_round_results=False, round_number=None, campaign=None, engine_owner=None, watch_computer=False):
+                 show_round_results=False, round_number=None, campaign=None, engine_owner=None, watch_computer=False,
+                 competition=None):
         super().__init__(window)
         if not all(callable(callback) for callback in
                    (on_boundary, on_failure, on_goal, on_tournament, on_stats)):
@@ -69,6 +70,7 @@ class NativeMatchDay(QObject):
         self.show_bulletins = show_bulletins
         self.show_round_results = show_round_results
         self.round_number = round_number
+        self.competition = competition   # [T402, #1225] the banner of the round's results
         self.results = None
         self.round_screen = None
         self.bulletin = None
@@ -199,7 +201,8 @@ class NativeMatchDay(QObject):
         self.results = NativeRoundResults(self.entry_observation, self.native.fixture,
                                           self.model.goaldat.country_names, self.round_number)
         self.phase = 'before_results'
-        self.round_screen = self.window.push(RoundScreen(self.window, self.results.before, self.finish_before_results))
+        self.round_screen = self.window.push(RoundScreen(self.window, self.results.before, self.finish_before_results,
+                                                         competition=self.competition))
 
     def leave_results(self, phase):
         if self.phase != phase or self.window.current() is not self.round_screen:
@@ -336,7 +339,7 @@ class NativeMatchDay(QObject):
         self.phase = 'after_results'
         self.round_screen = self.window.push(RoundScreen(
             self.window, before, lambda: self.finish_after_results(observation),
-            after=after, onward_text='Continue round'))
+            after=after, onward_text='Continue round', competition=self.competition))
         return True
 
     def finish_after_results(self, observation):

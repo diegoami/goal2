@@ -31,6 +31,7 @@ from goal2.ui.cell_parts import CellTableRow
 from goal2.ui.cells import CellPara, Cells, FittedCellLabel
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import framed
+from goal2.ui.list_keys import bind_page_keys, scroll
 from goal2.ui.screen import Screen
 from goal2.ui.stencil import StencilTitle
 from goal2.ui.squad_card import colour, last_on_the_bar
@@ -82,6 +83,7 @@ class FixturesScreen(Screen):
         self.timer.timeout.connect(self.poll_job)
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move(-1), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), shown=False)
+        bind_page_keys(self, self.jump)
         self.bind((), "scroll", None, captions=("↑", "↓"))
         last_on_the_bar(self, self.escape_text)
         self._build()
@@ -191,6 +193,13 @@ class FixturesScreen(Screen):
         self.index = max(0, min(self.index + step, len(self.items) - 1))
         self.message = ""
         self._show()
+
+    def jump(self, key):
+        """PgUp, PgDn, Home and End. [T402, #1228]"""
+        if self.items:
+            self.index, self.top = scroll(self.index, self.top, VISIBLE, len(self.items), key)
+            self.message = ""
+            self._show()
 
     def click_row(self, i):
         n = self.top + i

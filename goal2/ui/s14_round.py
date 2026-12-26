@@ -48,7 +48,9 @@ class RoundScreen(Screen):
     escape_text = None
     shows_title_bar = False   # [designed: #673, #674, T255] The top band identifies the page.
 
-    def __init__(self, window, before, onward, after=None, *, onward_text=None):
+    def __init__(self, window, before, onward, after=None, *, onward_text=None, competition=None):
+        """`competition`: the banner's year, name and phase; without it the career names it, where it can. [T402, #1225] A native owner
+        names none, so a native round is told by its desk."""
         super().__init__(window)
         self.onward = onward
         self.after = after
@@ -88,10 +90,8 @@ class RoundScreen(Screen):
         self.banner = CompetitionBanner(banner_cols)
         body.put(self.banner, banner_at, 0, banner_cols, CornerBlock.ROWS)
         model = getattr(window, "career", None)
-        try:
-            competition = model.competition() if hasattr(model, "competition") else None
-        except TypeError:   # a native owner names its competition elsewhere (its own tournament view)
-            competition = None
+        if competition is None and hasattr(model, "competition"):
+            competition = model.competition()
         self.banner.show_banner(competition, "")
         self.banner.setVisible(competition is not None)
         # [designed: T255, T298] The round's number under `RESULTS` and the playback pace above it, so the banner keeps
