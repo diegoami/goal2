@@ -73,9 +73,7 @@ class HalfTime(_round.ExtrasRound):
                    step=lambda: drive_stops(lambda s: True), limit=120)
         self.assertIn(incoming, screen.snapshot.eleven, 'the engine played the extra')
         self.assertNotIn(outgoing, screen.snapshot.eleven)
-        self.until(lambda: day.phase == 'complete', step=drive_stops, limit=600)
-        self.key(Qt.Key.Key_Return)
-        self.until(lambda: day.phase == 'after_results', step=drive_stops)
+        self.until(lambda: day.phase == 'after_results', step=drive_stops, limit=600)
         self.acknowledge(desk, day, 0)
 
 
