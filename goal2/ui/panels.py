@@ -15,7 +15,8 @@ from functools import lru_cache
 
 from goal2.game import engine_tables
 
-PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190, "championship": 0x1230}
+PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190, "championship": 0x1230, "player": 0x486E, "select your team": 0x57F0,
+          "assistant": 0x58E6, "pool strip": 0x454C, "players": 0x5A1A, "tactics and substitutions": 0x1704, "substitutions left": 0x47CC}
 CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
 COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
 EMPTY = (32, 7)
@@ -32,9 +33,17 @@ ARMS = {179: "1100", 180: "1110", 181: "1120", 182: "2210", 183: "0210", 184: "0
         212: "1002", 213: "0102", 214: "0201", 215: "2211", 216: "1122", 217: "1010", 218: "0101"}
 
 
+LOW_CODE = {letter: code for code, letter in enumerate(LOW) if code}
+
+
 def glyph(code):
-    """The character of a code page 437 cell."""
-    return LOW[code] if code < 32 else "⌂" if code == 127 else bytes([code]).decode("cp437")
+    """The character of a code page 437 cell. A name of goal2's own may have a letter the page lacks: its cell holds the letter itself."""
+    return code if isinstance(code, str) else LOW[code] if code < 32 else "⌂" if code == 127 else bytes([code]).decode("cp437")
+
+
+def codes(words):
+    """The cells' codes of `words`, as `glyph` reads them."""
+    return [LOW_CODE[letter] if letter in LOW_CODE else (letter.encode("cp437", "ignore") or [letter])[0] for letter in words]
 
 
 class Sheet:
@@ -174,8 +183,68 @@ def desk(places=20):
     return strip(sheet, places)
 
 
+# -- the player's card (S04, S07 to S09, S16, S19) --------------------------------------------------------------------------
+CARD_ROW, CARD_COLS, CARD_ROWS = 6, 63, 18        # [confirmed: 1771:42BC, t156-014-squad.png] the card stands under the six rows of the title
+# (row, column, cells, at the right) of each value on the card, counted from its own corner
+CARD_VALUES = {"name": (1, 1, 14, False), "age": (1, 16, 3, True), "caps": (1, 20, 4, True), "goals": (1, 25, 5, True), "feet": (1, 32, 1, False),
+               "inches": (1, 34, 2, True), "foot": (1, 39, 10, False), "performance": (1, 50, 10, True), "position": (3, 1, 18, False),
+               "club position": (3, 20, 18, False), "readiness": (3, 45, 16, True)}
+CARD_MARKS = {"carried booking": (39, 14), "booked": (41, 14), "sent off": (43, 4)}          # the cards: a block each, its column and colour
+CARD_SKILLS, CARD_SKILL_AT = 5, 10                # the first skill's row, and where the bars begin
+CARD_TACTICS, CARD_TACTIC_AT, CARD_TACTIC_COLS = 5, 37, 24
+CARD_TRAITS, CARD_TRAIT_AT, CARD_TRAIT_COLS = 12, 47, 14
+LINE_INK = {"goalkeeper": 2, "defence": 12, "midfield": 3, "attack": 14}                     # [confirmed: `name_colour`]
+
+
+@lru_cache(maxsize=None)
+def player_card():
+    whole = Sheet(25, 80).unpack("player")
+    sheet = Sheet(CARD_ROWS, CARD_COLS)
+    sheet.cells = [row[:CARD_COLS] for row in whole.cells[CARD_ROW:CARD_ROW + CARD_ROWS]]
+    return sheet
+
+
+# -- S08 and S09, the squad -------------------------------------------------------------------------------------------------
+@lru_cache(maxsize=None)
+def squad(places=20, pool=False, assistant=True):
+    """[confirmed: 1771:4E22, t156-014-squad.png, t156-016-pool.png] *Select your team*, without the card: its instructions and the list's frame. The
+    assistant fills goal2's places too, so his line names as many."""
+    sheet = Sheet().unpack("corner").unpack("select your team")
+    if assistant:
+        sheet.unpack("assistant")
+        row = "".join(glyph(code) for code, _ in sheet.cells[4])
+        sheet.write(4, row.index("20"), codes(str(places)), 5)
+    if not pool:
+        return strip(sheet, places)
+    source = Sheet(25, 80).unpack("pool strip")
+    for row in range(1, 25):
+        for col in range(63, 80):
+            sheet.put(row, col - 63 + STRIP_AT, source.cells[row][col])
+    return sheet
+
+
+BENCH_MODE, BENCH_LEFT = (1, 38, 24), (4, 58, 3)  # (row, column, cells) of what the bench can do now, in its box, and of the substitutions left
+
+
+@lru_cache(maxsize=None)
+def bench(places=20, mode=True):
+    """[confirmed: 1771:4E22, 0791:E44F, t156-124-halftime-bench.png] The players' screen in a match: *Players*, *tactics and substitutions*, the box that says
+    what can be done now, and the substitutions left."""
+    if mode:
+        row, col, cells = BENCH_MODE
+        sheet = Sheet().unpack("corner").unpack("players").unpack("tactics and substitutions").unpack("substitutions left")
+        sheet.box(row - 1, col - 1, cells + 2, 3)
+        return strip(sheet, places)
+    return strip(Sheet().unpack("corner").unpack("players").unpack("tactics and substitutions").unpack("substitutions left"), places)
+
+
 def web():
     """Every sheet the web app draws, by name (tools/build_web.py)."""
     return {**{f"desk{places}": desk(places).runs() for places in PLACES}, **{f"banner{kind}": banner(kind).runs() for kind in (1, 2, 3, 4, "world")},
-            "places": {"strip": [STRIP_AT, STRIP_NAME, STRIP_CODE], "options": [DESK_OPTION_AT, DESK_OPTIONS], "banner": BANNER_AT,
+            "card": player_card().runs(), "pool": squad(22, pool=True).runs(), "pool held": squad(22, pool=True, assistant=False).runs(),
+            **{f"squad{places}": squad(places).runs() for places in PLACES}, **{f"squad{places} held": squad(places, assistant=False).runs() for places in PLACES},
+            **{f"bench{places}": bench(places).runs() for places in PLACES},
+            "places": {"bench": [BENCH_MODE, BENCH_LEFT], "card": [CARD_ROW, CARD_VALUES, CARD_MARKS, [CARD_SKILLS, CARD_SKILL_AT], [CARD_TACTICS, CARD_TACTIC_AT, CARD_TACTIC_COLS],
+                                [CARD_TRAITS, CARD_TRAIT_AT, CARD_TRAIT_COLS]],
+                       "strip": [STRIP_AT, STRIP_NAME, STRIP_CODE], "options": [DESK_OPTION_AT, DESK_OPTIONS], "banner": BANNER_AT,
                        **{f"banner{kind}": banner_places(kind) for kind in (1, "world")}}}

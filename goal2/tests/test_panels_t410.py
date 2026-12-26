@@ -88,6 +88,21 @@ class Captures(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.assertEqual(differences(name, panels.banner(kind), places, lambda row, col: (row, col + panels.BANNER_AT)), [])
 
+    def test_the_squad_and_the_players_card(self):
+        """[T412] The card is held to the capture outside its values; the bars' blocks are magenta or, where they are lit, black on grey."""
+        card = panels.player_card()
+        live = {(row, col + i) for row, col, cols, _ in panels.CARD_VALUES.values() for i in range(cols)} | {(3, col) for col, _ in panels.CARD_MARKS.values()}
+        live |= {(row, col) for row in range(5, 17) for col in range(10, 36)} | {(row, col) for row in range(5, 11) for col in range(37, 61)}
+        live |= {(row, col) for row in range(12, 17) for col in range(47, 61)}
+        places = [(row, col) for row in range(18) for col in range(63) if (row, col) not in live]
+        self.assertGreater(len(places), 500)
+        for name in ("t156-014-squad.png", "t156-016-pool.png", "t156-043-captain.png"):
+            with self.subTest(capture=name):
+                self.assertEqual(differences(name, card, places, lambda row, col: (row + panels.CARD_ROW, col)), [])
+        head = [(row, col) for row in range(6) for col in range(63)]
+        self.assertEqual(differences("t156-014-squad.png", panels.squad(20), head), [])
+        self.assertEqual(differences("t156-016-pool.png", panels.squad(20, pool=True, assistant=False), head), [])
+
 
 if __name__ == "__main__":
     unittest.main()

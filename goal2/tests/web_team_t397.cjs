@@ -7,7 +7,7 @@ const [url, save, pictures] = process.argv.slice(2);
   page.on("pageerror", error => seen.errors.push(error.message));
   const at = name => page.waitForSelector(`#page[data-screen=${name}]`, { timeout: 60000 }), shot = async name => pictures && page.screenshot({ path: `${pictures}/${name}.png` });
   const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); }, all = () => page.textContent("#page"), which = () => page.$eval("#page", node => node.dataset.screen);
-  const roster = () => page.$$eval("[data-row]", rows => rows.map(row => row.textContent.slice(0, -1))), status = () => page.textContent("[role=status]"), lines = () => page.$$eval("section button:not([data-row])", rows => rows.map(row => row.textContent));
+  const roster = () => page.$$eval("[data-row]", rows => rows.map(row => row.textContent.slice(0, -1))), status = () => page.textContent("[role=status]"), lines = () => page.$$eval("[data-tactic]", rows => rows.map(row => row.ariaLabel));
   /** Wait for the end of a change: the page takes no input while the engine makes it. */
   const settled = async (name, act) => { const from = Date.now(); await act(); await page.waitForFunction(() => !document.getElementById("page").inert); if (name) seen.times[name] = Date.now() - from; };
   const down = async (count, key = "ArrowDown") => { for (let i = 0; i < count; i++) await press(key); };
@@ -39,7 +39,7 @@ const [url, save, pictures] = process.argv.slice(2);
     // Half time: the menu, the team, the bench with a new position.
     await at("pitch"); await press("r"); await until("board"); await press("Enter"); await at("menu"); seen["half menu"] = await all(); await shot("half-menu");
     await press("t"); await at("team-tactics"); await settled("half team", () => press("Enter")); seen["half team"] = await status(); await shot("half-team"); await press("Escape"); await at("menu");
-    await press("Space"); await at("bench"); await down(5); const card = () => page.$$eval("section", boxes => boxes.find(box => box.querySelector("h2")?.textContent === "position").textContent);
+    await press("Space"); await at("bench"); await down(5); const card = () => page.textContent("[data-value=position]");
     seen["half position"] = [await card()]; await settled("half position", () => press("r")); seen["half position"].push(await card()); await shot("half-bench"); await press(" "); await until("board");
   } catch (error) { seen.failure = `${error}\n${await all().catch(() => "")}`; await shot("failure"); }
   console.log(JSON.stringify(seen));

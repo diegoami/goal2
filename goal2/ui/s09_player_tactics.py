@@ -28,12 +28,11 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 
-from goal2.ui.corner_block import CornerBlock
-from goal2.ui.s08_squad import SquadStrip
+from goal2.ui import panels
+from goal2.ui.cells import CellPara
+from goal2.ui.panel_parts import PanelCard, PanelPage, PanelStrip, TacticLine
 from goal2.ui.screen import Screen
-from goal2.ui.squad_card import (CHARACTERISTIC_CELLS, SKILL_CELLS, colour,
-                                 full_name, last_on_the_bar, squad_rows, LINE_COLOUR)
-from goal2.ui import theme
+from goal2.ui.squad_card import full_name, last_on_the_bar, squad_rows
 
 LINES = ("position", "possession", "passing", "tackling")   # [confirmed: F008, F010: own-tactics rows 1..4]
 MARK = "mark"   # [confirmed: F010, `1771:49B8`; s09-player-tactics.png] the fifth line, with a match set up
@@ -72,69 +71,30 @@ class PlayerTacticsScreen(Screen):
         self.refresh()
 
     def _build(self, during):
-        """[designed: owner, #667; T212b] The editable lines beside all twelve skills and five traits, with the twenty at the right."""
-        from goal2.ui.cells import Cells, CellPara, FittedCellLabel
-        from goal2.ui.cell_parts import CellTableRow, CellBars
-        from goal2.ui.country_parts import framed
-        from goal2.game.player_card import SKILLS
-        body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "playerTacticsBody")
-        self.body_layout.addWidget(body, 1)
-        # [designed: T265] The narrower header stacks readiness and position below the selected player.
-        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        header_at = CornerBlock.COLS + 1
-        if during:
-            from goal2.ui.stencil import StencilTitle
-            # [confirmed: E015-r0007 state 150] The bench editor keeps the Players title.
-            # [designed: T286] Keep the selected player's details beside it and give the descender room.
-            title_at = header_at
-            header_at = 35
-            title_cols = header_at - title_at
-            subtitle = body.text("tactics & subs", "sub", title_at, 0, title_cols)
-            colour(subtitle, theme.HEADING)
-            body.put(StencilTitle("Players", rows=3, columns=title_cols),
-                     title_at, 1, title_cols, CornerBlock.ROWS - 1)
-        header_cols = 69 - header_at
-        head, inner = framed("player tactics", header_cols, CornerBlock.ROWS - 1)
-        self.code = inner.text("", "roleCode", 0, 0, 2)
-        self.name = inner.text("", "h1", 3, 0, header_cols - 3)
-        self.facts = CellPara("", "sub", fit_width=during)
-        inner.put(self.facts, 0, 1, header_cols, CornerBlock.ROWS - 2)
-        body.put(head, header_at, 0, header_cols, CornerBlock.ROWS)
-        # [confirmed: mark-named-opponent.png] With a mark line the marked opponent's role sits on its own line below
-        # it (`sweeper`), so the frame is one row deeper and the cue and characteristics move down one [T309].
-        role_line = 1 if self.marks else 0
-        own, inner = framed("his own tactics", 34, 5 + role_line)
-        self.rows = []
-        for i in range(len(LINES) + (1 if self.marks else 0)):
-            line = CellTableRow(i, (10, 23), gaps=(0, 1), plain=True, label_type=FittedCellLabel)
-            line.chosen.connect(self.click)
-            inner.put(line, 0, i, 34)
-            self.rows.append(line)
-        self.mark_role = None
-        if self.marks:
-            self.mark_role = FittedCellLabel("", "sub")
-            inner.put(self.mark_role, 11, len(self.rows), 23)
-        body.put(own, 35, 5, 34, 6 + role_line)
-        # [designed: #679, T280] Put the cue beside the editor while keeping the card and roster intact.
-        self.navigation_hint = FittedCellLabel("↑↓←→ select · Enter to alter", "hint")
-        colour(self.navigation_hint, theme.KEY_HINT)
-        body.put(self.navigation_hint, 36, 11 + role_line, 32)
-        self.explain = CellPara(EXPLAIN if self.bench is None else EXPLAIN_MATCH, "sub")
-        body.put(self.explain, 0, 19, 69, 6)
-        skills, inner = framed("skills", 34, len(SKILLS))
-        self.skills = CellBars(SKILLS, 10, 20, 2, segmented=True, label_type=FittedCellLabel)
-        inner.put(self.skills, 0, 0, 34, len(SKILLS))
-        body.put(skills, 0, 5, 34, 1 + len(SKILLS))
-        traits, inner = framed("characteristics", 34, 5)
-        self.characteristics = CellBars(("hardness", "fitness", "energy", "morale", "leadership"),
-                                        10, 8, 14, segmented=True, label_type=FittedCellLabel)
-        inner.put(self.characteristics, 0, 0, 34, 5)
-        body.put(traits, 35, 12 + role_line, 34, 6)
+        """[designed: owner, 2026-12-26, #1241; T412; confirmed: 1771:4B61, t156-030-player-tactics.png, squad-substitution-tactic.png] The lines are the
+        card's own: the original lights them where they stand, over *select your team* or, in a match, over the bench's *Players*."""
         # [designed: #777, #862] Include occupied extra places in the visible tactics context.
-        count = (len(self.bench.words()) if self.bench is not None else
-                 20 + sum(word is not None for word in getattr(self.model.state, "extra_squad", ())))
-        self.strip = SquadStrip(expanded=count > 20)
-        body.put(self.strip, 70, 0, 20, 25 if count > 20 else 22)
+        count = len(self.bench.words()) if self.bench is not None else len(self._squad()[0])
+        places = next((places for places in panels.PLACES if places >= count), panels.PLACES[-1])
+        page = self.area = PanelPage(panels.bench(places, mode=False) if during else panels.squad(places, assistant=False), "playerTacticsBody")
+        self.body_layout.addWidget(page, 1)
+        self.player_card = page.put(PanelCard(), 0, panels.CARD_ROW, PanelCard.COLS, PanelCard.ROWS)
+        self.rows = []
+        for i, name in enumerate((*LINES, MARK) if self.marks else LINES):
+            line = TacticLine(self.player_card, i, name)
+            line.chosen.connect(self.click)
+            self.rows.append(line)
+        # [confirmed: mark-named-opponent.png, 1771:3A06] the marked opponent's position on the row under the mark
+        self.mark_role = self.player_card.write(panels.CARD_TACTICS + len(LINES) + 1, panels.CARD_TACTIC_AT, panels.CARD_TACTIC_COLS, right=True)
+        self.explain = CellPara(EXPLAIN if self.bench is None else EXPLAIN_MATCH, "sub")
+        page.put(self.explain, 0, 24, panels.STRIP_AT - 1, 2)
+        self.strip = PanelStrip(page, count)
+
+    def _squad(self):
+        """(the squad's rows, how many are the eleven): the twenty and the extra places that are filled, on either route."""
+        view, (rows, eleven) = self.model.view(), squad_rows(self.model)
+        players = {row["id"]: row for row in view["players"]}
+        return [*rows[:20], *(players[word] for word in view.get("squad_slots", ())[20:] if word is not None)], eleven
 
     def card(self):
         from goal2.game.player_card import card
@@ -147,22 +107,13 @@ class PlayerTacticsScreen(Screen):
             self.explain.setText(self.bench.held_block_reason or
                                 'Changes are confirmed as you edit. Play remains separate.')
         card = self.card()
-        self.code.setText(card["role"])
-        colour(self.code, LINE_COLOUR.get(card["line"], theme.TEXT_NORMAL))
-        self.name.setText(card["full_name"])
-        self.facts.setText(f"{card['position']} · club position {card['club_position']} · {card['readiness']}")
-        for line, (name, word, personal) in zip(self.rows, card["tactics"]):
-            line.set((name, word + (" P" if personal else "")))
+        self.player_card.set_card(card)
         if self.marks:
             self.rows[len(LINES)].set((MARK, self.bench.mark_text(self.word)))
             role = getattr(self.bench, "mark_role", None)
-            self.mark_role.setText(role(self.word) if role else "")
+            self.mark_role.setText(role(self.word) if role else "", panels.LINE_INK.get(card["line"], 7))
         for i, line in enumerate(self.rows):
             line.set_on(i == self.line)
-        for name, value in card["skills"]:
-            self.skills.set(name, value, SKILL_CELLS, "" if value is not None else "—")
-        for name, word, bar, _raw in card["characteristics"]:
-            self.characteristics.set(name, bar, CHARACTERISTIC_CELLS, word)
         if self.bench is not None:
             from goal2.game import roles
             words, table = self.bench.words(), roles.tables(self.model.state)
@@ -172,7 +123,7 @@ class PlayerTacticsScreen(Screen):
                                  words.index(self.word) if self.word in words else -1,
                                  len(self.bench.eleven) == 11)
             return
-        rows, eleven = squad_rows(self.model, include_extra=True)
+        rows, eleven = self._squad()
         current = next((i for i, r in enumerate(rows) if r["id"] == self.word), -1)
         self.strip.show_rows(self.model.view()["country_name"],
                              [(r["role"], r["line"], full_name(self.model, r["id"])) for r in rows], current,

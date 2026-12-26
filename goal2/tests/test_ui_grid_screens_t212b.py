@@ -63,12 +63,10 @@ class TacticsOnTheGrid(Base):
         for kind in (PlayerTacticsScreen, TeamTacticsScreen):
             self.kind = kind
             _, screen = self.canonical(self.make)
-            self.assertTrue(all(bar.segmented for bar, _ in screen.skills.rows.values()))
+            if kind is TeamTacticsScreen:
+                self.assertTrue(all(bar.segmented for bar, _ in screen.skills.rows.values()))
             code, name = screen.strip.rows[0].cells
-            self.assertLess(name.geometry().right(), code.x())
-            if kind is PlayerTacticsScreen:
-                self.assertLess(screen.skills.mapTo(screen, screen.skills.rect().topLeft()).x(),
-                                screen.rows[0].mapTo(screen, screen.rows[0].rect().topLeft()).x())
+            self.assertLess(name.geometry().left(), code.x())
 
     def test_all_tactic_choices_and_player_cards_keep_their_text(self):
         for kind in (TeamTacticsScreen, CountryTacticsScreen, PlayerTacticsScreen, TeamPlayersScreen):
@@ -137,8 +135,7 @@ class TacticsOnTheGrid(Base):
         self.assertEqual(len(screen.rows), 5)
         self.assertEqual(screen.rows[4].texts()[1], full_name(model, target))
         self.assertEqual(screen.mark_role.text(), names[role])
-        mark_row, role_line = (w.mapTo(screen, w.rect().topLeft()) for w in (screen.rows[4], screen.mark_role))
-        self.assertEqual(role_line.y() - mark_row.y(), screen.rows[4].height(), "the role sits on the line below")
+        self.assertEqual(screen.mark_role.row, screen.rows[4].lit.row + 1, "the role sits on the line below")
         self.text_fits_its_cells(screen)
         screen.choose(4)
         screen.alter()
@@ -187,60 +184,21 @@ class TacticsOnTheGrid(Base):
         self.key_bar_is_two_rows(window, screen)
         self.on_the_grid(window, 20)
 
-    def test_player_tactics_places_identity_and_facts_beside_the_corner(self):
+    def test_player_tactics_lights_the_lines_of_the_originals_card(self):
+        """[designed: owner, 2026-12-26, #1241; T412; confirmed: t156-030-player-tactics.png, squad-substitution-tactic.png]"""
         self.kind = PlayerTacticsScreen
         for live in (False, True):
             self.live = self.complete = live
             with self.subTest(live=live):
-                window, screen = self.canonical(self.make)
-                self.assertFalse(screen.name_label.isVisibleTo(screen))
-                corner = screen.findChild(CornerBlock)
-                self.assertEqual(corner.pos(), QPoint(0, 0))
-                header = next(frame for frame in screen.findChildren(Frame) if frame.label == "player tactics")
-                self.assertGreaterEqual(header.x(), corner.width())
-                self.assertTrue(header.isAncestorOf(screen.name))
-                self.assertTrue(header.isAncestorOf(screen.facts))
-                self.assertGreater(screen.facts.y(), screen.name.y())
-                self.assertLessEqual(len(screen.facts.lines()), self.rows_of(screen.facts))
-                self.assertGreaterEqual(screen.skills.mapTo(header.parentWidget(), QPoint(0, 0)).y(), corner.height())
+                window, screen = self.fitting(self.make)
+                page = screen.area.shown_text()
+                self.assertIn("tactics and" if live else "SELECT YOUR TEAM", page)
                 self.assertEqual(len(screen.lines()), 5 if live else 4)
+                for index in range(len(screen.rows)):
+                    screen.choose(index)
+                    lit = [line.lit.lit for line in screen.rows]
+                    self.assertEqual(lit, [24 * (i == index) for i in range(len(screen.rows))])
                 self.key_bar_is_two_rows(window, screen)
-
-    def test_player_tactics_hint_fits_between_editor_and_traits(self):
-        self.kind = PlayerTacticsScreen
-        for live in (False, True):
-            with self.subTest(live=live):
-                self.live = self.complete = live
-                _, screen = self.fitting(self.make)
-                hint = getattr(screen, "navigation_hint", None)
-                self.assertIsNotNone(hint)
-                self.assertTrue(hint.isVisibleTo(screen))
-                self.assertEqual(hint.text(), "↑↓←→ select · Enter to alter")
-                self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
-                area = hint.parentWidget()
-                last = screen.rows[-1].mapTo(area, QPoint(0, screen.rows[-1].height())).y()
-                traits = next(frame for frame in screen.findChildren(Frame) if frame.label == "characteristics")
-                self.assertGreaterEqual(hint.y(), last)
-                self.assertLess(hint.geometry().bottom(), traits.y())
-                self.assertLess(hint.geometry().right(), screen.strip.x())
-
-    def test_players_stencil_names_the_bench_editor(self):
-        self.kind = PlayerTacticsScreen
-        _, editor = self.canonical(self.make)
-        self.assertIsNone(editor.findChild(StencilTitle))
-        self.live = self.complete = True
-        window, editor = self.canonical(self.make)
-        title = editor.findChild(StencilTitle)
-        self.assertIsNotNone(title)
-        self.assertEqual(title.text, "Players")
-        self.assertGreaterEqual(title.height(), 1.3 * title.ink_box().height())
-        name_at = editor.name.mapTo(title.parentWidget(), QPoint(0, 0)).x()
-        self.assertLess(title.geometry().right(), name_at)
-        self.assertEqual(len(editor.lines()), 5)
-        self.assertEqual(len(editor.strip.shown_texts()), 20)
-        editor.facts.setText("defensive midfield · club position defensive midfield · not quite fit")
-        self.relayout(window)
-        self.assertLessEqual(len(editor.facts.lines()), self.rows_of(editor.facts))
 
     def test_the_originals_tactics_title_names_the_right_column(self):
         """[designed: owner, 2026-11-28, #674; T250; confirmed: team-tactics.png] `Tactics` in outline over the column

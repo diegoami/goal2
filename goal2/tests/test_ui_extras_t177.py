@@ -230,9 +230,9 @@ class SearchAndFilter(App):
         window, screen, model, same = self.squad()
         bar = self.bar(screen)
         for caps, text in ((("A",), "assistant"), (("R",), "next position"), (("C",), "club position"),
-                           (("T",), "his tactics"), (("F2",), "new name"), (("Esc",), "desk"),
-                           (("↑", "↓"), "player"), (("←", "→"), "squad / pool")):
+                           (("T",), "his tactics"), (("F2",), "new name"), (("Esc",), "desk")):
             self.assertEqual(bar.get(caps), text, caps)
+        self.assertIn("Use ←→ to toggle between your squad and", screen.area.shown_text())     # the original's own words name the arrows
         word = screen.current()
         self.key(window, Qt.Key.Key_R)
         same.set_position(word, 1)

@@ -597,3 +597,4 @@ operational status.
 - [T403](T403.md): the level of difficulty, the bench's key line, whole letters, F2 and Space on the desk, the finals before they come (#1224, #1226, #1227, #1231, #1232).
 - [T410](T410.md): the original's own screens as sheets of cells for the window and the web app, and the desk on its sheet (#1241).
 - [T411](T411.md): the web app leads to the desktop app: a link to the newest release (#1130, #1238).
+- [T412](T412.md): the squad, a player's card and his tactics on the original's screen, in the window and the web app (#1241).

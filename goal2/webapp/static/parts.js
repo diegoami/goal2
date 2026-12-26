@@ -1,5 +1,5 @@
 // [designed: T393, T395, T396, #1130] What the career's and the match's screens share: a line that is read out, a list's keys, a player's card, the news.
-import { COLS, W, bar, corner, facts, frame, page, pair, put, text } from "./grid.js";
+import { COLS, W, corner, dos, frame, page, panels, put, sheet, text } from "./grid.js";
 import { enter, key, show } from "./shell.js";
 
 /** What a screen has to say, read out as it changes. */
@@ -17,23 +17,44 @@ export function downloadLink(col, row, words = "download the desktop app for Win
 /** The keys of a list of `count`: ↑↓ move, and stop at its ends. */
 export const upDown = (index, count, go) => [key("ArrowUp", "", "", () => go(Math.max(0, index - 1))), key("ArrowDown", "", "", () => go(Math.min(count - 1, index + 1)))];
 
-// -- a player's card (S08, S16, S19) ----------------------------------------------------------------------------------
-export const skills = (box, player) => player.skills.forEach(([name, value], i) => { text(box, name, "label", 0.125, 1 + i); bar(box, value, 25, 11, 1 + i, 20, name); });
-export function characteristics(box, player, cols, className) {
-  player.characteristics.forEach(([name, word, value], i) => { text(box, name, "label", 0.125, 1 + i); bar(box, value, 14, 11, 1 + i, cols, name); text(box, word, className, 12 + cols, 1 + i); });
+// -- a player's card (S08, S09, S16, S19) -------------------------------------------------------------------------------
+const INK = { goalkeeper: 2, defence: 12, midfield: 3, attack: 14 };
+/** Words on the card's own cells: they take the place of the sheet's. The first `lit` of them are black on grey, as the original lights a bar. */
+function written(box, words, attribute, row, col, cols, { right = false, lit = 0, name } = {}) {
+  const line = put(box, "div", right ? col + cols - words.length : col, row, words.length, 1, "written");
+  for (const [part, on] of [[words.slice(0, lit), true], [words.slice(lit), false]]) if (part) line.append(Object.assign(document.createElement("span"), { textContent: part, className: on ? "on" : "", style: on ? "" : `color: ${dos(attribute)}` }));
+  if (name) line.dataset.value = name;
+  return line;
 }
-/** The player's card, as goal2/ui/cell_parts.py's GridCard places it: 69 x 18 cells from row 5. */
-export function playerCard(player) {
-  let box = frame(page, "name", 0, 5, 16, 2, "label");
-  text(box, player.code, player.line, 0.125, 1); text(box, player.full_name, "bright cut", 2, 1, 13.8);
-  facts(page, [["age", player.age, 5], ["caps", player.caps, 6], ["goals", player.goals, 7], ["height", player.height, 8], ["foot", player.foot, 12],
-    ["performance", "*".repeat(player.stars), 15]], 16, 5, 2, player.line);
-  facts(page, [["position", player.position, 19], ["club position", player.club_position, 19], ["cards", player.cards.join(", ") || "none", 17]], 0, 7, 3, player.line);
-  facts(page, [["readiness", player.readiness, 13.9, "label"]], 55, 7, 3, ["injured", "suspended", "sent off"].includes(player.readiness) ? "bad" : "bright");
-  skills(frame(page, "skills", 0, 10, 33, 13), player);
-  box = frame(page, "tactics", 34, 10, 35, 6);
-  [...player.tactics.map(([name, word, own]) => [name, word + (own ? " P" : "")]), ["mark", player.mark || "—"]].forEach(([name, word], i) => pair(box, name, word, 1 + i, 11));
-  characteristics(frame(page, "characteristics", 34, 16, 35, 6), player, 9, player.line);
+/** A bar of the sheet's blocks: `lit` of them, and a word over them. */
+function blocks(box, lit, row, col, cols, name, words = "", attribute = 7) {
+  const bar = written(box, words.padEnd(lit ?? 0, "■"), attribute, row, col, cols, { lit: lit ?? 0 });
+  bar.role = "img"; bar.ariaLabel = `${name}: ${words || `${lit ?? 0} of ${cols}`}`;
+}
+/** [designed: owner, 2026-12-26, #1241; T412; confirmed: 1771:42BC, t156-014-squad.png] The original's card, its values in the colour of his line. `line`: the
+    tactics' line that is lit, `role` what stands under the mark. No player leaves the frame empty. */
+export function playerCard(player, { line = -1, choose, role = "" } = {}) {
+  const [top, values, marks, [skillRow, skillAt], [tacticRow, tacticAt, tacticCols], [traitRow, traitAt, traitCols]] = panels.places.card;
+  const card = sheet(page, "card", 0, top), box = put(page, "section", 0, top, 63, 18, "card");
+  card.style.width = "1008px";
+  if (!player) return box;
+  const ink = INK[player.line] ?? 7, [feet, inches] = String(player.height).split("'").map(part => part.replace(/[ "]/g, "")), bad = /^(injured|suspended|sent off)/i.test(player.readiness);
+  const shown = { name: player.full_name, age: player.age, caps: player.caps, goals: player.goals, feet, inches, foot: String(player.foot).replace(/ foot$/, ""), performance: "*".repeat(player.stars),
+    position: player.position, "club position": player.club_position, readiness: player.readiness };
+  for (const [name, [row, col, cols, right]] of Object.entries(values)) written(box, String(shown[name] ?? ""), name === "readiness" ? bad ? 12 : 15 : ink, row, col, cols, { right, name });
+  for (const [name, [col, attribute]] of Object.entries(marks)) if (player.cards.includes(name)) Object.assign(written(box, "■", attribute, 3, col, 1), { role: "img", ariaLabel: name });
+  player.skills.forEach(([name, lit], i) => blocks(box, lit, skillRow + i, skillAt, 25, name));
+  const tactics = [...player.tactics.map(([name, word, own]) => [name, word + (own ? " P" : "")]), ["mark", player.mark || ""]];
+  tactics.forEach(([name, word], i) => {
+    written(box, word, ink, tacticRow + i, tacticAt, tacticCols, { right: true });
+    if (!choose || i === 4 && !player.marks) return;
+    const button = put(box, "button", tacticAt, tacticRow + i, tacticCols, 1, i === line ? "on tactic" : "tactic");
+    if (i === line) button.textContent = name + "─".repeat(Math.max(1, tacticCols - name.length - word.length)) + word;
+    button.ariaLabel = `${name} ${word}`; button.dataset.tactic = name; button.tabIndex = -1; button.onclick = () => choose(i);
+  });
+  written(box, role, ink, tacticRow + 5, tacticAt, tacticCols, { right: true });
+  player.characteristics.forEach(([name, word, lit], i) => blocks(box, lit, traitRow + i, traitAt, traitCols, name, word, ink));
+  return box;
 }
 
 // -- S05 ---------------------------------------------------------------------------------------------------------

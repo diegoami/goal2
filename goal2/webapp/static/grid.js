@@ -109,11 +109,21 @@ export function banner(parent, { kind, year, phase, title }) {
   return box;
 }
 
-/** The squad in its frame at the right [confirmed: 1771:4859]: `rows` of [code, line, name], the eleven above the rule. */
-export function squadStrip(parent, country, rows) {
+/** The list in the sheet's frame at the right [confirmed: 1771:4859]: `rows` of [code, line, name], null for an empty place; the eleven above the rule, or a page of
+    the `pool`. The name of the row `on` is lit; `marks` stand before a name; `choose(i)` answers a click. */
+export function squadStrip(parent, heading, rows, { on = -1, pool = false, marks = [], choose } = {}) {
   const [, name, code] = panels.places.strip;
-  named(parent, country, 15, name, 0);
-  rows.forEach(([letter, line, player], i) => { const row = i + 2 + (i > 10); text(parent, player, line, name, row, 13); text(parent, letter, line, code, row); });
+  (pool ? text(parent, heading, "value", name, 0) : named(parent, heading, 15, name, 0)).id = "list";
+  rows.forEach((player, i) => {
+    const row = put(parent, "button", name, i + 2 + (!pool && i > 10), code - name + 1, 1, player?.[1] ?? "");
+    row.tabIndex = -1;
+    row.dataset.row = i;
+    if (i === on) row.ariaCurrent = "true";
+    text(row, player?.[2] ?? "Empty place", i === on ? "on" : "", 0, 0, 12);
+    if (player) text(row, player[0], "", code - name, 0);
+    if (marks[i]) text(row, marks[i], "value", -1, 0);
+    if (choose) row.onclick = () => choose(i);
+  });
 }
 
 /** The corner block, as goal2/ui/corner_block.py draws it [confirmed: title-load-prompt.png; T244]. */

@@ -9,7 +9,7 @@ const [url, save, pictures] = process.argv.slice(2);
   page.on("dialog", dialog => { (seen.dialogs ??= []).push(dialog.type()); dialog.accept(); });
   const at = name => page.waitForSelector(`#page[data-screen=${name}]`, { timeout: 60000 }), shot = async name => pictures && page.screenshot({ path: `${pictures}/${name}.png` });
   const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); }, all = () => page.textContent("#page"), status = () => page.textContent("[role=status]");
-  const roster = () => page.$$eval("[data-row]", rows => rows.map(row => row.textContent)), lit = () => page.textContent("[data-row].on");
+  const roster = () => page.$$eval("[data-row]", rows => rows.map(row => row.textContent)), own = () => page.$$eval("[data-tactic]", rows => rows.map(row => row.ariaLabel)), lit = () => page.textContent("[data-row][aria-current]");
   /** Wait for the end of a change: the page takes no input while the worker makes it. */
   const settled = async (name, act) => { const from = Date.now(); await act(); await page.waitForFunction(() => !document.getElementById("page").inert); if (name) seen.times[name] = Date.now() - from; };
   try {
@@ -30,14 +30,14 @@ const [url, save, pictures] = process.argv.slice(2);
     await settled("move", () => press("Enter")); seen.swapped = await roster();
     await press("ArrowRight"); seen.pool = await roster(); await shot("pool");
     for (let i = 0; i < 20; i++) await press("ArrowDown");
-    seen.second_page = await page.textContent("section:has([data-row]) h2");
+    seen.second_page = await page.textContent("#list");
     await press("ArrowLeft"); for (let i = 0; i < 22; i++) await press("ArrowDown");
     seen.empty = await lit(); await press("Enter"); await press("ArrowUp"); seen.chosen = await lit();
     await settled("fill", () => press("Enter")); seen.filled = [await status(), await lit()];
     await settled("position", () => press("r")); seen.position = await all();
     await settled("club", () => press("c"));
-    await press("t"); await at("player-tactics"); seen.own = await page.$$eval("section button:not([data-row])", rows => rows.map(row => row.textContent));
-    await settled("own", () => press("Enter")); seen.own_after = await page.$$eval("section button:not([data-row])", rows => rows.map(row => row.textContent)); await shot("player-tactics");
+    await press("t"); await at("player-tactics"); seen.own = await own();
+    await settled("own", () => press("Enter")); seen.own_after = await own(); await shot("player-tactics");
     await press("Escape");
     await settled("assistant", () => press("a")); seen.assistant = await status(); seen.recommended = await roster(); await shot("assistant");
     await press("Escape"); await at("desk"); seen.desk = await all();

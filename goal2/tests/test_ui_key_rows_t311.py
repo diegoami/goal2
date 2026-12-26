@@ -39,12 +39,12 @@ from goal2.ui.s08_squad import open_squad  # noqa: E402
 from goal2.ui.screen import Screen  # noqa: E402
 
 # The owner's mock-up (#1060, 2026-12-03) in the screen's own words: S08's twelve keys, the Enter plate on the last row.
-MOCK_UP = (
-    (("R", "next position"), ("Shift+R", "previous position"), ("C", "club position"), ("T", "his tactics")),
-    (("A", "assistant"), ("/", "search"), ("P", "position"), ("F2", "new name")),
-    (("F1", "help"), ("↑↓", "player"), ("←→", "squad / pool"), ("Esc", "desk"), ("Enter", "Move player")),
-)   # each row read left to right; how the row is spread across the page is the gaps test's, not this order's
-KEYS = {key for row in MOCK_UP for key, _ in row} - {"Enter"}
+# [designed: owner, 2026-12-26, #1241; T412] Two rows, as every screen: the original's instructions over the card name the arrows and Enter.
+ROWS = (
+    (("F2", "new name"), ("R", "next position"), ("Shift+R", "previous position"), ("C", "club position"), ("T", "his tactics")),
+    (("A", "assistant"), ("/", "search"), ("P", "position"), ("F1", "help"), ("Esc", "desk"), ("Enter", "Move player")),
+)   # each row read left to right
+KEYS = {key for row in ROWS for key, _ in row} - {"Enter"}
 SQUADS = ("goal2.ui.native_squad.NativeSquadScreen", "goal2.ui.s08_squad.SquadScreen")
 
 
@@ -180,15 +180,15 @@ class SquadKeyRows(Base):
                 ("position filter", position), ("rename", rename), ("longest values", longest_values))
 
     # The bar.
-    def test_the_bar_reads_as_the_owners_mock_up_on_three_rows(self):
+    def test_the_bar_reads_the_players_keys_then_the_rarer_and_the_shared_ones(self):
         window, screen = self.canonical(self.make)
-        self.assertEqual(self.rows(screen), MOCK_UP)
+        self.assertEqual(self.rows(screen), ROWS)
         gap, breaks, joined = screen.key_layout.plan(screen.key_bar.width())
         self.assertEqual((round(gap / cells.cell_w(screen)), breaks, joined), (2, True, False),
                          "the most spacious plan: its breaks kept, each key a cell from its word")
 
     def test_no_key_is_lost(self):
-        """The twelve keys of main, each once; the bar shows every key the screen binds and shows."""
+        """Each key once; the bar shows every key the screen binds and shows."""
         window, screen = self.canonical(self.make)
         shown = sorted("".join(caps) for caps, _ in screen.key_texts() if "".join(caps))
         self.assertEqual(shown, sorted(KEYS))
@@ -216,38 +216,21 @@ class SquadKeyRows(Base):
             rows[-1][1].append(entry)
         return [entries for _, entries in rows]
 
-    def test_each_key_is_a_cell_from_its_word_and_each_row_spans_the_page(self):
-        """A cell between a key and its word on every row, and never less than two between keys. Each row shares its spare room, in
-        cells, evenly between its keys and so spans the page: ink spread over the whole frame, as the original's line runs to
-        `Esc-exit` at its right edge. The Enter plate ends the last row at the right edge."""
+    def test_each_key_is_a_cell_from_its_word_and_two_from_the_next(self):
         window, screen = self.canonical(self.make)
         cell = cells.cell_w(screen)
-        rows = self.key_rows(screen)
-        self.assertEqual(len(rows), 3)
-        for number, row in enumerate(rows):
+        for row in self.key_rows(screen):
             for key, _, _, word, cap in row:
                 if word is not None and word.text():
                     self.assertEqual(round((word.x() - cap.geometry().right() - 1) / cell), 1, key)
-            keys = row[:-1] if row[-1][0] == "Enter" else row
-            gaps = [entry[1] - right - 1 for (_, _, right, _, _), entry in zip(keys, keys[1:])]
+            gaps = [entry[1] - right - 1 for (_, _, right, _, _), entry in zip(row, row[1:])]
             self.assertGreaterEqual(min(gaps), 2 * cell - 1, [key for key, *_ in row])
-            self.assertLessEqual(max(gaps) - min(gaps), 1, f"row {number + 1} shares its room evenly: {gaps}")
-            if number < len(rows) - 1:
-                spare = screen.key_bar.width() - keys[-1][2] - 1   # what is left after the row's last key
-                self.assertGreaterEqual(spare, 0)
-                self.assertLess(spare, len(gaps) * cell, f"row {number + 1}: one more cell per gap would not fit")
-            else:
-                self.assertEqual(row[-1][0], "Enter")
-                before = row[-1][1] - keys[-1][2] - 1
-                self.assertGreaterEqual(before, gaps[0])
-                self.assertLess(before, gaps[0] + (len(gaps) + 1) * cell, "the plate follows at an even gap")
-                self.assertEqual(row[-1][2], screen.key_bar.width() - 1, "the plate at the right edge")
 
-    def test_the_bar_keeps_three_rows_in_every_state_and_for_every_enter_text(self):
-        """The page does not move: three rows whatever the Enter plate says ("Give this name" is the longest), the plate on the
+    def test_the_bar_keeps_two_rows_in_every_state_and_for_every_enter_text(self):
+        """The page does not move: two rows whatever the Enter plate says ("Give this name" is the longest), the plate on the
         last row, and the body above the bar is the rest of the page."""
         window, screen = self.canonical(self.make)
-        rows = cells.span_px(screen, 3)
+        rows = cells.span_px(screen, 2)
         seen = set()
         for name, put in self.states():
             with self.subTest(state=name):
@@ -259,18 +242,8 @@ class SquadKeyRows(Base):
                 self.assertEqual(screen.body.height(), window.page.height() - rows, screen.enter_hint_text())
                 last = max(y for y, _, _, _ in self.items(screen))
                 self.assertEqual(screen.enter_hint.y(), last, "the Enter plate on the last row")
-                self.assertEqual(len(self.rows(screen)), 3)
+                self.assertEqual(len(self.rows(screen)), 2)
         self.assertIn("Give this name", seen)
-
-    def test_without_the_name_key_the_rarer_row_keeps_the_native_squad_s_keys(self):
-        """The native Squad (`NativeSquadScreen`) hides F2 and shares the class: its second row is the assistant and the filters."""
-        window, screen = self.canonical(self.make)
-        for binding in screen.bindings:
-            if Qt.Key.Key_F2 in binding.keys:
-                binding.shown = False
-        screen._refresh_bar()
-        self.relayout(window)
-        self.assertEqual(self.rows(screen), (MOCK_UP[0], MOCK_UP[1][:3], MOCK_UP[2]))
 
     def test_every_state_fits_every_size_and_stays_on_the_grid(self):
         for name, put in self.states():
@@ -291,27 +264,18 @@ class SquadKeyRows(Base):
                                      f"{name} at {shown_window.width()}x{shown_window.height()}")
 
     # The body.
-    def test_the_card_keeps_its_eighteen_rows_and_the_pick_gives_the_key_line_its_row(self):
-        """[designed: T315, superseding T311's seventeen-row card] The row comes from the pick's instructions: a headline and one line."""
-        window, screen = self.canonical(self.make)
-        cell, row = cells.cell_w(screen), cells.row_px(screen)
-        self.assertEqual((round(screen.card.width() / cell), round(screen.card.height() / row)), (69, 18))
-        self.assertEqual(round(screen.card.positions.height() / row), 3, "the position frame: its heading and two value rows")
-        self.assertEqual((GridCard.ROWS, GridCard.POSITION_ROWS), (18, 3), "the card is the bench's and the captain's")
-        self.assertEqual(screen.area.rows, 25, "the body gave one of its rows to the key line")
-        self.assertEqual(round(screen.key_bar.height() / row) + screen.area.rows, theme.ROWS)
+    def test_a_picks_instruction_takes_the_two_rows_under_the_card(self):
         for pick in ("squad", "pool"):
             with self.subTest(pick=pick):
                 window, screen = self.canonical(self.make)
+                row = cells.row_px(screen)
                 screen.show_side(pick)
                 screen.press_move()
                 self.relayout(window)
                 self.assertTrue(screen.wait_box.isVisibleTo(screen))
                 self.assertEqual(screen.wait_box.y(), screen.card.y() + screen.card.height(), "the pick's rows start under the card")
                 self.assertEqual(screen.wait_box.height(), row * 2)
-                self.assertEqual(len(screen.wait_detail.lines()), 1, "one line, whole")
-                self.assertEqual(" ".join(screen.wait_detail.lines()), screen.wait_detail.text(), "no word is cut")
-                self.assertLessEqual(screen.wait_box.geometry().bottom(), screen.area.geometry().bottom(), "inside the body")
+                self.assertEqual(" ".join(screen.wait_detail.lines()), screen.wait_detail.text(), "one line, whole")
                 self.assertLess(screen.wait_box.geometry().bottom(), screen.key_bar.y())
 
     def test_a_22_place_squad_shows_a_picks_instruction_whole(self):
@@ -324,30 +288,11 @@ class SquadKeyRows(Base):
                 screen.press_move()
                 self.relayout(window)
                 self.assertTrue(screen.wait_box.isVisibleTo(screen))
-                self.assertEqual(screen.wait_box.width(), round(cells.cell_w(screen) * GridCard.COLS),
-                                 "beside the twenty-two: as wide as the card")
+                self.assertLess(screen.wait_box.geometry().right(), screen.strip.rows[0].x())
                 lines = screen.wait_detail.lines()
                 self.assertEqual(" ".join(lines), screen.wait_detail.text(), "no word is cut")
                 self.assertLessEqual(len(lines), screen.wait_box.height() // cells.row_px(screen) - 1)
                 self.assertLessEqual(screen.wait_box.geometry().bottom(), screen.area.geometry().bottom())
-
-    def test_the_enter_plate_sits_at_the_right_edge_as_the_mock_up_draws_it(self):
-        """The owner's preview for S08 draws the plate at the right edge, after Esc. With three short rows, a plate following the
-        keys left the last quarter of the page nearly empty; the other screens keep T307's plate after the shared keys."""
-        for name, put in self.states():
-            with self.subTest(state=name):
-                window, screen = self.canonical(self.make)
-                put(screen)
-                self.relayout(window)
-                bar, plate, cell = screen.key_bar, screen.enter_hint, cells.cell_w(screen)
-                self.assertEqual(plate.geometry().right(), bar.width() - 1, "at the right edge")
-                row = self.key_rows(screen)[-1]
-                self.assertEqual(row[-1][0], "Enter")
-                before = [right for _, _, right, _, _ in row[:-1]]
-                self.assertTrue(before, "keys on the plate's row")
-                self.assertGreaterEqual(round((plate.x() - max(before) - 1) / cell), 2, "two cells after the last key")
-        from goal2.ui.s06_desk import DeskScreen
-        self.assertFalse(DeskScreen.ENTER_AT_RIGHT)
 
     def test_no_quarter_of_the_idle_squad_goes_empty(self):
         """T208's density check on the screen as it is shown, at one percent. [measured: 2026-12-04] The squad screen's floor is
@@ -377,17 +322,17 @@ class SquadKeyRows(Base):
                     code = check_density.main([str(path), "--floor", "1.5"])
                 self.assertEqual(code, 0, out.getvalue())
 
-    def test_only_the_squad_has_a_third_row(self):
-        """[designed: owner, #1060] Resolved per screen: the Squad (and the native Squad, its subclass) and no other."""
+    def test_no_screen_has_a_third_row(self):
+        """[designed: owner, 2026-12-26, #1241; T412] The Squad had one; the original's instructions took its place."""
         classes = screen_classes()
         self.assertGreater(len(classes), 40, "the sweep saw the screens")
         self.assertTrue(set(SQUADS) <= set(classes))
-        self.assertEqual(sorted(name for name, cls in classes.items() if cls.KEY_ROWS != 2), list(SQUADS))
+        self.assertEqual(sorted(name for name, cls in classes.items() if cls.KEY_ROWS != 2), [])
 
     def test_key_rows_sit_on_the_cells_counted_from_the_page_s_foot(self):
-        """A bar's rows are whole cells from the foot of the page: S08's three and the desk's two. (A laid-out row is 38 pixels
+        """A bar's rows are whole cells from the foot of the page: S08's two and the desk's. (A laid-out row is 38 pixels
         and the cell 38.4, so rows stacked from a bar's top drift; with three rows the top one was 1.2 pixels off the cell.)"""
-        for name, make, count in (("squad", self.make, 3), ("desk", lambda window: window.open_career(holland()), 2)):
+        for name, make, count in (("squad", self.make, 2), ("desk", lambda window: window.open_career(holland()), 2)):
             with self.subTest(screen=name):
                 window, screen = self.canonical(make)
                 foot, cell = window.page.height(), cells.cell_h(screen)

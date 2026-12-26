@@ -368,17 +368,11 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S08 Squad and pool
 
 - **Purpose**: who is in the twenty, in what position.
-- **Shows**: the player card (name, age, caps, goals, height, foot, performance, position and club position,
-  cards, readiness; twelve skills, his tactics, five characteristics with their words); the twenty or the
-  pool on the right. Once a pool player is picked, the Enter hint reads *put here*, as in the original
-  (T156-R1 step 17).
-  [designed: #862] Line-coloured names and a separate role column sit beside segmented skill bars.
-  The pool frame shows its visible range and the card clears if a search has no results.
-  [designed: #673, T264] The corner sits beside the tabs, filters and status. The status stays near the controls,
-  and the move instructions at the foot leave the full player card and roster visible. [designed: #679, T279]
-  The magenta browse cue uses the same lower space when idle, and the A/Ins cue sits beside the filters on Squad.
-  [designed: #1060, T311, T315] The key line is three rows, each spread across the page; the row comes from the pick's
-  instructions (a headline and one line), so the card keeps its 69 × 18.
+- **Shows**: [designed: owner, 2026-12-26, #1241; T412; confirmed: t156-014-squad.png, t156-016-pool.png] the original's own screen: its instructions, the
+  player's card and the list at the original's cells. The card's values are in the colour of his line; a characteristic's word stands over its bar. The
+  list has room for 22 places, and the assistant's line names as many. goal2's own stand where the original has nothing: *Squad* and *Pool* as
+  buttons over the card, and under it the pool's search and position filter and the squad's size, or what a pick waits for, or what the screen says.
+  The two rows of keys leave out the arrows, which the instructions name. [supersedes #862, T264, T279, T311, T315]
 - **Actions**: **↑↓** player, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **←→** squad / pool, **Enter** move player (Enter on a pool player,
   ← back, Enter on the player he replaces), **A** (or **Ins**) the assistant's recommended 20 [designed: owner playtest #766], **R** next position
   (Shift+R back), **C** club position, **T** his tactics, **F2** new name, **Esc** desk.
@@ -392,17 +386,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S09 Player tactics
 
 - **Purpose**: one player's own tactics: position, possession, passing, tackling, mark.
-- **Shows**: the five lines and their values, **P** on a line set for this player; his skills and
-  characteristics beside them.
-  [designed: #862] Segmented skills at left and the editor above the traits at right follow the original card.
-  The roster includes occupied extra squad places and highlights the player being edited.
-  [designed: #673, T265] The corner sits beside the Player tactics frame. The selected player's position,
-  club position and readiness sit below the name so a manager can check the player while editing tactics.
-  [confirmed: squad-substitution-tactic.png] The in-match bench editor retains the Players stencil
-  and cyan tactics subtitle. [designed: #674, T286] The selected player's frame sits to their right,
-  keeping those details legible with five tactic lines and all twenty-two roster places in view.
-  [designed: #679, T280] The magenta arrow and Enter cue sits below the editor so the roster keeps its rows.
-  The cue hides while a native edit awaits confirmation.
+- **Shows**: the five lines and their values, **P** on a line set for this player. [designed: owner, 2026-12-26, #1241; T412; confirmed: t156-030-player-tactics.png,
+  squad-substitution-tactic.png] They are lit where they stand on the original's card, over *select your team*, or over the bench's *Players* in a
+  match. The list includes the extra places that are filled.
   [confirmed: mark-named-opponent.png; 1771:3EF8, 49B8; T309] During a match the mark line starts at the match's own
   mark: with man-to-man marking the opponent the engine picked, by name, with his role on the line below; then
   **Protect zone P**, then the opposing outfield players.

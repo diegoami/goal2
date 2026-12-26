@@ -1,6 +1,6 @@
 // [designed: T396, #1130] The screens of a match day: the round's results (S14), the match menu (S15), a player chosen (S16), the pitch (S17) with
 // its stops (S18), the bench (S19) and the board (S20), drawn as goal2/ui draws them. match.py plays the round; the page only paces what it shows.
-import { COLS, W, H, corner, dos, frame, page, put, roster, rule, runs, stencil, text } from "./grid.js";
+import { COLS, H, W, corner, dos, frame, page, panels, put, roster, rule, runs, sheet, squadStrip, stencil, text } from "./grid.js";
 import { ask, broken, busy, enter, key, prefer, settings, show } from "./shell.js";
 import { ACTION_REPLAY, REPLAY, SAVE_GOAL, SHOWN, nameGoal, reel } from "./goals.js";
 import { heard, whistle } from "./sound.js";
@@ -411,7 +411,17 @@ function pitch(match, back) {
 
 // -- S19 ---------------------------------------------------------------------------------------------------------
 /** The twenty at a stop, at the right of the bench and of a player's tactics. */
-const squadron = ({ players }, side, on, more) => roster(side, players.map(player => player && [player.full_name, player.code, player.hurt ? "bad" : player.line]), { current: on, ...more });
+function squadron({ players }, side, on, more) {
+  sheet(page, `bench${players.length > 20 ? 22 : 20}`);
+  squadStrip(page, side, players.map(player => player && [player.code, player.hurt ? "bad" : player.line, player.full_name]), { on, ...more });
+}
+/** What the bench can do now, in its box, and the substitutions left: ∞ in a friendly [designed: owner, #73]. */
+function benchMode({ now, left, unlimited }, mode) {
+  const [[row, col, cells], [leftRow, leftCol, leftCells]] = panels.places.bench;
+  text(page, mode.toLowerCase(), `${now && left ? "now" : "value"} center`, col, row, cells);
+  const count = text(page, unlimited ? "∞" : left, "bright center", leftCol, leftRow, leftCells);
+  count.ariaLabel = unlimited ? "unlimited (friendly)" : `substitutions left ${left}`;
+}
 /** The bench at a stop: two players change places at once, as the original's; [confirmed: t156-124-halftime-bench.png]. */
 function bench(stop, side, { menu: up, play, board, edit, own, words, on }) {
   const { players, now, left, unlimited, context } = stop, request = context === "pause" && typeof stop.requested === "boolean";
@@ -429,14 +439,11 @@ function bench(stop, side, { menu: up, play, board, edit, own, words, on }) {
   }
   function draw() {
     show("bench", () => {
-      corner();
-      text(page, "tactics & subs", "heading", 13, 0);
-      stencil(page, "Players", 13, 1, 28, 3, "text-bright");
-      text(page, mode, `${now && left ? "now" : "value"} center box`, 43, 0, 26); text(page, unlimited ? "unlimited (friendly)" : left ? `substitutions left ${left}` : "no more substitutes", "center box", 43, 1, 26);
-      text(page, `${TIMES[stop.board.phase].toLowerCase()} · ${stop.minute}′\n${stop.teams[0].country} ${stop.score[HOME]}-${stop.score[away]} ${stop.teams[1].country}`, "wrap", 43, 2, 26, 3);
-      if (players[on]) playerCard(players[on]);
-      say(note || (now && left ? "Select both players to make the substitution here, before Play." : request ? "Substitutions are made at the next stoppage after a request." : ""), "value", 0, 23, 69, 3);
       squadron(stop, side, on, { marks: { [first]: "*" }, choose: i => i === on ? press() : go(i) });
+      benchMode(stop, mode);
+      playerCard(players[on]);
+      text(page, `${TIMES[stop.board.phase].toLowerCase()} · ${stop.minute}′ · ${stop.teams[0].country} ${stop.score[HOME]}-${stop.score[away]} ${stop.teams[1].country}`, "", 0, 24);
+      say(note || (now && left ? "Select both players to make the substitution here, before Play." : request ? "Substitutions are made at the next stoppage after a request." : ""), "value", 0, 25, panels.places.strip[0] - 1, 1);
       const word = players[on]?.player, turn = action => () => edit(action, { player: word }, on, word);
       const verb = request ? stop.requested ? "Cancel request" : "Request substitution" : now && left && players[on] ? first === on ? "Unmark this player" : on < 11 ? "Take off this player" : "Put on this player" : "";
       return [...word && stop.positions ? [key("r", "R", "next position", turn("position"), { top: true }), key("c", "C", "club position", turn("club"), { top: true })] : [],

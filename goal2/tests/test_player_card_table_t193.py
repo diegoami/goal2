@@ -32,35 +32,25 @@ class CardTable(unittest.TestCase):
                 view=self.screen.card;data=card(self.model.state,self.screen.current(),self.model.goaldat)
                 self.assertEqual(tuple(view.facts.labels),fields)
                 for key in fields:
-                    label,value=view.facts.labels[key],view.facts.values[key]
-                    self.assertEqual(label.x(),value.x(),(key,row,width))
-                    self.assertLess(label.y(),value.y())
-                    self.assertTrue(value.isVisible())
-                    self.assertGreaterEqual(label.font().pixelSize(),round(24*self.window.frame.scale))
-                    self.assertGreaterEqual(value.font().pixelSize(),round(24*self.window.frame.scale))
-                    if key!='performance':self.assertEqual(value.text(),str(data[key]))
+                    value=view.facts.values[key].text()
+                    # [T412] the original's frame has its own foot and marks: the bias alone is written
+                    if key!='performance':self.assertEqual(value+(' foot' if key=='foot' and value in ('left','right') else ''),str(data[key]))
                 self.assertEqual(tuple(view.positions.labels),('position','club position','cards'))
                 self.assertEqual(view.positions.values['position'].text(),data['position'])
                 self.assertEqual(view.positions.values['club position'].text(),data['club_position'])
                 self.assertEqual(view.positions.values['cards'].text(),', '.join(data['cards']) or 'none')
                 self.assertEqual(len([r for r in self.screen.strip.rows if r.isVisible()]),20)
                 assert_fits(self, self.window, (row,width,height))
-    def test_fact_and_characteristic_roles_have_actual_distinct_palette_and_pixels(self):
-        from PySide6.QtGui import QColor
-        from goal2.ui import theme
+    def test_a_value_is_in_the_colour_of_his_line_and_a_words_lit_cells_are_black_on_grey(self):
+        """[confirmed: 1771:42BC, t156-014-squad.png]"""
         view=self.screen.card
-        label=view.facts.labels['age'];value=view.facts.values['age']
-        tone=theme.GOALKEEPER  # selected first player's actual goalkeeper card
-        self.assertEqual(label.palette().color(label.foregroundRole()),QColor(theme.CARD_HEADING))
-        self.assertEqual(value.palette().color(value.foregroundRole()),QColor(tone))
-        hardness=view.characteristics.labels['hardness']
-        _,word=view.characteristics.rows['hardness']
-        self.assertEqual(hardness.palette().color(hardness.foregroundRole()),QColor(theme.CARD_LABEL))
-        self.assertEqual(word.palette().color(word.foregroundRole()),QColor(tone))
-        for widget,expected in ((label,theme.CARD_HEADING),(value,tone),(hardness,theme.CARD_LABEL),(word,tone)):
-            image=widget.grab().toImage()
-            count=sum(image.pixelColor(x,y).name()==expected for x in range(image.width()) for y in range(image.height()))
-            self.assertGreater(count,0,(widget.text(),expected))
+        self.assertEqual(view.facts.values['age'].attribute,2)             # the goalkeeper's green
+        cells=view.picture_cells()
+        for text in (view.facts.values['age'],view.characteristics['hardness'].written):
+            shown=[(row,col) for row,col,code in text.cells() if code!=32]
+            self.assertTrue(shown)
+            for row,col in shown:
+                self.assertEqual(cells[row][col][1],0x70 if col<text.col+text.lit else 2)
 
     def test_keyboard_rename_cancel_and_mouse_player_selection_keep_facts(self):
         from PySide6.QtCore import Qt
