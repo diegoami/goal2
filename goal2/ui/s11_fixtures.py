@@ -24,13 +24,14 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer
 
-from goal2.game.fixture_words import (CHECK, EDIT_NOTE, FRIENDLY_SAID, LATER_FRIENDLY, LATER_WATCH, NOTE, OWN_WATCHED,  # noqa: F401
+from goal2.game.fixture_words import (CHECK, EDIT_NOTE, FRIENDLY_SAID, LATER_FRIENDLY, LATER_WATCH, NOTE, OWN_WATCHED, STAGE_NOTE,  # noqa: F401
                                       TOGGLE_NOTE, action)
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
 from goal2.ui.cells import CellPara, Cells, FittedCellLabel
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.country_parts import framed
+from goal2.ui.frame import PanelOutline
 from goal2.ui.list_keys import bind_page_keys, scroll
 from goal2.ui.screen import Screen
 from goal2.ui.stencil import StencilTitle
@@ -71,7 +72,7 @@ class FixturesScreen(Screen):
         self.toggles = country is None and callable(getattr(model, "start_fixture_watch", None))
         self.edits = country is None and callable(getattr(model, "start_friendly_edit", None))
         self.job = None
-        self.listing = model.fixture_list(country)
+        self.listing = self._read()
         self.items = self.listing["rows"] if self.listing else []
         self.index = 0
         self.top = 0
@@ -89,6 +90,11 @@ class FixturesScreen(Screen):
         self._build()
         self.set_enter("", self.enter)
         self._show()
+
+    def _read(self):
+        """[designed: owner, 2026-12-26, #1229; T406] The desk's list is the whole stage, as the original's, where the model has it."""
+        stage = getattr(self.model, "stage_fixtures", None)
+        return stage() if self.country is None and callable(stage) else self.model.fixture_list(self.country)
 
     def _build(self):
         """[designed: owner, 2026-11-08, #667; T211b; docs/design/ui-2026-11/proposal/README.md, s11-fixtures] The list in a frame (a rule
@@ -125,10 +131,29 @@ class FixturesScreen(Screen):
             row.chosen.connect(self.click_row)
             inner.put(row, 0, i + 1, BODY_COLS)
             self.rows.append(row)
+        self.list_area = inner
+        self.edge = PanelOutline(inner, self._round_edge, colour=theme.KEY_HINT)
+        inner.grid.addWidget(self.edge)
         body.put(frame, 0, LIST_AT, BODY_COLS, VISIBLE + 2)
         self.empty = CellPara("", "sub", fit_width=True)   # the count, or why there is no list: 86 characters at most, a row
         body.put(self.empty, 0, LIST_AT + VISIBLE + 2, BODY_COLS)
-        body.put(CellPara(EDIT_NOTE if self.edits else TOGGLE_NOTE if self.toggles else NOTE, "sub", fit_width=True), 0, LIST_AT + VISIBLE + 3, BODY_COLS, 2)
+        stage = any(not item.get("coming", True) for item in self.items)
+        body.put(CellPara(STAGE_NOTE if stage else EDIT_NOTE if self.edits else TOGGLE_NOTE if self.toggles else NOTE, "sub", fit_width=True), 0, LIST_AT + VISIBLE + 3, BODY_COLS, 2)
+
+    def round_end(self):
+        """The row on screen that ends the coming round, your own match, when matches of a later round follow it; None when there is none."""
+        last = max((n for n, item in enumerate(self.items) if item.get("coming")), default=None)
+        if last is None or last + 1 == len(self.items) or not self.top <= last < self.top + VISIBLE:
+            return None
+        return last - self.top
+
+    def _round_edge(self):
+        """[designed: owner, 2026-12-26, #1229; T406] A ruled line under your next match: above it is what *play next game* plays."""
+        row = self.round_end()
+        if row is None:
+            return ()
+        y = self.rows[row].geometry().bottom()
+        return ((0, y, self.list_area.width() - 1, y),)
 
     def heading(self):
         """The rule's lowercase label: the round, or whose fixtures these are. [designed: T247] The stencil title above
@@ -138,13 +163,17 @@ class FixturesScreen(Screen):
         if self.country is not None:
             return f"{self.country_name} · the coming matches"
         number = self.listing["round"]
-        return "the coming matches" if number is None else f"round {number}"
+        if number is None:
+            return "the coming matches"
+        later = any(not item.get("coming", True) for item in self.listing["rows"])
+        return f"round {number}, then the rest of the stage" if later else f"round {number}"
 
     # What is shown.
     def _show(self):
         self.top = max(0, min(self.top, self.index, len(self.items) - VISIBLE))
         if self.index >= self.top + VISIBLE:
             self.top = self.index - VISIBLE + 1
+        self.edge.update()   # the line under your next match moves with the list
         for i, row in enumerate(self.rows):
             n = self.top + i
             if n >= len(self.items):
@@ -284,7 +313,7 @@ class FixturesScreen(Screen):
                 self.message = str(exc)
             else:
                 number = reply["fixture"]
-                self.listing = self.model.fixture_list(self.country)
+                self.listing = self._read()
                 self.items = self.listing["rows"] if self.listing else []
                 self.index = next((i for i, item in enumerate(self.items) if item["fixture_id"] == number), 0)
         self._show()
