@@ -222,19 +222,18 @@ class SmallOnTheGrid(Base):
         from PySide6.QtGui import QColor
         from PySide6.QtWidgets import QLabel
         from goal2.ui import theme
-        from goal2.ui.cells import row_px
+        from goal2.ui.cells import cell_w, row_px
         self.kind='SaveScreen';self.failed=True
         window,screen=self.canonical(self.make)
-        corner = screen.under.findChild(CornerBlock)
-        self.assertIsNotNone(corner)
+        self.assertIn("(c) NE'93", screen.under.area.shown_text())      # [T410] the desk's corner is its sheet's, 13 cells by 6 rows
         self.assertFalse(screen.name_label.isVisibleTo(screen))
         self.assertEqual(screen.dialog.geometry().bottom()+1,row_px(screen,26))
         image = screen.findChild(QLabel, "backdrop").pixmap().toImage()
         ratio = image.devicePixelRatio()
         heading = QColor(theme.HEADING)
         self.assertTrue(any(image.pixelColor(x, y) == heading
-                            for y in range(min(image.height(), round(corner.height() * ratio)))
-                            for x in range(min(image.width(), round(corner.width() * ratio)))))
+                            for y in range(min(image.height(), round(row_px(screen, 6) * ratio)))
+                            for x in range(min(image.width(), round(13 * cell_w(screen) * ratio)))))
         self.assertEqual(fixed_page.problems(window),[])
         self.assertLessEqual(len(screen.problem.lines()),self.rows_of(screen.problem))
 
