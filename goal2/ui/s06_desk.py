@@ -207,10 +207,6 @@ class DeskScreen(Screen):
         self.select_squad_option = self.add_option(
             "select squad", self.select_squad, key=Qt.Key.Key_Space, enter="Select squad")
         # Space is on its option, not on the bar, as the mockup draws it. [designed: s06-hub.html]
-        for binding in self.bindings:
-            if binding.keys == (Qt.Key.Key_Space,):
-                binding.shown = False
-        self._refresh_bar()
         for index, option in enumerate(self.options):
             body.put(option, MIDDLE_AT, 1 + 3 * index, MIDDLE_COLS, 2)   # a row between boxes, as the original's
         # [designed: #862; t156-013-hub.png] Put the fixture beside the
@@ -225,10 +221,19 @@ class DeskScreen(Screen):
         body.put(self.note, 0, 23, LEFT_COLS, 3)
         body.text("GOAL2 ADDITION", "tagNew", MIDDLE_AT, 19)
         # [designed: owner #598] the extra actions keep their full size, boxes as the six
-        for index, (text, handler, enter) in enumerate((("manager's name", self.rename, "New manager's name"),
-                                                        ("new career", self.new_career, "New career"),
-                                                        ("re-import data", self.reimport, "Re-import data"))):
-            body.put(self.add_option(text, handler, enter=enter), MIDDLE_AT, 20 + 2 * index, MIDDLE_COLS, 2)
+        for index, (text, handler, enter, key) in enumerate((("manager's name", self.rename, "New manager's name", Qt.Key.Key_F2),
+                                                             ("new career", self.new_career, "New career", None),
+                                                             ("re-import data", self.reimport, "Re-import data", None))):
+            body.put(self.add_option(text, handler, key=key, enter=enter), MIDDLE_AT, 20 + 2 * index, MIDDLE_COLS, 2)
+        # [T403, #1231; confirmed: opengoal2 98663526, news.pas, `main_menu_loop` 000E:7439; GOAL.HLP: "Hit F2 on the main screen"] Space opens
+        # the squad and F2 the manager's name, and both leave the cursor where it is, so that Enter after them is still the option the
+        # player was on. The two keys stand on their options, not on the bar.
+        for binding in self.bindings:
+            if binding.keys in ((Qt.Key.Key_Space,), (Qt.Key.Key_F2,)):
+                binding.shown = False
+                binding.handler = lambda run=self.select_squad if binding.keys[0] == Qt.Key.Key_Space else self.rename: (
+                    None if self.naming else run())
+        self._refresh_bar()
         self.strip = None
         self.size_roster(GridStrip.PAGE)
 

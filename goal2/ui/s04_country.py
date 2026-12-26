@@ -34,6 +34,7 @@ from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from goal2.desktop.native_countries import GROUP, native_countries, native_first_match, ordered
 from goal2.game.country_card import NOT_DECODED, card as country_card
+from goal2.game import difficulty
 from goal2.game.identities import MANAGER_MAX
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellLineField, CellTableRow, key_values
@@ -54,6 +55,7 @@ BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 3
 # under the block, as the original's country screen does. S07 keeps the bar and the shared 25 rows until its card is
 # compressed to fit a block of its own.
 COUNTRY_ROWS = theme.ROWS - 2
+LEVEL = "level of difficulty :"
 CARD_AT = 5   # [confirmed: country-select.png] the corner block's rows: the card starts under them
 LIST_WIDTH = 390     # [designed: owner #598] the list's width in pixels on the screens not yet on the grid (the standalone friendly's, goal2/ui/friendly.py)
 LIST_COLS, RANK_COLS = 29, 4
@@ -479,6 +481,11 @@ class CountryScreen(Screen):
         self.browse_hint = FittedCellLabel(BROWSE_HINT, "hint")
         self.browse_hint.setStyleSheet(f"color: {theme.KEY_HINT};")
         body.put(self.browse_hint, 13, 2, 47)
+        # [confirmed: t156-005-country-holland.png] the level of difficulty under the cue, its word on the highlight bar [T403, #1224]
+        label = body.text(LEVEL, "value", 13, 4, len(LEVEL))
+        label.setStyleSheet(f"color: {theme.VALUE};")
+        self.level = body.text("", "value", 13 + len(LEVEL) + 1, 4, 10)
+        self.level.setStyleSheet(f"color: #000000; background: {theme.HIGHLIGHT};")
         # [designed: #679, T275] The compact rank cue leaves the full list and name panel below it.
         self.rank_hint = FittedCellLabel("Ins swaps world/continental", "hint")
         self.rank_hint.setStyleSheet(f"color: {theme.KEY_HINT};")
@@ -526,6 +533,9 @@ class CountryScreen(Screen):
             row.set_cells([country_name, str(inside if self.continental else w)])
             self.shirt_swatches[i].set_colour(self.primary_shirts[n])
             row.set_on(start + i == self.index)
+        word = difficulty.level(world, within, continent)
+        self.level.setText(word)
+        self.area.move(self.level, 13 + len(LEVEL) + 1, 4, len(word))
         self.group_note.setText(f"{start + GROUP} of {len(self.order)} · ←→ next group")
         self._show_card()
         self.prompt.setText("Player 1 · type your manager's name" if self.naming else "Player 1 · choose your country")

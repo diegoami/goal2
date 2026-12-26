@@ -66,7 +66,7 @@ class HistoryScreen(Screen):
         self.corner = CornerBlock()
         body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
         self.stencil = StencilTitle("History", TITLE_ROWS, columns=TITLE_COLS)
-        body.put(self.stencil, TITLE_AT, RECORDS[1] + 1, TITLE_COLS, TITLE_ROWS)
+        body.put(self.stencil, TITLE_AT, RECORDS[1] + 1, TITLE_COLS, TITLE_ROWS + 1)   # [T403] a row for the tail of its `y`
         self._build_panels(body)
 
     def _build_panels(self, body):

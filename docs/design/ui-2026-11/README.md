@@ -327,7 +327,8 @@ changing its 14-character limit or the game rules.
   name entry.
 - [designed: owner playtest, T370] The native desk lists occupied extra squad places below the other reserves.
   The navigation cue uses two lines when the roster has more than twenty players.
-- **Actions**: **↑↓** option, **Enter** open it; **Space** select squad; **T** team tactics; **F1** help,
+- **Actions**: **↑↓** option, **Enter** open it; **Space** select squad and **F2** the manager's name, both without moving the cursor
+  [confirmed: opengoal2 98663526, `main_menu_loop` 000E:7439; T403]; **T** team tactics; **F1** help,
   **F3** load a saved goal, **F4** load a saved summary, **F7** save, **F10** quit; *next player* with more
   than one manager.
 - **Cursor**: starts on *team info*, as the original's (T156-R1 step 13). *play next game* is the last option;
@@ -500,6 +501,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   band with its host: `QUALIFYING` and Finals' `FINALS` in yellow on its sixth row. A continental competition keeps its
   two-line banner. [measured: T208's density check, 2026-12-06] The bracket has empty
   quarters as the original's has (7 of 16 tiles under 1.5 % on m244-world-finals-bracket.png and on the rebuild's).
+- [confirmed: t156-229, t156-230; opengoal2 98663526, 1771:9028, 91CE, 937C; T403] Before the finals, **Finals** is the empty table of each group
+  there will be, and **Championship** the bracket with its first places by name (`winner:group A`, `second:group B`).
 - **Actions**: **↑↓** group, **Space** continent, **←→** display, **Esc** desk. Read only. [designed: T242]
   [confirmed: T170by, T111/T113 original keys, 1771:969C–96BD] In the native view **Ins** switches the saved
   competition after the first cycle. It keeps the selected display and names the competition it will open.

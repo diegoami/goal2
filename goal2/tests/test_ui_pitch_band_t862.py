@@ -7,7 +7,7 @@ The claims it protects, each against the original's captures (docs/original-game
   large blocky digits at the right, line-art and not type.
 - **No dead region** above the key line: the pitch and the commentary reach the body's last row, and the rows over the key
   line carry ink across the pitch.
-- **The key line** reads as the original's (`↑↓ display ↔ speed»»»»»» R result Space commentary F9 ♫ Esc bench`), the speed's
+- **The key line** reads as the original's (`↑↓ display ←→ speed»»»»»» R result Space commentary F9 ♫ Esc bench`), the speed's
   chevrons in its caption.
 - **S18's stops sit on the key line** (t156-067-substitution-opportunity.png, t156-149-opponent-substitution.png,
   t156-175-replay-prompt.png): across the foot of the screen, never over the pitch's field or the top band; a notice is a grey
@@ -194,13 +194,13 @@ class PitchBand(GridBase):
         screen = self.screen()
         markers = screen.controller.display.speed_markers()
         texts = screen.key_texts()
-        for expected in ((("↑", "↓"), "display"), (("↔",), "speed" + markers), (("R",), "result"),
+        for expected in ((("↑", "↓"), "display"), (("←", "→"), "speed" + markers), (("R",), "result"),
                          (("Space",), "commentary"), (("F9",), "♫"), (("Esc",), "bench")):
             self.assertIn(expected, texts)
         screen.step_speed(-1)
         slower = screen.controller.display.speed_markers()
         self.assertNotEqual(slower, markers)
-        self.assertIn((("↔",), "speed" + slower), screen.key_texts())
+        self.assertIn((("←", "→"), "speed" + slower), screen.key_texts())
         drawn = [w.text() for w in screen.key_bar.findChildren(QLabel, "keyLabel")]
         self.assertIn("speed" + slower, drawn, "the bar redraws the caption")
         frame = next(f for f in screen.findChildren(Frame) if f.label == "commentary")

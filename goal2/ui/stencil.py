@@ -125,6 +125,14 @@ GLYPHS["·"] = (0.2, (((0.1, 0.56), (0.1, 0.68)),))
 GLYPHS[" "] = (SPACE, ())
 
 
+TAIL = max(y for _, strokes in GLYPHS.values() for stroke in strokes for _, y in stroke) - 1   # what hangs under the baseline
+SHORT_TAIL = TAIL / 2   # [designed: T403] in a title without a row to spare: still a tail, and the letters keep most of their height
+
+
+def has_tail(text: str) -> bool:
+    return any(y > 1.05 for char in text for stroke in GLYPHS.get(char, GLYPHS["-"])[1] for _, y in stroke)
+
+
 def advance(char: str) -> float:
     """A glyph's width in units of the capitals' height, and the gap after it."""
     width, _ = GLYPHS.get(char, GLYPHS["-"])
@@ -143,6 +151,8 @@ class StencilTitle(QWidget):
     is the room the title has, and a title too wide for it is drawn shorter rather than clipped. `colour` is the
     line-art's: the usual title colour is the body's near-white. Centered titles align their ink within the
     allotted width.
+    [designed: T403, #1227] The tails of `g`, `p` and `y` hang under the rows: a title placed in one row more than `rows` has room for
+    them. Without that row the title is drawn a little shorter with short tails, never cut at the baseline.
     """
 
     def __init__(self, text: str, rows: int = 4, *, columns: int | None = None, colour: str | None = None,
@@ -174,6 +184,9 @@ class StencilTitle(QWidget):
             room = self.columns * cell_w(self)
             if width > room:   # a title too wide for its room is drawn shorter, never clipped
                 height, width = height * room / width, room
+        if has_tail(self.text) and height * (1 + TAIL) > self.height() + 1:
+            low = min(height, self.height() / (1 + SHORT_TAIL))
+            height, width = low, width * low / height
         left = (self.width() - width) / 2 if self.centered else 0
         return QRectF(left, 0, width, height)
 
@@ -185,12 +198,14 @@ class StencilTitle(QWidget):
         pen = max(1, round(cell_w(self) / 9))
         unit = box.height() - pen
         painter.translate(box.left() + pen / 2, pen / 2)
+        short = box.height() * (1 + TAIL) > self.height() + 1
         painter.setPen(QPen(QColor(self.colour), pen))
         x = 0.0
         for char in self.text:
             width, strokes = GLYPHS.get(char, GLYPHS["-"])
             for stroke in strokes:
-                painter.drawPolyline([QPointF((x + px * CONDENSE) * unit, py * unit) for px, py in stroke])
+                painter.drawPolyline([QPointF((x + px * CONDENSE) * unit, (1 + (py - 1) * SHORT_TAIL / TAIL if short and py > 1 else py) * unit)
+                                      for px, py in stroke])
             x += (width + (SPACE if char == " " else GAP)) * CONDENSE
         painter.end()
 
