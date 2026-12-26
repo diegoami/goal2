@@ -34,7 +34,7 @@ const [url, goalDat, pictures] = process.argv.slice(2);
     await page.waitForSelector(".card");
     seen.first = await page.$$eval("[data-country]", rows => rows.map(row => row.dataset.country));
     await page.keyboard.press("Insert");
-    seen.kept = await page.textContent("[data-country].on");
+    seen.kept = await page.$eval("[data-country].on", row => row.dataset.country);
     await page.keyboard.press("Insert");
     await page.click("[data-country=Holland]");
     await page.waitForFunction(() => document.querySelector(".card")?.textContent.includes("Holland"));

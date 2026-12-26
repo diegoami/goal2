@@ -133,6 +133,9 @@ class Captures(unittest.TestCase):
         head = [(row, col) for row in range(6) for col in range(63)]
         self.assertEqual(differences("m244-team-info-2030.png", panels.countries(), head), [])
         self.assertEqual(differences("m244-team-info-players-2030.png", panels.players(), head), [])
+        said = {(row, col + i) for row, col, cols in (panels.SELECT_PLAYER, panels.SELECT_LEVEL) for i in range(cols)}
+        for name in ("t156-005-country-holland.png", "country-select-name-entry.png"):
+            self.assertEqual(differences(name, panels.select(), [place for place in head if place not in said]), [], name)
         live = {(row, panels.LIST_AT + col) for row in range(7, 23) for col in range(15)} | {(row, col + i) for row, col, cols in panels.LIST_ORDER.values() for i in range(cols)}
         places = [(row, col) for row in range(24) for col in range(panels.STRIP_AT, 90) if (row, col) not in live]
         self.assertEqual(differences("m244-team-info-2030.png", panels.countries(), places, lambda row, col: (row, col - 10)), [])

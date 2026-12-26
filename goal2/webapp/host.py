@@ -111,12 +111,15 @@ class Host:
         """S04's list for the clock's `year`: both orders and the shirts. `now` is the page's local time, ISO, the career's clock."""
         from goal2.desktop.native_countries import GROUP, native_countries, ordered
         from goal2.game import native_new_game
+        from goal2.game.difficulty import level
+        from goal2.ui.panels import CONTINENT_COLOUR
         self.clock = native_new_game.clock(self._start_year(year), datetime.datetime.fromisoformat(now))
         self.worlds = {}
         image = self._world(None)
         rows = native_countries(image)
         shirts = [image.rd(SHIRTS + 3 * row[0], 1) for row in rows]
-        return {"group": GROUP, "countries": [dict(number=row[0], name=row[1], world=row[2], continental=row[4], shirt=shirt)
+        return {"group": GROUP, "countries": [dict(number=row[0], name=row[1], world=row[2], continental=row[4], shirt=shirt,
+                                                    colour=CONTINENT_COLOUR[row[3]], level=level(row[2], row[4], row[3]))
                                               for row, shirt in zip(rows, shirts)],
                 "by_world": [row[0] for row in ordered(rows, False)], "by_continent": [row[0] for row in ordered(rows, True)]}
 

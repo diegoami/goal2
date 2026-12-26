@@ -278,7 +278,7 @@ class CardValues:
         self.values, self.labels = values, dict.fromkeys(values, True)
 
     def text(self):
-        return " ".join(f"{name} {value.text()}" for name, value in self.values.items())
+        return " · ".join(f"{name} {value.text()}" for name, value in self.values.items())
 
     def setVisible(self, on):
         for value in self.values.values():
@@ -414,7 +414,7 @@ class PanelCard(PanelPage):
 
 
 class TeamBars:
-    """The four lines' bars of the team's card, as `country_parts.CellLineBars`: `panel` is what they show, None leaves the blocks unlit."""
+    """The four lines' bars of the team's card, as the bars of `panels.TEAM_SKILLS`: `panel` is what they show, None leaves the blocks unlit."""
 
     def __init__(self, page, row):
         self.panel = None
@@ -444,7 +444,7 @@ class TeamBars:
 
 
 class TeamTraits:
-    """The team's characteristics: a word over its bar, as `country_parts.CellCharacteristics`; `grid` is what each row's 16 cells show, (character, lit)."""
+    """The team's characteristics: a word over its bar; `grid` is what each row's 16 cells show, (character, lit)."""
 
     def __init__(self, page):
         self.page, self.panel, self.grid, self.ink = page, None, [], 15

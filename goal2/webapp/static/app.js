@@ -1,8 +1,8 @@
 // [designed: T393, #1130] The web app's screens and their keys. Each screen is drawn on the 90 x 28 grid as goal2/ui draws it (docs/ui.md); what it
 // shows comes from host.py. A screen is a function that draws the page and returns its keys: [{ keys, caption, words, run, enter }].
 import { desk } from "./career.js";
-import { COLS, corner, dos, fit, frame, page, put, rule, runs, setGlyphs, setPanels, strips, text, traits } from "./grid.js";
-import { bulletin, desktopApp, downloadLink, question } from "./parts.js";
+import { COLS, corner, countryList, dos, fit, frame, page, panels, put, rule, runs, setGlyphs, setPanels, sheet, text } from "./grid.js";
+import { bulletin, desktopApp, downloadLink, question, say, teamCard } from "./parts.js";
 import { HANG_ON, ask, broken, busy, enter, key, load, savedGames, show, store, when } from "./shell.js";
 
 // -- S01 and S02 -------------------------------------------------------------------------------------------------
@@ -187,44 +187,6 @@ function managers(year = String(new Date().getFullYear()), chosen = 1, note = ""
 }
 
 // -- S04 ---------------------------------------------------------------------------------------------------------
-/** The country card, as goal2/ui/s04_country.py's RuledCountryCard places it. */
-function countryCard(card) {
-  const box = put(page, "section", 0, 5, 60, 21, "card"), LEFT = 33, AT = 34, RIGHT = 26, SUB = 16;
-  for (const [col, width] of [[0, 2], [33.5, 2], [60 - 0.125, 2]]) Object.assign(put(box, "div", col, 0.5, 1, 20.5).style, { width: `${width}px`, background: "var(--frame-dark)" });
-  Object.assign(put(box, "div", 0, 21, 60, 1).style, { height: "2px", background: "var(--frame-dark)", marginTop: "-2px" });
-  const left = (label, row) => rule(box, label, 0.125, row, LEFT), right = (label, row) => rule(box, label, AT, row, RIGHT - 0.125, true);
-  const pair = (label, value, row, col = SUB, gap = 1) => { text(box, label, "label", col, row); text(box, value, "bright", col + label.length + gap, row); };
-  left("team", 0); text(box, card.name, "bright", 0.125, 1); pair("status", card.status, 1);
-  left("manager", 2); text(box, card.manager, "bright", 0.125, 3); pair("skill", card.skill, 3);
-  left("ranking now top", 4);
-  [["World", card.world, card.top_world], [card.continent, card.continental, card.top_continental]].forEach(([name, now, top], i) => {
-    text(box, name, "label", 0.125, 5 + i); text(box, now, "bright right", 7, 5 + i, 3); text(box, top, "bright right", 11, 5 + i, 3);
-  });
-  pair("formation", card.formation, 5);
-  text(box, "strips", "label", SUB, 6);
-  strips(box, card.strips, SUB + 10, 6);
-  left("line-up", 7);
-  runs(box, card.eleven.map(([code, line]) => [`${code} `, line]), 0.125, 8, LEFT - 1);
-  left("skills", 9);
-  card.skills.forEach(([name, cells], i) => {
-    rule(box, name, 0.125, 10 + i, 8).firstChild.className = "label";
-    const bar = put(box, "div", 8, 10 + i, 25, 1, "bar");
-    Object.assign(bar.style, { height: "18px", marginTop: "7px" });
-    bar.append(Object.assign(document.createElement("i"), { style: `width: ${cells * 4}%` }));
-    bar.setAttribute("role", "img");
-    bar.setAttribute("aria-label", `${name} ${cells} of 25`);
-  });
-  const line = ([name, value], row) => {
-    rule(box, name, AT + 0.25, row, RIGHT - 0.5).firstChild.className = "label";
-    text(box, value, "bright", 60 - value.length - 0.125, row).style.background = "var(--ground)";
-  };
-  right("tactics", 0); right("team tactics", 1); card.team_tactics.forEach((row, i) => line(row, 2 + i));
-  right("player defaults", 5); card.player_defaults.forEach((row, i) => line(row, 6 + i));
-  right("characteristics", 11);
-  runs(box, card.averages.flatMap(([name, value]) => [[`${name} `, "label"], [`${value}   `, "value"]]), AT + 0.25, 12, RIGHT - 1);
-  traits(box, card.characteristics, AT + 0.25, 13);
-}
-
 function countries(list) {
   const byNumber = new Map(list.countries.map(country => [country.number, country])), cards = new Map();
   let continental = true, order = list.by_continent, index = 0, name = null, note = "", error = false, timer;
@@ -233,8 +195,8 @@ function countries(list) {
   const group = by => () => { const page = Math.min(order.length / list.group - 1, Math.max(0, Math.floor(index / list.group) + by)); index = page * list.group + index % list.group; draw(); };
   const other = () => { const number = order[index]; continental = !continental; order = continental ? list.by_continent : list.by_world; index = order.indexOf(number); draw(); };
   const begin = () => {
-    if (!name.trim()) { note = "Type the manager's name.\nEnter: start · Esc: cancel\n14 characters maximum"; error = true; return draw(); }
-    note = `${HANG_ON}:\nstarting the career…`; error = false; draw();
+    if (!name.trim()) { note = "Type the manager's name first (maximum 14). Enter: start · Esc: cancel"; error = true; return draw(); }
+    note = `${HANG_ON}: starting the career…`; error = false; draw();
     busy(async () => { const { pages } = await ask("start", { country: chosen().number, name }); bulletin(pages, () => desk(leave)); }, why => { note = why.message; error = true; draw(); });
   };
   /** The card of the highlighted country: asked for once it has been highlighted for a moment, and kept. */
@@ -242,40 +204,35 @@ function countries(list) {
     const number = chosen().number;
     if (cards.has(number)) {
       const known = cards.get(number);
-      text(page, `first: ${known.first}`, "", 13, 1, 76);
-      return countryCard(known);
+      runs(page, [["line-up ", ""], ...known.eleven.map(([code, line]) => [`${code} `, line])], 0, 24, 40);
+      if (name === null && !note) text(page, `first: ${known.first}`, "", 0, 25);
+      return teamCard({ ...known, country: known.name, tactics: [...known.team_tactics, ...known.player_defaults].map(([one, word]) => ({ name: one, word })) }, { own: false });
     }
-    text(page, `${chosen().name}…`, "", 1, 6);
+    text(page, `${chosen().name}…`, "", 1, 7);
     clearTimeout(timer);
     timer = setTimeout(() => ask("card", { country: number }).then(answer => { cards.set(number, answer); if (page.dataset.screen === "country" && chosen().number === number) draw(); }, broken), 120);
   }
   function draw() {
     const naming = name !== null, from = Math.floor(index / list.group) * list.group;
     show("country", () => {
-      corner();
-      text(page, naming ? "Player 1 · type your manager's name" : "Player 1 · choose your country", naming ? "value" : "", 13, 0);
-      if (!naming) text(page, "Use ←→↑↓ to browse, then Enter to select", "hint", 13, 2);
-      text(page, "Primary shirt colour", "heading", 65, 0);
-      const box = frame(page, continental ? "continental rank" : "world rank", 61, 3, 29, 18);
-      order.slice(from, from + list.group).forEach((number, i) => {
-        const country = byNumber.get(number), row = put(box, "button", 0.125, 1 + i, 28.75, 1, from + i === index ? "on" : "bright");
-        row.dataset.country = country.name;
-        const shirt = put(row, "i", 0.4, 0.25, 1, 1);
-        Object.assign(shirt.style, { width: "12px", height: "14px", background: dos(country.shirt), border: "1px solid var(--text-normal)" });
-        text(row, country.name, "", 1.8, 0, 20);
-        text(row, continental ? country.continental : country.world, "right", 24, 0, 4.6);
-        row.tabIndex = -1;
-        row.onclick = () => { if (!naming) { index = from + i; draw(); } };
+      const [player, level, [rankAt, rankCols], shirtAt, field_] = panels.places.select, seen = order.slice(from, from + list.group).map(number => byNumber.get(number));
+      sheet(page, "select");
+      text(page, "1", "on", player[1], player[0], 1);
+      text(page, chosen().level, "on", level[1], level[0]);
+      countryList(page, seen.map(country => [country.name, country.colour]), { on: index - from, continental, choose: i => { if (!naming) { index = from + i; draw(); } } });
+      seen.forEach((country, i) => {
+        const row = panels.places.countries[0] + i;
+        text(page, continental ? country.continental : country.world, "right", rankAt, row, rankCols);
+        Object.assign(put(page, "i", shirtAt + 0.6, row + 0.3, 1, 1).style, { width: "12px", height: "14px", background: dos(country.shirt), border: "1px solid var(--text-normal)" });
       });
-      text(box, `${from + list.group} of ${order.length} · ←→ next group`, "", 0.125, 17);
-      frame(page, naming ? "type your name" : "manager's name", 61, 21, 29, 5);
-      if (naming) {
-        const field = text(page, name || " ", "on", 61.25, 22, 28.5);
-        field.id = "name";
-        text(page, `${name.length} / 14`, "on right", 82, 22, 7.75);
-      }
-      text(page, note || (naming ? "Type your name.\nEnter: start career\nEsc: choose country" : "Choose a country, then\nEnter to enter your name."), `wrap ${error ? "bad" : ""}`, 61.25, naming ? 23 : 22, 28.5, 3);
+      text(page, `${from + 1}–${from + list.group} of ${order.length}`, "", panels.places.countries[1], 24);
+      const words = note || (naming ? "Type your name (maximum 14). Enter: start career · Esc: choose country" : "");
+      if (words) say(words, error ? "bad" : "value", 0, 25, panels.places.strip[0] - 1, 1);
       card();
+      if (naming) {
+        const field = text(page, name.padEnd(field_[2]), "on", field_[1], field_[0], field_[2]);
+        field.id = "name"; field.style.whiteSpace = "pre";
+      }
       if (naming) return [key([], "Backspace", "erase", () => type("Backspace"), { top: true }), key("Escape", "Esc", "cancel name", () => { name = null; note = ""; error = false; draw(); }), enter("Start the career", begin)];
       return [key([], "↑↓", "country", null, { top: true }), key("ArrowUp", "", "", move(-1)), key("ArrowDown", "", "", move(1)), key("ArrowLeft", "", "", group(-1)), key("ArrowRight", "", "", group(1)),
         key([], "←→", "group of 16", null, { top: true }), key("Insert", "Ins", "world / continental rank", other, { top: true }),
