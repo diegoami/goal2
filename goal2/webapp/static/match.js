@@ -143,15 +143,18 @@ function choose({ players, current, available, title, words, wait, verb, side, t
     clearTimeout(timer);
     if (!takers) timer = setTimeout(give, WAIT, null);
     show("choose", () => {
-      corner();
-      const box = put(page, "section", 14, 0, 55, 5, "box");
-      text(box, title, "", 1, 0, 53); text(box, words, "value", 1, 1, 53); text(box, wait, "wrap", 1, 2, 53, 2);
+      // [designed: owner, 2026-12-26, #1241; T413; confirmed: t156-043-captain.png, m244-shootout-order.png] the eleven under the match's band, whose frame says what
+      // the match waits for [designed: #523]; for a shoot-out the eleven over the order of the kicks
+      const [first, orderRow, countryAt] = panels.places.choose, row = 1;
+      sheet(page, takers ? "order" : "choose");
+      if (takers) { text(page, words, "value", 16, 24); text(page, wait, "", 16, 25); } else {
+        const [rows, nameAt, , kindAt] = panels.places.band;
+        title.split(" v ").forEach((name, i) => text(page, name.toUpperCase(), "bright written", nameAt, rows[i]));
+        text(page, words, "value", kindAt + 1, 1, 44); text(page, wait, "wrap", kindAt + 1, 2, 44, 2);
+      }
       playerCard(players[on]);
-      roster(side, players.map(player => [player.full_name, player.code, player.line]), { row: takers ? 0 : 11, current: on, choose: i => i === on ? press() : go(i) });
-      if (takers) {
-        const order = frame(page, "kick order", 70, 13, 20, 1 + takers);
-        for (let i = 0; i < takers; i++) text(order, `${i + 1} ${players.find(player => player.player === picks[i])?.full_name ?? ""}`, "value cut", 1, 1 + i, 18.5);
-      } else text(page, "Use ↑↓ to move", "hint", 71, 24);
+      squadStrip(page, side, players.map(player => [player.code, player.line, player.full_name]), { on, first: takers ? row : first, country: takers ? [24, 0] : countryAt, choose: i => i === on ? press() : go(i) });
+      picks.forEach((pick, i) => { const player = players.find(one => one.player === pick); text(page, player.full_name, player.line, panels.places.strip[1], orderRow + i, 12); });
       return [key("ArrowUp", "", "", () => go(on - 1)), key("ArrowDown", "", "", () => go(on + 1)), key([], "↑↓", "player"), key("c", "C", takers ? "fill remaining" : "computer select", () => give(takers ? picks : null)),
         ...takers ? [key("Escape", "Esc", "undo a pick", () => { picks.pop(); draw(); })] : [], enter(verb, press)];
     });
@@ -331,7 +334,7 @@ function pitch(match, back) {
     if (context === "substitution_opportunity") return offer(stop);
     if (context === "set_piece" || context === "shootout_order") {
       const order = context === "shootout_order", words = order ? "Choose your penalty takers" : `Choose your ${stop.what} taker`;
-      return choose({ ...stop, title: order ? "Penalty shoot-out" : kind, words, side: own_side, takers: order ? stop.takers : 0, wait: order ? `Pick ${stop.takers} takers in order.` : "No key for 10 s: play on with the current taker.",
+      return choose({ ...stop, title: order ? "Penalty shoot-out" : `${names[HOME]} v ${names[away]}`, words, side: own_side, takers: order ? stop.takers : 0, wait: order ? `Pick ${stop.takers} takers in order.` : "No key for 10 s: play on with the current taker.",
         verb: order ? "Add to the order" : `${stop.what[0].toUpperCase()}${stop.what.slice(1)} taker` }, value => order ? reply(stop, "order", { order: value }) : reply(stop, "taker", { player: value }));
     }
     const phase = stop.board.phase, row = word => Math.max(0, stop.players.findIndex(player => player?.player === word));
@@ -439,7 +442,7 @@ function bench(stop, side, { menu: up, play, board, edit, own, words, on }) {
   }
   function draw() {
     show("bench", () => {
-      squadron(stop, side, on, { marks: { [first]: "*" }, choose: i => i === on ? press() : go(i) });
+      squadron(stop, side, on, { marks: { [first]: "chosen", ...Object.fromEntries(players.flatMap((player, i) => player?.hurt ? [[i, "injured"]] : [])) }, choose: i => i === on ? press() : go(i) });
       benchMode(stop, mode);
       playerCard(players[on]);
       text(page, `${TIMES[stop.board.phase].toLowerCase()} · ${stop.minute}′ · ${stop.teams[0].country} ${stop.score[HOME]}-${stop.score[away]} ${stop.teams[1].country}`, "", 0, 24);

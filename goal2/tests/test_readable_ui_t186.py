@@ -31,8 +31,7 @@ class Readable(unittest.TestCase):
         self.bench.refresh()
         row=self.bench.strip.rows[1]
         # [designed: owner playtest, #754] Status is separate so names and all twenty baselines stay aligned.
-        self.assertIn('I',row.cells[1].text())
-        self.assertIn('I injured',self.bench.strip.legend.text())
+        self.assertEqual((self.bench.strip.marks[1].text(),self.bench.strip.marks[1].attribute),('injured',12))
         self.assertIn('INJURED',row.accessibleName())
         self.assertIn('INJURED',self.bench.card.readiness.text())
         for cell in row.cells:

@@ -110,18 +110,19 @@ export function banner(parent, { kind, year, phase, title }) {
 }
 
 /** The list in the sheet's frame at the right [confirmed: 1771:4859]: `rows` of [code, line, name], null for an empty place; the eleven above the rule, or a page of
-    the `pool`. The name of the row `on` is lit; `marks` stand before a name; `choose(i)` answers a click. */
-export function squadStrip(parent, heading, rows, { on = -1, pool = false, marks = [], choose } = {}) {
+    the `pool`. The name of the row `on` is lit; `marks`, a word each, stand beside the list; `choose(i)` answers a click.
+    `first`: the first man's row; `country`: where its name stands. */
+export function squadStrip(parent, heading, rows, { on = -1, pool = false, marks = [], choose, first = 2, country = [0, panels.places.strip[1]] } = {}) {
   const [, name, code] = panels.places.strip;
-  (pool ? text(parent, heading, "value", name, 0) : named(parent, heading, 15, name, 0)).id = "list";
+  (pool ? text(parent, heading, "value", name, 0) : named(parent, heading, 15, country[1], country[0])).id = "list";
   rows.forEach((player, i) => {
-    const row = put(parent, "button", name, i + 2 + (!pool && i > 10), code - name + 1, 1, player?.[1] ?? "");
+    const row = put(parent, "button", name, i + first + (!pool && i > 10), code - name + 1, 1, player?.[1] ?? "");
     row.tabIndex = -1;
     row.dataset.row = i;
     if (i === on) row.ariaCurrent = "true";
     text(row, player?.[2] ?? "Empty place", i === on ? "on" : "", 0, 0, 12);
     if (player) text(row, player[0], "", code - name, 0);
-    if (marks[i]) text(row, marks[i], "value", -1, 0);
+    if (marks[i]) text(row, marks[i], "value right", -10, 0, 8);          // beside the list, in the columns the original's page does not have
     if (choose) row.onclick = () => choose(i);
   });
 }

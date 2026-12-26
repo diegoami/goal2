@@ -12,7 +12,7 @@ from goal2.ui import theme
 from goal2.ui.native_review import NativeReviewScreen, ReviewButton
 from goal2.ui.pitch import HOME
 from goal2.ui.s15_match_menu import MenuScreen
-from goal2.ui.s19_bench import (MAKE_NOW, MAKE_NOW_GREEN, NO_MORE, UNLIMITED, VIEW,
+from goal2.ui.s19_bench import (MAKE_NOW, MAKE_NOW_GREEN, MARKED, NO_MORE, OFF, ON, UNLIMITED, VIEW,
                                BenchAnswer, build_bench_layout)
 from goal2.ui.squad_card import colour, last_on_the_bar
 
@@ -236,7 +236,6 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
         self.body, self.roster, self.status = self.area, self.strip, self.note
         self.player, self.name_line = self.card.name, self.card.name_line
         self.budget = self.counter
-        self.card.hide()
         self.roster.hide()
 
     def build_controls(self):
@@ -339,8 +338,9 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
 
     def show_player(self):
         word = self.players[self.row]
-        self.card.setVisible(bool(word))
-        if word:
+        if not word:
+            self.card.set_card(None)
+        else:
             self.card.set_card(stopped_card(self.state, self.data, self.snapshot, word))
 
     def show_roster(self, heading):
@@ -351,12 +351,12 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
         marks = {}
         if managed:
             if self._last_swap:
-                marks = {i: '^' if word == self._last_swap['on'] else 'v'
+                marks = {i: ON if word == self._last_swap['on'] else OFF
                          for i, word in enumerate(self.players)
                          if word in (self._last_swap['on'], self._last_swap['off'])}
             selected = self.outgoing or self.incoming
             if selected in self.players:
-                marks[self.players.index(selected)] = '*'
+                marks[self.players.index(selected)] = MARKED
         rows = [(code, line, f'{self.data.player_initials[word]} {label}' if word else label)
                 for word, (code, line, label) in zip(self.players, self.roster_rows())]
         self.roster.show_rows(heading, rows, self.row, injured=injured, marks=marks)

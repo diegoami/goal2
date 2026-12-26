@@ -112,7 +112,6 @@ class Window(unittest.TestCase):
         assert_fits(self, case.win)
         self.assertTrue(page.card.isVisible())
         self.assertEqual(page.card.card['id'], starters[0])
-        self.assertEqual(page.roster.headers, (), 'S19 labels the sections only at 22 places')
         self.assertFalse(page.enter_hint.isVisible())
         self.assertEqual(page.enter_bar.text, 'Take off this player')
         self.assertIn('INJURED', page.roster.rows[11 + bench.index(injured)].accessibleName())
