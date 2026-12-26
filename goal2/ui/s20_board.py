@@ -48,6 +48,9 @@ TIMES = {"half": "HALF TIME", "extra": "EXTRA TIME", "full": "FULL TIME",
 BAR_SCALE = "┌───┬───┬───50───┬───┬───┐"
 
 
+# keys that are no key of their own: they gave the original's ReadKey nothing
+MODIFIERS = {Qt.Key.Key_Shift, Qt.Key.Key_Control, Qt.Key.Key_Alt, Qt.Key.Key_AltGr, Qt.Key.Key_Meta, Qt.Key.Key_CapsLock,
+             Qt.Key.Key_NumLock, Qt.Key.Key_ScrollLock, Qt.Key.Key_unknown}
 NOT_YET = "at full time"   # what a counter the route has only at the final whistle says before it [designed: T167]
 
 
@@ -56,12 +59,16 @@ class BoardScreen(Screen):
     escape_text = "bench"
     shows_title_bar = False   # [designed: #673, T260]
 
-    def __init__(self, window, model, names, kind, phase, data, onward, kits, bench=None, save_summary=False):
+    def __init__(self, window, model, names, kind, phase, data, onward, kits, bench=None, save_summary=False, any_key=None,
+                 onward_text="Continue"):
         """`names`: the countries as [team 0, team 1]; `kind`: FRIENDLY, QUALIFYING…; `phase`: half, extra, full, stop, pause;
         `kits`: the match's kits (goal2/ui/kits.py), each name in its side's shirt, as the original's board
         [confirmed: t156-192-fulltime-board.png, Norway light red and Holland white; #583]; `bench`: what Esc opens
-        (S19), None where there is no bench (Esc then continues)."""
-        self.escape_text = "bench" if bench is not None else "continue"
+        (S19), None where there is no bench (Esc then continues); `any_key`: what any key but Enter and Esc does."""
+        # [T401; confirmed: opengoal2 98663526, `run_match` 0791:F1F6, `if last_key in [#13, #27]`] At full time Enter and Esc open the match menu
+        # and every other key goes on without it; at the half time of a computer match too (0791:9A32).
+        self.any_key = any_key
+        self.escape_text = "bench" if bench is not None else onward_text.lower()
         super().__init__(window)
         self.model, self.data, self.onward, self.phase, self.bench = model, data, onward, phase, bench
         self.countries, self.kind, self.kits = list(names), kind, kits
@@ -69,7 +76,9 @@ class BoardScreen(Screen):
         home, away = HOME, 1 - HOME
         self.title = f"match statistics · {names[home]} v {names[away]} · {TIMES[phase].lower()}"
         self.name_label.setText(self.title)
-        self.set_enter("Continue", self.go_on)
+        self.set_enter(onward_text, self.go_on)
+        if any_key is not None:
+            self.bind((), "continue", None, captions=("any other key",))
         # [designed: owner, #667; T213] The score and man of the match over the scorers and the complete original board.
         from goal2.ui.cells import Cells, CellPara
         from goal2.ui.cell_parts import CellTableRow
@@ -221,6 +230,14 @@ class BoardScreen(Screen):
     def go_on(self):
         if not self.save_summary:
             return self.onward(None)
+
+    def handle_key(self, key):
+        if super().handle_key(key):
+            return True
+        if self.any_key is None or self.save_summary or key in MODIFIERS:
+            return False
+        self.any_key()
+        return True
 
     def escape(self):
         """Esc: the bench (S19), else continue."""

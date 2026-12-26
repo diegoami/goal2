@@ -19,7 +19,7 @@ from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
 from goal2.ui.cells import Cells
 from goal2.ui.country_parts import framed
-from goal2.ui.s12_tournament import BANNER_COLS, DISPLAYS, TABS_AT, TournamentScreen
+from goal2.ui.s12_tournament import BANNER_COLS, DISPLAYS, TABS, TABS_AT, TournamentScreen
 
 
 BRACKET_COLS = 88
@@ -36,11 +36,40 @@ BRACKET_PALETTE = {CYAN: theme.HEADING, GOLD: theme.VALUE, GREY: theme.FRAME_DAR
 class NativeTournamentScreen(TournamentScreen):
     GRID = True
 
-    def __init__(self, window, model):
+    def __init__(self, window, model, *, after=None, onward=None):
+        """`after` (the two countries of a match) and `onward`: the page the original shows after a competitive match. [T401, #1221;
+        confirmed: opengoal2 98663526, `show_updated_group_tables` 0791:E929 and `competition_table_view` 1771:958D with `browsing` 0;
+        t156-316] The table of that match's group, the bracket in the knockout rounds, without the selectors; any key goes on."""
         self.current_competition = model
+        self.onward = onward
         self.finals_view = model.finals()
         self._bracket = None   # the Championship display's bracket, as the last _show found it
         super().__init__(window, model)
+        if after is not None:
+            self._show_group_of(after)
+        if onward is not None:
+            self.bindings = [b for b in self.bindings if b.keys == (Qt.Key.Key_F1,)]
+            self.bind((), 'continue', None, captions=('any key',))
+            self.set_enter('Continue', onward)
+            self._show()
+
+    def _show_group_of(self, countries):
+        groups = (self._group_view() or {'groups': ()})['groups'] if self.display != 2 else ()
+        for group in groups:
+            if {row['country'] for row in group['rows']} >= set(countries):
+                self.tab = next(i for i, (number, _) in enumerate(TABS) if number == group['continent'])
+                self.group = group['group'] - 1
+                break
+        self._show()
+
+    def handle_key(self, key):
+        from goal2.ui.s20_board import MODIFIERS
+        if self.onward is None or key == Qt.Key.Key_F1:
+            return super().handle_key(key)
+        if key in MODIFIERS:
+            return False
+        self.onward()
+        return True
 
     def _build(self):
         super()._build()
@@ -137,6 +166,9 @@ class NativeTournamentScreen(TournamentScreen):
         for tab in self.continent_tabs:
             tab.setEnabled(regional)
         self._bracket_layout(bracket)
+        if self.onward is not None:
+            for widget in (*self.display_tabs, *self.continent_tabs, self.display_hint, self.continent_hint, self.group_hint):
+                widget.hide()
         finals = self.display == 1 and self.shown_group() is not None
         self.scorers.setVisible(finals)
         if not finals:

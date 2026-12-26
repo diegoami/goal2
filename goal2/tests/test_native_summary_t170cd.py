@@ -21,7 +21,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from goal2.ui.kits import Kits
-from goal2.ui.native_review import NativeReviewScreen
+from goal2.ui.native_full_time import HangOn, NativeFullTimeScreen
 from goal2.ui.s20_board import BoardScreen, COUNTERS
 from goal2.ui.s22_help import HelpScreen
 from goal2.ui.window import Window
@@ -63,19 +63,20 @@ class Summary(unittest.TestCase):
         QTest.keyClick(self.window, key)
         self.app.processEvents()
 
-    def open_review(self, *, quick=False, phase='full', covered=False):
+    def open_review(self, *, quick=False, covered=False):
         state = SimpleNamespace(mem=self.memory.image.memory_component())
         snapshot = SimpleNamespace(decision=7, data={'board': self.final})
-        view = SimpleNamespace(snapshot=snapshot, sides=(7, 27), display_state=Mock(return_value=state))
-        self.driver = SimpleNamespace(request_view=Mock(), waiting={'decision': 7},
+        waiting = {'decision': 7, 'event': {'minute': 90, 'score': [1, 0], 'data': {'board': self.final}}}
+        view = SimpleNamespace(snapshot=snapshot, sides=(7, 27), managed_country=7, display_state=Mock(return_value=state))
+        self.driver = SimpleNamespace(request_view=Mock(), waiting=waiting, shown_count=0, events_since=lambda start: [],
                                       pending=False, stopped_view=view, name_intent={})
         controller = SimpleNamespace(driver=self.driver, quick=quick, display=SimpleNamespace(kind='FRIENDLY'),
                                      shown=lambda: self.events, kits=self.kits)
         pitch = SimpleNamespace(window_=self.window, controller=controller, answer_native=Mock(),
                                 model=SimpleNamespace(goaldat=real_goaldat(),
                                                       state=object()))
-        review = NativeReviewScreen(pitch, 7)
-        review.statistics_phase = phase
+        review = NativeFullTimeScreen(pitch, waiting)
+        review.pitch = pitch
         self.window.push(review)
         if covered:
             self.key(Qt.Key.Key_F1)
@@ -95,7 +96,15 @@ class Summary(unittest.TestCase):
             self.key(Qt.Key.Key_Escape)
             board = self.window.current()
             self.assertIsInstance(board, BoardScreen)
+            self.assertFalse(board.save_summary)            # [T401, #1220] the board comes first, the question after it (and the menu)
+            self.key(Qt.Key.Key_Shift)
+            self.assertIs(self.window.current(), board)     # a modifier is no key of its own
+            self.key(Qt.Key.Key_Space)
+            board = self.window.current()
+            self.assertIsInstance(board, BoardScreen)
             self.assertTrue(board.save_summary)
+            self.key(Qt.Key.Key_Space)
+            self.assertIs(self.window.current(), board)     # the question takes Y, N and Esc
             self.key(Qt.Key.Key_Y)
             name = self.window.current()
             QTest.keyClicks(self.window, 'Native full time')
@@ -103,11 +112,10 @@ class Summary(unittest.TestCase):
                 self.key(Qt.Key.Key_Return)
             self.assertIs(self.window.current(), name)
             self.assertEqual(replays.entries(self.folder, 'summary'), [])
-            self.key(Qt.Key.Key_Return)
-            self.assertIs(self.window.current(), review)
-            review.update_review()
-            self.assertIs(self.window.current(), review)
             review.pitch.answer_native.assert_not_called()
+            self.key(Qt.Key.Key_Return)
+            self.assertIsInstance(self.window.current(), HangOn)
+            review.pitch.answer_native.assert_called_once_with(7, {'post_match_exit': True})
             self.assertEqual(self.owner.campaign.committed_snapshot(), self.campaign_before)
 
             entry, = replays.entries(self.folder, 'summary')
@@ -119,11 +127,6 @@ class Summary(unittest.TestCase):
                             quick=False, scorer_names=[[self.memory.raw_player_name(121)], []],
                             motm_name=self.memory.raw_player_name(121))
             self.assertEqual(saved['board'], expected)
-            self.key(Qt.Key.Key_S)
-            self.assertFalse(self.window.current().save_summary)
-            self.key(Qt.Key.Key_Escape)
-            self.key(Qt.Key.Key_Return)
-            review.pitch.answer_native.assert_called_once_with(7, {'post_match_exit': True})
             self.driver.waiting = None
             review.update_review()
             self.assertIs(self.window.current(), self.desk)
@@ -135,23 +138,26 @@ class Summary(unittest.TestCase):
             self.assertEqual(loaded.countries, saved['countries'])
             self.assertEqual(self.owner.campaign.committed_snapshot(), self.campaign_before)
 
-    def test_decline_cancel_and_other_phases_do_not_save_or_release_the_match(self):
-        for choice in ('decline', 'cancel name', 'quick', 'half'):
+    def test_a_declined_or_quick_match_saves_nothing_and_is_left_once(self):
+        for choice in ('decline', 'escape', 'cancel name', 'quick'):
             with self.subTest(choice=choice):
-                phase = 'half' if choice == 'half' else 'full'
-                review = self.open_review(quick=choice == 'quick', phase=phase)
+                review = self.open_review(quick=choice == 'quick')
+                self.key(Qt.Key.Key_Space)
+                if choice != 'quick':                       # [T401; confirmed: F1F6, `quick = 0`] no question after R
+                    self.assertTrue(self.window.current().save_summary)
+                    review.pitch.answer_native.assert_not_called()
                 if choice == 'decline':
-                    self.assertTrue(self.window.current().save_summary)
                     self.key(Qt.Key.Key_N)
+                elif choice == 'escape':
+                    self.key(Qt.Key.Key_Escape)
                 elif choice == 'cancel name':
-                    self.assertTrue(self.window.current().save_summary)
                     self.key(Qt.Key.Key_Y)
                     QTest.keyClicks(self.window, 'Never saved')
                     self.key(Qt.Key.Key_Escape)
-                self.assertIs(self.window.current(), review)
-                review.update_review()
-                self.assertIs(self.window.current(), review)
+                self.assertIsInstance(self.window.current(), HangOn)
                 self.assertEqual(replays.entries(self.folder, 'summary'), [])
-                review.pitch.answer_native.assert_not_called()
-                self.window.pop()
+                review.pitch.answer_native.assert_called_once_with(7, {'post_match_exit': True})
+                self.driver.waiting = None
+                self.assertTrue(review.update_review())
+                self.assertIs(self.window.current(), self.desk)
         self.assertEqual(self.owner.campaign.committed_snapshot(), self.campaign_before)

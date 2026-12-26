@@ -125,7 +125,7 @@ class ExtrasRound(_play.Play):
             screen = self.window.current()
             if isinstance(screen, ChooseScreen):
                 self.key(Qt.Key.Key_C)
-            elif type(screen).__name__ in ('BoardScreen', 'MenuScreen'):
+            elif type(screen).__name__ in ('BoardScreen', 'MenuScreen', 'NativeTournamentScreen'):
                 from goal2.tests.native_interval import to_bench
                 to_bench(self.window, self.key)   # [T379] half time: the board, S15's players, the bench
             elif isinstance(screen, NativeHalfTimeScreen) and screen.phase == 'ready' and on_half_time is not None:
@@ -142,9 +142,7 @@ class ExtrasRound(_play.Play):
     @requires.need(slow=True)
     def test_a_round_with_two_selected_extras_plays_and_publishes(self):
         desk, day, pitch, driver, extras, drive_stops = self.open_round_with_extras()
-        self.until(lambda: day.phase == 'complete', step=drive_stops, limit=600)
-        self.key(Qt.Key.Key_Return)
-        self.until(lambda: day.phase == 'after_results', step=drive_stops)
+        self.until(lambda: day.phase == 'after_results', step=drive_stops, limit=600)
         self.acknowledge(desk, day, 0)
         self.assertEqual(desk.model.campaign.squad_capacity, 22)
         self.assertEqual(len(desk.model.campaign.extra_squad), 2)

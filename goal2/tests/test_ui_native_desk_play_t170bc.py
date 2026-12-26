@@ -215,7 +215,7 @@ class Play(unittest.TestCase):
             screen = self.window.current()
             if isinstance(screen, ChooseScreen):
                 self.key(Qt.Key.Key_C)
-            elif day.phase != 'after_results' and type(screen).__name__ in ('BoardScreen', 'MenuScreen'):
+            elif day.phase != 'after_results' and type(screen).__name__ in ('BoardScreen', 'MenuScreen', 'NativeTournamentScreen'):
                 from goal2.tests.native_interval import to_bench
                 to_bench(self.window, self.key)   # [T379] half time: the board, S15's players, the bench
             elif isinstance(screen, NativeBenchStopScreen) and screen.phase == 'ready':
@@ -226,10 +226,8 @@ class Play(unittest.TestCase):
 
         # [measured: #1089, 2026-12-06] The quick native round took 133 s in a loaded cloud container (PyPy 3.11 worker):
         # a budget that does not race the host's speed.
-        self.until(lambda: day.phase == 'complete', step=drive_stops, limit=600)
+        self.until(lambda: day.phase == 'after_results', step=drive_stops, limit=600)
         self.assertEqual(desk.model.campaign.revision, 0)
-        self.key(Qt.Key.Key_Return)
-        self.until(lambda: day.phase == 'after_results', step=drive_stops)
         self.assertEqual(day.native.pid, pid)
         self.acknowledge(desk, day, 0)
         self.assertEqual(desk.model.desk_view().status, 'complete')

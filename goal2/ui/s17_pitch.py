@@ -917,6 +917,8 @@ class PitchScreen(Screen):
         for event in fresh:
             if passes is not None and event["kind"] == "decision" and passes(event["data"]):
                 continue   # [T388] an offer R passes is not the player's answer, and there can be one a minute
+            if event["kind"] == "decision" and event["data"].get("context") == "post_match":
+                continue   # [T401, #1220] the end of the match is no stop of it: the board says FULL TIME
             if event["kind"] == "commentary" or event["kind"] == "decision":
                 line = commentary_line(event)
                 if event["kind"] == "decision" and self.lines and self.lines[-1] == line:

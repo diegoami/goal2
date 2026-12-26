@@ -1,4 +1,6 @@
-"""[designed: T170at/#869] One explicit retained native match-day entry."""
+"""[designed: T170at/#869] One explicit retained native match-day entry.
+
+From the final whistle the screens are those of goal2/ui/native_full_time.py; the round goes on by itself under them [T401]."""
 
 from PySide6.QtCore import QObject, QTimer
 
@@ -78,6 +80,7 @@ class NativeMatchDay(QObject):
         self.phase = 'opening'
         self.prematch = None
         self.pitch = None
+        self.cover = None    # [T401] what stands over the pitch from the match's end until the round's results
         self.timer = QTimer(self)
         self.timer.setInterval(20)
         self.timer.timeout.connect(self.poll)
@@ -157,27 +160,35 @@ class NativeMatchDay(QObject):
             self.window, self.model, self.native, connection=connection,
             on_decision=self.unexpected_stop, on_goal=self.on_goal,
             on_complete=self.watched_completed, on_failure=lambda _, message: self.fail(message),
-            replay_auto=action_replay_setting(self._settings())))
+            replay_auto=action_replay_setting(self._settings()), on_leave=lambda *over: self.match_over(*over)))
         self.pitch.recorded_menu = self.pitch.controller.kickoff_lineups()
         self.phase = 'watching'
 
     def watched_completed(self, screen):
         if screen is not self.pitch or self.phase != 'watching':
             return
-        self.phase = 'watched_complete'
-        screen.set_enter('Resume round', self.resume_watched)
-
-    def resume_watched(self):
-        if self.phase != 'watched_complete' or self.window.current() is not self.pitch:
-            return
         self.pitch.resume_native()
         self.phase = 'watch_resuming'
-        self.pitch.set_enter('', lambda: None)
+
+    def match_over(self, pitch, image, cover):
+        """[T401, #1220, #1221; confirmed: opengoal2 98663526, `run_match` 0791:F1F6] The match's screens are done: the pitch does not come
+        back. The table of the match's group follows a competitive match, while the engine plays the round's other matches."""
+        from goal2.ui.native_full_time import FRIENDLY, tournament_view
+        from goal2.ui.native_tournament import NativeTournamentScreen
+
+        self.cover = cover
+        fixture = self.native.fixture
+        if fixture.kind != FRIENDLY:
+            view = tournament_view(self.window, image, pitch.controller.driver.name_intent)
+            self.window.push(NativeTournamentScreen(self.window, view, after=(fixture.side_a, fixture.side_b), onward=self.window.pop))
 
     def leave_watched(self):
+        if self.window.current() is not self.cover:
+            return   # the table, or the help over it, is still read
         pitch, self.pitch = self.pitch, None
-        if self.window.current() is pitch:
-            self.window.pop()
+        self.window.remove(pitch)
+        cover, self.cover = self.cover, None
+        self.window.remove(cover)
         pitch.closing()
         self.phase = 'advancing'
 
@@ -236,6 +247,7 @@ class NativeMatchDay(QObject):
                 half_time_controls=True, choice_controls=True, pause_controls=True,
                 opportunity_controls=True, substitution_controls=True, extra_time_controls=True,
                 replay_auto=preferences['replay_auto'], recorded_menu=recorded_menu, name_intent=flow.name_intent,
+                on_leave=self.match_over,
             )
             if preferences['watch'] is False:
                 pitch.quick_result()
@@ -257,15 +269,8 @@ class NativeMatchDay(QObject):
     def completed(self, screen):
         if screen is not self.pitch:
             raise ValueError('Native completion belongs to another pitch.')
-        self.phase = 'complete'
-        screen.set_enter('Resume round', self.resume)
-
-    def resume(self):
-        if self.phase != 'complete' or self.window.current() is not self.pitch:
-            return
         self.pitch.resume_native()
         self.phase = 'resuming'
-        self.pitch.set_enter('', lambda: None)
 
     def take_observation(self):
         observations = self.native.take_observations()
@@ -274,8 +279,8 @@ class NativeMatchDay(QObject):
         return observations[0]
 
     def deliver_boundary(self):
-        if (self.show_bulletins or self.show_round_results) and self.window.current() is not (self.pitch or self.opening):
-            return
+        if self.window.current() is not (self.cover or self.opening):
+            return   # the table, or the help over it, is still read
         observation = self.take_observation()
         self.timer.stop()
         if self.show_round_results and self.open_boundary_results(observation):

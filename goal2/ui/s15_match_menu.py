@@ -82,7 +82,8 @@ class MenuScreen(Screen):
     SIDE_COLS, SIDE_ROWS = 29, 17
 
     def __init__(self, window, day, phase, score=(0, 0)):
-        self.escape_text = "resume match" if phase in ("pause", "half", "stop", "extra") else "select Play / Exit"
+        self.escape_text = ("resume match" if phase in ("pause", "half", "stop", "extra") else
+                            "exit" if phase == "full" else "select Play / Exit")
         super().__init__(window)
         self.day, self.phase = day, phase
         model, fixture = day.model, day.fixture
@@ -91,7 +92,7 @@ class MenuScreen(Screen):
         sides = (fixture.side_a, fixture.side_b)
         self.home_country, self.away_country = sides[HOME], sides[1 - HOME]
         own = model.state.managed_country
-        self.menu_country = own
+        self.menu_country = own if own in sides else self.home_country   # [T401] neither side is yours in a watched computer match
         self.country_options = {}
         self.title = f"match menu · {names[self.home_country]} v {names[self.away_country]}"
         self.name_label.setText(self.title)
@@ -378,11 +379,10 @@ class MenuScreen(Screen):
         # Active-menu Esc resumes through the same XI validation as Play.
         if self.phase in ("pause", "half", "stop", "extra"):
             return self.press_play()
+        if self.phase == "full":   # [T401; confirmed: opengoal2 98663526, 0791:ED8A] Esc leaves every menu of a begun match
+            return self.day.exit()
         self.highlight(self.options.index(self.play))
-        action = "Exit" if self.phase == "full" else "Play"
-        self.say(f"Choose {action} or press Enter to " +
-                 ("return to the desk." if self.phase == "full" else
-                  "continue. The match stays stopped until you choose Play."))
+        self.say("Choose Play or press Enter to continue. The match stays stopped until you choose Play.")
 
     def press_play(self):
         if self.phase == "before" and self.day.watch is None and self.day.asks_watch(self.model, self.day.fixture):
@@ -401,7 +401,7 @@ class MenuScreen(Screen):
                 return self.day.open_team_tactics()
             from goal2.ui.s10_team_tactics import open_team_tactics
             return open_team_tactics(window, model, back="match menu")
-        if country == model.state.managed_country and self.day.bench is not None:
+        if country == model.state.managed_country and self.day.bench is not None and self.phase != "full":
             return self.day.open_team_tactics()
         from goal2.ui.s07_team_info import CountryTacticsScreen
         if country == model.state.managed_country:

@@ -1,4 +1,5 @@
-"""[designed: T170ai/T170cd] Live review and summary saving for the retained native pitch."""
+"""[designed: T170ai, T401] The reads and the board every stop of the retained native match shares (goal2/ui/native_half_time.py,
+native_pause.py, native_full_time.py)."""
 
 from types import SimpleNamespace
 
@@ -20,6 +21,32 @@ from goal2.ui.s20_board import BoardScreen, board
 from goal2.ui.screen import Screen
 
 
+def match_board(pitch, phase, state, data, names, sides, *, final_board=None, onward=None, save_summary=False, any_key=None, onward_text='Continue'):
+    """S20 over a stopped match's memory (`state.mem`) of the two countries `sides`; `final_board` is the recorded board of the final whistle. Without `onward` the
+    board closes. [T401] One builder for a managed match's stops and a computer match's."""
+    controller = pitch.controller
+    # [T378; confirmed: t156-270, t156-310, t156-313] after R the boards are the original's quick-result boards
+    stop = None if phase == 'full' else stopped_board(state.mem)   # [T379]
+    values = board(controller.shown(), phase, bool(controller.quick), final_board=final_board, stop_board=stop)
+    if final_board is not None:
+        from goal2.desktop.core_names import NamesPolicy
+        memory = Memory(Image.from_memory_component(state.mem))
+        resolve = NamesPolicy(pitch.model.goaldat).resolver(memory, controller.driver.name_intent)
+        values['scorer_names'] = [[resolve(word, memory.raw_player_name(word)) for word, _ in side] for side in values['scorers']]
+        word = values['man_of_the_match']
+        values['motm_name'] = resolve(word, memory.raw_player_name(word)) if word else ''
+        names = tuple(memory.country_name(country) for country in sides)
+    window = pitch.window_
+
+    def close(_):
+        if window.current() is screen:
+            window.pop()
+
+    screen = BoardScreen(window, SimpleNamespace(goaldat=data, state=state), names, controller.display.kind, phase, values,
+                         onward or close, controller.kits, save_summary=save_summary, any_key=any_key, onward_text=onward_text)
+    return screen
+
+
 class ReviewButton(QPushButton):
     """[designed: #1139] Legible stopped-match actions on both light and dark Qt themes."""
 
@@ -36,12 +63,13 @@ class ReviewButton(QPushButton):
 
 class NativeReviewScreen(Screen):
     GRID = True
-    title = 'Post-match review'
+    title = 'Match stopped'
     escape_text = None
-    primary_label = 'Exit review'
-    statistics_phase = 'full'
+    primary_label = 'Play'
+    statistics_phase = 'stop'
     renames = False   # [designed: T353] True at a team-menu stop: F2 types a new name for a player of the squad (T145)
     editing = False   # the name line is open
+    opens_when_read = False   # [T401] the stop shows this page only once its view is read; until then the pitch stands
 
     def __init__(self, pitch, decision):
         super().__init__(pitch.window_)
@@ -54,7 +82,6 @@ class NativeReviewScreen(Screen):
         self.state = None
         self.players = ()
         self.names = ()
-        self._summary_offered = False
         self._file_data = self.data = pitch.model.goaldat
 
         self.build_review()
@@ -195,11 +222,18 @@ class NativeReviewScreen(Screen):
                 self.show_view(view)
             elif self.waiting_here():
                 self.retry(self.driver.message)
-        self._offer_summary()
+        if self.opens_when_read and self.phase != 'loading' and self not in self.window_.stack:
+            if self.window_.current() is not self.pitch:
+                return False   # the help opened over the pitch meanwhile
+            self.window_.push(self)
+        self.first_shown()
         return False
 
     def shown(self):
-        self._offer_summary()
+        self.first_shown()
+
+    def first_shown(self):
+        """The screen may be the one shown, with its view read: the half-time and full-time stops open their board and menu over it once."""
 
     def retry(self, message):
         self.phase = 'retry'
@@ -309,46 +343,10 @@ class NativeReviewScreen(Screen):
         if self.available():
             return self._open_board()
 
-    def _offer_summary(self):
-        # [designed: T170cd] Only the first visible watched full-time review
-        # offers to record. Its native match remains held through the prompt.
-        if (self.statistics_phase == 'full' and not self._summary_offered
-                and self.available() and not self.pitch.controller.quick):
-            self._summary_offered = True
-            self._open_board(save_summary=True)
-
-    def _open_board(self, *, save_summary=False):
-        controller = self.pitch.controller
-        phase = self.statistics_phase
-        final_board = self.snapshot.snapshot.data['board'] if phase == 'full' else None
-        # [T378; confirmed: t156-270, t156-310, t156-313] after R the boards are the original's quick-result boards
-        stop_board = None if phase == 'full' else stopped_board(self.state.mem)   # [T379]
-        values = board(controller.shown(), phase, bool(controller.quick), final_board=final_board, stop_board=stop_board)
-        names = self.names
-        if final_board is not None:
-            memory = Memory(Image.from_memory_component(self.state.mem))
-            names = tuple(memory.country_name(country) for country in self.snapshot.sides)
-            from goal2.desktop.core_names import NamesPolicy
-
-            resolve = NamesPolicy(self._file_data).resolver(memory, self.driver.name_intent)
-            values['scorer_names'] = [[resolve(word, memory.raw_player_name(word)) for word, _ in side]
-                                      for side in values['scorers']]
-            word = values['man_of_the_match']
-            values['motm_name'] = resolve(word, memory.raw_player_name(word)) if word else ''
-        model = SimpleNamespace(goaldat=self.data, state=self.state)
-
-        def return_to_review(_):
-            if self.window_.current() is stats:
-                self.window_.pop()
-
-        stats = BoardScreen(self.window_, model, names, controller.display.kind,
-                            phase, values, return_to_review, controller.kits, save_summary=save_summary)
-        return self.window_.push(stats)
+    def _open_board(self, **options):
+        final_board = self.snapshot.snapshot.data['board'] if self.statistics_phase == 'full' else None
+        return self.window_.push(match_board(self.pitch, self.statistics_phase, self.state, self.data, self.names, self.snapshot.sides,
+                                             final_board=final_board, **options))
 
     def exit_review(self):
-        if self.available():
-            self.pitch.answer_native(self.decision, {'post_match_exit': True})
-            self.phase = 'exiting'
-            self.set_navigation(False)
-            self.status.setText('Continuing the match…')
-            self.set_enter('', lambda: None)
+        raise NotImplementedError
