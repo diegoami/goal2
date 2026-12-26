@@ -69,16 +69,19 @@ def _validate_bench_edit(data, answer, mark_targets):
     if set(answer) == {'edit_only', 'names'}:
         return validate_names(data, answer)
     if set(answer) == {'edit_only', 'positions'} and answer['edit_only'] is True:
-        positions = answer['positions']
-        if isinstance(positions, dict) and len(positions) == 1:
-            word, position = next(iter(positions.items()))
-            # [confirmed: Match.answer] Live position goals are numeric.
-            if _current_player(data, word) and type(position) is int and 0 <= position <= 13:
-                return
-        raise ValueError('Choose one current managed player and a position from 0 to 13.')
+        return validate_position(data, answer['positions'])
     if set(answer) in ({'edit_only', 'own_tactics'}, {'edit_only', 'marking'}):
         return validate_player_tactics(data, answer, mark_targets=mark_targets)
     _validate_pair(data, answer)
+
+
+def validate_position(data, positions):
+    if isinstance(positions, dict) and len(positions) == 1:
+        word, position = next(iter(positions.items()))
+        # [confirmed: Match.answer] Live position goals are numeric.
+        if _current_player(data, word) and type(position) is int and 0 <= position <= 13:
+            return
+    raise ValueError('Choose one current managed player and a position from 0 to 13.')
 
 
 def validate_player_tactics(data, answer, *, mark_targets=None, include_bench=False):

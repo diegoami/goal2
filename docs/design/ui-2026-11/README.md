@@ -682,7 +682,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   (`J Yusuf (S)`), the ` P` of a chosen mark kept after it.
 - **Actions**: **↑↓** player; **Enter** marks the first and completes the pair with the second selection. At a legal
   stop that sends one edit, waits for the engine, and shows the confirmed exchange immediately. Esc returns to
-  the match menu; Play only continues. **R**, **C**, **T** retain supported tactical edits.
+  the match menu; Play only continues. **R**, **C**, **T** retain supported tactical edits. [confirmed: opengoal2 98663526,
+  `select_team_screen` 0791:E44F; T405] They work at an ordinary pause too, with or without a substitution due.
   [confirmed: t156-124-halftime-bench.png, T156-R1 step 124; designed: owner, 2026-12-05, #1078; T318] **F2** gives the
   player a new name in the card's name line, as S08's does (`rename_player`): the rebuild's own name for him, so it
   changes nothing the engine is sent; Enter gives it, Esc leaves it. Not bound on the refusal.

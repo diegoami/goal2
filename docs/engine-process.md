@@ -381,7 +381,7 @@ A rejected answer refreshes the same stop before allowing retry. The
 substitution request latch, restart and roster edits have separate inputs.
 
 [confirmed: goal2-archaeology #754, T147] At a native ordinary pause,
-`pause_edit` also accepts one player tactic or marking choice from the
+`pause_edit` also accepts one position (T405, upstream T152), one player tactic or marking choice from the
 physical squad. Select an available outfield opponent or protected zone
 for an eligible outfield player, including reserves. Each edit returns a
 fresh decision at the same minute and score with the same lineup, budget,

@@ -68,6 +68,11 @@ class NativePauseScreen(NativeBenchStopScreen):
         self.bind((Qt.Key.Key_X,), 'Request or cancel substitution', self.toggle_request, shown=False)
         self.own_tactics = self.bench_action('his tactics', None, self.open_own_tactics)
         self.bind((Qt.Key.Key_T,), 'his tactics', self.open_bench_player_tactics)
+        # [T405, #1223; confirmed: opengoal2 98663526, `select_team_screen` 0791:E44F, `'R', 'C': if tactics_locked = 0`] A position changes at any
+        # pause, with or without a substitution due.
+        self.next_position = self.bench_action('next position', Qt.Key.Key_R, lambda: self.change_position(club=False))
+        self.bind((), 'previous position', None, captions=('Shift+R',))
+        self.club_position = self.bench_action('club position', Qt.Key.Key_C, lambda: self.change_position(club=True))
         self.arrange_keys()
 
     def select_player(self, row):
@@ -91,6 +96,10 @@ class NativePauseScreen(NativeBenchStopScreen):
         word = self.players[self.row]
         self.own_tactics.setEnabled(managed and data['substitutions_now'] is False
                                     and bool(word) and word in self.snapshot.squad)
+        own = self.own_tactics.isEnabled()
+        record = self.snapshot.record(word)
+        self.next_position.setEnabled(own and record[6] < 14)
+        self.club_position.setEnabled(own and record[7] < 14)
         self.request_button.setVisible(can_request and managed)
         self.request_button.setEnabled(can_request and managed)
         label = 'Cancel request' if requested else 'Request substitution'
