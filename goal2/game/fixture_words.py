@@ -16,6 +16,8 @@ EDIT_NOTE = ("✓ Watch match. Your group's matches start ticked; Enter changes 
 FRIENDLY_SAID = {"cancelled": "Your friendly is cancelled. Enter on it picks a new opponent.",
                  "rearranged": "Your friendly is arranged against the country you picked.",
                  "refused": "That country cannot take a friendly yet: its oldest match is still to be played. The friendly stays cancelled."}
+STAGE_NOTE = ("✓ Watch match. Your group's matches start ticked; Enter changes any tick but your own.\n"
+              "Under the line are the later rounds. A tick there waits for its round.")   # [designed: owner, 2026-12-26, #1229; T406]
 OWN_WATCHED = "Your own matches are always watched: play next game on the desk kicks this one off."
 NOTE = ("✓ marks a match you will watch: your own, always. The right column says what happens at kick-off; the rest "
         "comes later.")

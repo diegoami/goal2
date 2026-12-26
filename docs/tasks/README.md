@@ -598,3 +598,4 @@ operational status.
 - [T403](T403.md): the level of difficulty, the bench's key line, whole letters, F2 and Space on the desk, the finals before they come (#1224, #1226, #1227, #1231, #1232).
 - [T404](T404.md): the history of every country, from your own as in the original (#1230).
 - [T405](T405.md): R, Shift+R and C at an ordinary pause, with the re-vendor of upstream T152 (#1223).
+- [T406](T406.md): the fixture list shows the whole stage, with a line under your next match (#1229).
