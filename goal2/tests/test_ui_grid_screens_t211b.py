@@ -764,7 +764,7 @@ class HistoryOnTheGrid(Base):
 
     def on_the_grid(self, window, at_least=60):
         """The history page is mostly paragraphs: fewer widgets than the lists' pages have."""
-        super().on_the_grid(window, min(at_least, 60))
+        super().on_the_grid(window, min(at_least or 60, 60))
 
     def test_the_history_fits_in_every_state_at_every_size_and_is_on_the_grid(self):
         self.every_state_fits()
