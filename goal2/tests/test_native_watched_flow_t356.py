@@ -176,11 +176,26 @@ class Day(unittest.TestCase):
         self.assertIs(pitch.replay_auto, True)      # [T386, #1194] Ins is on in a new data folder: a goal asks its questions
         self.assertEqual([len(pitch.recorded_menu[side][1]) for side in ('0', '1')], [11, 11])
         self.key(Qt.Key.Key_R)                      # the quick result: the watched match is not the point of this test
-        self.until(lambda: self.day.phase == 'watched_complete', limit=600)
+        # [T401, #1222] the boards of the original come here too, then the menu's exit and the group's table; the pitch does not
+        from goal2.ui.s15_match_menu import MenuScreen
+        from goal2.ui.s20_board import BoardScreen
+        shown, kind = [], self.day.native.fixture.kind
+
+        def step():
+            current = self.window.current()
+            if not shown or shown[-1] is not current:
+                shown.append(current)
+            elif isinstance(current, (BoardScreen, MenuScreen)) or type(current).__name__ == 'NativeTournamentScreen':
+                self.key(Qt.Key.Key_Return)
+        self.until(lambda: self.day.phase == 'prematch', step=step, limit=600)
         self.assertIs(pitch.controller.driver.quick_taken, True)   # [T383] the engine took R, with no managed side
-        self.assertEqual(pitch.enter_hint_text(), 'Resume round')
-        self.key(Qt.Key.Key_Return)
-        self.until(lambda: self.day.phase == 'prematch', limit=300)
+        boards = [(i, screen) for i, screen in enumerate(shown) if isinstance(screen, BoardScreen)]
+        self.assertEqual([screen.phase for _, screen in boards], ['half', 'full'])
+        self.assertTrue(all(screen.data['quick'] and not screen.save_summary for _, screen in boards))
+        after = [type(screen).__name__ for screen in shown[boards[-1][0]:]]
+        self.assertEqual(after[:2], ['BoardScreen', 'MenuScreen'])
+        self.assertEqual('NativeTournamentScreen' in after, kind != 1, after)      # [#1221] the table after a competitive match only
+        self.assertNotIn('NativePitchScreen', after)
         self.assertIsNone(self.day.pitch)
         self.assertFalse(self.day.native.fixture.watched)
         self.assertEqual((self.day.native.fixture.side_a, self.day.native.fixture.side_b), (7, 5))

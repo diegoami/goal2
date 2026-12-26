@@ -316,15 +316,13 @@ class DesktopWindow(unittest.TestCase):
             screen = window.current()
             if name() == "NativeChooseScreen":
                 key(Qt.Key.Key_C)
-            elif day.phase == "playing" and name() in ("BoardScreen", "MenuScreen"):
+            elif name() in ("BoardScreen", "MenuScreen", "NativeTournamentScreen"):
                 to_bench(window, key)
             elif name() in ("NativeHalfTimeScreen", "NativeSubstitutionScreen", "NativeExtraTimeScreen") and screen.phase == "ready":
                 key(Qt.Key.Key_Space)
-            elif screen is pitch and pitch.stop_box.open or name() == "NativeReviewScreen" and screen.phase == "ready":
+            elif screen is pitch and pitch.stop_box.open:
                 key(Qt.Key.Key_Return)
-        until(lambda: day.phase == "complete", stops)
-        key(Qt.Key.Key_Return)
-        until(lambda: day.phase == "after_results")
+        until(lambda: day.phase == "after_results", stops)
         until(lambda: day.phase == "finished" or window.current() is desk, lambda: key(Qt.Key.Key_Return))
         self.assertEqual(desk.model.campaign.revision, 1)
         self.assertNotIn("substitution_opportunity", [context for context, _ in driver.choices])

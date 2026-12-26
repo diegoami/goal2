@@ -440,12 +440,15 @@ class RealMatch(unittest.TestCase):
                 self.key(Qt.Key.Key_Space)
             elif isinstance(current, BoardScreen):
                 self.key(Qt.Key.Key_N if current.save_summary else Qt.Key.Key_Return)
+            elif type(current).__name__ == 'NativeTournamentScreen' or getattr(current, 'phase', None) == 'full':
+                self.key(Qt.Key.Key_Return)   # [T401] S15's exit, the group's table
             elif type(current).__name__ == 'MenuScreen':
                 self.key(Qt.Key.Key_Space)
             elif isinstance(current, NativeReviewScreen) and current.phase == 'ready':
                 self.key(Qt.Key.Key_Return)
 
-        self.until(lambda: self.day.phase == 'complete', step=step, limit=900)
+        from goal2.tests.native_interval import ended
+        self.until(lambda: ended(self.day), step=step, limit=900)
         passed = [values for context, values in driver.choices if context == 'substitution_opportunity']
         self.assertGreater(len(passed), 20, 'the quick engine asks at each minute without a goal')
         self.assertTrue(all(values == {'opportunity': 'timeout'} for values in passed))

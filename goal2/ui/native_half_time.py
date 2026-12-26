@@ -246,12 +246,11 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
             self.bind((Qt.Key.Key_T,), 'his tactics', self.open_bench_player_tactics)
             self.next_position = self.bench_action('next position', Qt.Key.Key_R,
                                                    lambda: self.change_position(club=False))
+            self.bind((), 'previous position', None, captions=('Shift+R',))
             self.club_position = self.bench_action('club position', Qt.Key.Key_C,
                                                    lambda: self.change_position(club=True))
         self.tactics_button = self.bench_action('Team tactics', self.team_tactics_key, self.open_tactics, shown=False)
         self.bench_action('Play', Qt.Key.Key_Space, self.exit_review)
-        if self.uses_substitutions:
-            self.bind((), 'previous position', None, captions=('Shift+R',))
         for binding in self.bindings:
             if binding.keys in ((Qt.Key.Key_Left, Qt.Key.Key_Right), (Qt.Key.Key_Up,),
                                 (Qt.Key.Key_Down,), (Qt.Key.Key_S,)):
@@ -259,6 +258,14 @@ class NativeBenchStopScreen(NativeEditableStopScreen):
         self.bind((), 'player', None, captions=('↑', '↓'))
         self.enter_bar = self.bind((), '', self.press_enter, captions=('Enter',))
         self.enter_bar.new_row = True
+        self.arrange_keys()
+
+    def arrange_keys(self):
+        """[designed: T403, #1226; as S19's, owner, 2026-12-03, #1060, T314] The highlighted player's keys have the first row to themselves;
+        Enter's action and Play stand on the second with the keys every screen has, so no key is joined to its word."""
+        play = next(b for b in self.bindings if b.text == 'Play')
+        play.shares_row = True
+        self.bindings = [b for b in self.bindings if b not in (self.enter_bar, play)] + [self.enter_bar, play]
         last_on_the_bar(self, self.escape_text)
 
     def bench_action(self, label, key, handler, *, shown=True):
@@ -462,6 +469,13 @@ class NativeSubstitutionScreen(NativeBenchStopScreen):
         self.driver.answer_substitution(self.decision, answer)
 
 
+def keep_replay_setting(pitch, window, enabled):
+    """Ins at a menu of the match: for this match, and stored [T385] as the pre-match menu does."""
+    from goal2.ui.match_day import SETTINGS, store_action_replay
+    pitch.replay_auto = bool(enabled)
+    store_action_replay(window.target.root / SETTINGS, pitch.replay_auto)
+
+
 class _SubstitutionMenuDay:
     """[designed: #1139] Let S15 open over the same stopped decision held by S19."""
 
@@ -488,9 +502,7 @@ class _SubstitutionMenuDay:
         return self.screen.pitch.replay_auto
 
     def set_replay_auto(self, enabled):
-        from goal2.ui.match_day import SETTINGS, store_action_replay
-        self.screen.pitch.replay_auto = bool(enabled)
-        store_action_replay(self.screen.window_.target.root / SETTINGS, bool(enabled))   # [T385] as the pre-match menu does
+        keep_replay_setting(self.screen.pitch, self.screen.window_, enabled)
 
     def open_bench(self):
         return self.screen.window_.pop()
@@ -499,21 +511,17 @@ class _SubstitutionMenuDay:
         return self.screen.open_tactics(back='match menu')
 
     def open_tournament(self):
-        from goal2.core.views import display_player_names
-        from goal2.desktop.core_names import resolver_for
-        from goal2.desktop.native_tournament import read_image
         from goal2.engine.original_match.image import Image
-        from goal2.ui.native_tournament import NativeTournamentScreen
+        from goal2.ui.native_full_time import open_tournament
 
         screen = self.screen
-        image = Image.from_memory_component(screen.state.mem)
-        names = resolver_for(image, screen.window_.target.goal_dat, screen.driver.name_intent)
-        with display_player_names(names):
-            tournament = read_image(image)
-        return screen.window_.push(NativeTournamentScreen(screen.window_, tournament))
+        return open_tournament(screen.window_, Image.from_memory_component(screen.state.mem), screen.driver.name_intent)
 
     def show_stats(self, _menu):
         return self.screen._open_board()
+
+    def exit(self):
+        return self.screen.leave_menu()
 
     def play(self, _menu):
         self.open_bench()
@@ -568,11 +576,10 @@ class NativeHalfTimeScreen(NativeTacticStopScreen):
     edit_message = 'Applying half-time change…'
     play_message = 'Starting the second half…'
 
-    def _offer_summary(self):
+    def first_shown(self):
         """[T379; confirmed: T156-R1 steps 118-124] At half time the original shows the board first; a key gives the match
         menu, whose *players* opens this bench: the menu opens with the board over it. [T386, #1193] Once, at the first moment
         this screen is the one shown with its view read: help or another window over the first view only delays it."""
-        super()._offer_summary()
         if not self._interval_shown and self.available():
             self._interval_shown = True
             self.escape()

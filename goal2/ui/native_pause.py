@@ -68,6 +68,7 @@ class NativePauseScreen(NativeBenchStopScreen):
         self.bind((Qt.Key.Key_X,), 'Request or cancel substitution', self.toggle_request, shown=False)
         self.own_tactics = self.bench_action('his tactics', None, self.open_own_tactics)
         self.bind((Qt.Key.Key_T,), 'his tactics', self.open_bench_player_tactics)
+        self.arrange_keys()
 
     def select_player(self, row):
         super().select_player(row)

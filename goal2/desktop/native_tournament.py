@@ -29,6 +29,11 @@ class TournamentView:
     # original prints above the title: game +0x36 for the World Cup, +0x2C + 2*continent for a continental one; '' when
     # the word is 0 (no host drawn yet). By continent; the World Cup's under 1. [T320, #1077]
     _hosts: tuple = ()
+    _plans: dict | None = None   # [T403, #1232] the brackets that are not reached: their slots, without a match
+
+    def bracket_plan(self, continent):
+        """The bracket before it is reached: where its matches will stand. None once `bracket` has it."""
+        return deepcopy((self._plans or {}).get(1 if self.world else continent))
 
     def continent(self):
         return self.managed_continent
@@ -94,7 +99,7 @@ def _competition(image, memory, desk, managed, world, *, historical):
     reached_bracket = historical or desk['stage'] in views.KNOCKOUT_STAGES
     groups, finals = [], []
     scorers = {}
-    brackets = {}
+    brackets, plans = {}, {}
     for continent in range(1, 5):
         country = representatives[continent]
         source = views.tournament(image, country=country, world=world, display='qualifying')
@@ -109,10 +114,12 @@ def _competition(image, memory, desk, managed, world, *, historical):
             bracket = views.bracket(image, country, world=world)
             if bracket['matches']:
                 brackets[continent] = bracket
+        if continent not in brackets and (not world or continent == 1):
+            plans[continent] = dict(views.bracket(image, country, world=world), matches=[], places=[], top_scorers=[])
     finals_count = memory.ds_byte(0x1136 + world) if finals else 0
     hosts = []
     for continent in ((1,) if world else range(1, 5)):
         number = memory.game(0x36 if world else 0x2C + 2 * continent, 2)
         hosts.append((continent, memory.country_name(number) if number else ''))
     return TournamentView(managed, memory.country(managed, 0x2C), desk['year'] - 2 * historical, desk['stage'],
-                          world, tuple(groups), tuple(finals), scorers, finals_count, brackets, _hosts=tuple(hosts))
+                          world, tuple(groups), tuple(finals), scorers, finals_count, brackets, _hosts=tuple(hosts), _plans=plans)

@@ -609,7 +609,7 @@ class PitchScreen(Screen):
         self.bind((Qt.Key.Key_Left,), "", lambda: self.step_speed(-1), captions=("←",), shown=False)
         self.bind((Qt.Key.Key_Right,), "", lambda: self.step_speed(1), captions=("→",), shown=False)
         # [confirmed: t156-045-kick-off.png, `↔-speed»»»»»»`] the speed's chevrons are its caption
-        self.speed_binding = self.bind((), self._speed_text(), lambda: self.step_speed(1), captions=("↔",))
+        self.speed_binding = self.bind((), self._speed_text(), lambda: self.step_speed(1), captions=("←", "→"))   # [T403] the font's ↔ is a blot
         self.result_binding = self.bind((Qt.Key.Key_R,), "result", self.quick_result)
         self.commentary_binding = self.bind((Qt.Key.Key_Space,), "commentary", self.toggle_commentary)
         # [confirmed: match-commentary.png, `↑↓,Pgup,Pgdn,Home,End-view commentary`; #1058, T306] reading's keys
@@ -917,6 +917,8 @@ class PitchScreen(Screen):
         for event in fresh:
             if passes is not None and event["kind"] == "decision" and passes(event["data"]):
                 continue   # [T388] an offer R passes is not the player's answer, and there can be one a minute
+            if event["kind"] == "decision" and event["data"].get("context") == "post_match":
+                continue   # [T401, #1220] the end of the match is no stop of it: the board says FULL TIME
             if event["kind"] == "commentary" or event["kind"] == "decision":
                 line = commentary_line(event)
                 if event["kind"] == "decision" and self.lines and self.lines[-1] == line:

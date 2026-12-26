@@ -322,8 +322,6 @@ def main(argv=None) -> int:
                     result.setdefault("play_next_to_first_frame_s", round(time.monotonic() - started, 2))
                     if not current.controller.driver.pause_requests:
                         key(Qt.Key.Key_Escape)
-            elif day.phase == "complete":
-                key(Qt.Key.Key_Return)
         elif isinstance(current, ChooseScreen):
             key(Qt.Key.Key_C, "c")
         elif isinstance(current, NativePauseScreen) and paused is None and current.phase == "ready":
@@ -383,9 +381,12 @@ def main(argv=None) -> int:
             if current.phase == "ready":
                 key(Qt.Key.Key_Space)
         elif isinstance(current, BoardScreen):
-            # [T379, T384] the half-time board opens over the match menu: a key passes it, and a summary question gets N
+            # [T379, T384] the half-time board opens over the match menu: a key passes it, and a summary question gets N;
+            # [T401] after the final whistle the board, then the menu's exit
             key(Qt.Key.Key_N, "n") if current.save_summary else key(Qt.Key.Key_Return)
-        elif isinstance(current, NativeReviewScreen):   # half-time, extra time, the post-match review
+        elif type(current).__name__ == "NativeTournamentScreen":   # [T401] the group's table after a competitive match
+            key(Qt.Key.Key_Return)
+        elif isinstance(current, NativeReviewScreen):   # a stop of the match
             if current.phase == "ready":
                 key(Qt.Key.Key_Return)
         elif isinstance(current, MenuScreen) and current.phase == "before" and "prematch_marking" not in steps:

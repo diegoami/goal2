@@ -14,12 +14,12 @@ from PySide6.QtCore import Qt
 
 from goal2.desktop.bracket_page import bracket_lines
 from goal2.desktop.model import CHAMPIONSHIPS
-from goal2.desktop.player_card import CYAN, GOLD, GREY, WHITE, YELLOW
+from goal2.desktop.player_card import CYAN, GOLD, GREEN, GREY, WHITE, YELLOW
 from goal2.ui import theme
 from goal2.ui.cell_parts import CellTableRow
 from goal2.ui.cells import Cells
 from goal2.ui.country_parts import framed
-from goal2.ui.s12_tournament import BANNER_COLS, DISPLAYS, TABS_AT, TournamentScreen
+from goal2.ui.s12_tournament import BANNER_COLS, DISPLAYS, TABS, TABS_AT, TournamentScreen
 
 
 BRACKET_COLS = 88
@@ -29,18 +29,53 @@ WORLD_OFFSET = 5       # [T320] the World slots' rows lifted onto the canvas: th
 CONTINENTAL_OFFSET = WORLD_OFFSET   # [T323] the same lift: t156-230's first team on row 7 is the canvas's row 8
 FOOT = TABS_AT        # [confirmed: m244-world-finals-bracket.png] the display buttons under the bracket's last rows
 SCORERS_AT, SCORERS_COLS = 66, 24   # where the other displays print `RESULTS`
-BRACKET_PALETTE = {CYAN: theme.HEADING, GOLD: theme.VALUE, GREY: theme.FRAME_DARK,
+# [confirmed: opengoal2 98663526, manage.pas, `finals_group_count`; the vendored DS:1136] by `world`
+FINALS_GROUPS = {False: 2, True: 8}
+# [confirmed: opengoal2 98663526, globals.pas, packed_3308 and packed_2EF4; t156-230] Who comes where, by the bracket's slot: the places of its
+# first round as the original prints them until the match is drawn up. [T403, #1232]
+PLACES = {False: {7: ('winner:group A', 'second:group B'), 8: ('winner:group B', 'second:group A')},
+          True: {slot: (f'winner:group {"ABCDEFGH"[slot - 1]}', f'second:group {"HGFEDCBA"[slot - 1]}') for slot in range(1, 9)}}
+BRACKET_PALETTE = {CYAN: theme.HEADING, GREEN: theme.GOALKEEPER, GOLD: theme.VALUE, GREY: theme.FRAME_DARK,
                    WHITE: theme.TEXT_BRIGHT, YELLOW: theme.VALUE}
 
 
 class NativeTournamentScreen(TournamentScreen):
     GRID = True
 
-    def __init__(self, window, model):
+    def __init__(self, window, model, *, after=None, onward=None):
+        """`after` (the two countries of a match) and `onward`: the page the original shows after a competitive match. [T401, #1221;
+        confirmed: opengoal2 98663526, `show_updated_group_tables` 0791:E929 and `competition_table_view` 1771:958D with `browsing` 0;
+        t156-316] The table of that match's group, the bracket in the knockout rounds, without the selectors; any key goes on."""
         self.current_competition = model
+        self.onward = onward
         self.finals_view = model.finals()
         self._bracket = None   # the Championship display's bracket, as the last _show found it
         super().__init__(window, model)
+        if after is not None:
+            self._show_group_of(after)
+        if onward is not None:
+            self.bindings = [b for b in self.bindings if b.keys == (Qt.Key.Key_F1,)]
+            self.bind((), 'continue', None, captions=('any key',))
+            self.set_enter('Continue', onward)
+            self._show()
+
+    def _show_group_of(self, countries):
+        groups = (self._group_view() or {'groups': ()})['groups'] if self.display != 2 else ()
+        for group in groups:
+            if {row['country'] for row in group['rows']} >= set(countries):
+                self.tab = next(i for i, (number, _) in enumerate(TABS) if number == group['continent'])
+                self.group = group['group'] - 1
+                break
+        self._show()
+
+    def handle_key(self, key):
+        from goal2.ui.s20_board import MODIFIERS
+        if self.onward is None or key == Qt.Key.Key_F1:
+            return super().handle_key(key)
+        if key in MODIFIERS:
+            return False
+        self.onward()
+        return True
 
     def _build(self):
         super()._build()
@@ -74,10 +109,18 @@ class NativeTournamentScreen(TournamentScreen):
         return 1 if self.model.finals_count else 0
 
     def _group_view(self):
-        return self.finals_view if self.display == 1 else super()._group_view()
+        """[T403, #1232; confirmed: 1771:9028; t156-229] Before the finals the original shows the group's empty table, for each group there
+        will be."""
+        if self.display != 1:
+            return super()._group_view()
+        if self.model.finals_count:
+            return self.finals_view
+        continents = (1,) if self.model.world else range(1, 5)
+        return dict(self.finals_view, groups=[dict(continent=continent, group=number + 1, rows=[], managed=False, matches=[])
+                                              for continent in continents for number in range(self._group_count())])
 
     def _world_finals(self):
-        return self.display == 1 and self.model.world and bool(self.model.finals_count)
+        return self.display == 1 and self.model.world
 
     def _no_continents(self):
         """[designed: owner, 2026-12-06, #1077; T323] World Finals and the World bracket have no continent to choose:
@@ -88,7 +131,9 @@ class NativeTournamentScreen(TournamentScreen):
         return 1 if self._world_finals() else super()._group_region()
 
     def _group_count(self):
-        return self.model.finals_count if self.display == 1 and self.model.finals_count else super()._group_count()
+        if self.display != 1:
+            return super()._group_count()
+        return self.model.finals_count or FINALS_GROUPS[self.model.world]
 
     def _group_phase(self, group):
         if self.display != 1:
@@ -97,7 +142,7 @@ class NativeTournamentScreen(TournamentScreen):
         return 'World Cup finals' if self.model.world else 'finals'
 
     def move_group(self, step):
-        if self.display != 1 or not self.model.finals_count:
+        if self.display != 1:
             return super().move_group(step)
         self.group = (self.group + step) % self._group_count()
         self.message = ""
@@ -113,14 +158,16 @@ class NativeTournamentScreen(TournamentScreen):
         return theme.TITLE_BANNER if self._bracket is not None and self.model.world else None
 
     def _show(self):
-        self._bracket = self.model.bracket(self.continent()) if self.display == 2 else None
+        self._bracket = None
+        if self.display == 2:
+            self._bracket = self.model.bracket(self.continent()) or self.model.bracket_plan(self.continent())
         super()._show()
         bracket = self._bracket
         self.bracket_area.setVisible(bracket is not None)
         self.table_panel.setVisible(bracket is None)
         self.matches_panel.setVisible(bracket is None)
         if bracket is not None:
-            lines = bracket_lines(bracket, (self.model.managed_country,), width=BRACKET_COLS, height=BRACKET_ROWS,
+            lines = bracket_lines(dict(bracket, named=PLACES[bracket['world']]), (self.model.managed_country,), width=BRACKET_COLS, height=BRACKET_ROWS,
                                   world_offset=WORLD_OFFSET, scorers=False, continental_offset=CONTINENTAL_OFFSET)
             for row, parts in zip(self.bracket_rows, lines):
                 # The canvas is fixed-width; right padding must not set the label's minimum width.
@@ -137,6 +184,9 @@ class NativeTournamentScreen(TournamentScreen):
         for tab in self.continent_tabs:
             tab.setEnabled(regional)
         self._bracket_layout(bracket)
+        if self.onward is not None:
+            for widget in (*self.display_tabs, *self.continent_tabs, self.display_hint, self.continent_hint, self.group_hint):
+                widget.hide()
         finals = self.display == 1 and self.shown_group() is not None
         self.scorers.setVisible(finals)
         if not finals:
@@ -189,8 +239,7 @@ class NativeTournamentScreen(TournamentScreen):
 
     def _empty_panel(self):
         display = DISPLAYS[self.display]
-        note = ('Qualifying groups are unavailable for this stage.' if self.display == 0 else
-                f'The native {display} view is unavailable.')
+        note = 'Qualifying groups are unavailable for this stage.' if self.display == 0 else f'{display} is not reached yet.'
         return f'{display} · unavailable', note
 
     def _shows_championship_results(self):

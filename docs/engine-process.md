@@ -218,6 +218,7 @@ be outstanding at a time; its numbered reply ends that request.
 | `preview` | positive integer `decision` | T170s: detached current pre-match state; only while that configured decision waits. No observation or deltas. |
 | `stopped_preview` | positive integer `decision` | T170ae: detached current state and exact waiting data at an in-match decision, on the same configured Match. No answer, observation or deltas. |
 | `completed_preview` | | T170ag: detached current post-F1F6 state and original result/whistle board, only after over/exhausted/no waiting decision. No resume, observation or deltas. |
+| `watched_preview` | | T401: detached current state of a watched computer match, only right after its `half_time` event or when it is over and drained. The `next` batch ends at that event. No decision, resume or observation. |
 | `configure` | optional `captain`, `substitutions` | Configures the actual pending Match exactly once through `PrematchSeam`. |
 | `next` | optional `count`, integer 1..32 (default 32) | At most that many `events` as plain Event records, stopping at every decision; returns `decision` (number or null), `over`, `exhausted`. |
 | `answer` | `decision`, `answer` (Match.answer keyword object) | Answers that still-waiting numbered decision once. JSON element-map keys become integers. T170p adds `captain` on pre-match Play after edits. |
@@ -319,10 +320,12 @@ normal stopped-view request for live records and send
 answers leave the same stop available. Exit continues through restoration.
 The completed view and explicit round resume then follow as usual.
 
-[designed: T170ai/#840] The opt-in pitch opens Goal2's read-only review page
-at that decision. It shows the verified live player lists and recorded score,
-with a statistics page and a labelled Exit control. The pitch remains held
-until Exit is acknowledged. A refused Exit offers a fresh read before retry.
+[designed: T401, #1220; confirmed: opengoal2 98663526, `run_match` 0791:F1F6] At that
+decision the pitch opens the original's screens over the verified read
+(`goal2/ui/native_full_time.py`): the board, the match menu with *exit*, the summary question
+after a watched match. Then the exit is answered, the group's table stands there after a
+competitive match, and the round resumes by itself. A refused exit brings the player's
+page back with a fresh read before a retry.
 Only the caller's completion action resumes the round.
 
 [designed: T170aj/#842] Set `half_time_controls=True` on the native pitch to

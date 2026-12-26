@@ -851,7 +851,8 @@ class EngineProcess:
                 else:
                     if value.get('action') != pending[1]:
                         raise ProtocolError('season reply is for another operation')
-                    if pending[1] in ('open', 'advance', 'press', 'observe', 'resume', 'preview', 'stopped_preview','completed_preview'):
+                    if pending[1] in ('open', 'advance', 'press', 'observe', 'resume', 'preview', 'stopped_preview','completed_preview',
+                                      'watched_preview'):
                         try:
                             value['state'] = json.loads(payload.decode('utf8'))
                         except (ValueError, UnicodeDecodeError) as exc:
@@ -867,6 +868,12 @@ class EngineProcess:
                                     frame_sequence=self._season_pitch_sequence if self._season_pitch else None)
                             except (ValueError,TypeError,AttributeError) as exc:
                                 raise ProtocolError('invalid season completed preview') from exc
+                        elif pending[1] == 'watched_preview':
+                            from goal2.game.watched_view import check_packet
+                            try:
+                                check_packet(value, request=pending[0], event_count=self._season_pitch_events if self._season_pitch else None)
+                            except (ValueError, TypeError) as exc:
+                                raise ProtocolError('invalid season watched preview') from exc
                         elif pending[1] == 'stopped_preview':
                             from goal2.game.stopped_snapshot import StoppedMatchSnapshot
                             try:

@@ -19,16 +19,23 @@ class NativeDeskScreen(DeskScreen):
         self._name_edit = None
         super().__init__(window, model)
 
-    def refresh(self):
-        view = self.model.desk_view(data_path=self.window_.target.goal_dat)
+    @staticmethod
+    def _competition(view):
+        """[T402, #1225; confirmed: opengoal2 98663526, `draw_silent_results_header` 1771:5BF6] The year, name and phase of the banner: the
+        same on the desk and over the round's results, for the manager's own continent."""
         if view.stage in PHASES:
             name = (WORLD_CUP if view.stage >= 5
                     else _CONTINENT_CHAMPIONSHIPS.get(view.team.continent.casefold(), STAGES[view.stage]))
             phase = view.stage_word.strip()
         else:
             name, phase = STAGES.get(view.stage, view.stage_word), ''
+        return {'year': view.year, 'name': name, 'phase': phase}
+
+    def refresh(self):
+        view = self.model.desk_view(data_path=self.window_.target.goal_dat)
         # [designed: T293] the shared line-art banner takes the same year, name and phase
-        self.banner.show_banner({'year': view.year, 'name': name, 'phase': phase}, name)
+        competition = self._competition(view)
+        self.banner.show_banner(competition, competition['name'])
 
         manager = view.manager.name.strip() or MANAGER
         self.manager['name'].setText(manager)
@@ -77,6 +84,7 @@ class NativeDeskScreen(DeskScreen):
             self.native_round.deleteLater()
             self.native_round = None
         try:
+            from goal2.desktop.native_desk_fixtures import round_number
             view = self.model.desk_view()
             if view.sacked:
                 return self.say('The manager has been dismissed.')
@@ -86,6 +94,7 @@ class NativeDeskScreen(DeskScreen):
                 self.window_, identity, self.model.campaign.state,
                 campaign=self.model.campaign, engine_owner=self.model,
                 show_round_results=True, show_bulletins=True, watch_computer=True,
+                round_number=round_number(self.model.campaign), competition=self._competition(view),
                 on_boundary=self._round_published, on_failure=self._return_from_round,
                 on_goal=self._goal, on_tournament=self._round_tournament, on_stats=self._round_stats,
             )

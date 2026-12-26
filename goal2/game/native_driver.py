@@ -22,6 +22,9 @@ class NativeMatchDriver:
         self._request=0;self._limit=1;self._sequence=0;self._watermark=0;self._total=0
         self._events=[];self._frames=[];self._pending_frames=deque();self._decision=None
         self._stopped_view=None;self._completed_view=None
+        # [T401, #1222] A caller that shows the original's boards sets `stops_at_half_time`: a computer match then waits at its half
+        # time until `play_second_half`, as the original does at its board. A managed match has its own decision there.
+        self.stops_at_half_time = False;self._interval = False;self._watched_view = None
         self._stopped_answer = None
         self._choice_answer = False
         self._rename = None          # [designed: T352] (word, text, the memory before) of a rename awaiting its checked reply
@@ -93,6 +96,28 @@ class NativeMatchDriver:
         self._completed_view=None;self.message='';self._send('completed_preview')
 
     @property
+    def at_half_time(self):
+        """[T401] A computer match waits at its half time, everything before it shown."""
+        return self._state == 'playing' and self._interval and self._drained()
+
+    @property
+    def watched_view(self):
+        self._owner()
+        return self._watched_view
+
+    def request_watched_view(self):
+        """[T401] One pure read of a computer match at its half time or its end (`WatchedMatchView`)."""
+        self._owner()
+        if self.pending or not self.owner.fixture.watched or not (self.at_half_time or self.status == 'complete'):
+            raise ValueError('watched view needs a computer match at half time or complete')
+        self._watched_view = None;self.message = '';self._send('watched_preview')
+
+    def play_second_half(self):
+        self._owner()
+        if self.pending or not self.at_half_time:raise ValueError('the match does not wait at half time')
+        self._interval = False;self._watched_view = None
+
+    @property
     def events(self):return deepcopy(self._events)
 
     def events_since(self, start):
@@ -151,6 +176,9 @@ class NativeMatchDriver:
         from goal2.game.name_intent import from_events
         self.name_intent.update(from_events(value['events']))
         self._events.extend(deepcopy(value['events']));self._frames.extend(deepcopy(value['frames']))
+        if (self.stops_at_half_time and getattr(self.owner.fixture, 'watched', False) and value['events']
+                and value['events'][-1]['kind'] == 'half_time'):
+            self._interval = True
         self._pending_frames.extend(deepcopy(value['frames']))
         if value['decision'] is not None:
             self._stopped_view=None
@@ -165,7 +193,7 @@ class NativeMatchDriver:
                 or self._expected is None or type(value.get('request')) is not int
                 or value['request']<=self._request):raise ValueError('unexpected native driver reply')
         action=self._expected
-        if action in ('stopped_preview','completed_preview') and value['request']!=self._request+1:
+        if action in ('stopped_preview','completed_preview','watched_preview') and value['request']!=self._request+1:
             raise ValueError('native stopped read request mismatch')
         if kind=='season_error':
             if (type(value.get('lost')) is not bool or not isinstance(value.get('error'),str)
@@ -174,7 +202,7 @@ class NativeMatchDriver:
             if action=='pause':self._pause_wanted=False;self._pause_latched=False;self.dropped_pauses+=1;self.refused_pauses+=1
             elif action == 'quick': self.quick_taken = False
             elif action=='resume':self._state='playing'
-            elif action not in ('answer','stopped_preview','completed_preview'):raise ValueError('native stream could not advance')
+            elif action not in ('answer','stopped_preview','completed_preview','watched_preview'):raise ValueError('native stream could not advance')
             if action == 'answer':
                 self._stopped_answer = None
                 self._choice_answer = False
@@ -198,6 +226,12 @@ class NativeMatchDriver:
                         raise ValueError('native extra-time edit returned to a different half')
                 self._stopped_answer = None
             self._batch(value,self._limit)
+        elif action == 'watched_preview':
+            from goal2.game.watched_view import WatchedMatchView
+            fixture = self.owner.fixture
+            self._watched_view = WatchedMatchView.from_packet(value, request=self._request + 1, event_count=self._total,
+                over=self._over, sides=(fixture.side_a, fixture.side_b))
+            self._request = value['request']
         elif action=='completed_preview':
             from goal2.game.completed_view import CompletedMatchView
             fixture=self.owner.fixture
@@ -249,7 +283,7 @@ class NativeMatchDriver:
         self._expected=None
 
     def _pull(self):
-        if self._state!='playing' or self.pending or not self._drained() or self._decision is not None:return
+        if self._state!='playing' or self.pending or not self._drained() or self._decision is not None or self._interval:return
         if self._pause_wanted:
             if self._over:self._pause_wanted=False;self.dropped_pauses+=1;self.refused_pauses+=1
             else:self._send('pause');return
@@ -270,7 +304,7 @@ class NativeMatchDriver:
         if (self.held and self._state == 'playing' and not review_exit
                 and not self._choice_answer
                 and self._stopped_answer is None
-                and self._expected not in (None, 'stopped_preview', 'completed_preview')):
+                and self._expected not in (None, 'stopped_preview', 'completed_preview', 'watched_preview')):
             return None
         try:
             for _ in range(32):
@@ -366,7 +400,7 @@ class NativeMatchDriver:
     def resume(self):
         self._owner()
         if self.status!='complete':raise ValueError('native resume needs actual completion and drained samples')
-        self._stopped_view=self._completed_view=None;self._state='resuming';self._send('resume')
+        self._stopped_view=self._completed_view=self._watched_view=None;self._state='resuming';self._send('resume')
 
     def answer_half_time(self, values):
         """[designed: T170aj] An explicit Play or one bounded held edit."""

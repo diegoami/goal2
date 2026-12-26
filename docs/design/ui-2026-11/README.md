@@ -283,7 +283,7 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
   Both cues clear during name entry.
 - [confirmed: country-select.png; designed: owner, 2026-12-02, #862; T296] The card is S07's ruled panel (T295). A
   top rank the route has not decoded reads `?` in the ranking's three-cell columns.
-- **Actions**: **↑↓** country, **←→** next group of 16, **Ins** world or continental ranking, **Space** the
+- **Actions**: **↑↓** country, **←→** next group of 16, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **Ins** world or continental ranking, **Space** the
   country's players (the S08 card, read only), **Enter** choose, then **Enter** accept the name,
   **Esc** abort the name / back.
 - **Replaces**: `country-select`, `country-select-name-entry`, `t156-005-country-holland`,
@@ -327,7 +327,8 @@ changing its 14-character limit or the game rules.
   name entry.
 - [designed: owner playtest, T370] The native desk lists occupied extra squad places below the other reserves.
   The navigation cue uses two lines when the roster has more than twenty players.
-- **Actions**: **↑↓** option, **Enter** open it; **Space** select squad; **T** team tactics; **F1** help,
+- **Actions**: **↑↓** option, **Enter** open it; **Space** select squad and **F2** the manager's name, both without moving the cursor
+  [confirmed: opengoal2 98663526, `main_menu_loop` 000E:7439; T403]; **T** team tactics; **F1** help,
   **F3** load a saved goal, **F4** load a saved summary, **F7** save, **F10** quit; *next player* with more
   than one manager.
 - **Cursor**: starts on *team info*, as the original's (T156-R1 step 13). *play next game* is the last option;
@@ -361,7 +362,7 @@ changing its 14-character limit or the game rules.
   the right half's at the right, leaders between a line's label and its value, and each bar joined to its label.
   [designed: owner, 2026-12-02, #862; T295] It keeps its 60 by 21 cells (halves of 33 and 26 with a rule between)
   and the eleven's role codes under the ranking.
-- **Actions**: **arrows** country, **Ins** ranking, **Space** that country's players (the S08 card, read
+- **Actions**: **arrows** country, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **Ins** ranking, **Space** that country's players (the S08 card, read
   only), **T** its tactics, **Enter** its fixtures, **Esc** desk.
 - **Replaces**: `m244-team-info-2030`, `m244-team-info-players-2030`. [confirmed: M244-G4C-05 steps 2–6]
 
@@ -384,7 +385,7 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   The magenta browse cue uses the same lower space when idle, and the A/Ins cue sits beside the filters on Squad.
   [designed: #1060, T311, T315] The key line is three rows, each spread across the page; the row comes from the pick's
   instructions (a headline and one line), so the card keeps its 69 × 18.
-- **Actions**: **↑↓** player, **←→** squad / pool, **Enter** move player (Enter on a pool player,
+- **Actions**: **↑↓** player, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **←→** squad / pool, **Enter** move player (Enter on a pool player,
   ← back, Enter on the player he replaces), **A** (or **Ins**) the assistant's recommended 20 [designed: owner playtest #766], **R** next position
   (Shift+R back), **C** club position, **T** his tactics, **F2** new name, **Esc** desk.
 - **Replaces**: `m244-squad`, `m244-squad-next`, `m244-pool`, `m244-pool-next`, `m244-position-next`,
@@ -457,7 +458,7 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   the round. [designed: #679, T272, T276] The magenta scroll cue sits at the top right when the selection can
   move. Below it, the selected action's name and the Enter cue tell the player where to find details. Pressing
   Enter replaces the cue with the full explanation for that fixture.
-- **Actions**: **↑↓** scroll, **Enter** the named action, **Esc** desk.
+- **Actions**: **↑↓** scroll, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **Enter** the named action, **Esc** desk.
 - **Replaces**: `fixtures-watch`, `fixtures-auto`, `m244-fixtures`, `m244-fixtures-watch`,
   `t156-224-fixture-list`. [confirmed: T156-R1 step 224; M244-G1A-03 steps 4–5; E031 C17–C18]
 
@@ -466,6 +467,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S12 Tournament
 
 - **Purpose**: the groups, their tables and matches, the finals and the bracket.
+- [confirmed: opengoal2 98663526, `show_updated_group_tables` 0791:E929; t156-316; T401] After a competitive match, yours or another you
+  watched, it opens by itself on that match's group with the match counted, without the tabs, and any key goes on.
 - **Shows**: the display (Qualifying, Finals, Championship) and the continent, as tabs; the group table
   (P W D L F A T) beside the group's matches; on Finals the top scorers; on Championship the bracket.
   [designed: owner, 2026-11-28, #673/#674/T248; confirmed: m244-tournament-group-f.png] The original's top band:
@@ -498,6 +501,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   band with its host: `QUALIFYING` and Finals' `FINALS` in yellow on its sixth row. A continental competition keeps its
   two-line banner. [measured: T208's density check, 2026-12-06] The bracket has empty
   quarters as the original's has (7 of 16 tiles under 1.5 % on m244-world-finals-bracket.png and on the rebuild's).
+- [confirmed: t156-229, t156-230; opengoal2 98663526, 1771:9028, 91CE, 937C; T403] Before the finals, **Finals** is the empty table of each group
+  there will be, and **Championship** the bracket with its first places by name (`winner:group A`, `second:group B`).
 - **Actions**: **↑↓** group, **Space** continent, **←→** display, **Esc** desk. Read only. [designed: T242]
   [confirmed: T170by, T111/T113 original keys, 1771:969C–96BD] In the native view **Ins** switches the saved
   competition after the first cycle. It keeps the selected display and names the competition it will open.
@@ -714,6 +719,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   stop and pause boards carry the same title; the quick boards keep QUICK RESULT.
 - **Actions**: **Enter** (hit any key) continue, **Esc** bench. After a watched match, *exit* asks
   *save the match summary?* (**Y**/**N**) and a name of the player's choosing (S21's box).
+- [confirmed: opengoal2 98663526, `run_match` 0791:F1F6 and `pre_half_sequence` 0791:9A32; T401] The full-time board comes first, after **R**
+  too. **Enter** and **Esc** open the match menu with *exit*; any other key goes on without it. A match of two other countries has both boards
+  as well. [designed: T401] After R in such a match the half-time board opens no menu: the engine is past half time then, and its elevens would
+  be later ones.
 - **Replaces**: `t156-119-halftime-board`, `t156-192-fulltime-board`, `t156-270-quick-halftime`,
   `t156-310-quick-fulltime`, `match-summary-save-prompt`, `match-summary`, `t156-198-summary-prompt`,
   `t156-199-summary-file-name`. [confirmed: T156-R1 steps 118–119, 191–199, 270, 310–313; E015-r0007 states

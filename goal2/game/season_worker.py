@@ -15,7 +15,7 @@ FIELDS = {'open': {'state', 'keys', 'watch'}, 'advance': set(), 'press': set(), 
           'answer': {'decision', 'answer', 'half_time_edit', 'choice_answer', 'pause_edit', 'substitution_edit',
                      'extra_time_edit'},
           'preview': {'decision'}, 'stopped_preview': {'decision'},
-          'pause': set(), 'quick': set(), 'completed_preview': set(), 'resume': set(), 'discard': set()}
+          'pause': set(), 'quick': set(), 'completed_preview': set(), 'watched_preview': set(), 'resume': set(), 'discard': set()}
 ANSWER_FIELDS = {'substitutions', 'tactics', 'positions', 'marking', 'own_tactics',
                  'quick', 'speed', 'shootout_order', 'taker', 'edit_only',
                  'request_substitution', 'opportunity', 'captain', 'post_match_exit', 'names'}
@@ -134,6 +134,7 @@ class SeasonWorker:
         self.decision = None
         self.exhausted = False
         self.frames=False;self.frame_sequence=0;self.frame_watermark=0;self.event_count=0
+        self.interval = False   # [T401] the last event read is a computer match's half time
 
     def dispatch(self, header):
         action = validate_request(header)
@@ -170,7 +171,8 @@ class SeasonWorker:
                 raise SeasonRequestError('this boundary ended before its round; the Play action needs press')
             observation = session.press() if action == 'press' else session.advance()
             self._reset_match()
-        elif action in ('configure', 'next', 'answer', 'preview', 'stopped_preview', 'completed_preview', 'pause', 'quick', 'resume'):
+        elif action in ('configure', 'next', 'answer', 'preview', 'stopped_preview', 'completed_preview', 'watched_preview',
+                        'pause', 'quick', 'resume'):
             match = session.pending_match
             if match is None:
                 raise SeasonRequestError('no season match is pending')
@@ -206,6 +208,7 @@ class SeasonWorker:
                     raise SeasonRequestError('configure the match and answer its waiting decision first')
                 events = []
                 frames=[]
+                self.interval = False
                 for _ in range(count):
                     try:
                         event = next(self.stream)
@@ -219,6 +222,11 @@ class SeasonWorker:
                         frames.append(frame);self.frame_sequence+=1;self.frame_watermark=frame['watermark']
                         continue
                     events.append(asdict(event));self.event_count+=1
+                    if getattr(match, 'side', 0) is None and event.kind == 'half_time':
+                        # [T401, #1222; confirmed: opengoal2 98663526, pre_half_sequence 0791:9A32] the original waits at the board of a
+                        # computer match too, where the engine asks nothing: the batch ends here, so that the board can be read
+                        self.interval = True
+                        break
                     if event.kind == 'decision':
                         self._decision_number += 1
                         self.decision = self._decision_number
@@ -253,6 +261,15 @@ class SeasonWorker:
                 result.update(state=current,result=completed,preview=dict(schema='goal2/completed-preview/1',
                     managed_country=match.opts['managed'],event_count=self.event_count,frame_sequence=self.frame_sequence,
                     state_hash=canonical_hash(current),result_hash=completed_result_hash(completed)))
+            elif action == 'watched_preview':
+                # [designed: T401, #1222] The records and memory of a watched computer match at its half time or its end, where the
+                # original draws its board. A pure read, as `completed_preview`. [measured: T401's test] After the half-time event is
+                # read in play, every counter and both bars are still the board's.
+                if (getattr(match, 'side', 0) is not None or self.stream is None or not (self.interval or (match.over and self.exhausted))):
+                    raise SeasonRequestError('watched preview needs a computer match at half time or complete')
+                current = match.records_after()
+                result.update(state=current, preview=dict(schema='goal2/watched-preview/1', event_count=self.event_count,
+                                                          over=match.over, state_hash=canonical_hash(current)))
             elif action == 'stopped_preview':
                 # [confirmed: T170ae, archaeology87d92501] Both public reads
                 # observe the stopped generator; neither runs it or publishes.

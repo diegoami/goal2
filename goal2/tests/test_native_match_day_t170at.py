@@ -286,8 +286,12 @@ class Window(unittest.TestCase):
                 self.key(Qt.Key.Key_N if pitch.stop_box.answers else Qt.Key.Key_Return)
             elif isinstance(current, ChooseScreen):
                 self.key(Qt.Key.Key_C)
-            elif type(current).__name__ in ('BoardScreen', 'MenuScreen'):
+            elif type(current).__name__ in ('BoardScreen', 'MenuScreen', 'NativeTournamentScreen'):
                 from goal2.tests.native_interval import to_bench
+                if getattr(current, 'phase', None) == 'full' and not visited_review:   # [T401] the board of the final whistle
+                    visited_review = True
+                    self.assertEqual(self.boundaries, [])
+                    self.assertEqual(self.day.phase, 'playing')
                 to_bench(self.window, self.key)   # [T379] half time: the board, S15's players; full time: N to the summary
             elif isinstance(current, NativeHalfTimeScreen) and current.phase == 'ready':
                 if not edited_half:
@@ -300,20 +304,20 @@ class Window(unittest.TestCase):
             elif isinstance(current, NativeBenchStopScreen) and current.phase == 'ready':
                 self.key(Qt.Key.Key_Space)
             elif isinstance(current, NativeReviewScreen) and current.phase == 'ready':
-                if current.title == 'Post-match review':
-                    visited_review = True
-                    self.assertEqual(self.boundaries, [])
-                    self.assertEqual(self.day.phase, 'playing')
                 self.key(Qt.Key.Key_Return)
 
         # [T346, T390] the wait only guards against a hang: `until` ends it when nothing happens for its usual time
-        self.until(lambda: self.day.phase == 'complete', step=advance_visible_stop)
+        shown = []
+        def watch_then_step():
+            shown.append(self.window.current())
+            advance_visible_stop()
+        self.until(lambda: self.day.phase == 'after_results', step=watch_then_step)
         self.assertTrue(edited_half and visited_review)
         self.assertEqual(self.boundaries, [])
-        self.assertEqual(pitch.enter_hint_text(), 'Resume round')
-        self.key(Qt.Key.Key_Return)
-        self.day.resume()
-        self.until(lambda: self.day.phase == 'after_results', step=pitch.tick)
+        # [T401, #1220] from the final board to the results the pitch is not shown again
+        final = next(i for i, screen in enumerate(shown) if type(screen).__name__ == 'BoardScreen' and screen.phase == 'full')
+        self.assertNotIn(pitch, shown[final:])
+        self.assertFalse(any('MATCH REVIEW' in line for line in pitch.lines), pitch.lines)
         results = self.window.current()
         self.assertIsInstance(results, RoundScreen)
         self.assertEqual(self.boundaries, [])

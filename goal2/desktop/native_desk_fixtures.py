@@ -6,8 +6,13 @@ from goal2.game import engine_tables
 from goal2.game.season_publication import PublishedCall
 
 
+def round_number(campaign):
+    """The number of the round the next Play call plays: the career's published rounds and one."""
+    return 1 + sum(isinstance(row, PublishedCall) for row in campaign.committed_snapshot()[1])
+
+
 def read(campaign):
-    state, ledger = campaign.committed_snapshot()
+    state, _ = campaign.committed_snapshot()
     image = Image.from_state(state, engine_tables.load())
     country, = image.managed_countries()
     memory = Memory(image)
@@ -15,8 +20,7 @@ def read(campaign):
     if memory.manager_country(0x80 + manager) != country:
         raise ValueError('The current manager differs from the saved country.')
 
-    rounds = [row for row in ledger if isinstance(row, PublishedCall)]
-    listing = {'round': len(rounds) + 1, 'country': None, 'rows': [], 'managed': country}   # [T382] S11 draws it white
+    listing = {'round': round_number(campaign), 'country': None, 'rows': [], 'managed': country}   # [T382] S11 draws it white
     if memory.game(0x47 + manager):
         listing['round'] = None
         listing['empty_text'] = 'The manager has been dismissed.'

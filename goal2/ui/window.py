@@ -98,6 +98,17 @@ class Window(QMainWindow):
         self.stack[-1].shown()
         return self.stack[-1]
 
+    def remove(self, screen):
+        """[T401] Take a screen from under the current one, which stays shown; the current one itself goes as by `pop`."""
+        if screen not in self.stack or len(self.stack) < 2:
+            return
+        if screen is self.stack[-1]:
+            self.pop()
+            return
+        self.stack.remove(screen)
+        self.page.removeWidget(screen)
+        screen.deleteLater()
+
     def replace_home(self, screen):
         """Empty the stack and start from `screen`."""
         if self.stack:
