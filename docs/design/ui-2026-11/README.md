@@ -523,7 +523,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   panels beside it, the results across the page under them, the records box at the bottom left and **History** in
   stencil line-art at the bottom right, above the key line. One layout in every state: the page does not move as
   the career grows.
-- **Actions**: **Esc** desk. Read only.
+- **Actions**: **Enter** the list of the 128 countries, where **Enter** shows the history of any [confirmed: opengoal2 98663526,
+  `country_list_screen(3)`; T404]; **Esc** back. Read only.
 - **Replaces**: `m244-history`. [confirmed: M244-G1A-03 step 12]
 
 ![S13 History](images/s13-history.png)

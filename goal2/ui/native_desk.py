@@ -210,9 +210,19 @@ class NativeDeskScreen(DeskScreen):
         from goal2.ui.native_history import NativeHistoryScreen
         try:
             view = read(self.model.campaign, data_path=self.window_.target.goal_dat)
-            screen = NativeHistoryScreen(self.window_, view)
+            screen = NativeHistoryScreen(self.window_, view, others=self._history_countries)
         except (IndexError, KeyError, TypeError, ValueError) as exc:
             return self.say(f'Cannot open native History: {exc}')
+        return self.window_.push(screen)
+
+    def _history_countries(self):
+        """[T404, #1230] Enter on your own history: the list of every country, each with its history."""
+        from goal2.ui.native_history_countries import NativeHistoryCountriesScreen
+        try:
+            screen = NativeHistoryCountriesScreen(self.window_, self.model)
+        except (IndexError, KeyError, TypeError, ValueError) as exc:
+            self.window_.pop()
+            return self.say(f'Cannot open the countries: {exc}')
         return self.window_.push(screen)
 
     def activate(self, option):
