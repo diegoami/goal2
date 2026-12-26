@@ -593,3 +593,4 @@ operational status.
 - [T399](T399.md): the web app's deployment to Cloudflare in one command (#1130).
 - [T400](T400.md): the web app's bars keep every block apart at any window size (#1130).
 - [T401](T401.md): after the match as the original: the board, the menu with exit, the summary question, the group's table; the boards of a computer match (#1220, #1221, #1222).
+- [T402](T402.md): the banner and the round on the native results; PgUp, PgDn, Home and End on the long lists (#1225, #1228).
