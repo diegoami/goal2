@@ -39,14 +39,11 @@ class TeamTacticsLayout(App):
 
     def test_team_tactics_and_player_defaults_have_separate_visible_groups_in_original_order(self):
         model=self.model();window,screen=self.open(model)
-        from goal2.ui.frame import Frame
-        headings=[widget.label.upper() for widget in screen.findChildren(Frame) if widget.isVisibleTo(screen)]
-        self.assertIn('TEAM TACTICS',headings)
-        self.assertIn('PLAYER DEFAULTS',headings)
+        # [T414] the two groups are the original card's own, over the first three lines and the last five
+        lines=screen.card_view.shown_text().splitlines()
+        self.assertIn('team─tactics',lines[screen.rows[0].value.row-1])
+        self.assertIn('player─defaults',lines[screen.rows[3].value.row-1])
         self.assertEqual([row[0] for row in screen.lines()],
             ['defence system','protection','offside','positioning','possession','passing','tackling','marking'])
-        self.assertLess(screen.rows[2].mapTo(screen,screen.rows[2].rect().bottomLeft()).y(),
-                        screen.defaults_heading.mapTo(screen,screen.defaults_heading.rect().topLeft()).y())
-        self.assertLess(screen.defaults_heading.mapTo(screen,screen.defaults_heading.rect().bottomLeft()).y(),
-                        screen.rows[3].mapTo(screen,screen.rows[3].rect().topLeft()).y())
+        self.assertEqual([row.value.row for row in screen.rows],[2,3,4,6,7,8,9,10],'a row parts the groups')
         window.leave()
