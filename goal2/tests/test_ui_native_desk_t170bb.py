@@ -1748,7 +1748,7 @@ class Journey(unittest.TestCase):
         self.assertEqual(desk.opponent_name.text(), '')
         self.assertEqual(desk.opponent_name.text(), '')       # [T410] the original leaves the frame empty
         self.assertEqual(desk.opponent_ranks['continent'].text(), '')
-        self.assertEqual(desk.opponent_ranks['continent'].caption.text(), 'continent')
+        self.assertEqual(desk.opponent_ranks['continent'].caption.text(), '')
         self.assertEqual(desk.opponent_kind.text(), 'No scheduled match')
         self.assertIn('dismissed', desk.note.text())
         self.assertTrue(self.owner.unsaved)
