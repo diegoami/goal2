@@ -28,8 +28,10 @@ class Bars(unittest.TestCase):
             self.skipTest(reason)
         with tempfile.TemporaryDirectory() as folder:
             web = Path(folder)
-            for name in ("grid.js", "style.css"):
-                shutil.copy(ROOT / "goal2" / "webapp" / "static" / name, web)
+            for path in (ROOT / "goal2" / "webapp" / "static").iterdir():
+                shutil.copy(path, web)
+            shutil.copy(ROOT / "goal2/ui/fonts" / build_web.FONT, web)
+            (web / "panels.json").write_text(json.dumps(build_web.sheets()), encoding="utf8")
             (web / "theme.css").write_text(build_web.theme_css(), encoding="utf8")
             (web / "index.html").write_text('<!doctype html><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="style.css"><main id="page"></main>')
             httpd = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=folder))
@@ -41,7 +43,7 @@ class Bars(unittest.TestCase):
                 httpd.server_close()
         self.assertEqual(run.returncode, 0, run.stderr)
         rows = json.loads(run.stdout)
-        self.assertEqual(len(rows), 40)
+        self.assertEqual(len(rows), 80)
         for size, blocks, narrowest, widest, gaps in rows:
             with self.subTest(size=size):
                 self.assertEqual(blocks, 25)

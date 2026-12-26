@@ -442,7 +442,7 @@ def formation_label(mem, variant):
     ax, dx = yield from gcall(mem, ax, dx, "23E4:06B7", ss, buffers[1], ret_to="1771:0F21")      # 0F1C
     ax, dx = yield from gcall(mem, ax, dx, "23E4:06B7", cs, 0x0E6A, ret_to="1771:0F2B")          # 0F21-0F26
     push(mem, ss, "1771:0F2F")                              # 0F2B-0F30
-    push(mem, buffers[2], "1771:0E24")
+    push(mem, buffers[2], "1771:0F30")
     ax, dx = yield from gcall(mem, counts[3], 0, "214B:09DA", 0, counts[3], ret_to="1771:0F3F")   # 0F31-0F3A
     drop(mem, 2)
     ax, dx = yield from gcall(mem, ax, dx, "23E4:06B7", ss, buffers[2], ret_to="1771:0F44")      # 0F3F
