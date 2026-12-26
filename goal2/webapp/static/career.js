@@ -2,11 +2,11 @@
 import { COLS, banner, corner, dos, frame, named, page, panels, put, sheet, squadStrip, stencil, text } from "./grid.js";
 import { goals } from "./goals.js";
 import { playRound } from "./match.js";
-import { over, question, say, upDown } from "./parts.js";
+import { downloadLink, over, question, say, upDown } from "./parts.js";
 import { squad, tactics } from "./team.js";
 import { HANG_ON, ask, busy, enter, key, savedGames, show, store, unsaved } from "./shell.js";
 
-const LATER = "This part of the web app is still to come.";
+const LATER = "This part of the web app is still to come. The desktop app has it.";
 
 // -- S06 ---------------------------------------------------------------------------------------------------------
 /** The desk of the open career; `leave` goes to the title page. */
@@ -40,7 +40,8 @@ export async function desk(leave, note = "", on = 0) {
       button.tabIndex = -1;
       button.onclick = choose(i);
     });
-    say(note, "value", 0, 24, panels.places.strip[0] - 1, 2);
+    say(note, "value", 0, 24, panels.places.strip[0] - 1, 1);
+    text(page, "GOAL2 FOR WINDOWS", "goalkeeper", 0, 25); downloadLink(19, 25, "download the desktop app");
     squadStrip(page, view.team.name, view.squad);
   }
   function draw() {

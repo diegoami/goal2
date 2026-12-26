@@ -76,6 +76,10 @@ second serves it at `http://127.0.0.1:8000/`. The page checks GOAL.DAT by its SH
 that browser. So far: S01's import, S02, S03 (one manager), S04, S05, S06, and from the desk the squad with a player's tactics (S08, S09), the team's
 tactics (S10), the fixture list (S11), saving (S21) and *play next game* (below); *team info*, *tournament* and *history* say that they are still to come.
 
+## The way to the desktop app
+[designed: owner, 2026-12-26; T411] The title page, the import page and the desk link to the repository's newest release. The link opens in a page of its own; the
+page asks GitHub nothing by itself.
+
 ## The match day
 [designed: T396] *Play next game* plays the round with the desktop's own parts: `NativeSeasonOwner`, `PrematchController`, `NativeMatchDriver` and
 `SeasonPublication` run unchanged in the worker, and `match.py`'s `LocalEngine` answers them in the place of the desktop's PyPy process. [measured:

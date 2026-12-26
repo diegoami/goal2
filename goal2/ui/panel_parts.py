@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from goal2.ui import panels, theme
 from goal2.ui.cell_parts import LINE_COLOUR
-from goal2.ui.cells import CellLabel, Cells, cell_h, cell_w, row_px
+from goal2.ui.cells import CellLabel, CellPara, Cells, cell_w, row_px
 from goal2.ui.screen import Clickable, Option
 from goal2.ui.squad_card import colour
 
@@ -20,33 +20,95 @@ INK = ("#000000", "#0000aa", "#00aa00", "#00aaaa", "#aa0000", "#aa00aa", "#aa550
        "#555555", "#5555ff", "#55ff55", "#55ffff", "#ff5555", "#ff55ff", "#ffff55", "#ffffff")
 
 
+class PanelText:
+    """Words written on a page's cells: `cols` of them from (row, col), or up to their end. Where the words are, the sheet's own cells are not."""
+
+    def __init__(self, page, row, col, cols, attribute=7, right=False):
+        self.page, self.row, self.col, self.cols, self.attribute, self.right = page, row, col, cols, attribute, right
+        self.words, self.lit, self.hidden = "", 0, False
+        page.texts.append(self)
+
+    def _set(self, **values):
+        if any(getattr(self, name) != value for name, value in values.items()):
+            self.__dict__.update(values)
+            self.page.changed()
+
+    def setText(self, words, attribute=None):
+        self._set(words=str(words)[:self.cols], attribute=self.attribute if attribute is None else attribute)
+
+    def text(self):
+        return self.words
+
+    def light(self, cells):
+        """The first so many of its cells as the original lights them: black on grey."""
+        self._set(lit=cells or 0)
+
+    def setVisible(self, on):
+        self._set(hidden=not on)
+
+    def isHidden(self):
+        return self.hidden
+
+    def hide(self):
+        self.setVisible(False)
+
+    def show(self):
+        self.setVisible(True)
+
+    def isVisibleTo(self, widget):
+        return not self.hidden and self.page.isVisibleTo(widget)
+
+    def cells(self):
+        words = panels.codes(self.words)
+        start = self.col + (self.cols - len(words) if self.right else 0)
+        return [(self.row, start + i, code) for i, code in enumerate(words)]
+
+
 class PanelPage(Cells):
-    """A sheet's picture, with the live words of the screen placed over it as in `Cells`. The line characters are drawn as lines from edge to edge of
-    their cells, so frames join at every size of the page."""
+    """A sheet's picture, with the live words of the screen on it: written on its cells (`write`), or labels placed over it as in `Cells`. The line
+    characters are drawn as lines from edge to edge of their cells, so frames join at every size of the page."""
 
     def __init__(self, sheet, name="panelPage"):
         super().__init__(sheet.cols, sheet.rows, name)
-        self.sheet, self.leaders, self._picture = sheet, {}, None
+        self.sheet, self.leaders, self.texts, self._picture = sheet, {}, [], None
+
+    def changed(self):
+        self._picture = None
+        self.update()
 
     def show_sheet(self, sheet):
         if sheet is not self.sheet:
-            self.sheet, self._picture = sheet, None
-            self.update()
+            self.sheet = sheet
+            self.changed()
+
+    def write(self, row, col, cols, attribute=7, right=False):
+        return PanelText(self, row, col, cols, attribute, right)
 
     def lead(self, row, col, cols, words):
         """The original's dashes after a name, up to `cols` cells. [confirmed: 1771:0F58 `draw_country_name`]"""
         self.leaders[row, col] = (len(words), cols)
-        self._picture = None
-        self.update()
+        self.changed()
 
-    def _cells(self):
-        for row, cells in enumerate(self.sheet.cells):
-            for col, (code, attribute) in enumerate(cells):
-                if code != 32:
-                    yield row, col, code, attribute
+    def picture_cells(self):
+        """The sheet with everything written on it: rows of (code, attribute)."""
+        cells = [list(row) for row in self.sheet.cells]
         for (row, col), (start, end) in self.leaders.items():
             for at in range(start, end):
-                yield row, col + at, 45, panels.LEADER
+                cells[row][col + at] = (45, panels.LEADER)
+        shown = [text for text in self.texts if not text.hidden]
+        for text in shown:
+            for row, col, code in text.cells():
+                cells[row][col] = (code, text.attribute)
+        for text in shown:
+            for col in range(text.col, text.col + text.lit):
+                cells[text.row][col] = (cells[text.row][col][0], 0x70)
+        return cells
+
+    def _cells(self):
+        for row, cells in enumerate(self.picture_cells()):
+            for col, (code, attribute) in enumerate(cells):
+                if code != 32 or attribute >> 4:
+                    yield row, col, code, attribute
 
     def paintEvent(self, event):
         ratio = self.devicePixelRatioF()
@@ -69,6 +131,8 @@ class PanelPage(Cells):
         for row, col, code, attribute in self._cells():
             left, right, top = round(col * across), round((col + 1) * across), row * down
             ink = QColor(INK[attribute & 15])
+            if attribute >> 4:
+                painter.fillRect(left, top, right - left, down, QColor(INK[attribute >> 4]))
             arms = panels.ARMS.get(code)
             if arms:
                 self._lines(painter, QRect(left, top, right - left, down), arms, pen, ink)
@@ -94,8 +158,8 @@ class PanelPage(Cells):
                 painter.fillRect(reach[0], y + shift, reach[1] - reach[0], pen, ink)
 
     def shown_text(self):
-        """The sheet's words, a line a row: what a test reads."""
-        return "\n".join("".join(words for words, _ in row) for row in self.sheet.runs())
+        """The page's words, a line a row: what a test reads."""
+        return "\n".join("".join(panels.glyph(code) for code, _ in row).rstrip() for row in self.picture_cells())
 
 
 class PanelStripRow(Clickable):
@@ -105,7 +169,7 @@ class PanelStripRow(Clickable):
 
     def __init__(self, index):
         super().__init__("panelStripRow")
-        self.index, self.lit = index, False
+        self.index, self.on, self.tones = index, False, [None, None]
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -122,61 +186,282 @@ class PanelStripRow(Clickable):
         return [self.code.text(), self.name.text()]
 
     def set(self, texts, colours=(None, None)):
-        self.tone = colours[1]
+        self.tones = list(colours)
         for label, words in zip(self.cells, texts):
             label.setText(words)
             colour(label, colours[0])
 
     def set_on(self, on):
-        self.lit = bool(on)
-        self.name.setProperty("lit", self.lit)
-        colour(self.name, theme.ON_HIGHLIGHT if on else self.tone)
+        self.on = bool(on)
+        injured = self.property("injured")            # [designed: owner playtest] an injured man stays red when he is lit, and is named so
+        colour(self.name, theme.ON_HIGHLIGHT if on and not injured else self.tones[1])
         self.update()
 
     def paintEvent(self, event):
-        if self.lit:
+        if self.on:
             painter = QPainter(self)
             painter.fillRect(0, 0, round((self.CODE - 1) * cell_w(self)), self.height(), QColor(theme.HIGHLIGHT))
             painter.end()
 
 
 class PanelStrip(QWidget):
-    """The country and its squad in the sheet's frame: twenty places or twenty-two, the eleven above the rule. As `GridStrip`, it shows `(code, line, name)`."""
+    """The country and its squad in the sheet's frame: twenty places or twenty-two, the eleven above the rule. As `GridStrip`, it shows `(code, line, name)`.
+    `first`: the first man's row; `country`: the (row, column) of the country's name."""
     chosen = Signal(int)
+    MARK_COLS = 9
 
-    def __init__(self, page, count=20):
+    def __init__(self, page, count=20, *, first=2, country=(0, panels.STRIP_NAME)):
         super().__init__(page)
         self.hide()                                    # no picture of its own: it keeps the rows that stand on the page
-        self.page, self.count, self.heading, self.rows = page, count, "", []
-        self.country = page.text("", "bright", panels.STRIP_NAME, 0, 15)
+        self.page, self.count, self.label, self.rows = page, count, "", []
+        self.first, self.country_at = first, country
+        self.country = page.text("", "bright", country[1], country[0], 15)
         self.country.setTextFormat(Qt.TextFormat.PlainText)
         for index in range(count):
             row = PanelStripRow(index)
             row.chosen.connect(self.chosen.emit)
-            page.put(row, panels.STRIP_NAME, panels.strip_row(index), PanelStripRow.CODE + 1)
+            page.put(row, panels.STRIP_NAME, panels.strip_row(index) - 2 + first, PanelStripRow.CODE + 1)
             self.rows.append(row)
+        self.marks = [page.write(panels.strip_row(index) - 2 + first, panels.STRIP_AT - self.MARK_COLS - 1, self.MARK_COLS, 14, right=True) for index in range(count)]
 
-    def show_rows(self, heading, rows, current=-1, gap=True, injured=()):
-        self.heading = heading
+    def show_rows(self, heading, rows, current=-1, gap=True, injured=(), marks=None):
+        """`gap`: the rule under the eleven; a page of the pool has none, and its heading is no country's. `injured` rows are in red; `marks` {row: a word}
+        stand beside the list, in the columns the original's page does not have."""
+        marks = {**{index: "injured" for index in injured}, **{index: word for index, word in (marks or {}).items() if word}}
+        self.label = heading
         self.country.setText(heading)
-        self.page.lead(0, panels.STRIP_NAME, 15, heading)
+        colour(self.country, theme.TEXT_BRIGHT if gap else theme.VALUE)
+        self.page.lead(*self.country_at, 15 if gap else 0, heading)
         for index, row in enumerate(self.rows):
+            self.page.move(row, panels.STRIP_NAME, (panels.strip_row(index) if gap else index + 2) - 2 + self.first, PanelStripRow.CODE + 1)
             code, line, name = rows[index] if index < len(rows) else ("", None, "")
-            tone = LINE_COLOUR.get(line, theme.TEXT_NORMAL)
+            tone = theme.BAD if index in injured else LINE_COLOUR.get(line, theme.TEXT_NORMAL)
             row.set((code, name), (tone, tone))
             row.setProperty("injured", index in injured)
+            self.marks[index].setText(marks.get(index, ""), 12 if index in injured else 14)
+            said = {"chosen": "marked", "on": "put on", "off": "taken off", "injured": ""}.get(marks.get(index, ""), marks.get(index, ""))
+            words = "; ".join(filter(None, (name, code and f"position {code}", "INJURED" if index in injured else "", said)))
+            row.setAccessibleName(words)
             row.setVisible(index < len(rows))
             row.set_on(index == current)
 
     def shown_texts(self):
         return [row.texts() for row in self.rows if not row.isHidden()]
 
+    def setVisible(self, on):
+        """The strip's rows and its country's name; the frame is the sheet's and stays."""
+        super().setVisible(False)
+        for row in getattr(self, "rows", ()):
+            row.setVisible(on and bool(row.name.text()))
+        if hasattr(self, "country"):
+            self.country.setVisible(on)
+
+    def setEnabled(self, on):
+        super().setEnabled(on)
+        for row in self.rows:
+            row.setEnabled(on)
+
     def remove(self):
+        for mark in self.marks:
+            self.page.texts.remove(mark)
         for widget in (self.country, *self.rows):
             self.page.layout().removeWidget(widget)
             widget.hide()
             widget.deleteLater()
         self.deleteLater()
+
+
+class CardValues:
+    """Some of a card's values by name: `labels` are the sheet's own words, `values` what is written under them."""
+
+    def __init__(self, values):
+        self.values, self.labels = values, dict.fromkeys(values, True)
+
+    def text(self):
+        return " ".join(f"{name} {value.text()}" for name, value in self.values.items())
+
+    def setVisible(self, on):
+        for value in self.values.values():
+            value.setVisible(on)
+
+    def hide(self):
+        self.setVisible(False)
+
+    def show(self):
+        self.setVisible(True)
+
+    def isHidden(self):
+        return all(value.isHidden() for value in self.values.values())
+
+
+class CardHeight:
+    """The height, whose feet and inches stand on either side of the sheet's own marks."""
+
+    def __init__(self, parts):
+        self.parts = parts
+
+    def text(self):
+        feet, inches = (part.text() for part in self.parts)
+        return f"{feet}'{inches.rjust(2)}\"" if feet else ""
+
+    def setVisible(self, on):
+        for part in self.parts:
+            part.setVisible(on)
+
+    def isHidden(self):
+        return self.parts[0].isHidden()
+
+
+class CardMarks:
+    """His cards, a block each in its own place and colour. [confirmed: 1771:42BC] `text()` names them."""
+
+    def __init__(self, page):
+        self.marks = {name: page.write(3, col, 1, attribute) for name, (col, attribute) in panels.CARD_MARKS.items()}
+
+    def show(self, names):
+        for name, mark in self.marks.items():
+            mark.setText("■" if name in names else "")
+
+    def text(self):
+        return ", ".join(name for name, mark in self.marks.items() if mark.text()) or "none"
+
+
+class CardBars(dict):
+    """The card's bars by name; `rows` gives each as (its bar, its word), which are one here."""
+
+    @property
+    def rows(self):
+        return {name: (bar, bar) for name, bar in self.items()}
+
+
+class CardBar:
+    """A row of the sheet's blocks, the first of them lit; `value` is (lit, blocks)."""
+
+    def __init__(self, page, row, col, cells):
+        self.written, self.cells, self.value = page.write(row, col, cells), cells, None
+
+    def set(self, filled, words="", attribute=7):
+        self.value = None if filled is None else (filled, self.cells)
+        self.written.setText(words, attribute)
+        self.written.light(filled)
+
+    def text(self):
+        return self.written.text()
+
+
+class PanelCard(PanelPage):
+    """The original's card of a player: 63 x 18 cells. [confirmed: 1771:42BC `draw_player_screen`, t156-014-squad.png] The values are in the colour of his
+    line; a skill lights its blocks, a characteristic too, with its word over them. `set_card(None)` leaves the frame empty."""
+    COLS, ROWS = panels.CARD_COLS, panels.CARD_ROWS
+
+    def __init__(self):
+        super().__init__(panels.player_card(), "card")
+        from goal2.game.player_card import SKILLS, TACTICS
+        from goal2.ui.cell_parts import CellNameLine
+        places = {name: self.write(row, col, cols, right=right) for name, (row, col, cols, right) in panels.CARD_VALUES.items()}
+        self.name, self.readiness, self._height = places["name"], places["readiness"], (places["feet"], places["inches"])
+        self.facts = CardValues({name: places.get(name) or CardHeight(self._height) for name in ("age", "caps", "goals", "height", "foot", "performance")})
+        self.positions = CardValues({"position": places["position"], "club position": places["club position"], "cards": CardMarks(self)})
+        self.skills = CardBars({name: CardBar(self, panels.CARD_SKILLS + i, panels.CARD_SKILL_AT, 25) for i, name in enumerate(SKILLS)})
+        self.tactics = CardValues({name: self.write(panels.CARD_TACTICS + i, panels.CARD_TACTIC_AT, panels.CARD_TACTIC_COLS, right=True)
+                                   for i, name in enumerate(TACTICS + ("mark",))})
+        self.characteristics = CardBars({name: CardBar(self, panels.CARD_TRAITS + i, panels.CARD_TRAIT_AT, panels.CARD_TRAIT_COLS)
+                                         for i, name in enumerate(("hardness", "fitness", "energy", "morale", "leadership"))})
+        self.name_line = CellNameLine()
+        self.name_line.hide()
+        self.put(self.name_line, 1, 1, 34)
+        self.card = None
+
+    def set_card(self, card):
+        self.card = card
+        if card is None:
+            for text in self.texts:
+                text.setText("")
+                text.light(0)
+            return
+        ink = panels.LINE_INK.get(card["line"], 7)
+        self.name.setText(card["full_name"], ink)
+        feet, _, inches = str(card["height"]).partition("'")
+        for text, words in zip(self._height, (feet, inches.strip(' "'))):
+            text.setText(words, ink)
+        foot = str(card["foot"])
+        stars = card.get("performance_bar")
+        performance = "*" * stars if stars is not None else "" if card["performance"] is None else f"raw {card['performance']}"
+        for name, words in (("age", card["age"]), ("caps", card["caps"]), ("goals", card["goals"]), ("foot", foot.removesuffix(" foot")), ("performance", performance)):
+            self.facts.values[name].setText(words, ink)
+        for name in ("position", "club position"):
+            self.positions.values[name].setText(card[name.replace(" ", "_")], ink)
+        self.positions.values["cards"].show(card["cards"])
+        readiness = card["readiness"]
+        self.readiness.setText(readiness, 12 if readiness.lower().startswith(("injured", "suspended", "sent off")) else 15)
+        for name, value in card["skills"]:
+            self.skills[name].set(value)
+        for name, word, personal in card["tactics"]:
+            self.tactics.values[name].setText(word + (" P" if personal else ""), ink)
+        self.tactics.values["mark"].setText(card["mark"] or "", ink)
+        for name, word, bar, _raw in card["characteristics"]:
+            self.characteristics[name].set(bar, word, ink)
+
+    def edit_name(self, on, text=""):
+        """The name line in place of the name and its facts (F2), or the name again."""
+        for part in (self.name, self.facts):
+            part.setVisible(not on)
+        self.name_line.setVisible(on)
+        if on:
+            self.name_line.edit.setText(text)
+            self.name_line.edit.selectAll()
+            self.name_line.edit.setFocus(Qt.FocusReason.ShortcutFocusReason)
+
+
+class TacticLine(Clickable):
+    """A line of the card's tactics that the player can choose: lit when it is the cursor's. [confirmed: 1771:4B61, t156-030-player-tactics.png]"""
+    chosen = Signal(int)
+
+    def __init__(self, card, index, name):
+        super().__init__("panelStripRow")
+        self.card, self.index, self.label = card, index, name
+        self.lit = PanelText(card, panels.CARD_TACTICS + index, panels.CARD_TACTIC_AT, panels.CARD_TACTIC_COLS)
+        self.clicked.connect(lambda: self.chosen.emit(self.index))
+        card.put(self, panels.CARD_TACTIC_AT, panels.CARD_TACTICS + index, panels.CARD_TACTIC_COLS)
+
+    def set(self, texts):
+        self.card.tactics.values[self.label].setText(texts[1])
+
+    def texts(self):
+        return [self.label, self.card.tactics.values[self.label].text()]
+
+    def set_on(self, on):
+        self.on = bool(on)
+        self.lit.light(panels.CARD_TACTIC_COLS if on else 0)
+
+
+class FootNote(CellPara):
+    """What a screen says, on its page's row `row`; more than a line takes the rows above too, and what stands there (`over`) makes way. A third line, which
+    only the longest refusals have, stands on the closing line of the card."""
+    MOST = 3
+
+    def __init__(self, page, row, cols, over=()):
+        self.place = None
+        super().__init__("", "sub")
+        colour(self, theme.VALUE)
+        palette = self.palette()
+        palette.setColor(self.backgroundRole(), QColor(theme.GROUND))
+        self.setPalette(palette)
+        self.setAutoFillBackground(True)
+        self.over = over
+        page.put(self, 0, row, cols)
+        self.place = page, row, cols
+
+    def setText(self, words):
+        super().setText(words)
+        if self.place is None:
+            return
+        page, row, cols = self.place
+        more = min(self.MOST, max(1, len(self.lines(round(cols * cell_w(self)))))) - 1
+        page.move(self, 0, row - more, cols, 1 + more)
+        self.raise_()
+        for widget in self.over:
+            widget.setVisible(not more)
 
 
 class PanelOption(Option):
@@ -245,4 +530,4 @@ class PanelBanner(Cells):
         return super().text(*args, **kwargs) if args or kwargs else self._text
 
 
-__all__ = ["INK", "PanelBanner", "PanelOption", "PanelPage", "PanelStrip", "PanelStripRow", "cell_h"]
+__all__ = ["INK", "FootNote", "PanelBanner", "PanelCard", "PanelOption", "PanelPage", "PanelStrip", "PanelStripRow", "PanelText", "TacticLine"]

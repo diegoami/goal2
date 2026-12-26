@@ -2,7 +2,7 @@
 // shows comes from host.py. A screen is a function that draws the page and returns its keys: [{ keys, caption, words, run, enter }].
 import { desk } from "./career.js";
 import { COLS, corner, dos, fit, frame, page, put, rule, runs, setGlyphs, setPanels, strips, text, traits } from "./grid.js";
-import { bulletin, question } from "./parts.js";
+import { bulletin, desktopApp, downloadLink, question } from "./parts.js";
 import { HANG_ON, ask, broken, busy, enter, key, load, savedGames, show, store, when } from "./shell.js";
 
 // -- S01 and S02 -------------------------------------------------------------------------------------------------
@@ -54,6 +54,8 @@ function importFile(messages) {
     text(page, "goal2 plays the original's game from its data file, GOAL.DAT, and could not\nload it. Choose your own copy: it is checked, stays in this browser and is\nsent nowhere.", "", 13, 1, 76, 3);
     const box = frame(page, "import your game data", 0, 5, COLS, 12);
     text(box, messages.join("\n") || "The site has no copy of the file.", "bad wrap", 1, 2, COLS - 2, 8).setAttribute("role", "alert");
+    text(page, "Or play the version for Windows, which reads the same file:", "", 1, 19);
+    downloadLink(1, 20);
     const input = Object.assign(document.createElement("input"), { type: "file", id: "file", hidden: true });
     input.onchange = async () => {
       const file = input.files[0];
@@ -64,7 +66,7 @@ function importFile(messages) {
       start();
     };
     page.append(input);
-    return [enter("Choose GOAL.DAT", () => input.click())];
+    return [key("d", "D", "desktop app", desktopApp), enter("Choose GOAL.DAT", () => input.click())];
   });
 }
 
@@ -83,12 +85,13 @@ async function start(note = "") {
     } else {
       text(box, "Take a country through qualifying to the finals.", "bright", 0, 1);
       text(box, "The whole game runs in this page: nothing is sent to a server.", "", 0, 2);
-      text(box, "This is an early version: you can choose your squad and tactics and save.\nThe matches cannot be played yet.", "", 0, 4, 78, 2);
+      text(box, "This is an early version: team info, the tournament, history and help are\nstill to come. The desktop app has them.", "", 0, 4, 78, 2);
     }
     if (note) text(page, note, "bad wrap", 6, 12, 78, 1).setAttribute("role", "alert");
+    downloadLink(27, 2);
     const file = picker();
     return [...newest ? [key("y", "Y", "load a saved game", () => savedList(games), { top: true })] : [], key("n", "N", "new game", () => managers(), { top: true }),
-      key("i", "I", "import a save", () => file.click(), { top: true }), newest ? enter("Continue", () => open(newest)) : enter("New game", () => managers())];
+      key("i", "I", "import a save", () => file.click(), { top: true }), key("d", "D", "desktop app", desktopApp, { top: true }), newest ? enter("Continue", () => open(newest)) : enter("New game", () => managers())];
   }, { tone: "value" });
 }
 

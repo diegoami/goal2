@@ -31,10 +31,8 @@ class NativeSquadScreen(SquadScreen):
 
     def refresh(self):
         super().refresh()
-        self.note.setText(_WAIT[self.squad_job.operation] if self.squad_job is not None else self.message)
         if self.squad_job is not None:
-            self.hint.hide()
-            self.browse_hint.hide()
+            self.tell(_WAIT[self.squad_job.operation])
 
     def enter_hint_text(self):
         if self.searching:
@@ -66,7 +64,7 @@ class NativeSquadScreen(SquadScreen):
             validate_text(text)
         except ValueError as exc:   # the line stays open to correct
             self.message = str(exc)
-            self.note.setText(self.message)
+            self.tell(self.message)
             return
         self.close_name()
         self._submit('player_name', player=word, text=text)

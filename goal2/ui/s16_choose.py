@@ -27,28 +27,17 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer
 
-from goal2.ui import theme
-from goal2.ui.cell_parts import GridCard, GridStrip
-from goal2.ui.cells import Cells, FittedCellLabel
-from goal2.ui.corner_block import CornerBlock
-from goal2.ui.country_parts import framed
-from goal2.ui.frame import PanelOutline
+from goal2.ui import panels, theme
+from goal2.ui.panel_parts import PanelCard, PanelPage, PanelStrip
 from goal2.ui.screen import Screen
-from goal2.ui.squad_card import LINE_COLOUR, colour
-from goal2.ui.stencil import StencilTitle
+from goal2.ui.squad_card import colour
 
 WAIT_MS = 10_000   # [confirmed: F030, 0791:CC7B wait_or_key(1000) of 10 nominal ms]
 ROLES = {1: "captain", 2: "corner", 3: "penalty", 4: "free kick", 5: "goal kick"}   # [confirmed: F030, DS:0A29]
 
-# [derived: T156-R1 steps 43 and 56; M244-G4C-07 step 56] A decision above the card, the eleven
-# at its right, and the numbered kick order below the roster when the shoot-out needs it.
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - Screen.KEY_ROWS
-WAIT_ROWS = CornerBlock.ROWS
-STRIP_COLS = 20
-STRIP_ROWS = 12   # its rule and the eleven
-STRIP_AT = BODY_COLS - STRIP_COLS
-STRIP_ROW = WAIT_ROWS + GridCard.ROWS - STRIP_ROWS
-ORDER_ROW = BODY_ROWS - STRIP_ROWS
+# [designed: owner, 2026-12-26, #1241; T413; confirmed: 0791:CC7B, 0791:9B93; t156-043-captain.png, m244-shootout-order.png] The original's sheets (goal2/ui/panels.py
+# `choose`): the eleven under the match's band, whose frame says what the match waits for; for a shoot-out the eleven over the order of the kicks.
+FOOT_ROW = 24
 
 
 class ChooseScreen(Screen):
@@ -92,15 +81,13 @@ class ChooseScreen(Screen):
         self.bind((Qt.Key.Key_C,), "fill remaining" if mode == "order" else "computer select", self.computer_select)
         if mode == "order":
             self.bind((Qt.Key.Key_Escape,), "undo a pick", self.undo)
-        body = Cells(BODY_COLS, BODY_ROWS, "chooseBody")
-        self.body_layout.addWidget(body, 1)
-        self.area = body
-        self._place_prompt(body, match)
-        self.card = GridCard(segmented_bars=True)
-        body.put(self.card, 0, WAIT_ROWS, GridCard.COLS, GridCard.ROWS)
-        self.strip = GridStrip(STRIP_COLS, count=11)
+        order = mode == "order"
+        page = self.area = PanelPage(panels.choose(order, min(takers, len(self.eleven))) if order else panels.choose(), "chooseBody")
+        self.body_layout.addWidget(page, 1)
+        self.card = page.put(PanelCard(), 0, panels.CARD_ROW, PanelCard.COLS, PanelCard.ROWS)
+        self.strip = PanelStrip(page, 11, first=1 if order else panels.ELEVEN_ROW, country=(FOOT_ROW, 0) if order else panels.ELEVEN_COUNTRY)
         self.strip.chosen.connect(self.click)
-        body.put(self.strip, STRIP_AT, 0 if mode == "order" else STRIP_ROW, STRIP_COLS, STRIP_ROWS)
+        self._place_prompt(page, match)
         if mode == "captain":
             self.wait_for("Choose your captain to kick off",
                           "No key for 10 s: kick off with the computer's captain.")
@@ -110,19 +97,9 @@ class ChooseScreen(Screen):
                           "No key for 10 s: play on with the current taker.")
             enter = taker.capitalize()
         else:
-            self._place_order(body)
+            self._place_order(page)
             self.wait_for("Choose your penalty takers", f"Pick {takers} takers in order.")
             enter = "Add to the order"
-        # [confirmed: T156-R1 steps 43 and 46; M244-G4C-07 step 56] The movement hint
-        # sits below the eleven. The order and undo instructions sit at the foot.
-        if mode == "order":
-            hint = FittedCellLabel("Use ↑↓ then Enter to select the order · Esc to undo", "hint")
-            body.put(hint, 1, BODY_ROWS - 1, GridCard.COLS - 1)
-        else:
-            hint = FittedCellLabel("Use ↑↓ to move", "hint")
-            body.put(hint, STRIP_AT, STRIP_ROW + STRIP_ROWS, STRIP_COLS)
-        colour(hint, theme.KEY_HINT)
-        self.navigation_hint = hint
         self.set_enter(enter, self.choose)
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
@@ -132,64 +109,39 @@ class ChooseScreen(Screen):
             self.timer.start()
         self._show()
 
-    def _place_prompt(self, body, match):
-        # [derived: captain-select.png] The match context and decision sit beside the corner, above the player card.
-        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        prompt_at = CornerBlock.COLS + 2
-        prompt_cols = GridCard.COLS - prompt_at
-        panel = Cells(prompt_cols, WAIT_ROWS, "choicePrompt")
-        body.put(panel, prompt_at, 0, prompt_cols, WAIT_ROWS)
-        wait_row = 1
-        if self.mode == "order":
-            # [confirmed: M244-G4C-07 step 56] The red stencil names the order above the card.
-            # [designed: T283] Give its descender a third row and keep two rows for choice feedback.
-            wait_row = 3
-            panel.put(StencilTitle("Penalty Shoot-out", rows=2, colour=theme.TITLE_BANNER),
-                      1, 0, prompt_cols - 2, wait_row)
-            self.wait_head.hide()
-            self.wait_detail.fit_width = True
-        else:
-            if match:
-                panel.text(match, "sub", 1, 0, prompt_cols - 2)
-
-            def edges():
-                right, bottom = panel.width() - 1, panel.height() - 1
-                return ((0, 0, right, 0), (0, bottom, right, bottom), (0, 0, 0, bottom), (right, 0, right, bottom))
-
-            panel.grid.addWidget(PanelOutline(panel, edges))
+    def _place_prompt(self, page, match):
+        """What the match waits for, in the band's own frame [designed: #523]; over a shoot-out's order it stands under the card."""
         self.main_layout.removeWidget(self.wait_box)
-        panel.put(self.wait_box, 1, wait_row, prompt_cols - 2, WAIT_ROWS - wait_row)
-        self.wait_box.layout().addStretch(1)
         colour(self.wait_detail, theme.TEXT_BRIGHT)
+        if self.mode == "order":
+            self.wait_head.hide()                   # the title and the original's line say it
+            page.put(self.wait_box, 0, FOOT_ROW + 1, page.sheet.cols)
+            return
+        for row, name in zip(panels.BAND_NAMES, match.split(" v ") if " v " in match else (match, "")):
+            page.write(row, panels.BAND_NAME_AT, 15, 15).setText(name.upper())
+        page.put(self.wait_box, panels.BAND_EVENTS_AT + 1, 1, 44, 3)
+        self.wait_box.layout().addStretch(1)
 
-    def _place_order(self, body):
-        self.order_panel, slots = framed("kick order", STRIP_COLS, STRIP_ROWS - 1)
-        body.put(self.order_panel, STRIP_AT, ORDER_ROW, STRIP_COLS, STRIP_ROWS)
-        self.order_slots = []
-        for i in range(min(self.takers, len(self.eleven))):
-            # The third cell leaves room for two digits at fractional Windows scales.
-            number = slots.text(str(i + 1), "kickNumber", 1, i, 3)
-            name = slots.text("", "kickPlayer", 4, i, STRIP_COLS - 5)
-            name.setTextFormat(Qt.TextFormat.PlainText)
-            self.order_slots.append((number, name))
+    def _place_order(self, page):
+        """The kicks' names, at the original's numbers."""
+        self.order_slots = [(page.write(panels.ORDER_ROW + i, panels.STRIP_AT + 15, 2, right=True), page.write(panels.ORDER_ROW + i, panels.STRIP_NAME, 12))
+                            for i in range(min(self.takers, len(self.eleven)))]
+        for i, (number, _) in enumerate(self.order_slots):
+            number.setText(i + 1)
 
     def _show(self):
         names = self.model.goaldat.country_names
         rows = [(c["role"], c["line"], c["full_name"]) for c in self.cards]
         # [designed: T212] the frame's rule is the country, as the original's box at the foot of its strip (`Holland--------`,
         # t156-043-captain.png): the longest country, with "'s eleven", is wider than the 20 cells the strip has.
-        self.strip.show_rows(names[self.model.state.managed_country], rows, self.index, False)
+        self.strip.show_rows(names[self.model.state.managed_country], rows, self.index)
         self.card.set_card(self.cards[self.index])
         if self.mode == "order":
             for i, (number, name) in enumerate(self.order_slots):
                 chosen = i < len(self.picks)
-                colour(number, theme.VALUE if chosen else theme.TEXT_NORMAL)
-                if chosen:
-                    selected = self.cards[self.eleven.index(self.picks[i])]
-                    name.setText(selected["full_name"])
-                    colour(name, LINE_COLOUR.get(selected["line"], theme.TEXT_NORMAL))
-                else:
-                    name.clear()
+                number.setText(i + 1, panels.VALUE if chosen else 7)
+                selected = self.cards[self.eleven.index(self.picks[i])] if chosen else {"full_name": "", "line": None}
+                name.setText(selected["full_name"], panels.LINE_INK.get(selected["line"], 7))
 
     def highlighted(self):
         return self.eleven[self.index]
@@ -211,7 +163,6 @@ class ChooseScreen(Screen):
             return
         self.done = True
         self.timer.stop()
-        self.navigation_hint.hide()
         self.answer_to(value)
 
     def choose(self):

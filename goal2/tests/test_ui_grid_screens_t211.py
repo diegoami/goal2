@@ -106,7 +106,7 @@ class Base(unittest.TestCase):
 
     def on_the_grid(self, window):
         found = grid_check.violations(window)
-        self.assertGreater(len(grid_check.widgets(window)), 100, "the check saw the page's widgets")
+        self.assertGreater(len(grid_check.widgets(window)), 40, "the check saw the page's widgets")
         self.assertEqual(found, [], "on the 16 x 32 grid with no card")
 
 
@@ -263,32 +263,20 @@ class SquadOnTheGrid(Base):
     def test_the_squad_fits_at_every_size(self):
         self.fitting(self.make)
 
-    def test_the_squad_and_pool_browse_cues_leave_room_for_move_instructions(self):
+    def test_the_originals_instructions_stand_over_the_card_and_a_pick_says_its_own_under_it(self):
+        """[designed: owner, 2026-12-26, #1241; T412; confirmed: t156-014-squad.png]"""
         window, screen = self.fitting(self.make)
-        hint = getattr(screen, "browse_hint", None)
-        self.assertIsNotNone(hint)
-        self.assertEqual(hint.text(), "←→ switch lists · ↑↓ find a player · Enter to select")
-        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
-        self.assertGreater(hint.y(), screen.card.geometry().bottom())
-        self.assertLess(hint.geometry().right(), screen.strip.x())
-        self.assertTrue(hint.isVisibleTo(screen))
-        self.assertTrue(screen.hint.isVisibleTo(screen))
-
+        page = screen.area.shown_text()
+        for words in ("SELECT YOUR TEAM", "- Use ←→ to toggle between your squad and", "- Use ↑↓ to find player, ◄┘ to select.", "Hit Ins for assistant's recommended 20"):
+            self.assertIn(words, page)
+        filters = (screen.search_button, screen.position_button)
+        self.assertTrue(all(button.isVisibleTo(screen) for button in filters))
         screen.press_move()
-        self.assertFalse(hint.isVisibleTo(screen))
         self.assertTrue(screen.wait_box.isVisibleTo(screen))
+        self.assertFalse(any(button.isVisibleTo(screen) for button in filters))
         screen.press_move()
-        self.assertTrue(hint.isVisibleTo(screen))
-        screen.open_search()
-        self.assertFalse(hint.isVisibleTo(screen))
-        screen.close_search()
-        self.assertTrue(hint.isVisibleTo(screen))
-        self.assertFalse(screen.hint.isVisibleTo(screen))
-        screen.show_side("squad")
-        screen.new_name()
-        self.assertFalse(hint.isVisibleTo(screen))
-        screen.close_name()
-        self.assertTrue(hint.isVisibleTo(screen))
+        self.assertFalse(screen.wait_box.isVisibleTo(screen))
+        self.assertTrue(all(button.isVisibleTo(screen) for button in filters))
 
     def test_short_squad_fits_complete_key_captions_and_readiness(self):
         """[designed: T270, #679] Keep the existing two-row key strip at the reported Windows size."""
@@ -301,8 +289,7 @@ class SquadOnTheGrid(Base):
         label = next(binding.label for binding in screen.bindings if binding.text == "next position")
         self.assertIsInstance(label, cells.FittedCellLabel)
         self.assertIsInstance(screen.enter_text, cells.FittedCellLabel)
-        self.assertTrue(screen.card.readiness.fit_width)
-        self.assertEqual(screen.card.readiness.lines(), ["ready to play"])
+        self.assertEqual(screen.card.readiness.text(), "ready to play")
         self.assertEqual(screen.key_bar.height(), cells.span_px(screen, screen.KEY_ROWS))
         self.assertEqual(fixed_page.problems(window), [])
 
@@ -328,26 +315,22 @@ class SquadOnTheGrid(Base):
         ui_assertions.assert_no_exemptions(self)
         self.assertTrue(SquadScreen.GRID)
 
-    def test_its_panels_are_frames_and_its_facts_rules_with_their_labels(self):
+    def test_its_frames_are_the_originals_sheet_and_card(self):
         window, screen = self.canonical(self.make)
-        self.assertEqual([frame.label for frame in screen.findChildren(Frame)],
-                         ["name", "readiness", "skills", "tactics", "characteristics", "holland"])
+        self.assertEqual(screen.findChildren(Frame), [])
+        self.assertEqual(screen.area.sheet.runs(), panels.squad(20).runs())
+        self.assertIs(screen.card.sheet, panels.player_card())
         self.assertEqual(list(screen.card.facts.labels), ["age", "caps", "goals", "height", "foot", "performance"])
         self.assertEqual(list(screen.card.positions.labels), ["position", "club position", "cards"])
-        for rule in (*screen.card.facts.labels.values(), *screen.card.positions.labels.values()):
-            self.assertIsInstance(rule, FrameRule)
-            self.assertEqual(len(rule.text()), rule.cols(), "dashes to the panel's edge")
         self.assertEqual(grid_check.cards(window), [])
-        self.assertEqual(screen.strip.cols, 20)
 
-    def test_the_card_beside_the_strip_fill_the_page_across(self):
-        """The card is 69 cells, the strip 20, and a cell between them: the 90 columns of the page."""
+    def test_the_card_and_the_list_stand_at_the_originals_rows(self):
+        """The card is the original's 63 cells from its seventh row; the list's rows begin at the third, ten columns to the right."""
         window, screen = self.canonical(self.make)
-        cell = cells.cell_w(screen)
-        self.assertEqual(round(screen.card.width() / cell), GridCard.COLS)
-        self.assertEqual(round(screen.strip.width() / cell), 20)
-        gap = screen.strip.x() - (screen.card.x() + screen.card.width())
-        self.assertEqual(round(gap / cell), 1, "one empty cell separates")
+        cell, row = cells.cell_w(screen), cells.row_px(screen)
+        self.assertEqual((round(screen.card.width() / cell), round(screen.card.height() / row), round(screen.card.y() / row)), (63, 18, 6))
+        first = screen.strip.rows[0]
+        self.assertEqual((round(first.x() / cell), round(first.y() / row)), (74, 2))
 
     def test_the_squad_and_pool_put_the_role_to_the_right_of_the_coloured_name(self):
         window, screen = self.canonical(self.make)
@@ -358,25 +341,23 @@ class SquadOnTheGrid(Base):
             role, name = row.cells
             self.assertLess(name.geometry().right(), role.x())
             self.assertEqual(row.tones[0], row.tones[1])
+            self.assertIsNotNone(row.tones[0])
             self.assertTrue(name.text())
             self.assertTrue(role.text())
-        self.assertTrue(all(bar.segmented for bar, _ in screen.card.skills.rows.values()))
-        self.assertTrue(all(bar.segmented for bar, _ in screen.card.characteristics.rows.values()))
 
     def test_empty_pool_search_clears_the_card_until_a_player_is_visible(self):
         window, screen = self.canonical(self.make)
         screen.show_side("pool")
         self.assertEqual(screen.strip.label, "pool 1–20 of 80")
-        self.assertTrue(screen.card.isVisibleTo(screen))
+        self.assertTrue(screen.card.name.text())
         screen.set_query("zzzzzzzzzzzz")
         self.assertEqual(screen.rows(), [])
         self.assertEqual(screen.strip.label, "pool · 0 players")
-        self.assertFalse(screen.card.isVisibleTo(screen))
+        self.assertEqual([text.text() for text in screen.card.texts if text.text()], [], "the original's empty frame")
         self.assertIsNone(screen.card.card)
         self.relayout(window)
         self.assertEqual(grid_check.violations(window), [])
         screen.set_query("")
-        self.assertTrue(screen.card.isVisibleTo(screen))
         self.assertEqual(screen.card.name.text(), screen.strip.rows[0].cells[1].text())
 
     def test_the_tag_and_the_filters_are_cells_not_boxes(self):
@@ -386,28 +367,19 @@ class SquadOnTheGrid(Base):
         self.assertEqual(screen.search_button.height(), cells.row_px(screen), "one row")
         self.assertEqual(screen.position_button.height(), cells.row_px(screen), "one row")
 
-    def test_the_corner_shares_the_header_with_controls_and_move_prompts_stay_at_the_foot(self):
+    def test_goal2s_own_controls_stand_where_the_original_has_nothing(self):
         window, screen = self.canonical(self.make)
         self.assertFalse(screen.name_label.isVisibleTo(screen))
-        corner = screen.findChild(CornerBlock)
-        self.assertEqual((corner.x(), corner.y()), (0, 0))
-        self.assertEqual(screen.card.y(), corner.height())
-        for control in (screen.squad_button, screen.pool_button, screen.size_button, screen.search_button,
-                        screen.position_button, screen.hint, screen.note):
-            self.assertGreaterEqual(control.x(), corner.width())
-            self.assertLess(control.geometry().bottom(), screen.card.y())
-        screen.press_move()
-        screen.say(ASSISTANT_UNAVAILABLE)
-        self.relayout(window)
-        self.assertTrue(screen.wait_box.isVisibleTo(screen))
-        self.assertGreaterEqual(screen.wait_box.y(), screen.card.y() + screen.card.height())
-        self.assertFalse(screen.note.geometry().intersects(screen.wait_box.geometry()))
+        for control in (screen.squad_button, screen.pool_button):
+            self.assertEqual(control.geometry().bottom() + 1, screen.card.y())
+        for control in (screen.search_button, screen.position_button, screen.note):
+            self.assertGreater(control.y(), screen.card.geometry().bottom())
+            self.assertLess(control.geometry().right(), screen.strip.rows[0].x())
 
-    def test_the_bar_is_three_rows_for_the_twelve_keys_and_every_enter_hint(self):
-        """Twelve keys and the Enter hint make three rows [designed: owner, 2026-12-03, #1060; T311], whatever the hint says ("Give
-        this name", "Keep search", "Put here")."""
+    def test_the_bar_is_two_rows_for_every_enter_hint(self):
+        """[designed: owner, 2026-12-26, #1241; T412] The original's instructions name the arrows and Ins; the other keys fit two rows, whatever the hint says."""
         window, screen = self.canonical(self.make)
-        rows = cells.span_px(screen, 3)
+        rows = cells.span_px(screen, 2)
         self.assertEqual(screen.key_bar.height(), rows)
         for put in (lambda: screen.new_name(), lambda: screen.close_name(), lambda: screen.open_search(),
                     lambda: screen.close_search(), lambda: screen.press_move()):

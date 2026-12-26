@@ -21,14 +21,11 @@ from types import MappingProxyType, SimpleNamespace
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtWidgets import QPushButton
 
-from goal2.ui import cells, theme
-from goal2.ui.cell_parts import GridCard, BenchStrip
-from goal2.ui.cells import CellLabel, CellPara, Cells
-from goal2.ui.corner_block import CornerBlock
-from goal2.ui.frame import PanelOutline
+from goal2.ui import cells, panels, theme
+from goal2.ui.cells import CellLabel
 from goal2.ui.live_cards import player_snapshot, card_state
+from goal2.ui.panel_parts import FootNote, PanelCard, PanelPage, PanelStrip
 from goal2.ui.screen import Screen
-from goal2.ui.stencil import StencilTitle
 from goal2.ui.squad_card import colour, full_name, last_on_the_bar
 
 NO_MORE = "no more substitutes"                 # [confirmed: F027 E544; E015-r0013 state 790]
@@ -41,39 +38,16 @@ CUE_PHASE_MS = 500
 REQUESTED = "SUBSTITUTION REQUESTED"            # [confirmed: t156-074-bench-requested.png]
 REQUEST = "REQUEST A SUBSTITUTION"              # [designed: T180] the request mode before a pair is chosen
 REFUSED = "SUBSTITUTION NOT MADE"               # [designed: T180] the engine's refusal (squad-substitution-illegal)
-VIEW = "NO SUBSTITUTIONS BEFORE EXTRA TIME"     # [derived: watched_match.PROMPT_CONTEXTS; designed: T180]
+VIEW = "NO SUBSTITUTIONS NOW"                   # [derived: watched_match.PROMPT_CONTEXTS; designed: T180]
 # [confirmed: the kit's Match._on_notice; designed: #316] Esc at the stoppage after a pause cannot cancel the request.
 ESC_KEEPS_REQUESTED = "Esc: the requested substitutions are still made"
-OFF, ON, MARKED = " v", " ^", " *"              # [designed: T102] the strip's marks: taken off, put on, first Enter
+OFF, ON, MARKED = "off", "on", "chosen"         # [designed: T102, T413] the words beside the list: taken off, put on, first Enter
 TIMES = {"half_time": "half time", "substitution": "substitution opportunity", "pause": "during play",
          "extra_time": "before extra time"}
-# [designed: T212, T259] The corner and Players title sit beside the mode, budget and match context.
-# Below them: the squad's card, three lines of substitution feedback and the roster to its right.
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - Screen.KEY_ROWS
-HEAD_ROWS = CornerBlock.ROWS
-CARD_AT = HEAD_ROWS
-LEFT_COLS = 69
-STRIP_COLS = 20
-STRIP_AT = BODY_COLS - STRIP_COLS
-MODE_COLS = 34          # "NO SUBSTITUTIONS BEFORE EXTRA TIME", the longest of the modes
-BUTTON_COLS = 22       # "Request substitution", a cell in from each side
-COUNTER_COLS = 35       # "substitutions: unlimited (friendly)", the longest of the budget's words
-FEEDBACK_AT = CARD_AT + GridCard.ROWS
-FEEDBACK_ROWS = BODY_ROWS - FEEDBACK_AT
-
-
-def _boxed_readout(label, cols):
-    panel = Cells(cols, 1, "benchReadout")
-    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    panel.put(label, 0, 0, cols)
-
-    def edges():
-        right, bottom = panel.width() - 1, panel.height() - 1
-        return ((0, 0, right, 0), (0, bottom, right, bottom),
-                (0, 0, 0, bottom), (right, 0, right, bottom))
-
-    panel.grid.addWidget(PanelOutline(panel, edges))
-    return panel
+# [designed: owner, 2026-12-26, #1241; T413] The bench stands on the original's sheet (goal2/ui/panels.py `bench`): the box of what can be done now, the
+# substitutions left, the card and the list; the match and the screen's words on the two rows under the card.
+CONTEXT_ROW, NOTE_ROW, NOTE_COLS = 24, 25, panels.STRIP_AT - 1
+BUTTON_AT, BUTTON_COLS = 63, 9
 
 
 PROTECT_ZONE = "Protect zone P"   # the protected zero of the mark cycle, as the original card says it [T309]
@@ -350,12 +324,22 @@ class BenchAnswer:
 
 
 class RequestButton(QPushButton):
-    """The explicit request or cancel button: one row of the cells, its text between a cell's edges. [designed: T203; T212 on the cells]"""
+    """The explicit request or cancel button beside the substitutions left: one row of the cells. It shows its first word and is named by them all.
+    [designed: T203, T413]"""
 
     def __init__(self):
         super().__init__()
+        self.words = ""
         # [designed: owner playtest] The bench owns Space and Esc after a mouse request.
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+    def setText(self, words):
+        self.words = words
+        super().setText(words.split(" ")[0])
+        self.setAccessibleName(words)
+
+    def text(self):
+        return self.words
 
     def sizeHint(self):
         return QSize(int(BUTTON_COLS * cells.cell_w(self)), cells.row_px(self))
@@ -364,24 +348,51 @@ class RequestButton(QPushButton):
         return self.sizeHint()
 
 
+class ModeLabel(CellLabel):
+    """What the bench can do now, in the original's box and small letters; it is asked for in the words of the constants."""
+
+    def __init__(self):
+        self.words = ""
+        super().__init__("", "h1")
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+    def setText(self, words):
+        self.words = words
+        super().setText(words.lower())
+
+    def text(self):
+        return self.words
+
+
+class SubstitutionsLeft(CellLabel):
+    """The number in the original's box: ∞ in a friendly [designed: owner, #73]. Its `text()` is the budget in words."""
+
+    def __init__(self):
+        self.words = ""
+        super().__init__("", "h1")
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+    def setText(self, words):
+        self.words = words
+        super().setText("0" if words == NO_MORE else "∞" if "unlimited" in words.lower() else words.split(" ")[-1])
+        self.setAccessibleName(words)
+
+    def text(self):
+        return self.words
+
+    def cols(self):
+        return 1
+
+
 def build_bench_layout(screen, count, choose, request):
-    """[designed: T259, T241] The approved S19 layout for either bench controller."""
-    body = Cells(BODY_COLS, BODY_ROWS, "benchBody")
-    screen.body_layout.addWidget(body, 1)
-    screen.area = body
-    body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-    title_at = CornerBlock.COLS + 1
-    status_at = LEFT_COLS - COUNTER_COLS
-    title_cols = status_at - title_at
-    subtitle = body.text("tactics & subs", "sub", title_at, 0, title_cols)
-    colour(subtitle, theme.HEADING)
-    body.put(StencilTitle("Players", 3, columns=title_cols), title_at, 1, title_cols, HEAD_ROWS - 1)   # [T403] a row for its tail
-    # [confirmed: T156-R1 step 124] Mode and remaining substitutions each have a visible box.
-    screen.mode_label = CellLabel("", "h1")
+    """[designed: owner, 2026-12-26, #1241; T413; confirmed: 1771:4E22, 0791:E44F, t156-124-halftime-bench.png] The layout of either bench controller."""
+    page = screen.area = PanelPage(panels.bench(22 if count > 20 else 20), "benchBody")
+    screen.body_layout.addWidget(page, 1)
+    row, col, cols = panels.BENCH_MODE
+    screen.mode_label = page.put(ModeLabel(), col, row, cols)
     colour(screen.mode_label, theme.VALUE)
-    body.put(_boxed_readout(screen.mode_label, MODE_COLS), status_at, 0, MODE_COLS)
-    screen.counter = CellLabel("", "benchCounter")
-    body.put(_boxed_readout(screen.counter, COUNTER_COLS), status_at, 1, COUNTER_COLS)
+    row, col, cols = panels.BENCH_LEFT
+    screen.counter = page.put(SubstitutionsLeft(), col, row, cols)
     screen.request_button = RequestButton()
     # [designed: T203] Explicit theme contrast; native buttons otherwise
     # inherit white text while retaining their native near-white background.
@@ -394,18 +405,12 @@ def build_bench_layout(screen, count, choose, request):
         screen.request_button.clicked.connect(request)
     else:
         screen.request_button.hide()
-    body.put(screen.request_button, status_at - BUTTON_COLS, HEAD_ROWS - 1, BUTTON_COLS)
-    screen.context = CellPara("", "benchMetadata")
-    body.put(screen.context, status_at, 2, COUNTER_COLS, HEAD_ROWS - 2)
-    screen.card = GridCard(segmented_bars=True)
-    body.put(screen.card, 0, CARD_AT, GridCard.COLS, GridCard.ROWS)
-    # [designed: T259] All three rows under the card carry feedback, including the longest refusal.
-    screen.note = CellPara("", "benchFeedbackText")
-    colour(screen.note, theme.VALUE)
-    body.put(screen.note, 0, FEEDBACK_AT, GridCard.COLS, FEEDBACK_ROWS)
-    screen.strip = BenchStrip(STRIP_COLS, count=count)
+    page.put(screen.request_button, BUTTON_AT, row, BUTTON_COLS)
+    screen.context = page.text("", "benchMetadata", 0, CONTEXT_ROW, NOTE_COLS)
+    screen.card = page.put(PanelCard(), 0, panels.CARD_ROW, PanelCard.COLS, PanelCard.ROWS)
+    screen.note = FootNote(page, NOTE_ROW, NOTE_COLS, over=(screen.context,))
+    screen.strip = PanelStrip(page, count)
     screen.strip.chosen.connect(choose)
-    body.put(screen.strip, STRIP_AT, 0, STRIP_COLS, BODY_ROWS)
 
 
 class BenchScreen(Screen):
@@ -485,7 +490,7 @@ class BenchScreen(Screen):
         elif answer.can_request_substitution:
             self.mode_label.setText("SUBSTITUTION REQUESTED" if answer.substitution_requested else "REQUEST SUBSTITUTION")
         else:
-            self.mode_label.setText("SUBSTITUTIONS ONLY AT STOPPAGES")
+            self.mode_label.setText("WAIT FOR A STOPPAGE")
         self.request_button.setVisible(answer.can_request_substitution)
         self.request_button.setEnabled(answer.can_request_substitution and not self.pending)
         self.request_button.setText("Cancel request" if answer.substitution_requested else "Request substitution")

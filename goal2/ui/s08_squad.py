@@ -24,11 +24,8 @@ the model's own (`DesktopModel`, route (b), #527 D2): the screen holds no rule o
 - **R** the next position, **Shift+R** the previous one, **C** the club position (`set_position`,
   `club_position`); **T** his tactics (S09); **F2** a new name, typed in the card's name line (`rename_player`);
   **Esc** back to the desk.
-- **The key line is three rows** [designed: owner, 2026-12-03, #1060; T311]: the highlighted player's keys (R next position,
-  Shift+R previous position, C club position, T his tactics), then a row for the rarer actions (A assistant, / search,
-  P position, F2 new name), then the keys every screen shares with the Enter plate. The card gives the third row one of its own:
-  its position frame has one value row, as the original's card [confirmed: m244-squad.png], so the card is 69 × 17 and the
-  pick's instructions keep their three rows under it.
+- **It stands on the original's screen** [designed: owner, 2026-12-26, #1241; T412; goal2/ui/panels.py `squad`]: the instructions, the card
+  (`PanelCard`) and the list at the original's cells. The rows of keys leave out what the instructions name.
 - The mouse does what the keys do [designed: owner, 2026-11-03, #526]: a click on a row moves the cursor to it, a
   click on the highlighted row is Enter; a click on a key of the bar, on the Enter hint or on *Squad* / *Pool* is
   that key.
@@ -47,35 +44,27 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QMenu
 
-from goal2.ui import theme
-from goal2.ui.cell_parts import CellTableRow, GridCard, GridStrip
-from goal2.ui.cells import CellLabel, CellPara, Cells, FittedCellLabel
-from goal2.ui.corner_block import CornerBlock
+from goal2.ui import panels, theme
+from goal2.ui.cell_parts import CellTableRow, GridStrip
+from goal2.ui.cells import CellLabel, CellPara, FittedCellLabel, cell_w
 from goal2.ui.frame import PanelOutline
 from goal2.ui.list_keys import bind_page_keys, turn_page
+from goal2.ui.panel_parts import PanelCard, PanelPage, PanelStrip
 from goal2.ui.screen import Clickable, Screen
 from goal2.ui.squad_card import colour, full_name, last_on_the_bar, squad_rows
 
-# [designed: T211, T264] The controls and status sit beside the corner above the 69 × 17 card.
-# The roster stays at the right, and pick instructions have their own three rows at the foot.
-# [designed: owner, 2026-12-03, #1060; T311, T315] The key line has three rows and the body gives one up. T311 took the row from the
-# card; T315 takes it from the pick's instructions instead, so the card keeps its 69 × 18 and the idle screen's emptiest quarter
-# stays over the squad screen's 1.5 % floor (T211). A pick says what it waits for in a headline and one line.
-
-
-STRIP_COLS = 20
-CARD_AT = CornerBlock.ROWS
-CARD_ROWS = GridCard.ROWS
-LEFT_COLS = GridCard.COLS
-STRIP_AT = theme.COLS - STRIP_COLS
-WAIT_AT, WAIT_ROWS = CARD_AT + CARD_ROWS, 2
+# [designed: owner, 2026-12-26, #1241; T412] The original's screen has its six rows of title, the card under them and the list at the right (goal2/ui/panels.py).
+# goal2's own stand where the original has nothing: the two lists' buttons on the sixth row, and the two rows under the card.
+STRIP_COLS = 20                    # the older strip's (S07, S10)
+PAGE = 20                          # the pool's players on a page
+TABS_AT, TABS_ROW = 14, 5
+FILTERS_ROW, NOTE_ROW, NOTE_COLS = 24, 25, panels.STRIP_AT - 1
 
 SEARCH_MAX = 12   # [designed: T177] a surname's length on this route (`rename_player`'s 12 characters)
 # [designed: owner, §6 item 18; T177] the extra's words on the screen
-ADDITION = "GOAL2 ADDITION · POOL SEARCH"
+ADDITION = "GOAL2 ADDITION"
 ASSISTANT_WAIT = "The assistant is choosing twenty.\nEsc: cancel and return to desk."
 ASSISTANT_UNAVAILABLE = "The assistant is not available for this career yet.\nYour selection is unchanged."
-ASSISTANT_IDLE = "A: ask your assistant to choose twenty.\nThe full squad and pool are considered."
 ROLE_AT = STRIP_COLS - 3
 
 
@@ -158,17 +147,8 @@ class SquadScreen(Screen):
     title = "select squad"
     escape_text = "desk"
     shows_title_bar = False   # [designed: #673, T264]
-    # [designed: owner, 2026-12-03, #1060; T311] Three rows: the highlighted player's keys, the rarer actions, the shared keys with
-    # the Enter plate. The body gives the third row one of its own (the pick's instructions', T315).
-    KEY_ROWS = 3
-    # The owner's mock-up draws the Enter plate at the right edge, after Esc, and the design keeps the Enter hint at the right of
-    # the bar (fidelity-review §6). The three rows are shorter than the page: each spreads its keys across it, as the original's own
-    # line runs to `Esc-exit` at its right edge [confirmed: m244-squad.png]. [measured: T208's density check, 2026-12-04] Compact
-    # at the left, the rows left a quarter of the idle page at 0.4–1.3 %; spread, the emptiest is 1.38 %, still under the squad
-    # screen's 1.5 % floor (fidelity-review §2.2, T211): the same twelve keys over one more row. Recorded on #1060 for the owner.
-    ENTER_AT_RIGHT = True
-    SPREAD_KEYS = True
-    BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - KEY_ROWS   # the class's own `KEY_ROWS`, never the base's
+    # [designed: owner, 2026-12-26, #1241; T412] Two rows, as every screen: the original's own instructions, which stand over the card, name ←→, ↑↓, Enter and
+    # Ins, and the rows name the rest: the highlighted player's keys, then the rarer ones and the shared keys with the Enter plate.
     picked = None     # (side, player) once a player is picked for a move
     editing = False   # the name line is open (F2)
     searching = False   # the pool's search line is open (/) [designed: T177]
@@ -193,12 +173,10 @@ class SquadScreen(Screen):
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move(-1), captions=("",), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move(1), captions=("",), shown=False)
         bind_page_keys(self, self.jump)
-        self.bind((), "player", None, captions=("↑", "↓"))
         self.bind((Qt.Key.Key_Left,), "", lambda: self.show_side("squad"), captions=("",), shown=False)
         self.bind((Qt.Key.Key_Right,), "", lambda: self.show_side("pool"), captions=("",), shown=False)
-        self.bind((), "squad / pool", None, captions=("←", "→"))
-        # [designed: owner, 2026-12-03, #1060; T311] The bar reads in the owner's mock-up's order: the highlighted player's four
-        # keys on the first row, then a new row for the rarer actions, the shared keys and the Enter plate on the last.
+        # The highlighted player's keys on the first row; the rarer ones share the last with the keys every screen has.
+        self.bind((Qt.Key.Key_F2,), "new name", self.new_name)
         self.bind((Qt.Key.Key_R,), "next position", lambda: self.reposition(-1 if shift_held(self.window_) else 1))
         self.bind((), "previous position", None, captions=("Shift+R",))   # [T301] the key line names Shift+R
         self.bind((Qt.Key.Key_C,), "club position", self.club_position)
@@ -206,15 +184,15 @@ class SquadScreen(Screen):
         if getattr(self.model, 'held_prematch', False):
             self.bind((Qt.Key.Key_M,), "mark", lambda: self.his_tactics(marking=True))
         # [designed: owner playtest, #766] A is accessible without an Insert key.
-        assistant = self.bind((Qt.Key.Key_A, Qt.Key.Key_Insert), "assistant", self.assistant, captions=("A",))
-        assistant.new_row = True
+        self.bind((Qt.Key.Key_A, Qt.Key.Key_Insert), "assistant", self.assistant, captions=("A",)).shares_row = True
         if self.can_resize():
             self.bind((Qt.Key.Key_F6,), "squad size", self.choose_size, shown=False)
         # [designed: owner, §6 item 18; T177] The pool's search and position filter, keys the original's S08 lacks.
         self.search_binding = self.bind((Qt.Key.Key_Slash,), "search", self.open_search)
         self.position_binding = self.bind((Qt.Key.Key_P,), "position",
                                           lambda: self.step_position(-1 if shift_held(self.window_) else 1))
-        self.bind((Qt.Key.Key_F2,), "new name", self.new_name)
+        for binding in (self.search_binding, self.position_binding):
+            binding.shares_row = True
         # [designed: T183c/#766] The assistant action is explicit; no selection runs on screen entry.
         # [designed: T211] The keys and the Enter hint are rows of cells, a cell apart (the grid's bar); three rows since T311.
         last_on_the_bar(self, self.escape_text)
@@ -223,23 +201,25 @@ class SquadScreen(Screen):
 
     # Building.
     def _build(self):
-        """[designed: T264] Keep the status with the controls and leave the footer clear for the next action."""
-        body = Cells(self.BODY_COLS, self.BODY_ROWS, "squadBody")
-        self.body_layout.addWidget(body, 1)
-        self.area = body
-        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        controls_at = CornerBlock.COLS + 1
+        """[designed: owner, 2026-12-26, #1241; T412; confirmed: 1771:4E22, t156-014-squad.png] The original's *select your team* with its card and list;
+        under the card, goal2's own: a row for the pool's search and filter and the squad's size, and one for what the screen says."""
+        page = self.area = PanelPage(self._sheet(), "squadBody")
+        self.body_layout.addWidget(page, 1)
+        self.card = page.put(PanelCard(), 0, panels.CARD_ROW, PanelCard.COLS, PanelCard.ROWS)
         self.squad_button = SideButton("Squad (20)")
         self.pool_button = SideButton("Pool")
         self.squad_button.clicked.connect(lambda: self.show_side("squad"))
         self.pool_button.clicked.connect(lambda: self.show_side("pool"))
-        body.put(self.squad_button, controls_at, 0, len("Squad (20)") + 2)
-        body.put(self.pool_button, controls_at + len("Squad (20)") + 3, 0, len("Pool") + 2)
+        page.put(self.squad_button, TABS_AT, TABS_ROW, len("Squad (20)") + 2)
+        page.put(self.pool_button, TABS_AT + 13, TABS_ROW, len("Pool") + 2)
         # [designed: owner, §6 item 18; T177] the pool's search and position filter, tagged as a goal2 addition
-        tag_at = controls_at + len("Squad (20)") + len("Pool") + 6
-        body.text(ADDITION, "tagNew", tag_at, 0, len(ADDITION) + 2)
+        page.text(ADDITION, "tagNew", TABS_AT + 21, TABS_ROW, len(ADDITION))
+        self.search_button = FilterButton("/", "", self.open_search)
+        page.put(self.search_button, 0, FILTERS_ROW, 27)
+        self.position_button = FilterButton("P", "", lambda: self.step_position(1))
+        page.put(self.position_button, 28, FILTERS_ROW, 33)
         self.size_button = FilterButton("F6", "", self.choose_size)
-        body.put(self.size_button, LEFT_COLS - 17, 1, 17)
+        page.put(self.size_button, 61, FILTERS_ROW, 11)
         self.size_button.setVisible(self.can_resize())
         self.size_menu = QMenu(self)
         self.size_menu.setStyleSheet(
@@ -251,40 +231,17 @@ class SquadScreen(Screen):
             action.setCheckable(True)
             action.triggered.connect(lambda checked=False, size=capacity: self.resize_selection(size))
             self.size_actions[capacity] = action
-        self.search_button = FilterButton("/", "", self.open_search)
-        body.put(self.search_button, controls_at, 1, 27)
-        self.position_button = FilterButton("P", "", lambda: self.step_position(1))
-        body.put(self.position_button, controls_at, 2, 36)
-        assistant_at = controls_at + 37
-        self.hint = FittedCellLabel("A assistant (Ins)", "hint")
-        colour(self.hint, theme.KEY_HINT)
-        body.put(self.hint, assistant_at, 2, LEFT_COLS - assistant_at)
-        self.card = GridCard(segmented_bars=True)
-        body.put(self.card, 0, CARD_AT, GridCard.COLS, CARD_ROWS)
         self.note = CellPara("", "sub")
-        body.put(self.note, controls_at, 3, LEFT_COLS - controls_at, 2)
-        self.strip = None
-        self.use_strip(expanded=False)
+        colour(self.note, theme.VALUE)
+        page.put(self.note, 0, NOTE_ROW, NOTE_COLS)
         self.main_layout.removeWidget(self.wait_box)
-        body.put(self.wait_box, 0, WAIT_AT, self.BODY_COLS, WAIT_ROWS)
-        # [designed: #679, T279] The idle cue shares the move instructions' space below the card.
-        switch_lists = "←→ switch lists · " if self.model.pool_view() is not None else ""
-        self.browse_hint = FittedCellLabel(f"{switch_lists}↑↓ find a player · Enter to select", "hint")
-        colour(self.browse_hint, theme.KEY_HINT)
-        body.put(self.browse_hint, 1, WAIT_AT + 1, LEFT_COLS - 2)
-
-    def use_strip(self, *, expanded):
-        if self.strip is not None:
-            if self.strip.compact == expanded:
-                return
-            self.strip.hide()
-            self.area.layout().removeWidget(self.strip)
-            self.strip.setParent(None)
-            self.strip.deleteLater()
-        self.strip = SquadStrip(expanded=expanded)
+        page.put(self.wait_box, 0, FILTERS_ROW, NOTE_COLS, 2)
+        self.strip = PanelStrip(page, panels.PLACES[-1])
         self.strip.chosen.connect(self.click_row)
-        self.area.put(self.strip, STRIP_AT, 0, STRIP_COLS,
-                      self.BODY_ROWS if expanded else GridStrip.PAGE + 2)
+
+    def _sheet(self):
+        places = next((places for places in panels.PLACES if places >= self.capacity()), panels.PLACES[-1])
+        return panels.squad(places, pool=self.side == "pool", assistant=not getattr(self.model, "held_prematch", False))
 
     # What is shown.
     def capacity(self):
@@ -343,23 +300,20 @@ class SquadScreen(Screen):
         return row["id"] if row is not None else None
 
     def page(self):
-        return self.cursor["pool"] // GridStrip.PAGE if self.side == "pool" else 0
+        return self.cursor["pool"] // PAGE if self.side == "pool" else 0
 
     def refresh(self):
         from goal2.game.player_card import card
         rows = self.rows()
         word = self.current()
-        expanded = self.side == "squad" and self.capacity() != 20
-        self.use_strip(expanded=expanded)
-        wait_cols = LEFT_COLS if self.capacity() != 20 else self.BODY_COLS
-        self.area.move(self.wait_box, 0, WAIT_AT, wait_cols, WAIT_ROWS)
+        self.area.show_sheet(self._sheet())
         if self.side == "squad":
             shown, eleven = rows, len(self.model.state.starting_eleven)
             heading, gap, cursor = self.model.view()["country_name"], eleven == 11, self.cursor["squad"]
         else:
-            start = self.page() * GridStrip.PAGE
-            shown = rows[start:start + GridStrip.PAGE]
-            heading = f"Pool {start + 1}–{start + len(shown)} of {len(rows)}" if shown else "Pool · 0 players"
+            start = self.page() * PAGE
+            shown = rows[start:start + PAGE]
+            heading = f"pool {start + 1}–{start + len(shown)} of {len(rows)}" if shown else "pool · 0 players"
             gap, cursor = False, self.cursor["pool"] - start
         self.strip.show_rows(heading, [(r["role"], r["line"], full_name(self.model, r["id"])
                                        if r["id"] is not None else "Empty place") for r in shown],
@@ -369,44 +323,44 @@ class SquadScreen(Screen):
         self.squad_button.set_on(self.side == "squad")
         self.pool_button.set_on(self.side == "pool")
         # [designed: #862] The card belongs to the current selection, even after filtering.
-        self.card.setVisible(word is not None)
-        if word is None:
-            self.card.card = None
-        else:
-            player = (self.model.card(word) if getattr(self.model, 'held_prematch', False)
-                      else card(self.model.state, word, self.model.goaldat))
-            self.card.set_card(player)
-            # [designed: #862] Call out injury, suspension and dismissal on the card.
-            unavailable = player["readiness"] in ("injured", "suspended", "sent off")
-            colour(self.card.readiness, theme.BAD if unavailable else theme.TEXT_BRIGHT)
+        self.card.set_card(None if word is None else self.model.card(word) if getattr(self.model, 'held_prematch', False)
+                           else card(self.model.state, word, self.model.goaldat))
         self._show_filters(rows)
         if self._assistant_token is not None:
             self.message = self.assistant_wait()
         if getattr(self.model, 'held_block_reason', ''):
             self.message = self.model.held_block_reason
-        held = getattr(self.model, 'held_prematch', False)
-        idle = "" if held else ASSISTANT_IDLE if self.capacity() == 20 else "A: choose twenty and fill the extra places."
-        if expanded and word is None:
-            idle = ("Fill empty places from the desk before opening the match."
-                    if held
-                    else "Enter: choose a player from the pool. A: ask your assistant.")
-        self.note.setText(self.message or (idle if self.side == 'squad' else
-                                          'Left: show your squad for the assistant.'))
+        idle = ""
+        if self.side == "squad" and self.capacity() != 20 and word is None:
+            idle = ("Fill empty places from the desk before opening the match." if getattr(self.model, 'held_prematch', False)
+                    else "Enter: choose a player from the pool.")
+        self.tell(self.message or idle)
         if self.picked is not None and self.picked[0] == "vacancy" and self._assistant_token is None:
             self.wait_for("Fill empty place", "Enter on a pool player to select him.")
         elif self.picked is not None and self._assistant_token is None:
-            # [designed: T315] One line, 69 columns at most: beside a 22-place squad it has the card's width. The pick keeps its
-            # three answers: swap with a squad player or move to the pool and name the replacement, and the same player again keeps.
+            # [designed: T315] One line: the pick keeps its three answers: swap with a squad player or move to the pool and name the replacement, and
+            # the same player again keeps.
             detail = ("Enter: swap · → pool, Enter on his replacement · Enter on him: keep" if self.picked[0] == "squad"
                       else "← squad, Enter on the one he replaces · Enter on him: keep")
             self.wait_for(f"Put {full_name(self.model, self.picked[1])} here", detail)
         else:
             self.wait_for(None)
-        browsing = not (self.searching or self.editing or self._assistant_token is not None)
-        self.hint.setVisible(browsing and self.side == "squad")
-        self.browse_hint.setVisible(browsing and bool(rows) and self.picked is None
-                                    and not getattr(self.model, "held_block_reason", ""))
+        self._show_foot()
         self._refresh_hint()
+
+    def tell(self, words):
+        """What the screen says, on the row under the filters; more than a line takes the filters' row too."""
+        self.note.setText(words.replace("\n", " "))
+        self._show_foot()
+
+    def _show_foot(self):
+        waiting = self.picked is not None and self._assistant_token is None
+        long = len(self.note.lines(round(NOTE_COLS * cell_w(self.note)))) > 1
+        self.area.move(self.note, 0, FILTERS_ROW if long else NOTE_ROW, NOTE_COLS, 2 if long else 1)
+        self.note.setVisible(not waiting)
+        for button in (self.search_button, self.position_button):
+            button.setVisible(not waiting and not long)
+        self.size_button.setVisible(self.can_resize() and not waiting and not long)
 
     def _show_filters(self, rows):
         cursor = "▌" if self.searching else ""
@@ -420,11 +374,11 @@ class SquadScreen(Screen):
             self.message = self.message or "No player of the pool matches the search."
 
     def position_name(self):
-        """The position filter's words: the original's code and position name, or *all*."""
+        """The position filter's words: the original's position name, or *all*."""
         if self.position is None:
             return "all"
         from goal2.game import roles
-        return f"{roles.tables(self.model.state)[0][self.position]} · {roles.names(self.model.state)[self.position]}"
+        return roles.names(self.model.state)[self.position]
 
     def enter_hint_text(self):
         if self._assistant_token is not None:
@@ -498,7 +452,7 @@ class SquadScreen(Screen):
         [confirmed: opengoal2 98663526, utility.pas, `move_word`]. [T402, #1228]"""
         rows = self.rows()
         if rows and self.side == "pool":
-            self.cursor["pool"] = turn_page(self.cursor["pool"], GridStrip.PAGE, len(rows), key)
+            self.cursor["pool"] = turn_page(self.cursor["pool"], PAGE, len(rows), key)
         elif rows:
             self.cursor["squad"] = 0 if key in (Qt.Key.Key_PageUp, Qt.Key.Key_Home) else len(rows) - 1
         self.message = ""
@@ -516,7 +470,7 @@ class SquadScreen(Screen):
         the cursor stays on the player being renamed, as ↑↓ do (the click would hand the name to another player)."""
         if self.editing:
             return None
-        position = index + (self.page() * GridStrip.PAGE if self.side == "pool" else 0)
+        position = index + (self.page() * PAGE if self.side == "pool" else 0)
         if position == self.cursor[self.side]:
             return self.press_enter()
         self.cursor[self.side] = position
@@ -739,8 +693,6 @@ class SquadScreen(Screen):
         if word is None:
             return
         self.editing = True
-        self.hint.hide()
-        self.browse_hint.hide()
         self.card.edit_name(True, self.edit_name_text(word))
         self._refresh_hint()
 
@@ -754,7 +706,7 @@ class SquadScreen(Screen):
             self.model.rename_player(word, self.card.name_line.edit.text())
         except ValueError as exc:
             self.message = str(exc)
-            self.note.setText(self.message)
+            self.tell(self.message)
             return
         self.close_name()
 

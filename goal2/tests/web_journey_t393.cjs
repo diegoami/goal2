@@ -9,6 +9,9 @@ const [url, goalDat, pictures] = process.argv.slice(2);
     page.on("pageerror", error => seen.errors.push(error.message));
     return page;
   };
+  // [T411] The way to the desktop app: where the link and its key go, in a page of their own.
+  const leads = async (page, act) => { const [other] = await Promise.all([page.context().waitForEvent("page"), act()]); const url = other.url(); await other.close(); return url; };
+  const offline = page => page.context().route("https://github.com/**", route => route.fulfill({ body: "" }));
   const at = (page, name) => page.waitForSelector(`#page[data-screen=${name}]`, { timeout: 60000 });
   const shot = async (page, name) => pictures && page.screenshot({ path: `${pictures}/${name}.png` });
   try {
@@ -16,6 +19,7 @@ const [url, goalDat, pictures] = process.argv.slice(2);
     let page = await open();
     await page.goto(url);
     await at(page, "start"); await shot(page, "start");
+    await offline(page); seen.links = [await leads(page, () => page.click("a.link")), await leads(page, () => page.keyboard.press("d"))]; await at(page, "start");
     seen.compiled = await page.$eval("#page", node => node.dataset.compiled);
     await page.keyboard.press("Enter");
     await at(page, "managers");
@@ -43,13 +47,13 @@ const [url, goalDat, pictures] = process.argv.slice(2);
     seen.news = await page.$$eval("article", papers => papers.map(paper => paper.textContent));
     await page.keyboard.press("Space"); await page.click("text=hit any key");
     await at(page, "desk"); await page.keyboard.press("ArrowDown"); await shot(page, "desk");
-    seen.desk = await page.textContent("#page");
+    seen.desk = await page.textContent("#page"); seen.links.push(await leads(page, () => page.click("a.link")));
     // No file on the host: the player's own, refused when it is another file, then kept in the browser.
     page = await open();
     let served = 0;
     await page.route("**/GOAL.DAT", route => { served += 1; route.fulfill({ status: 404 }); });
     await page.goto(url);
-    await at(page, "import"); seen.missing = await page.textContent("[role=alert]"); await shot(page, "import");
+    await at(page, "import"); await offline(page); seen.links.push(await leads(page, () => page.click("a.link"))); seen.missing = await page.textContent("[role=alert]"); await shot(page, "import");
     await page.setInputFiles("#file", { name: "wrong.dat", mimeType: "application/octet-stream", buffer: Buffer.from("not it") });
     await page.waitForFunction(() => document.querySelector("[role=alert]")?.textContent.includes("wrong.dat"));
     seen.wrong = await page.textContent("[role=alert]");

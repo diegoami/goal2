@@ -159,13 +159,13 @@ where the original has none [designed: owner, 2026-11-28, #674].
 | S12 Tournament | `RESULTS` at the top right; the competition's banner in outline letters beside the corner | T248, T297; the World Cup's banner on one line, T313 |
 | S14 Round results | `RESULTS` at the top right; the competition's banner in outline letters beside the corner | T255, T298 |
 | S15 Match menu | `bench` below the actions | T256 |
-| S16 Penalty order | `Penalty Shoot-out` in light red beside the corner | T283 |
+| S16 Penalty order | `Penalty Shoot-out` in light red beside the corner, at the original's cells | T413 |
 | S07 Read-only players | `Players` beside the corner and under the movement cue | T284 |
 | S07 Read-only tactics | `Tactics` over the roster column, as S10 | T289 |
 | S09 In-match individual tactics | `Players` beside the corner with a cyan tactics subtitle | T286 |
 | S20 Quick result | `QUICK` over `RESULT` in the central panel | T287 |
 | S20 Watched board | a small `MATCH` and amber `STATISTICS` below the bars; beside the corner in the rebuild | T288 |
-| S19 Bench | `Players` in the top band with a cyan tactics subtitle | T259 |
+| S19 Bench | `Players` and the cyan *tactics and substitutions*, at the original's cells | T413 |
 | S13 History | `History` above the bottom right corner | T249 |
 | S06 Desk | the competition's banner in outline letters | `European` over `Championship` beside the corner (T293) |
 
@@ -368,17 +368,11 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S08 Squad and pool
 
 - **Purpose**: who is in the twenty, in what position.
-- **Shows**: the player card (name, age, caps, goals, height, foot, performance, position and club position,
-  cards, readiness; twelve skills, his tactics, five characteristics with their words); the twenty or the
-  pool on the right. Once a pool player is picked, the Enter hint reads *put here*, as in the original
-  (T156-R1 step 17).
-  [designed: #862] Line-coloured names and a separate role column sit beside segmented skill bars.
-  The pool frame shows its visible range and the card clears if a search has no results.
-  [designed: #673, T264] The corner sits beside the tabs, filters and status. The status stays near the controls,
-  and the move instructions at the foot leave the full player card and roster visible. [designed: #679, T279]
-  The magenta browse cue uses the same lower space when idle, and the A/Ins cue sits beside the filters on Squad.
-  [designed: #1060, T311, T315] The key line is three rows, each spread across the page; the row comes from the pick's
-  instructions (a headline and one line), so the card keeps its 69 × 18.
+- **Shows**: [designed: owner, 2026-12-26, #1241; T412; confirmed: t156-014-squad.png, t156-016-pool.png] the original's own screen: its instructions, the
+  player's card and the list at the original's cells. The card's values are in the colour of his line; a characteristic's word stands over its bar. The
+  list has room for 22 places, and the assistant's line names as many. goal2's own stand where the original has nothing: *Squad* and *Pool* as
+  buttons over the card, and under it the pool's search and position filter and the squad's size, or what a pick waits for, or what the screen says.
+  The two rows of keys leave out the arrows, which the instructions name. [supersedes #862, T264, T279, T311, T315]
 - **Actions**: **↑↓** player, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **←→** squad / pool, **Enter** move player (Enter on a pool player,
   ← back, Enter on the player he replaces), **A** (or **Ins**) the assistant's recommended 20 [designed: owner playtest #766], **R** next position
   (Shift+R back), **C** club position, **T** his tactics, **F2** new name, **Esc** desk.
@@ -392,17 +386,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S09 Player tactics
 
 - **Purpose**: one player's own tactics: position, possession, passing, tackling, mark.
-- **Shows**: the five lines and their values, **P** on a line set for this player; his skills and
-  characteristics beside them.
-  [designed: #862] Segmented skills at left and the editor above the traits at right follow the original card.
-  The roster includes occupied extra squad places and highlights the player being edited.
-  [designed: #673, T265] The corner sits beside the Player tactics frame. The selected player's position,
-  club position and readiness sit below the name so a manager can check the player while editing tactics.
-  [confirmed: squad-substitution-tactic.png] The in-match bench editor retains the Players stencil
-  and cyan tactics subtitle. [designed: #674, T286] The selected player's frame sits to their right,
-  keeping those details legible with five tactic lines and all twenty-two roster places in view.
-  [designed: #679, T280] The magenta arrow and Enter cue sits below the editor so the roster keeps its rows.
-  The cue hides while a native edit awaits confirmation.
+- **Shows**: the five lines and their values, **P** on a line set for this player. [designed: owner, 2026-12-26, #1241; T412; confirmed: t156-030-player-tactics.png,
+  squad-substitution-tactic.png] They are lit where they stand on the original's card, over *select your team*, or over the bench's *Players* in a
+  match. The list includes the extra places that are filled.
   [confirmed: mark-named-opponent.png; 1771:3EF8, 49B8; T309] During a match the mark line starts at the match's own
   mark: with man-to-man marking the opponent the engine picked, by name, with his role on the line below; then
   **Protect zone P**, then the opposing outfield players.
@@ -582,21 +568,11 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 
 - **Purpose**: the stops where the original waits for one of your players: the captain before kick-off, the
   corner or goal-kick taker during play, the penalty order before a shoot-out.
-- **Shows**: a headline that says what the match waits for ("Choose your captain to kick off"); the
-  highlighted player's card with segmented skill bars; the eleven, the highlight starting on the computer's
-  pick as in the original (T156-R1 step 43). [derived: T156-R1 steps 43 and 56] The decision is framed
-  above the card. The shoot-out shows the required numbered slots under the roster, using the players'
-  line colours as slots fill. The roster stays browsable so earlier picks' cards can still be checked.
-  [derived: M244-G4C-07 step 56 and M244-G4C-08 step 5; designed: #862]
-  [designed: #673, T257] The corner and framed captain or taker prompt share the top band. The prompt keeps the
-  match context and tells the player which selection lets play continue. [confirmed: M244-G4C-07 step 56] The
-  order uses the red `Penalty Shoot-out` stencil beside the corner. [designed: #674, T283] Its height leaves
-  room underneath for the required pick count and native confirmation or refusal, with the full card, roster
-  and kick order visible.
-- **In-body cues** [confirmed: T156-R1 steps 43 and 46; M244-G4C-07 step 56]: the magenta movement hint sits
-  under the eleven for captain and taker. [designed: #679, T282] The order and undo cue sits at the foot of the
-  card, just above the key line, so the controls are visible beside all eleven numbered kick slots. The cue
-  clears when a choice is sent, including while a native decision is awaiting confirmation.
+- **Shows**: [designed: owner, 2026-12-26, #1241; T413; confirmed: 0791:CC7B, 0791:9B93; t156-043-captain.png, m244-shootout-order.png] the original's screens: the
+  two sides in the match's band, the player's card, the eleven beside it with *use ↑↓ to move* and the country's box under them. What the match waits for
+  ("Choose your captain to kick off") stands in the band's own frame. The highlight starts on the computer's pick. The shoot-out has its title in light red,
+  the eleven over the order of the kicks, whose names are in the colour of their line, and the count to pick under the card. The roster stays browsable.
+  [supersedes #673, #674, #679, T257, T282, T283; derived: M244-G4C-08 step 5]
 - **Actions**: **↑↓** player, **Enter** choose ("Captain: kick off"), **C** computer select; no key:
   the computer's pick stands after the original's wait (6–12 s for a taker in T156-R1). For the penalty
   order, **Esc** undoes a pick.
@@ -669,18 +645,11 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S19 Bench
 
 - **Purpose**: substitutions at legal stops, with the live squad and its player cards.
-- **Shows**: the engine's eleven/bench and remaining budget, live red injury labels, and prominent on/off feedback.
-- [derived: T156-R1 step 124] Separate boxes above the player card show the current substitution mode and budget.
-  The roster keeps a visible rule between the starting XI and reserves at larger squad sizes.
-- [designed: #673, #674, T259] The corner and `Players` stencil sit beside the stacked mode and budget. The cyan
-  subtitle is shortened to `tactics & subs` so the request button and match context stay above the card. The
-  feedback keeps all three rows for the longest refusal, and 22 places use the last roster row for the marker key.
-- [designed: owner, 2026-11-27, #862; T240] At 22 places the two sections are named above their rows: *starting
-  eleven* before the XI and *reserves* on the boundary rule, in the rows the dropped legend frees. Twenty places
-  keeps the original's unlabelled roster. [confirmed: T156-R1 step 124] The Enter action and its wording sit on the
-  key line, as the original's `◄┘-take off this player` does, not in a box of its own above it.
-- [derived: T156-R1 step 124; designed: #862] The card shows discrete skill and characteristic blocks. Characteristic
-  words sit beside the bar so they stay readable even when few blocks are filled.
+- **Shows**: [designed: owner, 2026-12-26, #1241; T413; confirmed: 1771:4E22, 0791:E44F; t156-124-halftime-bench.png] the original's screen: *Players*, the box of what
+  can be done now, *substitutions left* with its number (∞ in a friendly, #73), the player's card and the list, with room for 22 places. goal2's own stand
+  where the original has nothing: the request button beside the number, the match and the feedback on the rows under the card (the longest refusal takes
+  three, over the card's closing line), and *injured*, *chosen*, *on* or *off* beside a player's name. An injured man is red. Enter's action is on the key
+  line, as the original's `◄┘-take off this player`. [supersedes #673, #674, T240, T241, T259]
 - [designed: owner playtest, 2026-12-20] The card's mark row names the marked opponent with his role code in brackets
   (`J Yusuf (S)`), the ` P` of a chosen mark kept after it.
 - **Actions**: **↑↓** player; **Enter** marks the first and completes the pair with the second selection. At a legal
@@ -1066,7 +1035,6 @@ panel, with more room in the reading view. No engine event is removed from the t
 
 The owner-requested [manual-to-build fidelity audit](manual-fidelity.md) maps each manual section and S01–S22 action to source, exercised evidence, explicit differences and outstanding acceptance.
 
-[designed: owner playtest, 2026-11-16, #754] S19's twenty names stay on uniform one-row baselines. The name, two status
-cells and right-aligned original position code are separate columns. `I` means injured, `*` the first marked player,
-`^` put on and `v` taken off; the legend and selected player's complete injury description retain those meanings.
+[designed: owner playtest, 2026-11-16, #754] S19's twenty names stay on uniform one-row baselines. A word beside the list says
+*injured*, *chosen* (marked first), *on* (put on) or *off* (taken off) [T413; before it, `I`, `*`, `^` and `v` with a legend].
 The XI/bench separator remains a line and every row keeps its original click index, regardless of injury count.

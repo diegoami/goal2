@@ -30,7 +30,6 @@ class NativeSquadTacticsScreen(PlayerTacticsScreen):
 
     def refresh(self):
         super().refresh()
-        self.navigation_hint.setVisible(self.squad_job is None)
         self.explain.setText(self.message or EXPLAIN)
         self._refresh_hint()
 

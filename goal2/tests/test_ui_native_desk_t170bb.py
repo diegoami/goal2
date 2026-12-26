@@ -160,7 +160,7 @@ class Journey(unittest.TestCase):
             self.assertTrue({3, 7} <= set(found))
             self.assertEqual(found, {position: sides[position] for position in found})
             self.assertEqual([row[0] for row in page.strip.shown_texts()],
-                             [row['role'] for row in page.rows()[:page.strip.count]])
+                             [row['role'] for row in page.rows()[:20]])
             from goal2.desktop.core_names import resolver_for
 
             resolve = resolver_for(image, self.target.goal_dat, desk.model.campaign.name_intent)
@@ -175,7 +175,7 @@ class Journey(unittest.TestCase):
             QTest.keyClicks(self.window, 'zzzxzzzx')
             self.key(Qt.Key.Key_Return)
             self.assertEqual(page.rows(), [])
-            self.assertFalse(page.card.isVisible())
+            self.assertIsNone(page.card.card)
             self.assertIsNone(page.current())
             self.key(Qt.Key.Key_Left)
             self.assertEqual(page.current(), roster[1]['player'])
@@ -215,13 +215,10 @@ class Journey(unittest.TestCase):
         survivor = next(i for i, row in enumerate(page.rows()) if row['id'] in final_words)
         page.click_row(survivor)
         selected = page.current()
-        self.assertTrue(page.browse_hint.isVisibleTo(page))
         self.key(Qt.Key.Key_A)
         job = page._assistant_token
         self.assertIsNotNone(job)
         self.assertIn('choosing', page.note.text())
-        self.assertFalse(page.browse_hint.isVisibleTo(page))
-        self.assertFalse(page.hint.isVisibleTo(page))
         self.key(Qt.Key.Key_F1)
         self.assertIsInstance(self.window.current(), HelpScreen)
         self.wait_for(lambda: job._replies.qsize() > 0)
@@ -233,8 +230,6 @@ class Journey(unittest.TestCase):
         self.assertTrue(owner.unsaved)
         self.assertEqual(owner.campaign.committed_snapshot()[1][0].action, 'select-twenty')
         self.assertIn('Recruited', page.note.text())
-        self.assertTrue(page.browse_hint.isVisibleTo(page))
-        self.assertTrue(page.hint.isVisibleTo(page))
         self.key(Qt.Key.Key_Escape)
         self.assertIs(self.window.current(), desk)
         self.key(Qt.Key.Key_F7)
@@ -1361,7 +1356,6 @@ class Journey(unittest.TestCase):
                 self.key(Qt.Key.Key_Return)
                 job = editor.squad_job
                 self.assertEqual(editor.enter_hint_text(), 'Please wait')
-                self.assertFalse(editor.navigation_hint.isVisibleTo(editor))
                 self.key(Qt.Key.Key_Return)
                 self.assertIs(editor.squad_job, job)
                 self.key(Qt.Key.Key_F1)
@@ -1374,7 +1368,6 @@ class Journey(unittest.TestCase):
             self.assertIs(self.window.current(), editor)
             self.wait_for(lambda: campaign.revision == 1)
             publish_spy.assert_called_once()
-            self.assertTrue(editor.navigation_hint.isVisibleTo(editor))
         self.assertIs(editor.model, squad.model)
 
     def test_native_tactic_departure_fences_late_delivery_on_all_paths(self):
@@ -1472,7 +1465,7 @@ class Journey(unittest.TestCase):
                     self.key(Qt.Key.Key_Left if second_side == 'squad' else Qt.Key.Key_Right)
                 second = page.current()
                 expected = call('goal2.tests.test_native_roster_move_t170bi:native', before, first, second)
-                self.click(page.strip.rows[page.cursor[second_side] - page.page() * page.strip.PAGE])
+                self.click(page.strip.rows[page.cursor[second_side] - page.page() * 20])
                 self.wait_for(lambda: campaign.revision == revision + 1)
                 self.assertEqual(campaign.state, expected['state'])
                 if first_side == second_side:

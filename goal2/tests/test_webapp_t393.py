@@ -198,6 +198,10 @@ class Browser(unittest.TestCase):
         for words in ("1992", "QUALIFYING", "K Ees", "Holland------", "M Van Basten", "select squad (22, 2 free)", "Fixture list Enter"):
             self.assertIn(words, seen["desk"])
 
+    def test_the_title_the_import_and_the_desk_lead_to_the_desktop_app(self):
+        """[designed: owner, 2026-12-26; T411] The repository's newest release, by the link and by D."""
+        self.assertEqual(self.seen["links"], ["https://github.com/diegoami/goal2/releases/latest"] * 4)
+
     def test_the_players_own_file_is_checked_and_kept(self):
         self.assertIn("404", self.seen["missing"])
         self.assertIn("wrong.dat", self.seen["wrong"])

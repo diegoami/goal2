@@ -21,7 +21,7 @@ from goal2.tests.test_selected_bench_matches_t238 import selected_state
 from goal2.tests.test_ui_grid_t210 import canonical_page
 from goal2.tests.ui_assertions import assert_fits, assert_on_grid
 from goal2.ui import theme
-from goal2.ui.cell_parts import GridStrip
+from goal2.ui.panel_parts import PanelStrip
 from goal2.ui.match_day import for_window
 from goal2.ui.s08_squad import open_squad
 from goal2.ui.s09_player_tactics import PlayerTacticsScreen
@@ -110,17 +110,17 @@ class SelectedSquadUI(unittest.TestCase):
         self.assertEqual(self.owner.state.squad_capacity, 22)
         self.assertEqual(self.owner.state.extra_squad, [None, None])
         self.assertEqual(len(screen.strip.shown_texts()), 22)
-        self.assertEqual(screen.findChildren(GridStrip), [screen.strip])
+        self.assertEqual(screen.findChildren(PanelStrip), [screen.strip])
         self.click(screen.strip.rows[-1])
         self.assertIsNone(screen.current())
-        self.assertFalse(screen.card.isVisible())
+        self.assertIsNone(screen.card.card)
         self.assertEqual(screen.enter_text.text(), "Fill place")
         assert_fits(self, self.win)
         with canonical_page(self.win):
             assert_on_grid(self, self.win)
         self.key(Qt.Key.Key_Return)
         self.assertEqual(screen.side, "pool")
-        self.assertEqual(screen.findChildren(GridStrip), [screen.strip])
+        self.assertEqual(screen.findChildren(PanelStrip), [screen.strip])
         row = next(r for r in screen.rows()[:20]
                    if not eligibility.reasons(self.owner.state.players[r["id"]]))
         index = screen.rows().index(row)
@@ -129,7 +129,7 @@ class SelectedSquadUI(unittest.TestCase):
             self.key(Qt.Key.Key_Return)
         self.assertEqual(self.owner.state.extra_squad, [None, row["id"]])
         self.assertEqual(screen.current(), row["id"])
-        self.assertTrue(screen.card.isVisible())
+        self.assertIsNotNone(screen.card.card)
         self.assertNotIn(row["id"], [r["id"] for r in screen.rows("pool")])
         self.key(Qt.Key.Key_T)
         tactics = self.win.current()
@@ -143,7 +143,7 @@ class SelectedSquadUI(unittest.TestCase):
         self.key(Qt.Key.Key_Escape, screen.size_menu)
         self.assertEqual(self.owner.state.extra_squad, [None, row["id"]])
         self.choose(screen, 20)
-        self.assertEqual(screen.findChildren(GridStrip), [screen.strip])
+        self.assertEqual(screen.findChildren(PanelStrip), [screen.strip])
         self.assertIn(row["id"], [r["id"] for r in screen.rows("pool")])
         self.assertEqual(len(screen.strip.shown_texts()), 20)
 

@@ -88,6 +88,44 @@ class Captures(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.assertEqual(differences(name, panels.banner(kind), places, lambda row, col: (row, col + panels.BANNER_AT)), [])
 
+    def test_the_squad_and_the_players_card(self):
+        """[T412] The card is held to the capture outside its values; the bars' blocks are magenta or, where they are lit, black on grey."""
+        card = panels.player_card()
+        live = {(row, col + i) for row, col, cols, _ in panels.CARD_VALUES.values() for i in range(cols)} | {(3, col) for col, _ in panels.CARD_MARKS.values()}
+        live |= {(row, col) for row in range(5, 17) for col in range(10, 36)} | {(row, col) for row in range(5, 11) for col in range(37, 61)}
+        live |= {(row, col) for row in range(12, 17) for col in range(47, 61)}
+        places = [(row, col) for row in range(18) for col in range(63) if (row, col) not in live]
+        self.assertGreater(len(places), 500)
+        for name in ("t156-014-squad.png", "t156-016-pool.png", "t156-043-captain.png"):
+            with self.subTest(capture=name):
+                self.assertEqual(differences(name, card, places, lambda row, col: (row + panels.CARD_ROW, col)), [])
+        head = [(row, col) for row in range(6) for col in range(63)]
+        self.assertEqual(differences("t156-014-squad.png", panels.squad(20), head), [])
+        self.assertEqual(differences("t156-016-pool.png", panels.squad(20, pool=True, assistant=False), head), [])
+
+    def test_the_captain_and_the_order_of_a_shoot_out(self):
+        """[T413] The band's frame, the list's and the country's box; the shoot-out's title, list and numbers."""
+        back = lambda row, col: (row, col - 10)
+        lists = {(row, col) for row in range(panels.ELEVEN_ROW, panels.ELEVEN_ROW + 11) for col in [*range(panels.STRIP_NAME, panels.STRIP_NAME + 12), panels.STRIP_CODE]}
+        country = {(panels.ELEVEN_COUNTRY[0], panels.ELEVEN_COUNTRY[1] + col) for col in range(15)}
+        places = [(row, col) for row in range(5, 24) for col in range(panels.STRIP_AT, 90) if (row, col) not in lists | country]
+        self.assertEqual(differences("t156-043-captain.png", panels.choose(), places, back), [])
+        names = {(row, panels.BAND_NAME_AT + col) for row in panels.BAND_NAMES for col in range(15)} | {(row, col) for row in panels.BAND_NAMES for col in (29, 30)}
+        places = [(row, col) for row in range(5) for col in range(32) if (row, col) not in names]
+        self.assertEqual(differences("t156-045-kick-off.png", panels.choose(), places), [])
+        eleven = {(row, col) for row in range(1, 12) for col in [*range(panels.STRIP_NAME, panels.STRIP_NAME + 12), panels.STRIP_CODE]}
+        kicks = {(row, col) for row in range(panels.ORDER_ROW, panels.ORDER_ROW + 11) for col in range(panels.STRIP_AT, 90)}
+        order = panels.choose(order=True)
+        self.assertEqual(differences("m244-shootout-order.png", order, [(row, col) for row in range(6) for col in range(63)]), [])
+        places = [(row, col) for row in range(24) for col in range(panels.STRIP_AT, 90) if (row, col) not in eleven | kicks]
+        self.assertEqual(differences("m244-shootout-order.png", order, places, back), [])
+
+    def test_the_bench(self):
+        """[T413] The titles and the two boxes, without what the match says in them."""
+        said = {(row, col + i) for row, col, cols in (panels.BENCH_MODE, panels.BENCH_LEFT) for i in range(cols)}
+        places = [(row, col) for row in range(6) for col in range(63) if (row, col) not in said]
+        self.assertEqual(differences("t156-124-halftime-bench.png", panels.bench(20), places), [])
+
 
 if __name__ == "__main__":
     unittest.main()

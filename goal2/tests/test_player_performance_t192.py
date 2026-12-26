@@ -77,7 +77,7 @@ class PerformanceScreen(unittest.TestCase):
                         self.assertNotIn('not decoded', facts)
                         self.assertNotIn('raw ', facts)
                         assert_fits(self, window, (raw, width, height))
-                        self.assertFalse(screen.card.facts.grab().isNull())
+                        self.assertFalse(screen.card.grab().isNull())
             finally:
                 window.leave(); window.deleteLater(); app.processEvents()
 

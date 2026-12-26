@@ -105,7 +105,8 @@ class AssistantUI(unittest.TestCase):
         self.assertEqual(self.model.state,expected)
         item=next(w for w in self.screen.key_bar.findChildren(Clickable,'keyItem') if w.binding.text=='assistant')
         self.assertEqual(item.binding.captions,('A',))
-        self.assertIn('A assistant',self.screen.hint.text())
+        self.assertIn("Hit Ins for assistant's recommended 20",self.screen.area.shown_text())
+        self.assertIn((('A',),'assistant'),self.screen.key_texts())
         assert_fits(self,self.win)
 
     def test_a_in_name_or_search_stays_text(self):
