@@ -10,6 +10,7 @@ from goal2.ui.native_team_info import NativeTeamInfoScreen
 class NativeHistoryCountriesScreen(NativeTeamInfoScreen):
     GRID = True
     title = 'history · countries'
+    sheet = 'team history'    # [confirmed: 1771:26B9, purpose 3]
     escape_text = 'history'
 
     def __init__(self, window, owner):

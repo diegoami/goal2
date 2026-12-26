@@ -116,13 +116,8 @@ class LiveTacticsCharacteristics(App):
             assert_fits(self, window, (width,height))
             cells=screen.characteristics.cells
             self.assertEqual(cells.grid,characteristic_view(expected['descriptors']))
-            assert_room(self,window,cells.width()+1,cells.content_size().width())
-            assert_room(self,window,cells.height()+1,cells.content_size().height())
-            self.assertGreaterEqual(cells.font().pixelSize(),round(24*window.frame.scale))
             self.assertEqual(len(screen.strip.shown_texts()),20)
-            for label in cells.labels.values():self.assertEqual(label.palette().color(label.foregroundRole()),QColor(theme.CARD_LABEL))
-            image=cells.grab().toImage();colors={image.pixelColor(x,y).name() for y in range(image.height()) for x in range(image.width())}
-            self.assertIn(theme.BAR_FILLED,colors);self.assertIn(theme.BAR_EMPTY,colors)
+            self.assertIn(0x70,{ink for row in screen.card_view.picture_cells() for _,ink in row},'the bars are lit')
         window.leave()
 
     def test_trait_refresh_and_cursor_navigation_never_decode_full_player_cards(self):

@@ -80,15 +80,11 @@ class LiveTeamContext(App):
                         window.resize(width,height);self.app.processEvents();window.grab()
                         assert_fits(self, window, (width,height))
                         self.assertEqual(len(screen.strip.shown_texts()),20)
-                        for widget in (*screen.team_header.team.values(),*screen.team_header.ranks.values(),
-                                       *screen.team_header.shape.values(),*screen.skills.labels.values(),
-                                       *screen.performance.labels.values(),*screen.averages.values.values()):
-                            self.assertGreaterEqual(widget.font().pixelSize(),round(24*window.frame.scale))
+                        self.assertGreaterEqual(screen.card_view.font().pixelSize(),round(24*window.frame.scale))
                         self.assertFalse(screen.performance.isHidden())
                 self.assertEqual(data,packet);self.assertEqual(model.state,before)
-                self.assertTrue(screen.injury_hint.isVisible())
                 injured=screen.answer.injured
-                for row,word in zip(screen.strip.rows,screen.answer.words()):
+                for row,mark,word in zip(screen.strip.rows,screen.strip.marks,screen.answer.words()):
                     self.assertEqual(bool(row.property('injured')),word in injured)
-                    self.assertEqual(row.texts()[1].endswith(' *'),word in injured)
+                    self.assertEqual(mark.text(),'injured' if word in injured else '')
                 window.leave();self.app.processEvents()

@@ -3,7 +3,7 @@
 from PySide6.QtCore import Qt, QTimer
 
 from goal2.core import views
-from goal2.desktop.native_team_info import read_card
+from goal2.desktop.native_team_info import read, read_card
 from goal2.engine.original_match.image import Image
 from goal2.game import engine_tables
 from goal2.game.native_squad_job import NativeSquadJob
@@ -18,6 +18,7 @@ class NativeDeskTacticsScreen(TeamTacticsScreen):
     def __init__(self, window, owner, *, back='desk'):
         self.owner = owner
         self.job = None
+        self.window_goal_dat = window.target.goal_dat
         self._read_committed()
         super().__init__(window, owner, back=back)
         self.timer = QTimer(self)
@@ -33,6 +34,8 @@ class NativeDeskTacticsScreen(TeamTacticsScreen):
         if {row['element'] for row in rows} != set(range(1, 9)):
             raise ValueError('The native team tactic row map is invalid.')
         card = read_card(image, country)
+        self.roster = [(row['code'], row['line'], row['name'])
+                       for row in read(self.owner.campaign, data_path=self.window_goal_dat).roster(country)]
         opponent = views.desk(image)['opponent']
         self.refusal = ''
         if memory.ds_byte(0xC20):
@@ -43,9 +46,8 @@ class NativeDeskTacticsScreen(TeamTacticsScreen):
         self.opponent_name = opponent['name'] if opponent is not None else None
 
     def refresh(self):
-        roster = [(row['code'], row['line'], row['name']) for row in self.card['squad']]
         values = [(row['name'], row['word'], row['words'][not row['on']]) for row in self.rows_read]
-        self._render(self.card, roster, 11, values, self.opponent_name)
+        self._render(self.card, self.roster, 11, values, self.opponent_name)
 
     def _say(self, message):
         self.message = message

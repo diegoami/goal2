@@ -60,13 +60,11 @@ class TacticsCharacteristics(App):
         for width,height in ((1440,900),(1800,1125),(2110,1213)):
             w.resize(width,height);self.app.processEvents();w.grab()
             assert_fits(self, w, (width,height))
-            cells=s.characteristics.cells
-            assert_room(self,w,cells.width()+1,cells.content_size().width())
-            assert_room(self,w,cells.height()+1,cells.content_size().height())
-            self.assertGreaterEqual(cells.font().pixelSize(),round(24*w.frame.scale))
-            for label in cells.labels.values():self.assertEqual(label.palette().color(label.foregroundRole()),QColor(theme.CARD_LABEL))
-            image=cells.grab().toImage();colors={image.pixelColor(x,y).name() for y in range(image.height()) for x in range(image.width())}
-            self.assertIn(theme.BAR_FILLED,colors);self.assertIn(theme.BAR_EMPTY,colors)
+            from goal2.ui import panels
+            shown=s.card_view.picture_cells()
+            for i,row in enumerate(s.characteristics.grid):      # [T414] the card's own cells: a lit one black on grey, a block magenta
+                cells=shown[panels.TEAM_TRAITS+i][panels.TEAM_TRAIT_AT:panels.TEAM_TRAIT_AT+panels.TEAM_TRAIT_COLS]
+                self.assertEqual([(panels.glyph(code),ink==0x70) for code,ink in cells],[(character,bool(lit)) for character,lit in row])
         expected=copy.deepcopy(model.state)
         for index,(_,element) in enumerate(LINES):
             old_line=s.line
@@ -85,13 +83,13 @@ class TacticsCharacteristics(App):
         from types import SimpleNamespace
         from PySide6.QtCore import Qt
         from goal2.ui.s19_bench import BenchAnswer
-        from goal2.ui.s10_team_tactics import TeamTacticsScreen,CHARACTERISTICS
+        from goal2.ui.s10_team_tactics import TeamTacticsScreen
         model=self.model('friendly');words=model.state.managed_squad
         decision=SimpleNamespace(minute=45,score=[0,0],data=dict(context='half_time',eleven=words[:11],bench=words[11:],tactics=model.state.country_tactics))
         answer=BenchAnswer(model,decision);before=copy.deepcopy(model.state);sent=[]
         w=self.window();s=TeamTacticsScreen(w,model,answer=answer,apply=lambda screen,element,wanted:sent.append((element,wanted)))
         w.push(s);self.app.processEvents()
-        self.assertTrue(all(s.characteristics.values[field].text()=='not decoded yet (G05)' for field in CHARACTERISTICS))
+        self.assertIsNone(s.characteristics.panel);self.assertEqual(s.characteristics.text(),'')     # [T414] what is not known is left empty
         self.key(w,Qt.Key.Key_Return);self.assertTrue(s.pending)
         self.key(w,Qt.Key.Key_Escape);self.assertIs(w.current(),s)
         self.assertEqual(sent,[(5,not bool(answer.team_tactics&16))]);self.assertEqual(model.state,before)

@@ -300,9 +300,9 @@ class Browser(unittest.TestCase):
 
     def test_tactics_and_fixtures(self):
         seen = self.seen
-        self.assertIn("protectionstand ground", seen["team"])
+        self.assertIn("protection stand ground", seen["team"])
         self.assertIn("protection stand ground → sag back to box", seen["team_after"][0])
-        self.assertIn("protectionsag back to box", seen["team_after"][1])
+        self.assertIn("protection sag back to box", seen["team_after"][1])
         self.assertEqual(seen["ticked"], ["You will watch this match.", "✓" + seen["fixtures"][0].replace("auto result", "watch match")])
         self.assertIn("CANCELLED", seen["cancelled"][1])
         self.assertIn(f"Hollandv{seen['opponent']}", seen["arranged"][1])

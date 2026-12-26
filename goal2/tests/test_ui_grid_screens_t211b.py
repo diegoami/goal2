@@ -31,7 +31,7 @@ from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 from goal2.desktop import data_setup, fixed_page  # noqa: E402
 from goal2.game.country_card import card as country_card  # noqa: E402
-from goal2.ui import cells, grid_check, s11_fixtures, theme  # noqa: E402
+from goal2.ui import cells, grid_check, panels, s11_fixtures, theme  # noqa: E402
 from goal2.ui.corner_block import CornerBlock  # noqa: E402
 from goal2.ui.stencil import StencilTitle  # noqa: E402
 from goal2.ui.cells import CellLabel, CellPara  # noqa: E402
@@ -63,10 +63,12 @@ class Base(GridBase):
         for name, _ in data_setup.TEMPLATE_MANIFEST:
             shutil.copyfile(requires.CACHE / name, target.data / name)
 
-    def on_the_grid(self, window, at_least=100):
+    SEEN = 100
+
+    def on_the_grid(self, window, at_least=None):
         """No widget off the cell, no card: and the check saw the page (a list with no rows has fewer widgets: `at_least`)."""
         found = grid_check.violations(window)
-        self.assertGreater(len(grid_check.widgets(window)), at_least, "the check saw the page's widgets")
+        self.assertGreater(len(grid_check.widgets(window)), at_least or self.SEEN, "the check saw the page's widgets")
         self.assertEqual(found, [], "on the 16 x 32 grid with no card")
 
     def states(self):
@@ -81,7 +83,7 @@ class Base(GridBase):
         self.relayout(window)
         self.assertIs(window.current(), screen)
         self.assertEqual(fixed_page.problems(window), [], f"{name}, the page's own size")
-        self.on_the_grid(window, 100 if name not in self.EMPTY else 20)
+        self.on_the_grid(window, None if name not in self.EMPTY else 20)
         shown = self.window()
         shown_screen = self.make(shown)
         put(shown_screen)
@@ -332,6 +334,7 @@ class CountryOnTheGrid(Base):
 @CAREER
 class TeamInfoOnTheGrid(Base):
     """S07 with the card, the heading and the sixteen countries, the next opponent marked."""
+    SEEN = 30      # [T414] the page paints its frames and values: no widgets of their own
 
     def make(self, window):
         model = holland()
@@ -366,54 +369,43 @@ class TeamInfoOnTheGrid(Base):
     def test_the_team_info_screen_fits_in_every_state_at_every_size_and_is_on_the_grid(self):
         self.every_state_fits()
 
-    def test_the_corner_and_title_sit_above_the_complete_match_card_and_country_list(self):
+    def test_the_page_is_the_originals_with_goal2s_words_where_it_has_nothing(self):
+        """[designed: owner, 2026-12-26, #1241; T414; confirmed: 1771:26B9, m244-team-info-2030.png]"""
         window, screen = self.canonical(self.make)
         self.assertFalse(screen.shows_title_bar)
-        corner = screen.findChild(CornerBlock)
-        self.assertEqual(corner.pos(), QPoint(0, 0))
-        row_height = cells.row_px(screen)
-        self.assertEqual(screen.card_view.y(), CornerBlock.ROWS * row_height)
-        self.assertEqual(screen.countries_frame.y(), screen.card_view.y())
-        self.assertEqual(screen.card_view.y() + screen.card_view.height(), screen.area.rows * row_height)
-        title = screen.area.findChild(QLabel, "h1")
-        self.assertEqual(title.text(), screen.title)
-        self.assertGreaterEqual(title.x(), corner.width())
-        card = screen.card_view
-        data = dict(screen.card, performance=screen.card["team_skills"])
-        card.match_context = True
-        card.set_card(data)
-        self.relayout(window)
-        self.assertFalse(card.performance_heading.isHidden())
-        # [confirmed: m244-team-info-2030.png; T295] the ruled card: performance under the skills on the left half,
-        # inside the card; the tactics stay on the right half whether or not it shows
-        self.assertIsNone(card.tactics_frame)
-        self.assertGreater(card.performance_heading.y(), card.skills.y())
-        self.assertLessEqual(card.performance_heading.geometry().bottom(), card.height())
-        self.assertLess(card.performance_heading.geometry().right(), card.headings["tactics"].x())
-        card.match_context = False
-        card.set_card(data)
-        self.relayout(window)
-        self.assertTrue(card.performance_heading.isHidden())
+        self.assertEqual(screen.area.sheet.runs(), panels.countries().runs())
+        cell, row = cells.cell_w(screen), cells.row_px(screen)
+        self.assertEqual((screen.card_view.x(), screen.card_view.y()), (0, panels.CARD_ROW * row))
+        self.assertEqual([round(one.y() / row) for one in screen.rows], [panels.LIST_ROW + i for i in range(GROUP)])
+        self.assertEqual({(round(one.x() / cell), round(one.width() / cell)) for one in screen.rows}, {(panels.LIST_AT, panels.LIST_COLS)})
+        for line in (screen.role_codes, screen.group_note):
+            self.assertGreater(line.y(), screen.card_view.geometry().bottom(), "under the card and the list")
+        self.assertIn("line-up", screen.role_codes.text())
 
-    def test_team_info_hints_keep_the_card_and_list_and_describe_their_keys(self):
+    def test_a_match_lights_the_performance_on_the_same_card(self):
+        window, screen = self.canonical(self.make)
+        card, data = screen.card_view, dict(screen.card, performance=screen.card["team_skills"])
+        for active in (True, False):
+            card.match_context = active
+            card.set_card(data)
+            self.assertEqual(card.performance.isHidden(), not active)
+            self.assertEqual([bar.written.lit for bar, _ in card.performance.rows.values()],
+                             [bar.written.lit * active for bar, _ in card.skills.rows.values()])
+
+    def test_the_originals_instructions_name_the_keys_and_light_the_ranking(self):
         from PySide6.QtTest import QTest
 
         window, screen = self.fitting(self.make)
-        navigation = getattr(screen, "navigation_hint", None)
-        self.assertIsNotNone(navigation)
-        self.assertEqual(navigation.lines(), ["Use ←→↑↓ to select", "", "Enter for fixtures", "", "Esc to exit"])
-        self.assertEqual(screen.rank_hint.text(), "Ins swaps world/continental")
-        for hint in (navigation, screen.rank_hint):
-            self.assertTrue(hint.isVisibleTo(screen))
-            self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
-            self.assertLess(hint.geometry().bottom(), screen.card_view.y())
-        self.assertLess(navigation.geometry().right(), screen.countries_frame.x())
-        self.assertEqual(screen.rank_hint.x(), screen.countries_frame.x())
+        page = screen.area.shown_text()
+        for words in ("Use ←→↑↓ to select", "for fixtures", "Esc to exit", "use INS to"):
+            self.assertIn(words, page)
+        lit = lambda: {words.cols for words in screen.countries.order.values() if words.lit}
+        self.assertEqual(lit(), {7}, "world")
         self.assertEqual(sum(row.isVisibleTo(screen) for row in screen.rows), GROUP)
 
         chosen = screen.chosen()
         QTest.keyClick(window, Qt.Key.Key_Insert)
-        self.assertEqual(screen.countries_frame.label, "continental ranking")
+        self.assertEqual(lit(), {13}, "continental")
         self.assertEqual(screen.chosen(), chosen)
         QTest.keyClick(window, Qt.Key.Key_Return)
         self.assertIsInstance(window.current(), FixturesScreen)
@@ -424,92 +416,55 @@ class TeamInfoOnTheGrid(Base):
     def test_it_is_not_on_either_pending_list(self):
         self.not_pending("TeamInfoScreen", TeamInfoScreen)
 
-    def test_its_country_list_frame_names_the_ranking_in_use(self):
+    def test_the_list_counts_its_place_and_keeps_the_country(self):
         window, screen = self.canonical(self.make)
-        labels = [frame.label for frame in screen.findChildren(Frame)]
-        self.assertEqual(labels, ["world ranking"], "the card is one ruled panel, the list its own frame")
-        self.assertEqual(sorted(screen.card_view.headings), sorted(["team", "manager", "ranking", "line-up", "skills",
-                                                                     "tactics", "team tactics", "player defaults",
-                                                                     "characteristics"]))
+        self.assertEqual(screen.findChildren(Frame), [])
         self.assertEqual(grid_check.cards(window), [])
-        self.assertEqual(screen.countries_frame.y(), screen.card_view.y())
         chosen = screen.chosen()
         screen.toggle_rank()
-        self.assertEqual(screen.countries_frame.label, "continental ranking")
         self.assertEqual(screen.chosen(), chosen)
         start = screen.index // 16 * 16
         self.assertEqual(screen.group_note.text(), f"{start + 1}–{start + 16} of 128")
 
-    def test_the_card_is_the_original_ruled_panel(self):
-        """[confirmed: m244-team-info-2030.png; designed: owner, 2026-12-02, #862; T295] One ruled panel: the left half's
-        headings start at the left, the right half's end at the right, a line's value ends at the card's edge with a rule
-        from its label, a bar's label is joined to its bar, and nothing inside the card is a framed box."""
-        from goal2.ui.country_parts import CardLine, CardRule
+    def test_the_countries_have_the_originals_colours(self):
+        """[confirmed: 1771:0F30 `country_colour`] White for your own, its continent's for another: in the list and on the card."""
         window, screen = self.canonical(self.make)
-        card = screen.card_view
-        cell = cells.cell_w(card)
-        self.assertEqual(card.findChildren(Frame), [])
-        left = [card.headings[key] for key in ("team", "manager", "ranking", "line-up", "skills")]
-        right = [card.headings[key] for key in ("tactics", "team tactics", "player defaults", "characteristics")]
-        for heading in left:
-            self.assertEqual(heading.x(), 0)
-            self.assertTrue(heading.text().startswith(heading.label.replace(" ", "-")), heading.text())
-            self.assertLess(heading.geometry().right(), card.RIGHT_AT * cell)
-        for heading in right:
-            self.assertEqual(round(heading.x() / cell), card.RIGHT_AT)
-            self.assertTrue(heading.text().endswith(heading.label.replace(" ", "-")), heading.text())
-            self.assertTrue(heading.text().startswith("-"), heading.text())
-        self.assertEqual(card.headings["ranking"].text()[:15], "ranking-now-top")
-        for values in (card.tactics, card.defaults):
-            for value in values.values():
-                line = value.parentWidget()
-                self.assertIsInstance(line, CardLine)
-                self.assertTrue(value.alignment() & Qt.AlignmentFlag.AlignRight)
-                self.assertEqual(round((line.mapTo(card, QPoint(0, 0)).x() + line.width()) / cell), card.COLS)
-                self.assertTrue(value.text(), "every line has its value")
-        self.assertEqual(len(card.skills.findChildren(CardRule)), 3, "keeper, defence and attack are joined to their bars")
-        self.assertEqual(card.skills.cols, 33)
-        self.on_the_grid(window, 20)
+        ink = {"Europe": 14, "America": 3, "Africa": 2, "Asia": 12, 1: 14, 2: 3, 3: 2, 4: 12}
+        managed = screen.model.state.managed_country
+        for start in range(0, 128, 16):
+            screen.index = start
+            screen._show()
+            for row, country in zip(screen.rows, screen.order[start:start + 16]):
+                self.assertEqual(row.name.attribute, 15 if country[0] == managed else ink[country[3]], country[1])
+        for index in (0, next(i for i, c in enumerate(screen.order) if c[0] == managed)):
+            screen.index = index
+            screen.settle()
+            expected = 15 if screen.order[index][0] == managed else ink[screen.order[index][3]]
+            self.assertEqual({screen.card_view.name.attribute, screen.card_view.team["status"].attribute}, {expected})
 
-    def test_the_card_is_the_same_60_cells_as_s04s_and_the_list_the_same_29(self):
-        window, screen = self.canonical(self.make)
-        cell = cells.cell_w(screen)
-        self.assertEqual(round(screen.card_view.width() / cell), CountryCard.COLS)
-        self.assertEqual(round(screen.countries_frame.width() / cell), LIST_COLS)
-        self.assertEqual(round((screen.countries_frame.x() - screen.card_view.x() - screen.card_view.width()) / cell), 1)
-
-    def test_the_mark_is_in_the_second_cell_of_the_next_opponents_row_alone(self):
+    def test_the_next_opponent_alone_is_marked_beside_the_list(self):
         window, screen = self.canonical(self.make)
         marks = screen.marks()
-        self.assertEqual(sum(1 for mark in marks if mark), 1)
-        self.assertIn(MARK, marks)
+        self.assertEqual([mark for mark in marks if mark], [MARK])
         row = screen.rows[marks.index(MARK)]
-        self.assertEqual(row.cells[0].width() + cells.cell_w(screen) + row.cells[1].width(),
-                         row.width(), "the name, a cell, the mark: the list's 29")
-        for country, other in zip(screen.visible_names(), screen.rows):
-            if other is not row:
-                self.assertEqual(other.cells[1].text(), "-" * (LIST_COLS - len(country) - 3))
+        self.assertEqual(screen.order[screen.index // 16 * 16 + row.index][0], screen.opponent)
+        self.assertLess(row.mark.col + row.mark.cols, panels.STRIP_AT, "outside the frame")
 
     def test_every_country_of_the_game_fits_the_cells_its_card_gives_it(self):
+        """A value longer than its cells would be cut: none of the 128 countries has one."""
+        from goal2.game.country_card import NOT_DECODED
         window, screen = self.canonical(self.make)
+        view = screen.card_view
         for number in range(1, 129):
             data = country_card(screen.model.state, number, screen.model.goaldat)
-            screen.card_view.set_card(data)
-            self.text_fits_its_cells(screen.card_view, f"country {number}")
-
-    def test_a_wide_font_keeps_the_last_glyph_inside_the_country_cell(self):
-        _, screen = self.canonical(self.make)
-        label = screen.rows[0].cells[0]
-        length = len(label.text())
-        font = label.font()
-        font.setStretch(200)
-        label.setFont(font)
-        prefix = " " * (length - 1)
-        self.assertGreater(label.fontMetrics().horizontalAdvance(prefix), label.width())
-        label.setText(" " * length)
-        blank = label.grab().toImage()
-        label.setText(prefix + "X")
-        self.assertNotEqual(label.grab().toImage(), blank)
+            view.set_card(data)
+            shown = {"name": view.name, **view.team, "skill": view.shape["skill"], "formation": view.shape["formation"], **view.ranks}
+            for name, value in shown.items():
+                wanted = data.get(name)
+                self.assertEqual(value.text(), "" if wanted in (None, NOT_DECODED) else str(wanted), f"{data['name']} {name}")
+            for name, word in (*data["team_tactics"], *data["player_defaults"]):
+                self.assertEqual(view.lines[name].text(), word)
+                self.assertLess(len(name) + len(word), panels.TEAM_TACTIC_COLS, "a rule between the line and its value")
 
     def test_the_bar_keeps_its_two_rows_for_each_enter_hint(self):
         window, screen = self.canonical(self.make)
@@ -809,7 +764,7 @@ class HistoryOnTheGrid(Base):
 
     def on_the_grid(self, window, at_least=60):
         """The history page is mostly paragraphs: fewer widgets than the lists' pages have."""
-        super().on_the_grid(window, min(at_least, 60))
+        super().on_the_grid(window, min(at_least or 60, 60))
 
     def test_the_history_fits_in_every_state_at_every_size_and_is_on_the_grid(self):
         self.every_state_fits()

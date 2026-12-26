@@ -184,7 +184,8 @@ class Original(unittest.TestCase):
                     driver.core.press(SPACE)
                 self.assertEqual(caught.exception.site, '214B:157C')
                 self.assertEqual(strip(caught.exception),
-                                 [(card['full_name'].ljust(12), card['role']) for card in cards])
+                                 [(card['full_name'].ljust(12), card['role'].upper()) for card in cards],
+                                 'the letters of the original; the left side is in lower case (owner #283; T414)')
                 line = caught.exception.text.splitlines()[7]
                 first = cards[0]
                 self.assertEqual(line[1:15].strip(), first['full_name'])

@@ -17,7 +17,7 @@ from goal2.game import engine_tables
 
 PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190, "championship": 0x1230, "player": 0x486E, "select your team": 0x57F0,
           "assistant": 0x58E6, "pool strip": 0x454C, "players": 0x5A1A, "tactics and substitutions": 0x1704, "substitutions left": 0x47CC, "in the match": 0x6192, "clock": 0x613E, "match corner": 0x5796,
-          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780}
+          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A}
 CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
 COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
 EMPTY = (32, 7)
@@ -205,6 +205,64 @@ def player_card():
     return sheet
 
 
+# -- the team's card (S04, S07, S10) ------------------------------------------------------------------------------------------
+# (row, column, cells, at the right) of each value, counted from the card's own corner [confirmed: 1771:157D `draw_team_panel`, t156-033-team-tactics.png]
+TEAM_VALUES = {"name": (1, 1, 15, False), "status": (1, 24, 10, False), "manager": (3, 1, 15, False), "skill": (3, 23, 11, False), "world": (5, 9, 3, True),
+               "top_world": (5, 13, 3, True), "continent": (6, 1, 9, False), "continental": (6, 9, 3, True), "top_continental": (6, 13, 3, True),
+               "formation": (5, 27, 6, True), "caps": (12, 48, 5, False), "age": (12, 58, 3, False)}
+TEAM_SHIRTS = (6, (28, 30, 32))
+TEAM_TACTIC_ROWS, TEAM_TACTIC_AT, TEAM_TACTIC_COLS = (2, 3, 4, 6, 7, 8, 9, 10), 35, 26     # the eight lines, each as wide as the cursor's bar
+TEAM_SKILLS, TEAM_PERFORMANCE, TEAM_BAR_AT, TEAM_BAR_COLS = 8, 13, 9, 25
+TEAM_TRAITS, TEAM_TRAIT_AT, TEAM_TRAIT_COLS = 13, 45, 16
+
+
+@lru_cache(maxsize=None)
+def team_card():
+    whole = Sheet(25, 80).unpack("team")
+    sheet = Sheet(CARD_ROWS, CARD_COLS)
+    sheet.cells = [row[:CARD_COLS] for row in whole.cells[CARD_ROW:CARD_ROW + CARD_ROWS]]
+    return sheet
+
+
+@lru_cache(maxsize=None)
+def tactics(places=20):
+    """[confirmed: 1771:26B9 `T`, 1771:1981] *Tactics* over the team's card, as the original has it from its list of countries (read from the code: no capture shows
+    it there), and the squad's list. [designed: T414] goal2 has it in place of the desk's banner and the match's band too, so the page always says what it is."""
+    return strip(Sheet().unpack("corner").unpack("tactics"), places)
+
+
+@lru_cache(maxsize=None)
+def tactics_to_look_at(places=20):
+    """The same for another country, whose lines have no cursor."""
+    sheet = tactics(places)
+    looked = Sheet(sheet.rows, sheet.cols)
+    looked.cells = [list(row) for row in sheet.cells]
+    looked.clear(2, 34, 14)
+    return looked
+
+
+# -- the lists of countries (S04, S07) ---------------------------------------------------------------------------------------
+LIST_ROW, LIST_AT, LIST_COLS = 7, STRIP_AT + 1, 15          # [confirmed: 1771:1934 `draw_ranking`] sixteen countries a page, each lit over fifteen cells
+LIST_ORDER = {False: (2, STRIP_AT + 3, 7), True: (3, STRIP_AT + 2, 13)}     # [confirmed: 1771:26B9] *world* or *continental*, lit: (row, column, cells)
+
+
+@lru_cache(maxsize=None)
+def countries(head="competitors"):
+    """[confirmed: 1771:26B9, m244-team-info-2030.png] The team's card and the ranking's sixteen; `head` is what the list is for."""
+    sheet, source = Sheet().unpack("corner").unpack(head), Sheet(25, 80).unpack("ranking")
+    for row in range(24):
+        for col in range(63, 80):
+            if source.cells[row][col] != EMPTY:
+                sheet.put(row, col - 63 + STRIP_AT, source.cells[row][col])
+    return sheet
+
+
+@lru_cache(maxsize=None)
+def players(places=20):
+    """[confirmed: 1771:50F1 `view_squad_screen`, m244-team-info-players-2030.png] A country's players, to look at."""
+    return strip(Sheet().unpack("corner").unpack("players"), places)
+
+
 # -- S08 and S09, the squad -------------------------------------------------------------------------------------------------
 @lru_cache(maxsize=None)
 def squad(places=20, pool=False, assistant=True):
@@ -284,7 +342,9 @@ def web():
             **{f"squad{places}": squad(places).runs() for places in PLACES}, **{f"squad{places} held": squad(places, assistant=False).runs() for places in PLACES},
             **{f"bench{places}": bench(places).runs() for places in PLACES},
             "choose": choose().runs(), **{f"order{kicks}": choose(True, kicks).runs() for kicks in range(1, 12)},
-            "places": {"bench": [BENCH_MODE, BENCH_LEFT], "choose": [ELEVEN_ROW, ORDER_ROW, ELEVEN_COUNTRY], "band": [BAND_NAMES, BAND_NAME_AT, BAND_SCORE_AT, BAND_KIND_AT], "card": [CARD_ROW, CARD_VALUES, CARD_MARKS, [CARD_SKILLS, CARD_SKILL_AT], [CARD_TACTICS, CARD_TACTIC_AT, CARD_TACTIC_COLS],
+            "team": team_card().runs(), **{f"tactics{places}": tactics(places).runs() for places in PLACES},
+            "places": {"team": [TEAM_VALUES, TEAM_SHIRTS, [TEAM_TACTIC_ROWS, TEAM_TACTIC_AT, TEAM_TACTIC_COLS], [TEAM_SKILLS, TEAM_BAR_AT, TEAM_BAR_COLS],
+                                [TEAM_TRAITS, TEAM_TRAIT_AT, TEAM_TRAIT_COLS]], "bench": [BENCH_MODE, BENCH_LEFT], "choose": [ELEVEN_ROW, ORDER_ROW, ELEVEN_COUNTRY], "band": [BAND_NAMES, BAND_NAME_AT, BAND_SCORE_AT, BAND_KIND_AT], "card": [CARD_ROW, CARD_VALUES, CARD_MARKS, [CARD_SKILLS, CARD_SKILL_AT], [CARD_TACTICS, CARD_TACTIC_AT, CARD_TACTIC_COLS],
                                 [CARD_TRAITS, CARD_TRAIT_AT, CARD_TRAIT_COLS]],
                        "strip": [STRIP_AT, STRIP_NAME, STRIP_CODE], "options": [DESK_OPTION_AT, DESK_OPTIONS], "banner": BANNER_AT,
                        **{f"banner{kind}": banner_places(kind) for kind in (1, "world")}}}

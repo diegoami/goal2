@@ -1,5 +1,5 @@
 // [designed: T393, T395, T396, #1130] What the career's and the match's screens share: a line that is read out, a list's keys, a player's card, the news.
-import { COLS, W, corner, dos, frame, page, panels, put, sheet, text } from "./grid.js";
+import { COLS, W, corner, dos, frame, named, page, panels, put, sheet, text } from "./grid.js";
 import { enter, key, show } from "./shell.js";
 
 /** What a screen has to say, read out as it changes. */
@@ -49,11 +49,35 @@ export function playerCard(player, { line = -1, choose, role = "" } = {}) {
     written(box, word, ink, tacticRow + i, tacticAt, tacticCols, { right: true });
     if (!choose || i === 4 && !player.marks) return;
     const button = put(box, "button", tacticAt, tacticRow + i, tacticCols, 1, i === line ? "on tactic" : "tactic");
-    if (i === line) button.textContent = name + "─".repeat(Math.max(1, tacticCols - name.length - word.length)) + word;
+    if (i === line) button.textContent = name.replace(" ", "─") + "─".repeat(Math.max(1, tacticCols - name.length - word.length)) + word;
     button.ariaLabel = `${name} ${word}`; button.dataset.tactic = name; button.tabIndex = -1; button.onclick = () => choose(i);
   });
   written(box, role, ink, tacticRow + 5, tacticAt, tacticCols, { right: true });
   player.characteristics.forEach(([name, word, lit], i) => blocks(box, lit, traitRow + i, traitAt, traitCols, name, word, ink));
+  return box;
+}
+
+// -- a team's card (S04, S10) -------------------------------------------------------------------------------------------
+const CONTINENT = { Europe: 14, America: 3, Africa: 2, Asia: 12 };
+/** [designed: owner, 2026-12-26, #1241; T414; confirmed: 1771:157D, t156-033-team-tactics.png] The original's card of a team. `own`: its values are white, another country's
+    in its continent's colour; `line`: the lit one of the eight tactics, which `choose(i)` answers. */
+export function teamCard(team, { own = true, line = -1, choose } = {}) {
+  const [values, [shirtRow, shirts], [rows, tacticAt, tacticCols], [skillRow, skillAt, skillCols], [traitRow, traitAt, traitCols]] = panels.places.team, top = panels.places.card[0];
+  const card = sheet(page, "team", 0, top), box = put(page, "section", 0, top, 63, 18, "card"), continent = CONTINENT[team.continent] ?? 14, ink = own ? 15 : continent;
+  card.style.width = "1008px";
+  const shown = { ...team, name: team.country, ...Object.fromEntries(team.averages) };
+  named(box, team.country, ink, values.name[1], values.name[0]).dataset.value = "name";
+  for (const [name, [row, col, cols, right]] of Object.entries(values)) if (name !== "name") written(box, String(shown[name] ?? ""), name === "continent" ? continent : ink, row, col, cols, { right, name });
+  shirts.forEach((col, i) => written(box, "☻", (team.strips ?? [7, 7, 7])[i] & 15, shirtRow, col, 1));
+  team.skills.forEach(([name, lit], i) => blocks(box, lit, skillRow + i, skillAt, skillCols, name));
+  team.characteristics.forEach(([name, cells], i) => blocks(box, cells.filter(([, lit]) => lit).length, traitRow + i, traitAt, traitCols, name, cells.map(([letter]) => letter).join("").replace(/■+$/, ""), ink));
+  team.tactics.forEach(({ name, word }, i) => {
+    written(box, word, ink, rows[i], tacticAt, tacticCols, { right: true });
+    if (!choose) return;
+    const button = put(box, "button", tacticAt, rows[i], tacticCols, 1, i === line ? "on tactic" : "tactic");
+    if (i === line) button.textContent = name.replace(" ", "─") + "─".repeat(Math.max(1, tacticCols - name.length - word.length)) + word;
+    button.ariaLabel = `${name} ${word}`; button.dataset.tactic = name; button.tabIndex = -1; button.onclick = () => choose(i);
+  });
   return box;
 }
 

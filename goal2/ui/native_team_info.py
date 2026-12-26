@@ -14,7 +14,7 @@ class NativeTeamInfoScreen(TeamInfoScreen):
         super().__init__(window, owner)
 
     def _ranked(self):
-        return [(row.country, row.name) for row in self.snapshot.rankings(continental=self.continental)]
+        return [(row.country, row.name, row.world_rank, row.continent, row.continent_rank) for row in self.snapshot.rankings(continental=self.continental)]
 
     def _entry_countries(self):
         opponent = self.snapshot.opponent
@@ -80,9 +80,8 @@ class NativeCountryTacticsScreen(CountryTacticsScreen):
 
     @staticmethod
     def _read_data(snapshot, country):
-        card = snapshot.card(country)
-        roster = [(row['code'], row['line'], row['name']) for row in card['squad']]
-        return card, snapshot.tactics(country), roster
+        roster = [(row['code'], row['line'], row['name']) for row in snapshot.roster(country)]
+        return snapshot.card(country), roster, country == snapshot.managed_country
 
 
 class NativeTeamPlayersScreen(TeamPlayersScreen):

@@ -42,8 +42,8 @@ const [url, save, pictures] = process.argv.slice(2);
     await settled("assistant", () => press("a")); seen.assistant = await status(); seen.recommended = await roster(); await shot("assistant");
     await press("Escape"); await at("desk"); seen.desk = await all();
     // The team's tactics.
-    await settled("tactics", () => press("t")); await at("team-tactics"); seen.team = await all();
-    await press("ArrowDown"); await settled("team tactic", () => press("Enter")); seen.team_after = [await status(), await all()]; await shot("team-tactics");
+    await settled("tactics", () => press("t")); await at("team-tactics"); const settings = () => page.$$eval("[data-tactic]", rows => rows.map(row => row.ariaLabel).join("; ")); seen.team = await settings();
+    await press("ArrowDown"); await settled("team tactic", () => press("Enter")); seen.team_after = [await status(), await settings()]; await shot("team-tactics");
     await press("Escape"); await at("desk");
     // The fixture list: a tick, the own friendly cancelled and arranged again.
     await settled("fixtures", () => page.click("text=fixture list")); await at("fixtures"); seen.fixtures = await page.$$eval("[data-fixture]", rows => rows.map(row => row.textContent)); await shot("fixtures");
