@@ -264,28 +264,21 @@ class Landing(App):
         # [T167, #562] the hub's home or away after the kind: Holland is side B of Romania v Holland, so home
         self.assertEqual(desk.opponent_kind.text(), f"friendly {model.venue(fixture)}")
         self.assertEqual(model.venue(fixture), "home" if fixture.side_b == HOLLAND else "away")
-        self.assertIn("1 · K Ees", desk.managers.text())
+        self.assertEqual(desk.managers.text(), "K Ees")
         rows, eleven = squad_rows(model)
         self.assertEqual(eleven, 11)
         self.assertEqual([t[0] for t in desk.strip.shown_texts()], [r["role"] for r in rows],
                          "the twenty's role codes, the eleven above the bench")
-        self.assertTrue(desk.strip.gap.isVisibleTo(desk.strip))
-        # [designed: owner, 2026-11-28, #673; T245; confirmed: t156-013-hub.png] the corner block at the top left,
-        # no title bar, and the competition's banner at the top right above the squad strip.
-        corner = desk.findChild(CornerBlock)
-        self.assertIs(desk.corner, corner)
-        self.assertEqual((corner.x(), corner.y()), (0, 0), "the corner block at the page's top left")
+        rule = desk.area.shown_text().split("\n")[13]
+        self.assertIn("├────────────┼─┤", rule, "the original's rule between the eleven and the bench")
+        # [designed: owner, 2026-12-26, #1241; T410; confirmed: t156-013-hub.png] the original's own corner, banner, frames and rules
+        page = desk.area.shown_text()
+        for words in ("(c) NE'93", "┌name──────────┬rating─────────┐", "├rankings───┬───┘", "┌next─opponents─┐", "┌─┬managers──────┐", "find option"):
+            self.assertIn(words, page)
         self.assertFalse(desk.name_label.isVisibleTo(desk), "no title bar")
-        self.assertEqual(desk.banner.y(), 0, "the banner at the page's top")
-        self.assertGreater(desk.banner.x(), corner.x() + corner.width(), "the banner right of the corner")
-        # [confirmed: t156-013-hub.png; designed: owner, 2026-12-02, #1035; T293] the banner in line art in the
-        # corner's rows, above the left column; the squad from the page's top, as the original's.
-        self.assertEqual(desk.banner.height(), corner.height())
-        self.assertLessEqual(desk.banner.geometry().right(), desk.options[0].x())
-        self.assertEqual([line.text for line in desk.banner.lines], ["European", "Championship"])
-        self.assertTrue(all(line.colour == theme.TITLE_BANNER for line in desk.banner.lines))
-        self.assertEqual(desk.banner.phase.text(), "2028 QUALIFYING")
-        self.assertEqual(desk.strip.y(), 0, "the squad from the top")
+        self.assertEqual((desk.banner.y(), desk.banner.kind), (0, 1), "Europe's banner at the page's top")
+        self.assertEqual((desk.banner.year.text(), desk.banner.phase.text()), ("2028", "QUALIFYING"))
+        self.assertLess(desk.banner.geometry().right(), desk.strip.rows[0].x())
         # [confirmed: t156-013-hub.png; T299] the hub's key line: grey keys, cyan words
         from PySide6.QtGui import QPalette
         from PySide6.QtWidgets import QLabel
@@ -328,34 +321,29 @@ class Landing(App):
 
 @CAREER
 class Options(App):
-    def test_play_shows_the_pending_fixture_in_two_rows_above_the_choice(self):
+    def test_the_next_opponents_are_in_their_frame_and_a_long_kind_goes_on_over_it(self):
+        """[designed: owner, 2026-12-26, #1241; T410] The original names the next match in *next opponents* alone."""
         model = holland()
         campaign = model.state.campaign
         friendly = campaign.next_fixture
         window, desk = self.desk(model)
-        play = desk.options[5]
+        names = model.goaldat.country_names
         opponent = friendly.side_b if friendly.side_a == HOLLAND else friendly.side_a
-        self.assertEqual(desk.play_opponent.text(), model.goaldat.country_names[opponent])
-        self.assertEqual(desk.play_kind.text(), f"friendly {model.venue(friendly)}")
-        self.assertEqual(desk.play_opponent.geometry().bottom() + 1, desk.play_kind.y())
-        self.assertEqual(desk.play_kind.geometry().bottom() + 1, play.y())
+        self.assertEqual((desk.opponent_name.text(), desk.opponent_kind.text()), (names[opponent], f"friendly {model.venue(friendly)}"))
         self.assertEqual(desk.cursor, 0)
 
         # Present a long fixture label with the managed country away.
-        names = model.goaldat.country_names
         opponent = max((i for i in range(len(names)) if i != HOLLAND), key=lambda i: len(names[i]))
         knockout = replace(friendly, stage=4, kind=8, home_country=HOLLAND, away_country=opponent)
         with mock.patch.object(type(campaign), "next_fixture", new_callable=mock.PropertyMock,
                                return_value=knockout) as pending:
             desk.shown()
-            self.assertEqual(desk.play_opponent.text(), names[opponent])
-            self.assertEqual(desk.play_kind.text(), "semi-finals and final away")
-            self.assertEqual(desk.opponent_kind.text(), desk.play_kind.text())
+            self.assertEqual((desk.opponent_name.text(), desk.opponent_kind.text()), (names[opponent], "semi-finals and final away"))
+            self.assertLess(desk.opponent_kind.geometry().right(), desk.options[0].x())
             self.fits(window)
             pending.return_value = None
             desk.shown()
-            self.assertEqual(desk.play_opponent.text(), "")
-            self.assertEqual(desk.play_kind.text(), "stage complete")
+            self.assertEqual((desk.opponent_name.text(), desk.opponent_kind.text()), ("", "stage complete"))
             self.fits(window)
 
     def test_each_option_opens_its_screen_or_names_its_task(self):

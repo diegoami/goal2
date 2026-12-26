@@ -186,14 +186,15 @@ class Desk(t.Base):
         self.relayout(window)
         self.assertEqual(desk.key_layout.plan(desk.key_bar.width()), first_plan(desk))
         idle = read(desk)
-        self.assertEqual(idle[0], (("T", "team tactics"),))
+        own = (("T", "team tactics"), ("Space", "squad"), ("F2", "your name"))     # [T410] the options' own keys stand on the bar
+        self.assertEqual(idle[0], own)
         self.assertEqual([key for key, _ in idle[1]], ["F1", "F3", "F4", "F7", "F10", "↑↓", "Enter"])
         self.open_name_line(window, desk)
         self.assertEqual(desk.enter_hint_text(), "Give this name")
         self.assertEqual(desk.key_layout.plan(desk.key_bar.width()), (round(cells.cell_w(desk)), True, False),
                          "the break is kept; the shared row narrows to one cell between keys")
         naming = read(desk)
-        self.assertEqual(naming[0], (("T", "team tactics"),), "T stays on the row above, alone")
+        self.assertEqual(naming[0], own, "the desk's own keys stay on the row above")
         self.assertEqual([key for key, _ in naming[1]], ["F1", "F3", "F4", "F7", "F10", "↑↓", "Enter"],
                          "the shared keys and the plate on the last row")
         between, word = spacing(desk, 1)
@@ -204,7 +205,7 @@ class Desk(t.Base):
         QTest.keyClick(window, Qt.Key.Key_Escape)
         self.relayout(window)
         self.assertFalse(desk.naming)
-        self.assertEqual([key for key, _ in read(desk)[0]], ["T"], "and T is alone above again")
+        self.assertEqual(read(desk)[0], own, "and are there again")
 
 
 if __name__ == "__main__":

@@ -195,7 +195,7 @@ class Browser(unittest.TestCase):
         self.assertIn("D Advocaat", seen["card"])
         self.assertIn("Type the manager's name.", seen["nameless"])
         self.assertIn("K EES !", seen["news"][0])
-        for words in ("1992 QUALIFYING", "K Ees", "(Holland)", "M Van Basten", "select squad (22, 2 free)", "Fixture list Enter"):
+        for words in ("1992", "QUALIFYING", "K Ees", "Holland------", "M Van Basten", "select squad (22, 2 free)", "Fixture list Enter"):
             self.assertIn(words, seen["desk"])
 
     def test_the_players_own_file_is_checked_and_kept(self):

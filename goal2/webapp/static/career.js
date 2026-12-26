@@ -1,5 +1,5 @@
 // [designed: T393, T395, #1130] The screens of an open career: the desk (S06), the fixture list (S11) and saving (S21), drawn as goal2/ui draws them. host.py makes every change; what a list may do comes from it.
-import { COLS, corner, divider, frame, page, pair, put, stencil, text } from "./grid.js";
+import { COLS, banner, corner, dos, frame, named, page, panels, put, sheet, squadStrip, stencil, text } from "./grid.js";
 import { goals } from "./goals.js";
 import { playRound } from "./match.js";
 import { over, question, say, upDown } from "./parts.js";
@@ -17,45 +17,38 @@ export async function desk(leave, note = "", on = 0) {
   const back = (words = "") => desk(leave, words, on);
   const options = [["team info"], ["fixture list", () => fixtures(back)], ["tournament"], ["history"],
     [`select squad (${view.capacity}, ${view.free} free)`, () => squad(back)], ["play next game", () => { note = `${HANG_ON}…`; draw(); playRound(back); }]];
-  const ranks = (box, team, row) => [["world", team.world], [team.continent, team.continental]].forEach(([name, rank], i) => pair(box, name, rank, row + i, 8));
   const choose = i => () => { on = i; note = ""; if (options[i][1]) options[i][1](); else { note = LATER; draw(); } };
+  /** [confirmed: 000E `draw_ranks`] A country's two ranks: a managed one's are white, another's in its continent's colour, as the continent's name is. */
+  const ranks = (team, row, managed) => {
+    const tone = managed ? 15 : team.colour;
+    [team.world, team.continental].forEach((rank, i) => { text(page, rank, "right", 10, row + i, 3).style.color = dos(tone); });
+    text(page, team.continent, "", 2, row + 1).style.color = dos(team.colour);
+  };
+  /** [designed: owner, 2026-12-26, #1241; T410; confirmed: t156-013-hub.png] The original's own desk; goal2's words stand at the original's cells. */
   function paint() {
-    corner();
-    const words = view.title.split(" ");
-    if (view.title === "World Cup") { stencil(page, "World cup", 12, 1, 18, 3, "title-banner"); text(page, view.year, "value center", 12, 0, 18); text(page, view.phase, "value center", 12, 4, 18); }
-    else {
-      stencil(page, words.slice(0, -1).join(" "), 12, 0, 18, 2, "title-banner"); stencil(page, words.at(-1), 12, 3, 18, 2, "title-banner");
-      text(page, `${view.year} ${view.phase}`.trim(), "value center", 12, 2, 18);
-    }
-    let box = frame(page, "manager", 0, 5, 30, 3, "label");
-    pair(box, "name", view.manager, 1, 8); pair(box, "rating", view.rating, 2, 8);
-    box = frame(page, "team", 0, 9, 30, 4, "label");
-    text(box, view.team.name, "bright", 0.125, 1); ranks(box, view.team, 2);
-    box = frame(page, "next opponents", 0, 14, 30, 5, "label");
-    if (view.opponent) { text(box, view.opponent.name, "value", 0.125, 1); ranks(box, view.opponent, 2); text(box, view.opponent.kind, "", 1, 4); } else text(box, "No scheduled match", "", 0.125, 1);
-    box = frame(page, "managers", 0, 20, 30, 3, "label");
-    text(box, `${view.number} · ${view.manager}\n(${view.team.name})`, "bright", 0.125, 1, 29, 2);
+    sheet(page, `desk${view.capacity}`);
+    banner(page, view);
+    text(page, view.manager, "bright", 3, 7, 14); text(page, view.rating, "bright", 18, 7, 15);
+    named(page, view.team.name, 15, 2, 10); ranks(view.team, 12, true);
+    if (view.opponent) { named(page, view.opponent.name, view.opponent.colour, 2, 16); ranks(view.opponent, 18); }
+    text(page, view.opponent?.kind ?? "No scheduled match", "over", 2, 21);
+    text(page, view.manager, "bright", 25, 10, 14);
+    const [at, places] = panels.places.options;
     options.forEach(([words], i) => {
-      const button = put(page, "button", 31, 1 + 3 * i + (i === 5 ? 1 : 0), 34, 2, `box ${i === on ? "on" : "heading"}`, ` ${words}`);
-      if (i === 4) text(button, "Space", "right", 27, 0.44, 6);
+      const [row, cells] = places[i], button = put(page, "button", at - 1, row - 1, cells + 2, 3);
+      text(button, words, i === on ? "on" : "heading", 1, 1);
       button.tabIndex = -1;
       button.onclick = choose(i);
     });
-    if (view.opponent) { text(page, view.opponent.name, "value", 32, 15); text(page, view.opponent.kind, "", 32, 16).style.background = "var(--ground)"; }
-    say(note, "value", 31, 20, 34, 3);
-    const gap = view.squad.length > 20 ? 0 : 1;        // a longer squad has a rule between the eleven and the bench, as goal2/ui/s06_desk.py's
-    box = frame(page, view.team.name.toLowerCase(), 66, 0, 24, 1 + view.squad.length + gap);
-    if (!gap) divider(box, 24);
-    view.squad.forEach(([code, position, player], i) => text(box, `${code} ${player}`, position, 0.5, 1 + i + (i > 10 ? gap : 0), 23));
-    if (gap) text(page, "Use ↑↓ to\nfind option\nHit Enter to\nselect option", "hint center", 66, 22, 24, 4);
-    else text(page, "Use ↑↓ to find\noption, Enter to\nselect it", "hint center", 66, 23, 24, 3);
+    say(note, "value", 0, 24, panels.places.strip[0] - 1, 2);
+    squadStrip(page, view.team.name, view.squad);
   }
   function draw() {
     const save = then => () => saveGame(paint, view.save, then, draw);
     const quit = () => unsaved ? question(paint, "quit", "Do you want to save this game?", save(leave), leave, draw) : leave();
     show("desk", () => {
       paint();
-      return [...upDown(on, options.length, i => { on = i; note = ""; draw(); }), key("t", "T", "team tactics", () => tactics(view.squad, back), { top: true }), key(" ", "Space", "squad", choose(4), { top: true }),
+      return [...upDown(on, options.length, i => { on = i; note = ""; draw(); }), key("t", "T", "team tactics", () => tactics(view.squad, back), { top: true }), key(" ", "Space", "squad", options[4][1], { top: true }),
         key("F3", "F3", "goals", () => goals(back), { top: true }), key("F7", "F7", "save", save(name => back(`Saved as “${name}”.`))), key("F10", "F10", "quit", quit), key([], "↑↓", "choose"),
         enter(options[on][0][0].toUpperCase() + options[on][0].slice(1).replace(/ \(.*/, ""), choose(on))];
     }, { tone: "heading" });

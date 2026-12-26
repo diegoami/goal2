@@ -1,0 +1,181 @@
+"""[designed: owner, 2026-12-26, #1241; T410] The original's own screens as sheets of cells, for the window and the web app.
+
+The original is 80 x 25 characters, goal2's page 90 x 28 [designed: owner, #666]: a sheet is the original's picture at its own rows and columns, with
+goal2's extras in the ten columns and three rows that are over. The frames, titles, leaders and rules are the packed panels of GOAL.EXE's data segment,
+which goal2 already carries for the engine (goal2/engine/tables, CLAUDE.md rule 14): nothing of the original is copied here.
+
+[confirmed: opengoal2 98663526, src/pascal/utility.pas `unpack_screen`, globals.pas `packed_*`] A panel is a word (its first cell, counted from 1), its rows
+and columns, then codes: 255 and an attribute; 0 and a count, which repeats the last cell; or a character. `PANELS` names the ones used by their DS offset.
+
+This module needs no window library: goal2/ui/panel_parts.py paints a sheet in the window, tools/build_web.py writes them for the web app.
+"""
+from __future__ import annotations
+
+from functools import lru_cache
+
+from goal2.game import engine_tables
+
+PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190, "championship": 0x1230}
+CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
+COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
+EMPTY = (32, 7)
+
+# Attributes [confirmed: 1771:0E24, 0F58, 2E3C; globals.pas `continent_colour`, `name_colour`]
+RULE, LEADER, MANAGED, VALUE = 8, 9, 15, 14
+CONTINENT_COLOUR = {1: 14, 2: 3, 3: 2, 4: 12}
+
+LOW = " ☺☻♥♦♣♠•◘○◙♂♀♪♫☼►◄↕‼¶§▬↨↑↓→←∟↔▲▼"
+# The line characters' arms, up down left right: none, one line or two. A screen draws them as lines, so that they join at any size.
+ARMS = {179: "1100", 180: "1110", 181: "1120", 182: "2210", 183: "0210", 184: "0120", 185: "2220", 186: "2200", 187: "0220", 188: "2020", 189: "2010",
+        190: "1020", 191: "0110", 192: "1001", 193: "1011", 194: "0111", 195: "1101", 196: "0011", 197: "1111", 198: "1102", 199: "2201", 200: "2002",
+        201: "0202", 202: "2022", 203: "0222", 204: "2202", 205: "0022", 206: "2222", 207: "1022", 208: "2011", 209: "0122", 210: "0211", 211: "2001",
+        212: "1002", 213: "0102", 214: "0201", 215: "2211", 216: "1122", 217: "1010", 218: "0101"}
+
+
+def glyph(code):
+    """The character of a code page 437 cell."""
+    return LOW[code] if code < 32 else "⌂" if code == 127 else bytes([code]).decode("cp437")
+
+
+class Sheet:
+    """`rows` x `cols` cells of (code, attribute), counted from 0."""
+
+    def __init__(self, rows=ROWS, cols=COLS):
+        self.rows, self.cols = rows, cols
+        self.cells = [[EMPTY] * cols for _ in range(rows)]
+
+    def unpack(self, panel, down=0, right=0):
+        """Unpack a panel at its own place, or so many cells from it."""
+        data, at = engine_tables.load().ds, PANELS.get(panel, panel)
+        first = int.from_bytes(data[at:at + 2], "little") - 1
+        rows, cols, i = data[at + 2], data[at + 3], at + 4
+        attribute, last = 7, EMPTY
+        for row in range(first // 80, first // 80 + rows):
+            col = first % 80
+            end = col + cols
+            while col < end:
+                code, i = data[i], i + 1
+                if code == 255:
+                    attribute, i = data[i], i + 1
+                    continue
+                count = 1
+                if code:
+                    last = (code, attribute)
+                else:
+                    count, i = data[i], i + 1
+                for _ in range(count):
+                    self.put(row + down, col + right, last)
+                    col += 1
+        return self
+
+    def put(self, row, col, cell):
+        if 0 <= row < self.rows and 0 <= col < self.cols:
+            self.cells[row][col] = cell
+
+    def write(self, row, col, codes, attribute):
+        for i, code in enumerate(codes):
+            self.put(row, col + i, (code, attribute))
+
+    def clear(self, row, col, cols, rows=1):
+        for down in range(rows):
+            self.write(row + down, col, [32] * cols, 7)
+
+    def box(self, row, col, cols, rows, attribute=7):
+        """A box of single lines, `cols` x `rows` with its lines, empty inside."""
+        self.clear(row, col, cols, rows)
+        for down, (left, across, right) in ((0, (218, 196, 191)), (rows - 1, (192, 196, 217))):
+            self.write(row + down, col, [left, *[across] * (cols - 2), right], attribute)
+        for down in range(1, rows - 1):
+            self.put(row + down, col, (179, attribute))
+            self.put(row + down, col + cols - 1, (179, attribute))
+
+    def runs(self):
+        """Each row as [text, attribute] runs, for the web app; a row's empty end is left out."""
+        out = []
+        for cells in self.cells:
+            row = []
+            for code, attribute in cells:
+                if code == 32 and row:
+                    attribute = row[-1][1]              # a space has no colour of its own: every ground here is black
+                if row and row[-1][1] == attribute:
+                    row[-1][0] += glyph(code)
+                else:
+                    row.append([glyph(code), attribute])
+            while row and not row[-1][0].strip():
+                row.pop()
+            if row:
+                row[-1][0] = row[-1][0].rstrip()
+            out.append(row)
+        return out
+
+
+# -- the players' strip ---------------------------------------------------------------------------------------------------
+STRIP_AT = 73             # [confirmed: 1771:4859] the original's column 64, ten to the right: the page's right edge
+STRIP_NAME, STRIP_CODE = STRIP_AT + 1, STRIP_AT + 14
+PLACES = (20, 22)         # [designed: owner, #777] the original's twenty, or goal2's twenty-two
+
+
+def strip_row(index):
+    """The row of the squad's place `index`, from 0. [confirmed: 1771:4859] A rule parts the eleven from the bench."""
+    return index + 2 + (index > 10)
+
+
+def strip(sheet, places, at=STRIP_AT):
+    """The frame of the squad's list, its bench longer by goal2's extra places."""
+    source, extra = Sheet(25, 80).unpack("strip"), max(PLACES[0], places) - PLACES[0]
+    for row in range(1, 24 + extra):
+        take = row if row < 22 else 22 if row < 23 + extra else 23
+        for col in range(63, 80):
+            sheet.put(row, col - 63 + at, source.cells[take][col])
+    return sheet
+
+
+# -- the competition's banner ---------------------------------------------------------------------------------------------
+BANNER_AT, BANNER_COLS, BANNER_ROWS = 13, 43, 6
+
+
+def banner(kind):
+    """The six rows beside the corner: `kind` is a continent, 1 to 4, or "world". [confirmed: 1771:5AC4]"""
+    whole = Sheet(BANNER_ROWS, 80)
+    if kind == "world":
+        whole.unpack("world cup")
+    else:
+        whole.unpack(CONTINENT_BANNER + BANNER_BYTES * (kind - 1)).unpack("championship")
+    year, col = banner_places(kind)[0]
+    whole.clear(year, col + BANNER_AT, 4)             # the panel's own year is a placeholder
+    sheet = Sheet(BANNER_ROWS, BANNER_COLS)
+    sheet.cells = [row[BANNER_AT:BANNER_AT + BANNER_COLS] for row in whole.cells]
+    return sheet
+
+
+def banner_places(kind):
+    """(row, column) in the banner of the year, the phase and the host. [confirmed: 1771:5AC4; `stage_name_row` = 4, 6]"""
+    world = kind == "world"
+    return (1 - world, 48 - 2 * world - BANNER_AT), (5 if world else 3, 29 - BANNER_AT), (0, 18 - BANNER_AT)
+
+
+# -- S06, the desk ----------------------------------------------------------------------------------------------------------
+DESK_OPTIONS = ((7, 9), (10, 12), (13, 10), (16, 7), (19, 25), (22, 14))     # [confirmed: 000E `menu_row`, `menu_width`] row and cells of each option's
+DESK_OPTION_AT = 46                                                         # words; *select squad* has room for goal2's *(22, 2 free)*
+
+
+@lru_cache(maxsize=None)
+def desk(places=20):
+    """[confirmed: 000E:7439, t156-013-hub.png] The manager's desk: its frames, words and rules, without the options' words, which can be lit."""
+    sheet = Sheet().unpack("desk").unpack("corner")
+    for row in range(sheet.rows):                     # the rules behind the options go on to the strip in its new place
+        ends = [col for col in range(DESK_OPTION_AT, 63) if sheet.cells[row][col] == (196, RULE)]
+        if ends:
+            sheet.write(row, ends[-1], [196] * (STRIP_AT - 1 - ends[-1]), RULE)
+    row, cells = DESK_OPTIONS[4]
+    sheet.box(row - 1, DESK_OPTION_AT - 1, cells + 2, 3)
+    for row, cells in DESK_OPTIONS:
+        sheet.clear(row, DESK_OPTION_AT, cells)
+    return strip(sheet, places)
+
+
+def web():
+    """Every sheet the web app draws, by name (tools/build_web.py)."""
+    return {**{f"desk{places}": desk(places).runs() for places in PLACES}, **{f"banner{kind}": banner(kind).runs() for kind in (1, 2, 3, 4, "world")},
+            "places": {"strip": [STRIP_AT, STRIP_NAME, STRIP_CODE], "options": [DESK_OPTION_AT, DESK_OPTIONS], "banner": BANNER_AT,
+                       **{f"banner{kind}": banner_places(kind) for kind in (1, "world")}}}

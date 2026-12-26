@@ -1,0 +1,93 @@
+"""T410 (#1241): the original's own screens as sheets of cells, held to the original's captures, and one source for the window and the web app."""
+import json
+from pathlib import Path
+import unittest
+
+from goal2.tests import requires
+from goal2.ui import panels
+
+ROOT = Path(__file__).resolve().parents[2]
+CAPTURES = ROOT / "docs/original-game/images"
+INK = ("#000000", "#0000aa", "#00aa00", "#00aaaa", "#aa0000", "#aa00aa", "#aa5500", "#aaaaaa",
+       "#555555", "#5555ff", "#55ff55", "#55ffff", "#ff5555", "#ff55ff", "#ffff55", "#ffffff")
+
+
+def inks(image, row, col):
+    """The colours in a cell of a 640 x 400 capture, the ground left out."""
+    return {image.pixelColor(x, y).name() for x in range(col * 8, col * 8 + 8) for y in range(row * 16, row * 16 + 16)} - {"#000000"}
+
+
+def differences(name, sheet, places, shift=lambda row, col: (row, col)):
+    """The cells of `sheet` at `places` whose colour is not the capture's: [((row, col), the sheet's, the capture's)]. `shift` gives a cell's place in the capture."""
+    from PySide6.QtGui import QImage
+    image = QImage(str(CAPTURES / name))
+    assert (image.width(), image.height()) == (640, 400), name
+    out = []
+    for row, col in places:
+        code, attribute = sheet.cells[row][col]
+        found, wanted = inks(image, *shift(row, col)), set() if code == 32 else {INK[attribute & 15]}
+        if found != wanted:
+            out.append(((row, col), panels.glyph(code), wanted, found))
+    return out
+
+
+class Sheets(unittest.TestCase):
+    def test_the_desk_has_the_originals_frames_words_and_rules(self):
+        lines = ["".join(words for words, _ in row) for row in panels.desk(20).runs()]
+        self.assertTrue(lines[6].startswith("──┌name──────────┬rating─────────┐ ───────  ─┌─────────┐─"))
+        self.assertTrue(lines[20].startswith("─├───────────┴───┐───────── Hit ◄┘ to ────  ─└"))
+        self.assertEqual({len(line) for line in lines[1:24]}, {89}, "the strip ends at the page's edge")
+
+    def test_goal2s_two_places_make_the_strip_two_rows_longer(self):
+        for places in panels.PLACES:
+            lines = ["".join(words for words, _ in row) for row in panels.desk(places).runs()]
+            last = panels.strip_row(places - 1)
+            self.assertEqual((lines[13][73:], lines[last][73:], lines[last + 1][73:]), ("├────────────┼─┤", "│            │ │", "└────────────┴─┘"), places)
+
+    def test_a_banner_for_each_continent_and_the_world_cup(self):
+        drawn = {kind: json.dumps(panels.banner(kind).runs()) for kind in (1, 2, 3, 4, "world")}
+        self.assertEqual(len(set(drawn.values())), 5)
+        self.assertFalse(any("199" in runs for runs in drawn.values()), "the panel's own year is a placeholder")
+
+    def test_the_web_app_gets_the_windows_sheets(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "tools"))
+        import build_web
+        sheets = json.loads(json.dumps(build_web.sheets()))
+        for places in panels.PLACES:
+            self.assertEqual(sheets[f"desk{places}"], panels.desk(places).runs())
+        for kind in (1, "world"):
+            self.assertEqual(sheets[f"banner{kind}"], panels.banner(kind).runs())
+        self.assertIn(ROOT / "goal2/ui/panels.py", build_web.modules(), "host.py reads the continents' colours from it")
+
+
+@requires.need(modules=("PySide6",))
+class Captures(unittest.TestCase):
+    """The sheets' cells beside the original's captures. A cell that the game writes on (a name, a number) is left out."""
+
+    def test_the_desk(self):
+        live = {(7, col) for col in range(3, 33) if col != 17} | {(row, col) for row in (10, 16) for col in range(2, 17)} | {(21, col) for col in range(2, 17)}
+        live |= {(row, col) for row in (13, 19) for col in range(2, 8)} | {(row, col) for row in (12, 13, 18, 19) for col in range(10, 13)}
+        live |= {(row, col) for row in range(10, 16) for col in range(25, 39)} | {(row, col) for row in range(6) for col in range(13, 63)}
+        live |= {(row, col) for row in (18, 19, 20) for col in range(45, 63)}                 # *select squad*'s box is wider: (22, 2 free)
+        live |= {(row, panels.DESK_OPTION_AT + col) for row, cells in panels.DESK_OPTIONS for col in range(cells)}
+        places = [(row, col) for row in range(24) for col in range(62) if (row, col) not in live]
+        self.assertGreater(len(places), 900)
+        self.assertEqual(differences("t156-013-hub.png", panels.desk(20), places), [])
+
+    def test_the_strip(self):
+        names = {(panels.strip_row(index), col) for index in range(20) for col in [*range(panels.STRIP_NAME, panels.STRIP_NAME + 12), panels.STRIP_CODE]}
+        places = [(row, col) for row in range(1, 24) for col in range(panels.STRIP_AT, 90) if (row, col) not in names]
+        self.assertEqual(differences("t156-013-hub.png", panels.desk(20), places, lambda row, col: (row, col - 10)), [])
+
+    def test_the_banners(self):
+        for name, kind in (("t156-013-hub.png", 1), ("t156-228-tournament-americas.png", 2), ("m244-world-qualifying-a.png", "world")):
+            (year, at), (phase, start), (host, left) = panels.banner_places(kind)
+            live = {(year, at + col) for col in range(4)} | {(phase, start + col) for col in range(10)} | {(host, left + col) for col in range(15)}
+            places = [(row, col) for row in range(panels.BANNER_ROWS) for col in range(panels.BANNER_COLS) if (row, col) not in live]
+            with self.subTest(kind=kind):
+                self.assertEqual(differences(name, panels.banner(kind), places, lambda row, col: (row, col + panels.BANNER_AT)), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

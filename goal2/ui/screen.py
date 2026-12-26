@@ -329,10 +329,10 @@ class Screen(QWidget):
         self.enter_action = (text, handler)
         self._refresh_hint()
 
-    def add_option(self, text, handler, key=None, enter=None, rows=2) -> Option:
+    def add_option(self, text, handler, key=None, enter=None, rows=2, make=GridOption, **more) -> Option:
         """A clickable option; ↑↓ move the highlight over the options and Enter does the highlighted one. On the grid it is a box
-        of `rows` = 2 rows, or a line of 1."""
-        option = GridOption(self, text, handler, key, enter, rows=rows)
+        of `rows` = 2 rows, or a line of 1; `make` another kind of option (panel_parts.PanelOption, whose box is the sheet's)."""
+        option = GridOption(self, text, handler, key, enter, rows=rows) if make is GridOption else make(self, text, handler, key, enter, **more)
         self.options.append(option)
         if key is not None:
             self.bind((key,), text, lambda o=option: self.activate(o))

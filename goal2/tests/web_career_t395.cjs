@@ -61,6 +61,7 @@ const [url, save, pictures] = process.argv.slice(2);
     await page.keyboard.type(seen.proposed); await press("Enter"); await at("question"); seen.replace = await page.locator(".over").last().textContent(); await shot("question");
     await press("n"); await at("save"); await press("Escape"); await at("desk");
     await press("Space"); await at("squad"); seen.last = await roster(); await press("Escape"); await at("desk");
+    seen.lit = await page.$$eval("#page button .on", words => words.map(word => word.textContent));
     await page.reload(); await at("start"); seen.start = await all(); await shot("start-continue");
     await press("y"); await at("saves"); seen.saves = await page.$$eval("[data-save]", rows => rows.map(row => row.dataset.save)); await shot("saves");
     const [download] = await Promise.all([page.waitForEvent("download"), press("e")]); seen.file = download.suggestedFilename(); seen.exported = await download.path();

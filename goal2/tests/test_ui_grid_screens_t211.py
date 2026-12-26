@@ -25,7 +25,7 @@ from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel, QLayout  # noqa: E402
 
 from goal2.desktop import data_setup, fixed_page  # noqa: E402
-from goal2.ui import cells, grid_check, theme  # noqa: E402
+from goal2.ui import cells, grid_check, panels, theme  # noqa: E402
 from goal2.ui.frame import Frame  # noqa: E402
 from goal2.ui.cell_parts import GridCard, GridStrip  # noqa: E402
 from goal2.ui.frame import FrameRule  # noqa: E402
@@ -126,7 +126,7 @@ class DeskOnTheGrid(Base):
         self.assertEqual(model.goaldat.country_names[61], "Trinidad/Tobago")
         window, desk = self.fitting(lambda window: window.open_career(model))
         self.assertEqual(desk.manager["name"].text(), "ABCDEFGHIJKLMN")
-        self.assertEqual(desk.managers.text(), "1 · ABCDEFGHIJKLMN\n(Trinidad/Tobago)")
+        self.assertEqual((desk.managers.text(), desk.team_name.text()), ("ABCDEFGHIJKLMN", "Trinidad/Tobago"))
         canonical, _ = self.canonical(lambda window: window.open_career(model))
         self.on_the_grid(canonical)
 
@@ -140,13 +140,11 @@ class DeskOnTheGrid(Base):
         ui_assertions.assert_no_exemptions(self)
         self.assertTrue(DeskScreen.GRID)
 
-    def test_its_panels_are_frames_a_rule_with_its_lowercase_label(self):
+    def test_its_frames_are_the_originals_sheet(self):
+        """[designed: owner, 2026-12-26, #1241; T410]"""
         window, desk = self.canonical(self.make)
-        labels = [frame.label for frame in desk.findChildren(Frame)]
-        self.assertEqual(labels, ["manager", "team", "next opponents", "managers", "holland"])
-        for frame in desk.findChildren(Frame):
-            self.assertEqual(frame.rule.text()[0], "-")
-            self.assertEqual(len(frame.rule.text()), frame.rule.cols(), "dashes to the panel's edge")
+        self.assertEqual(desk.findChildren(Frame), [])
+        self.assertIs(desk.area.sheet, panels.desk(20))
         self.assertEqual(grid_check.cards(window), [])
 
     def test_a_key_is_its_caption_and_its_word_joined_in_cells_with_no_box(self):
@@ -156,9 +154,9 @@ class DeskOnTheGrid(Base):
         self.assertEqual(desk.findChildren(QLabel, "kbd"), [], "no boxed key cap on a grid screen")
         items = desk.key_bar.findChildren(Clickable, "keyItem")
         caps = [item.findChildren(QLabel, "keyCap")[0].text() for item in items]
-        self.assertEqual(caps[:4], ["T", "F1", "F3", "F4"])
+        self.assertEqual(caps[:6], ["T", "Space", "F2", "F1", "F3", "F4"])
         words = [item.findChildren(QLabel, "keyLabel")[0].text() for item in items]
-        self.assertEqual(words[:4], ["team tactics", "help", "load goal", "load summary"])
+        self.assertEqual(words[:6], ["team tactics", "squad", "your name", "help", "load goal", "load summary"])
         self.assertEqual([label.text() for label in desk.enter_hint.findChildren(QLabel, "keyCap")], ["Enter"])
 
     def test_the_screens_actions_sit_above_the_shared_keys_each_key_a_cell_from_its_word(self):
@@ -190,45 +188,30 @@ class DeskOnTheGrid(Base):
             self.assertEqual((desk.key_bar.height(), desk.body.height()), before, desk.enter_hint_text())
         self.assertEqual(before[0], cells.span_px(desk, 2), "two rows, the page's own (77 pixels at scale 1)")
 
-    def test_the_desk_menu_hints_fit_under_the_squad_and_hide_while_naming(self):
-        """[confirmed: t156-013-hub.png] the magenta cues sit low, beside the options; [designed: owner, 2026-12-02,
-        #1035; T293] under the squad, as the banner takes the corner's band."""
+    def test_the_name_line_opens_on_the_managers_name_and_says_its_keys(self):
         from PySide6.QtTest import QTest
-
-        def check(window, desk):
-            hint = getattr(desk, "menu_hint", None)
-            self.assertIsNotNone(hint)
-            self.assertTrue(hint.isVisibleTo(desk))
-            self.assertEqual(hint.lines(), ["Use ↑↓ to", "find option", "Hit Enter to", "select option"])
-            self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
-            self.assertGreater(hint.y(), desk.strip.geometry().bottom())
-            self.assertGreater(hint.x(), desk.options[0].geometry().right())
-            self.assertGreater(hint.y(), desk.options[3].y(), "low on the page, as the original's")
-
-        window, desk = self.fitting(self.make, check)
-        hint = getattr(desk, "menu_hint", None)
-        self.assertIsNotNone(hint)
+        window, desk = self.fitting(self.make)
         desk.highlight(6)
         QTest.keyClick(window, Qt.Key.Key_Return)
         self.assertTrue(desk.naming)
-        self.assertFalse(hint.isVisibleTo(desk))
+        self.assertEqual(desk.name_field.pos(), desk.manager["name"].pos())
         self.assertIn("Enter confirms", desk.note.text())
         QTest.keyClick(window, Qt.Key.Key_Escape)
         self.assertFalse(desk.naming)
-        check(window, desk)
 
     def test_the_messages_the_desk_says_fit_the_cells_they_have(self):
-        """The hint and the note are paragraphs in cells: each message the desk says takes no more rows than it has."""
+        """The note is a paragraph in cells: a message of two lines takes the additions' row too, which is back when it is gone."""
         window, desk = self.canonical(self.make)
-        note_rows = desk.note.height() // cells.row_px(desk.note)
         for message in ("New manager: 14 characters maximum. Enter confirms; Esc cancels.",
                         "Type the manager's name first: 14 characters at most. Esc keeps the old one.",
                         "There is no match to play: the stage is complete.",
                         "The round cannot start: " + "x" * 40):
             desk.say(message)
-            self.assertLessEqual(len(desk.note.lines()), note_rows, message)
-        hint_rows = next(w for w in desk.findChildren(cells.CellPara) if w is not desk.note).height() // cells.row_px(desk)
-        self.assertLessEqual(len(next(w for w in desk.findChildren(cells.CellPara) if w is not desk.note).lines()), hint_rows)
+            self.relayout(window)
+            lines, rows = len(desk.note.lines()), round(desk.note.height() / cells.row_px(desk.note))
+            self.assertLessEqual(lines, rows, message)
+            self.assertEqual([widget.isVisibleTo(desk) for widget in desk.additions], [rows == 1] * 4, message)
+            self.on_the_grid(window)
 
 
 @CAREER

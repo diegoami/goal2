@@ -5,7 +5,8 @@
 
 The folder: goal2/webapp/static as it is; `pyodide/`, the pinned release's runtime; `goal2.zip`, goal2's own modules without the window's, with the
 engine's compiled part (goal2/webapp/engine) beside its source;
-`kick.wav` and `whistle.wav`, goal2's own match sounds; `theme.css` and `glyphs.json`, written from goal2/ui's colours and line-art letters so that they have one source; `config.json`, with the URL the
+`kick.wav` and `whistle.wav`, goal2's own match sounds; `theme.css`, `glyphs.json` and `panels.json`, written from goal2/ui's colours, line-art letters and
+sheets of the original's screens so that they have one source; `config.json`, with the URL the
 page loads GOAL.DAT from (default `GOAL.DAT`, beside the page). GOAL.DAT itself is never in the folder: whoever deploys puts it at that URL (CLAUDE.md
 rule 14). `serve` serves the folder on this computer, with GOAL.DAT read from FILE, for a try or a test.
 """
@@ -34,7 +35,7 @@ PYODIDE = {"version": "314.0.8", "url": "https://registry.npmjs.org/pyodide/-/py
 RUNTIME = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
 PACKAGES = ("ai", "core", "data", "desktop", "engine", "game", "webapp")
 WINDOW = {"PySide6", "pygame", "unicorn"}       # what a browser does not have: a module that imports one of them stays out
-WITHOUT_WINDOW = ("goal2/ui/__init__.py", "goal2/ui/saves.py", "goal2/ui/replays.py", "goal2/ui/kits.py")   # the saved games', the recorded goals' and the kits' rules, one for both (T395, T396, T398)
+WITHOUT_WINDOW = ("goal2/ui/__init__.py", "goal2/ui/saves.py", "goal2/ui/replays.py", "goal2/ui/kits.py", "goal2/ui/panels.py")   # the saved games', the recorded goals', the kits' and the original's sheets' rules, one for both (T395, T396, T398, T410)
 FONT = "PxPlus_IBM_VGA_8x16.ttf"
 COMPILED = ROOT / "goal2/webapp/engine"         # the engine's compiled part for the browser, and build.json, its record
 
@@ -116,6 +117,12 @@ def glyphs():
     return {name: found[name] for name in ("CONDENSE", "GAP", "SPACE", "GLYPHS")}
 
 
+def sheets():
+    """[designed: owner, 2026-12-26, #1241; T410] goal2/ui/panels.py's sheets, the ones the window paints."""
+    from goal2.ui import panels
+    return panels.web()
+
+
 def cue(name):
     """[designed: T398] A match sound of goal2/ui/match_sound.py, goal2's own, as a WAV file."""
     from goal2.ui.match_sound import SAMPLE_RATE, samples
@@ -148,6 +155,7 @@ def build(out=OUT, goal_dat_url="GOAL.DAT", downloads=ROOT / ".cache" / "web"):
     for name in ("kick", "whistle"):
         (out / f"{name}.wav").write_bytes(cue(name))
     (out / "theme.css").write_text(theme_css(), encoding="utf8")
+    (out / "panels.json").write_text(json.dumps(sheets(), ensure_ascii=False, separators=(",", ":")), encoding="utf8")
     (out / "glyphs.json").write_text(json.dumps(glyphs(), ensure_ascii=False, separators=(",", ":")), encoding="utf8")
     return out
 

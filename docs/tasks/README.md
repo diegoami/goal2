@@ -592,6 +592,7 @@ operational status.
 - [T398](T398.md): the web app's goal replays, saved goals and match sounds (#1130).
 - [T399](T399.md): the web app's deployment to Cloudflare in one command (#1130).
 - [T400](T400.md): the web app's bars keep every block apart at any window size (#1130).
+- [T410](T410.md): the original's own screens as sheets of cells for the window and the web app, and the desk on its sheet (#1241).
 - [T401](T401.md): after the match as the original: the board, the menu with exit, the summary question, the group's table; the boards of a computer match (#1220, #1221, #1222).
 - [T402](T402.md): the banner and the round on the native results; PgUp, PgDn, Home and End on the long lists (#1225, #1228).
 - [T403](T403.md): the level of difficulty, the bench's key line, whole letters, F2 and Space on the desk, the finals before they come (#1224, #1226, #1227, #1231, #1232).

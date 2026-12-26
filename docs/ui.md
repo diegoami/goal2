@@ -90,6 +90,7 @@ progress stays unsaved. `model.save_name` is the name a career was last saved or
 | `goal2/ui/s03_new_game.py` | S03 New game: 1–6 managers (2–6 later, #551), the optional starting year by NG-9. |
 | `goal2/ui/s04_country.py` | S04 Country and name [designed: T211b: on the 16 × 32 grid]: the card (`CountryCard`, shared with S07: two columns of frames, with the twenty's average caps and age), the list in groups of 16 in the ranking's order (`ordered`) in a frame, Ins, the name line in a frame under it; `PlayersScreen`, a country's twenty read only (Space) on T165's S08 card (`squad_card.PlayerCard`, bars without numbers). |
 | `goal2/ui/s05_bulletin.py` | S05 Bulletin: pages *n of m*, any key onward. |
+| `goal2/ui/panels.py`, `goal2/ui/panel_parts.py` | [designed: T410, #1241] The original's screens as sheets of cells, from the vendored data segment, for the window and the web app; and what a screen drawn on one is made of. |
 | `goal2/ui/s06_desk.py` | S06 The manager's desk (T164), its *manager's name* and *new career* (T177), and `ReimportScreen`, S01 over the data folder. |
 | `goal2/ui/s07_team_info.py` | S07 Team info (T164; on the 16 × 32 grid, T211b): S04's card for any country, the list, the next opponent marked; a country's twenty and its tactics, read only. |
 | `goal2/ui/native_team_info.py` | [designed: T170bs/T170bt/T170bu] The native Desk opens S07 with committed rankings and cards. T opens the verified editor for the managed country and a read-only view for competitors. Space opens the selected country's twenty and player cards read only. Enter opens that country's coming fixtures. |
@@ -245,16 +246,14 @@ the manager's desk, the career's home: every management screen returns to it wit
 
 [designed: owner, 2026-11-09, #667; T211b] S07 is on the grid too: the card (60 cells: the frames *team*, *skills*, *team tactics* in a column of 34 and *ranking*, *line-up*, *characteristics*, *player defaults* in one of 25, a cell apart, one row between them; *performance* under the skills when the card is in a match context) and at its right the original's heading of the list (*check out all the competitors*) over the sixteen countries in a frame, 29 cells, their names right-aligned and *next opponent* in the cells after the highlighted one's; S04 is the same card and list under the prompt, the level of difficulty and the first match, with the manager's name in a frame under the list (a line, then what it says in three rows). The lists' ranking is on S04's frame rule (*continental rank*, *world rank*) and in S07's note under the list.
 
-[designed: owner, 2026-11-09, #667; T211] The desk is laid out on the 16 × 32 grid, in cells (90 columns, the 25 rows between the one-row
-title and the two key rows), three columns a cell apart and no card: at the left the frames *manager*, *team*, *next opponents* and
-*managers* (a rule with its lowercase label, goal2/ui/frame.py) with the hint and the screen's message under them; in the middle the
-six options as boxes of two rows (a row between them, as the original's) and under the *GOAL2 ADDITION* tag the extras as boxes; at the
-right the twenty in a frame named for the country. Its pieces are `goal2/ui/cells.py` and `goal2/ui/cell_parts.py`; the rules are in
+[designed: owner, 2026-12-26, #1241; T410] The desk stands on the original's own sheet (`goal2/ui/panels.py`, painted by `goal2/ui/panel_parts.py`): every
+word at the original's row and column, the squad's strip ten columns further right with room for 22 places, and under the sheet a row for the
+desk's message and one for the goal2 additions. The rules are in
 [design/ui-2026-11/README.md §3](design/ui-2026-11/README.md#3-rules-for-the-whole-ui).
 
 - **S06** shows the manager (name; rating *unknown*: the route keeps none), the team with its world and continental
-  rankings, the next opponents with theirs and the match's kind with home or away (*friendly away*, T167, #562), the managers, and the twenty with role codes, the eleven above the bench; the competition at the title
-  bar's right end, named as the original's hub names it (T178, #563: *2028 European Championship · QUALIFYING*). The
+  rankings, the next opponents with theirs and the match's kind with home or away (*friendly away*, T167, #562), the managers, and the twenty with role codes, the eleven above the bench; the competition's
+  banner beside the corner in the original's letters (T178, #563; T410). The
   six options in the original's order, the cursor on *team info*: *team info* (S07), *fixture list* (S11),
   *tournament* (S12), *history* (S13), *select squad* (S08, also Space) and *play next game* (the match day, T167, below). **T** S10, **F1** S22, **F7** save and **F10** quit (S21, T168, below); **F3** lists saved goals and **F4** saved match summaries (T181). Under a "goal2
   addition" tag, on one row after the six: *manager's name* and *new career* (T177, below) and *re-import data*

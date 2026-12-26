@@ -103,7 +103,7 @@ class Play(unittest.TestCase):
     @requires.need(modules=('unicorn',), files=(ARTIFACTS[2]['name'],))
     def test_no_managed_match_plays_and_returns_then_plays_on_after_the_crossing(self):
         desk = self.open_desk(component_of(checkpoint(CASES[2]), GOAL_DAT))
-        self.assertEqual(desk.play_kind.text(), 'No scheduled match')
+        self.assertEqual(desk.opponent_kind.text(), 'No scheduled match')
         before = desk.model.desk_view()
         day = self.launch(desk, click=True)
         self.assertIsNone(desk.play_next_game())
@@ -232,4 +232,4 @@ class Play(unittest.TestCase):
         self.acknowledge(desk, day, 0)
         self.assertEqual(desk.model.desk_view().status, 'complete')
         fixture = desk.model.desk_view().fixture
-        self.assertEqual(desk.play_opponent.text(), fixture.opponent.name if fixture is not None else '')
+        self.assertEqual(desk.opponent_name.text(), fixture.opponent.name if fixture is not None else '')

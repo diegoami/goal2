@@ -7,6 +7,9 @@ const DOS = ["#000000", "#0000aa", "#00aa00", "#00aaaa", "#aa0000", "#aa00aa", "
 export const dos = attribute => DOS[attribute & 15];
 let glyphs = {};
 export const setGlyphs = data => { glyphs = data; };
+/** [designed: owner, 2026-12-26, #1241; T410] The original's screens as goal2/ui/panels.py lays them out: each a list of rows of [words, attribute]. */
+export let panels = {};
+export const setPanels = data => { panels = data; };
 
 /** The page fills the window at 4:3, centred. */
 export function fit() {
@@ -76,6 +79,41 @@ function drawing(parent, col, row, cols, rows, label) {
   cell(node, col, row, cols, rows);
   parent.append(node);
   return node;
+}
+
+/** One of `panels` at a cell. Its characters are the font's own, whose lines join from cell to cell. */
+export function sheet(parent, name, col = 0, row = 0) {
+  const box = put(parent, "div", col, row, COLS - col, panels[name].length, "sheet");
+  box.ariaHidden = "true";
+  for (const line of panels[name]) {
+    const node = document.createElement("p");
+    for (const [words, attribute] of line) node.append(Object.assign(document.createElement("span"), { textContent: words, style: `color: ${dos(attribute)}` }));
+    box.append(node);
+  }
+  return box;
+}
+
+/** A country's name, and the original's dashes after it. [confirmed: 1771:0F58] */
+export function named(parent, words, colour, col, row) {
+  const line = put(parent, "div", col, row, Math.max(15, words.length), 1);
+  for (const [part, attribute] of [[words, colour], ["-".repeat(Math.max(0, 15 - words.length)), 9]]) line.append(Object.assign(document.createElement("span"), { textContent: part, style: `color: ${dos(attribute)}` }));
+  return line;
+}
+
+/** The competition's banner beside the corner, in the original's letters. `kind`: a continent, 1 to 4, or "world". [confirmed: 1771:5AC4] */
+export function banner(parent, { kind, year, phase, title }) {
+  if (!panels[`banner${kind}`]) return text(parent, title, "", panels.places.banner, 1);
+  const at = panels.places.banner, places = panels.places[kind === "world" ? "bannerworld" : "banner1"], box = sheet(parent, `banner${kind}`, at);
+  box.ariaHidden = null; box.role = "img"; box.ariaLabel = title;
+  [[String(year), "bright"], [phase, "value"]].forEach(([words, name], i) => text(parent, words, name, at + places[i][1], places[i][0]));
+  return box;
+}
+
+/** The squad in its frame at the right [confirmed: 1771:4859]: `rows` of [code, line, name], the eleven above the rule. */
+export function squadStrip(parent, country, rows) {
+  const [, name, code] = panels.places.strip;
+  named(parent, country, 15, name, 0);
+  rows.forEach(([letter, line, player], i) => { const row = i + 2 + (i > 10); text(parent, player, line, name, row, 13); text(parent, letter, line, code, row); });
 }
 
 /** The corner block, as goal2/ui/corner_block.py draws it [confirmed: title-load-prompt.png; T244]. */

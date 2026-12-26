@@ -276,7 +276,7 @@ class MatchDay(unittest.TestCase):
         out["choices"] = list(controller.choices)
         out["snapshot"] = controller.given._snapshot
         out["desk_note"] = cls.desk.note.text()
-        out["next_fixture_cue"] = (cls.desk.play_opponent.text(), cls.desk.play_kind.text())
+        out["next_fixture_cue"] = (cls.desk.opponent_name.text(), cls.desk.opponent_kind.text())
         out["state_after"] = copy.deepcopy(model.state)
         return out
 
