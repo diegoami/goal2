@@ -12,6 +12,10 @@ export const setGlyphs = data => { glyphs = data; };
 export function fit() {
   const scale = Math.min(innerWidth / 1440, innerHeight / 1080);
   page.style.transform = `translate(${(innerWidth - 1440 * scale) / 2}px, ${(innerHeight - 1080 * scale) / 2}px) scale(${scale}, ${scale * 1080 / 896})`;
+  // A line of whole pixels of the screen, about a pixel of the page: a thinner one falls between two pixels here and there, and is not drawn (T400).
+  // The hundredth over it is for a line that begins exactly on the point where the browser looks.
+  const dots = scale * devicePixelRatio;
+  page.style.setProperty("--line", `${(Math.max(1, Math.round(dots)) + 0.01) / dots}px`);
 }
 
 export function cell(node, col, row, cols, rows = 1) {
@@ -116,7 +120,7 @@ export function bar(parent, filled, cells, col, row, cols, label) {
   const node = put(parent, "div", col, row, cols, 1);
   if (filled === null) return node;
   const block = cols * W / cells;
-  Object.assign(node.style, { height: "20px", marginTop: "6px", background: `repeating-linear-gradient(90deg, transparent 0 ${block - 1}px, var(--ground) ${block - 1}px ${block}px), ` +
+  Object.assign(node.style, { height: "20px", marginTop: "6px", background: `repeating-linear-gradient(90deg, transparent 0 calc(${block}px - var(--line)), var(--ground) calc(${block}px - var(--line)) ${block}px), ` +
     `linear-gradient(90deg, var(--bar-filled) ${filled * block}px, var(--bar-empty) 0)` });
   node.setAttribute("role", "img");
   node.setAttribute("aria-label", `${label}: ${filled} of ${cells}`);

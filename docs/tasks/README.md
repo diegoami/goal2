@@ -591,3 +591,4 @@ operational status.
 - [T397](T397.md): the web app's team during the match: the squad at the menu before it, tactics, positions and marks at its stops (#1130).
 - [T398](T398.md): the web app's goal replays, saved goals and match sounds (#1130).
 - [T399](T399.md): the web app's deployment to Cloudflare in one command (#1130).
+- [T400](T400.md): the web app's bars keep every block apart at any window size (#1130).
