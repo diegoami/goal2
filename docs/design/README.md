@@ -12,6 +12,12 @@ placement and order of play, drawn on the 16 × 32 cell grid at 4:3. Keep the ac
 and keys, and the owner's tagged departures listed below. Nothing else is a target. [designed: owner, 2026-11-08, #666;
 2026-11-25, #862; 2026-11-27]
 
+**How, since 2026-12-26** [designed: owner, #1241]: from the original's own panels. `goal2/ui/panels.py` unpacks its frames, titles and rules
+from the vendored data segment and lays each screen on goal2's page at the original's rows and columns; goal2's extras stand in the ten columns
+and three rows that are over. What goal2 has beyond the original stays (22 places, five or unlimited substitutions, names that fit the country,
+left-side letters in lower case, the rows of keys): the list is in [the proposal](ui-2026-11/proposal-original-panels/README.md). Screens
+come one group a task, from T410. A screen not yet on its sheet follows the pages below.
+
 **Not the target**, though they are pictures of goal2:
 - the 2026-11-03 mockups in `ui-2026-11/images/` and `mockups/`, which show the pre-grammar look (#666 replaced it);
 - the six screens of `ui-2026-11/proposal/`, which illustrate the grammar. Where they differ from the original's capture,

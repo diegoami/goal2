@@ -23,8 +23,8 @@ and this desk again, with the result in the status line. A friendly and a qualif
 match day's bridges when the window closes (`closing`), and with them the engine process.
 
 The banner names the competition as the original's hub does, *European Championship · QUALIFYING* and the year for a
-European country (`DesktopModel.competition`, #563) [confirmed: t156-013-hub.png], drawn as the mockup: the year,
-the name in the banner's light red, the phase [designed: s06-hub.html].
+European country (`DesktopModel.competition`, #563) [confirmed: t156-013-hub.png], in the original's own letters
+(goal2/ui/panel_parts.py `PanelBanner`; T410).
 
 [designed: owner decision 14, #526] *re-import data*, a goal2 addition, opens S01 over the data folder (to add
 GOAL.HLP later); Esc there returns to the desk. It is the last option, after the original's six and set apart under
@@ -54,58 +54,37 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 
 from goal2.desktop import data_setup
+from goal2.desktop.model import CONTINENTS
 from goal2.game.country_card import card as country_card
 from goal2.game.identities import MANAGER_MAX
-from goal2.ui import theme
-from goal2.ui.cell_parts import CellLineField, GridStrip, key_values
-from goal2.ui.cells import CellLabel, CellPara, Cells
-from goal2.ui.corner_block import CornerBlock
-from goal2.ui.frame import Frame
+from goal2.ui import panels, theme
+from goal2.ui.cell_parts import CellLineField
+from goal2.ui.cells import CellPara, cell_w
+from goal2.ui.panel_parts import INK, PanelBanner, PanelOption, PanelPage, PanelStrip
 from goal2.ui.s01_import import ImportScreen, checks
 from goal2.ui.screen import Screen
 from goal2.ui.squad_card import colour, full_name, squad_rows
 
-# [designed: T211; docs/design/ui-2026-11/proposal/README.md] The desk's cells: 90 columns and the 25 rows between the title row and the
-# two key rows; the left column 30 wide, the middle 34, the strip 24, an empty column between each.
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 2   # no title bar: #673 the corner block replaces it
-LEFT_COLS, LABEL_COLS = 30, 7  # [designed: T215] Americas and Oceania need seven cells
-MIDDLE_AT, MIDDLE_COLS = LEFT_COLS + 1, 34
-STRIP_AT = MIDDLE_AT + MIDDLE_COLS + 1
+# [designed: owner, 2026-12-26, #1241; T410] The desk stands on the original's own sheet (goal2/ui/panels.py `desk`): every word at the original's row and
+# column, counted from 0, the squad's strip ten columns to the right, and goal2's additions on the row under the original's last. [confirmed: opengoal2
+# 98663526, news.pas `draw_manager` and `main_menu_loop`, 000E:7439]
+NAME_AT, RATING_AT, TEAM_AT, OPPONENT_AT, KIND_AT, MANAGERS_AT = (7, 3), (7, 18), (10, 2), (16, 2), (21, 2), (10, 25)
+KIND_COLS, RANK_AT, LEADERS = 15, 10, 15
+NOTE_ROW, ADDITIONS_ROW, NOTE_COLS = 24, 25, panels.STRIP_AT - 1
 
 
-from goal2.ui.competition_banner import CompetitionBanner  # noqa: E402  (shared with S12, S14: T297)
-
-BANNER_AT = CornerBlock.COLS + 1
-BANNER_COLS = LEFT_COLS - BANNER_AT
+_CONTINENT_INK = {name.casefold(): panels.CONTINENT_COLOUR[number] for number, name in CONTINENTS.items()}
 
 
-def panel(label, cols, rows):
-    """A frame (a rule with its lowercase label) over a body of `cols` x `rows` cells: (frame, its body's cells)."""
-    frame = Frame(label)
-    inner = Cells(cols, rows, "panelRows")
-    frame.add(inner, 1)
-    return frame, inner
+class Ranks(dict):
+    """A country's world and continental rank at the original's places, under each other, with the continent's name before the second."""
 
-
-class ManagerSummary(Cells):
-    """[designed: T215] Keep the complete name and country on separate rows, in their existing colours."""
-    def __init__(self):
-        super().__init__(LEFT_COLS, 2, "managerSummary")
-        self.name_line = self.text_widget("value", 0)
-        self.country_line = self.text_widget("sub", 1)
-
-    def text_widget(self, role, row):
-        widget = CellLabel("", role)
-        widget.setTextFormat(Qt.TextFormat.PlainText)
-        self.put(widget, 0, row, LEFT_COLS)
-        return widget
-
-    def show_manager(self, name, country, number=1):
-        self.name_line.setText(f"{number} · {name}")
-        self.country_line.setText(f"({country})")
-
-    def text(self):
-        return self.name_line.text() + "\n" + self.country_line.text()
+    def __init__(self, page, row):
+        super().__init__()
+        for i, key in enumerate(("world", "continent")):
+            value = self[key] = page.text("", "value", RANK_AT, row + i, 3)
+            value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self["continent"].caption = page.text("", "sub", TEAM_AT[1], row + 1, 7)
 
 
 def next_match(model):
@@ -125,6 +104,11 @@ def next_match(model):
     return opponent, f"{kind} {model.venue(fixture)}"
 
 
+def _tone(card):
+    """The colour of a card's continent. [confirmed: 1771:0E24, `continent_colour`]"""
+    return INK[_CONTINENT_INK.get(str(card["continent"]).casefold(), 7)] if card else theme.TEXT_NORMAL
+
+
 class DeskScreen(Screen):
     GRID = True   # [designed: T211] laid out on the 16 x 32 grid, no card
     title = "manager's desk"
@@ -137,7 +121,6 @@ class DeskScreen(Screen):
         super().__init__(window)
         self.model = model
         self.message = ""
-        self._banner()
         self.bind((Qt.Key.Key_F3,), 'load goal', lambda: self.recordings('goal'))
         self.bind((Qt.Key.Key_F4,), 'load summary', lambda: self.recordings('summary'))
         self.bind((Qt.Key.Key_F7,), "save", self.save)
@@ -147,151 +130,117 @@ class DeskScreen(Screen):
         self.refresh()
 
     # Building.
-    def _banner(self):
-        """The competition's banner in line art beside the corner (#674, T293)."""
-        self.banner = CompetitionBanner(BANNER_COLS)
-
     def _build(self):
-        """[designed: owner, 2026-11-08, #667; T211; docs/design/ui-2026-11/proposal/README.md, s06-hub] The desk on the 90 x 25
-        cells between the title row and the key rows: three columns, one empty cell apart. At the left the frames of the manager, the
-        team, the next opponent and the managers, and under them the screen's message; in the middle the six options as
-        boxes of two rows, as the original's, and the goal2 additions as boxes under their tag; at the right the twenty."""
-        from goal2.ui.corner_block import CornerBlock
-        body = Cells(BODY_COLS, BODY_ROWS, "deskBody")
-        self.body_layout.addWidget(body, 1)
-        self.area = body
-        # [designed: owner, 2026-11-28, #673; confirmed: t156-013-hub.png] the corner block at the top left and the
-        # competition's banner at the top right, the panels started below and beside them.
-        self.corner = CornerBlock()
-        body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        # [confirmed: t156-013-hub.png] the banner beside the corner. [designed: owner, 2026-12-02, #1035; T293] It
-        # takes the cells above the left column, the only rows the middle column's options, fixture and additions leave.
-        body.put(self.banner, BANNER_AT, 0, BANNER_COLS, CornerBlock.ROWS)
-        # [confirmed: t156-013-hub.png] the magenta cues sit low, beside the options. [designed: owner, 2026-12-02,
-        # #1035; T293] Under the squad, which now starts at the top as the original's does; the note under the
-        # managers stays for the desk's messages (T274).
-        self.menu_hint = CellPara("Use ↑↓ to\nfind option\nHit Enter to\nselect option", "hint", fit_width=True)
-        self.menu_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-        colour(self.menu_hint, theme.KEY_HINT)
-        body.put(self.menu_hint, STRIP_AT, GridStrip.PAGE + 2, GridStrip.COLS, BODY_ROWS - GridStrip.PAGE - 2)
-        # The left column.
-        manager, inner = panel("manager", LEFT_COLS, 2)
-        rows, self.manager = key_values((("name", "name"), ("rating", "rating")), LEFT_COLS, LABEL_COLS)
-        inner.put(rows, 0, 0, LEFT_COLS, 2)
+        """[designed: owner, 2026-12-26, #1241; T410; confirmed: t156-013-hub.png] The sheet, and on it the live words."""
+        page = self.area = PanelPage(panels.desk(), "deskBody")
+        self.body_layout.addWidget(page, 1)
+        self.banner = page.put(PanelBanner(), panels.BANNER_AT, 0, panels.BANNER_COLS, panels.BANNER_ROWS)
+        self.manager = {"name": page.text("", "value", NAME_AT[1], NAME_AT[0], MANAGER_MAX), "rating": page.text("", "value", RATING_AT[1], RATING_AT[0], 15)}
         # [designed: owner, §6 item 18; T177] the name line of *manager's name*, as S04's, hidden until it opens
-        self.name_field = CellLineField(MANAGER_MAX, count=True)
+        self.name_field = page.put(CellLineField(MANAGER_MAX), NAME_AT[1], NAME_AT[0], MANAGER_MAX + 1)
         self.name_field.hide()
-        inner.put(self.name_field, LABEL_COLS + 1, 0, LEFT_COLS - LABEL_COLS - 1)
-        body.put(manager, 0, 5, LEFT_COLS, 3)
-        team, inner = panel("team", LEFT_COLS, 3)
-        self.team_name = inner.text("", "h1", 0, 0, LEFT_COLS)
-        rows, self.team_ranks = key_values((("world", "world"), ("continent", "continent")), LEFT_COLS, LABEL_COLS)
-        inner.put(rows, 0, 1, LEFT_COLS, 2)
-        body.put(team, 0, 9, LEFT_COLS, 4)
-        opponents, inner = panel("next opponents", LEFT_COLS, 4)
-        self.opponent_name = inner.text("", "h1", 0, 0, LEFT_COLS)
-        colour(self.opponent_name, theme.VALUE)
-        rows, self.opponent_ranks = key_values((("world", "world"), ("continent", "continent")), LEFT_COLS, LABEL_COLS)
-        inner.put(rows, 0, 1, LEFT_COLS, 2)
-        self.opponent_kind = inner.text("", "sub", 1, 3, LEFT_COLS - 2)
-        body.put(opponents, 0, 14, LEFT_COLS, 5)
-        managers, inner = panel("managers", LEFT_COLS, 2)
-        self.managers = ManagerSummary()
-        inner.put(self.managers, 0, 0, LEFT_COLS, 2)
-        body.put(managers, 0, 20, LEFT_COLS, 3)
-        # The six options, in the original's order. [confirmed: t156-013-hub.png]
-        self.add_option("team info", self.team_info, enter="Team info")
-        self.add_option("fixture list", self.fixture_list, enter="Fixture list")
-        self.add_option("tournament", self.tournament, enter="Tournament")
-        self.add_option("history", self.history, enter="History")
-        self.select_squad_option = self.add_option(
-            "select squad", self.select_squad, key=Qt.Key.Key_Space, enter="Select squad")
-        # Space is on its option, not on the bar, as the mockup draws it. [designed: s06-hub.html]
-        for index, option in enumerate(self.options):
-            body.put(option, MIDDLE_AT, 1 + 3 * index, MIDDLE_COLS, 2)   # a row between boxes, as the original's
-        # [designed: #862; t156-013-hub.png] Put the fixture beside the
-        # decision to play it, with room for the country and venue on separate rows.
-        self.play_opponent = body.text("", "value", MIDDLE_AT + 1, 15, MIDDLE_COLS - 2)
-        colour(self.play_opponent, theme.VALUE)
-        self.play_kind = body.text("", "sub", MIDDLE_AT + 1, 16, MIDDLE_COLS - 2)
-        play = self.add_option("play next game", self.play_next_game, enter="Play next game")
-        body.put(play, MIDDLE_AT, 17, MIDDLE_COLS, 2)
+        self.team_name = page.text("", "h1", TEAM_AT[1], TEAM_AT[0], 15)
+        self.team_ranks = Ranks(page, 12)
+        self.opponent_name = page.text("", "h1", OPPONENT_AT[1], OPPONENT_AT[0], 15)
+        self.opponent_ranks = Ranks(page, 18)
+        self.opponent_kind = page.text("", "sub", KIND_AT[1], KIND_AT[0], KIND_COLS)
+        self.managers = page.text("", "value", MANAGERS_AT[1], MANAGERS_AT[0], MANAGER_MAX)
+        self.managers.setTextFormat(Qt.TextFormat.PlainText)
+        for text, handler, enter, key, (row, cells) in zip(
+                ("team info", "fixture list", "tournament", "history", "select squad", "play next game"),
+                (self.team_info, self.fixture_list, self.tournament, self.history, self.select_squad, self.play_next_game),
+                ("Team info", "Fixture list", "Tournament", "History", "Select squad", "Play next game"),
+                (None,) * 4 + (Qt.Key.Key_Space, None), panels.DESK_OPTIONS):
+            page.put(self.add_option(text, handler, key=key, enter=enter, make=PanelOption), panels.DESK_OPTION_AT - 1, row - 1, cells + 2, 3)
+        self.select_squad_option = self.options[4]
         self.note = CellPara("", "sub")
         colour(self.note, theme.VALUE)
-        body.put(self.note, 0, 23, LEFT_COLS, 3)
-        body.text("GOAL2 ADDITION", "tagNew", MIDDLE_AT, 19)
-        # [designed: owner #598] the extra actions keep their full size, boxes as the six
-        for index, (text, handler, enter, key) in enumerate((("manager's name", self.rename, "New manager's name", Qt.Key.Key_F2),
-                                                             ("new career", self.new_career, "New career", None),
-                                                             ("re-import data", self.reimport, "Re-import data", None))):
-            body.put(self.add_option(text, handler, key=key, enter=enter), MIDDLE_AT, 20 + 2 * index, MIDDLE_COLS, 2)
+        page.put(self.note, 0, NOTE_ROW, NOTE_COLS)
+        self.additions = [page.text("GOAL2 ADDITION", "tagNew", 0, ADDITIONS_ROW)]
+        col = 16
+        for text, handler, enter, key in (("manager's name", self.rename, "New manager's name", Qt.Key.Key_F2),
+                                          ("new career", self.new_career, "New career", None), ("re-import data", self.reimport, "Re-import data", None)):
+            option = self.add_option(text, handler, key=key, enter=enter, make=PanelOption, boxed=False)
+            self.additions.append(page.put(option, col, ADDITIONS_ROW, len(text)))
+            col += len(text) + 2
         # [T403, #1231; confirmed: opengoal2 98663526, news.pas, `main_menu_loop` 000E:7439; GOAL.HLP: "Hit F2 on the main screen"] Space opens
         # the squad and F2 the manager's name, and both leave the cursor where it is, so that Enter after them is still the option the
-        # player was on. The two keys stand on their options, not on the bar.
+        # player was on.
         for binding in self.bindings:
             if binding.keys in ((Qt.Key.Key_Space,), (Qt.Key.Key_F2,)):
-                binding.shown = False
                 binding.handler = lambda run=self.select_squad if binding.keys[0] == Qt.Key.Key_Space else self.rename: (
                     None if self.naming else run())
+                binding.text = "squad" if binding.keys[0] == Qt.Key.Key_Space else "your name"
         self._refresh_bar()
         self.strip = None
-        self.size_roster(GridStrip.PAGE)
+        self.size_roster(panels.PLACES[0])
 
     def size_roster(self, count):
+        """The strip's places: the original's twenty, or goal2's twenty-two."""
+        count = next((places for places in panels.PLACES if places >= count), panels.PLACES[-1])
         if self.strip is not None:
             if self.strip.count == count:
                 return
-            self.area.layout().removeWidget(self.strip)
-            self.strip.hide()
-            self.strip.deleteLater()
-        self.strip = GridStrip(count=count)
+            self.strip.remove()
+        self.area.show_sheet(panels.desk(count))
+        self.strip = PanelStrip(self.area, count)
         for row in self.strip.rows:
             row.setCursor(Qt.CursorShape.ArrowCursor)   # the desk's strip is read only, as the original's
-        height = count + 2
-        self.area.put(self.strip, STRIP_AT, 0, GridStrip.COLS, height)
-        self.strip.show()
-        self.area.move(self.menu_hint, STRIP_AT, height, GridStrip.COLS, BODY_ROWS - height)
-        self.menu_hint.setText("↑↓ find option\nEnter select option" if count > GridStrip.PAGE
-                               else "Use ↑↓ to\nfind option\nHit Enter to\nselect option")
+
+    def _show_team(self, label, row, name, tone):
+        label.setText(name)
+        colour(label, tone)
+        self.area.lead(row, TEAM_AT[1], LEADERS, name)
+
+    def _show_kind(self, words):
+        """The next match's kind; longer words than the original's box has go on over its frame."""
+        cols = max(KIND_COLS, len(words))
+        self.opponent_kind.setText(words)
+        self.opponent_kind.setStyleSheet(f"background: {theme.GROUND if cols > KIND_COLS else 'transparent'};")
+        self.area.move(self.opponent_kind, KIND_AT[1], KIND_AT[0], cols)
 
     # What is shown.
     def refresh(self):
         model, state = self.model, self.model.state
         names = model.goaldat.country_names
-        competition = model.competition()
-        self.banner.show_banner(competition, model.summary()["campaign"])
+        self.banner.show_banner(model.competition(), model.summary()["campaign"])
         self.manager["name"].setText(model.manager)
         self.manager["rating"].setText("unknown")
         own = country_card(state, state.managed_country, model.goaldat)
-        self.team_name.setText(names[state.managed_country])
-        self._ranks(self.team_ranks, own)
+        self._show_team(self.team_name, TEAM_AT[0], names[state.managed_country], theme.TEXT_BRIGHT)
+        self._ranks(self.team_ranks, own, managed=True)
         opponent, kind = next_match(model)
-        if opponent is None:
-            self.opponent_name.setText("—")
-            self.opponent_ranks["world"].setText("—")
-            self.opponent_ranks["continent"].setText("—")
-        else:
-            self.opponent_name.setText(names[opponent])
-            self._ranks(self.opponent_ranks, country_card(state, opponent, model.goaldat))
-        self.opponent_kind.setText(kind)
-        self.play_opponent.setText(names[opponent] if opponent is not None else "")
-        self.play_kind.setText(kind)
-        self.managers.show_manager(model.manager, names[state.managed_country])
+        self._show_opponent(names[opponent] if opponent is not None else "", None if opponent is None else country_card(state, opponent, model.goaldat), kind)
+        self.managers.setText(model.manager)
         rows, eleven = squad_rows(model)
         self.strip.show_rows(names[state.managed_country],
                              [(r["role"], r["line"], full_name(model, r["id"])) for r in rows], -1, eleven == 11)
-        self.note.setText(self.message)
+        self.say(self.message)
+
+    def _show_opponent(self, name, card, kind):
+        self._show_team(self.opponent_name, OPPONENT_AT[0], name, _tone(card))
+        self._ranks(self.opponent_ranks, card or {"world": "", "continent": "", "continental": ""})
+        self._show_kind(kind)
 
     @staticmethod
-    def _ranks(values, card):
-        """World and continental rank, the continent's name as the caption (Europe, America…), as the original."""
-        values["world"].setText(str(card["world"]))
+    def _ranks(values, card, managed=False):
+        """World and continental rank, the continent's name as the caption (Europe, America…), as the original. [confirmed: 000E `draw_ranks`] The
+        numbers are white for a managed country and in the continent's colour for another; the continent's name is in its colour."""
+        tone = _tone(card)
+        for value, words in ((values["world"], card["world"]), (values["continent"], card["continental"])):
+            value.setText(str(words))
+            colour(value, theme.TEXT_BRIGHT if managed else tone)
         values["continent"].caption.setText(card["continent"])
-        values["continent"].setText(str(card["continental"]))
+        colour(values["continent"].caption, tone)
 
     def say(self, text):
+        """The desk's message, on the row under the sheet; a long one takes the additions' row too."""
         self.message = text
         self.note.setText(text)
+        rows = 2 if len(self.note.lines(round(NOTE_COLS * cell_w(self.note)))) > 1 else 1
+        self.area.move(self.note, 0, NOTE_ROW, NOTE_COLS, rows)
+        for widget in self.additions:
+            widget.setVisible(rows == 1)
 
     def shown(self):
         """Back from a screen the desk opened: read the model again (a swap, a new name, the tactics)."""
@@ -339,7 +288,6 @@ class DeskScreen(Screen):
     def rename(self):
         """*manager's name*: the name line, empty, the current name shown in it until a key is typed."""
         self.naming = True
-        self.menu_hint.hide()
         self.name_field.placeholder = self._name_placeholder()
         self.name_field.set_text("")
         self.name_field.set_active(True)
@@ -363,7 +311,6 @@ class DeskScreen(Screen):
 
     def close_name(self):
         self.naming = False
-        self.menu_hint.show()
         self.name_field.set_active(False)
         self.name_field.hide()
         self.manager["name"].show()

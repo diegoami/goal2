@@ -5,7 +5,8 @@ from goal2.desktop.core_roles import role_code
 from goal2.desktop.native_match_model import NativeRoundIdentity
 from goal2.desktop.model import CHAMPIONSHIPS, CONTINENTS, MANAGER, PHASES, STAGES, WORLD_CUP
 from goal2.ui.native_match_day import NativeMatchDay
-from goal2.ui.s06_desk import DeskScreen
+from goal2.ui import theme
+from goal2.ui.s06_desk import TEAM_AT, DeskScreen
 
 
 _CONTINENT_CHAMPIONSHIPS = {name.casefold(): CHAMPIONSHIPS[number] for number, name in CONTINENTS.items()}
@@ -40,39 +41,29 @@ class NativeDeskScreen(DeskScreen):
         manager = view.manager.name.strip() or MANAGER
         self.manager['name'].setText(manager)
         self.manager['rating'].setText(view.rating)
-        self.team_name.setText(view.team.name)
-        self._native_ranks(self.team_ranks, view.team)
-        self.managers.show_manager(manager, view.team.name, view.manager.number)
+        self._show_team(self.team_name, TEAM_AT[0], view.team.name, theme.TEXT_BRIGHT)
+        self._ranks(self.team_ranks, self._card(view.team), managed=True)
+        self.managers.setText(manager)
 
         fixture = view.fixture
         if fixture is None:
-            opponent = ''
-            cue = 'No scheduled match'
-            self.opponent_ranks['world'].setText('—')
-            self.opponent_ranks['continent'].caption.setText('continent')
-            self.opponent_ranks['continent'].setText('—')
+            self._show_opponent('', None, 'No scheduled match')
         else:
-            opponent = fixture.opponent.name
-            cue = fixture.text
-            self._native_ranks(self.opponent_ranks, fixture.opponent)
-        self.opponent_name.setText(opponent or '—')
-        self.opponent_kind.setText(cue)
-        self.play_opponent.setText(opponent)
-        self.play_kind.setText(cue)
+            self._show_opponent(fixture.opponent.name, self._card(fixture.opponent), fixture.text)
         roster = [(role_code({'position': row.position, 'code': row.code}), row.line, row.name)
                   for row in view.squad + view.extras]
-        self.size_roster(len(roster))
-        self.strip.show_rows(view.team.name, roster)
         # [designed: owner playtest] Show the open places on the desk before the player opens Squad.
         campaign = self.model.campaign
         capacity = campaign.squad_capacity
+        self.size_roster(capacity)
+        self.strip.show_rows(view.team.name, roster)
         vacancies = campaign.extra_squad.count(None)
         self.select_squad_option.text_label.setText(f"select squad ({capacity}, {vacancies} free)")
-        self.note.setText(self.message or ('The manager has been dismissed.' if view.sacked else ''))
+        self.say(self.message or ('The manager has been dismissed.' if view.sacked else ''))
 
-    def _native_ranks(self, labels, country):
-        self._ranks(labels, {'world': country.world_rank, 'continent': country.continent,
-                             'continental': country.continent_rank})
+    @staticmethod
+    def _card(country):
+        return {'world': country.world_rank, 'continent': country.continent, 'continental': country.continent_rank}
 
     def play_next_game(self):
         """[designed: T170bc] Play an explicit committed round, then return to this Desk."""

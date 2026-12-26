@@ -319,6 +319,7 @@ class Browser(unittest.TestCase):
         self.assertEqual((seen["saves"], seen["left"]), (["My second", "First career"], ["My second"]))
         self.assertIn("Remove “First career”", seen["remove"])
         self.assertEqual(seen["loaded"], seen["last"])
+        self.assertEqual(seen["lit"], ["fixture list"], "Space opens the squad and leaves the desk's cursor (#1231)")
         path = self.folder / seen["file"]
         path.write_bytes(base64.b64decode(seen["copy"]))        # what the page exports is a save the desktop opens
         career = saves.load(path, None, native=True)

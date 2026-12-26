@@ -17,7 +17,7 @@ from goal2.game.season_publication import SeasonCampaign, SeasonPublication
 from goal2.tests import requires
 from goal2.tests.test_native_desk_t170ba import fixture_owner, reference_raw
 from goal2.tests.test_season_publication_t170c2 import step
-from goal2.ui import saves
+from goal2.ui import panels, saves
 
 requires.require(modules=('PySide6',), **requires.HALFTIME)
 
@@ -84,15 +84,15 @@ class Journey(unittest.TestCase):
             self.assertEqual(desk.team_name.text(), 'Denmark')
             self.assertEqual(desk.team_ranks['world'].text(), str(view.team.world_rank))
             self.assertEqual(desk.team_ranks['continent'].text(), str(view.team.continent_rank))
-            self.assertEqual(desk.play_opponent.text(), 'Sweden')
-            self.assertEqual(desk.play_kind.text(), 'friendly home')
+            self.assertEqual(desk.opponent_name.text(), 'Sweden')
+            self.assertEqual(desk.opponent_kind.text(), 'friendly home')
             self.assertEqual(desk.opponent_ranks['world'].text(), str(view.fixture.opponent.world_rank))
             self.assertEqual(desk.opponent_ranks['continent'].text(), str(view.fixture.opponent.continent_rank))
             left_codes = {3: 'b', 7: 'm', 10: 'w'}
             self.assertTrue({3, 7} <= {row.position for row in view.squad})
             self.assertEqual([tuple(row) for row in desk.strip.shown_texts()],
                              [(left_codes.get(row.position, row.code), row.name) for row in view.squad])
-            self.assertTrue(desk.strip.gap.isVisible())
+            self.assertIs(desk.area.sheet, panels.desk(20))
             self.key(Qt.Key.Key_F1)
             self.assertIsInstance(self.window.current(), HelpScreen)
             self.key(Qt.Key.Key_Escape)
@@ -1728,7 +1728,7 @@ class Journey(unittest.TestCase):
     def test_committed_refresh_clears_previous_opponent_and_quit_can_save_the_new_revision(self):
         saves.write(self.owner, self.target.saves, 'Sweden next')
         desk = self.window.open_career(self.owner)
-        self.assertEqual(desk.play_opponent.text(), 'Sweden')
+        self.assertEqual(desk.opponent_name.text(), 'Sweden')
 
         image = Image.from_bytes(reference_raw())
         memory = Memory(image)
@@ -1742,14 +1742,14 @@ class Journey(unittest.TestCase):
         prepared = publication.prepare_completion(token, session)
         prepared.run()
         desk.shown()
-        self.assertEqual(desk.play_opponent.text(), 'Sweden')
+        self.assertEqual(desk.opponent_name.text(), 'Sweden')
         publication.publish_prepared(token, prepared)
         desk.shown()
-        self.assertEqual(desk.play_opponent.text(), '')
-        self.assertEqual(desk.opponent_name.text(), '—')
-        self.assertEqual(desk.opponent_ranks['continent'].text(), '—')
+        self.assertEqual(desk.opponent_name.text(), '')
+        self.assertEqual(desk.opponent_name.text(), '')       # [T410] the original leaves the frame empty
+        self.assertEqual(desk.opponent_ranks['continent'].text(), '')
         self.assertEqual(desk.opponent_ranks['continent'].caption.text(), 'continent')
-        self.assertEqual(desk.play_kind.text(), 'No scheduled match')
+        self.assertEqual(desk.opponent_kind.text(), 'No scheduled match')
         self.assertIn('dismissed', desk.note.text())
         self.assertTrue(self.owner.unsaved)
 

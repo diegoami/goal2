@@ -1,16 +1,13 @@
 # Proposal: the original's own panels, with goal2's extras in the spare cells
 
-[designed: proposal, 2026-12-26; the owner decides on the issue that links this page] Nothing here is built.
+[designed: owner, 2026-12-26, #1241] Accepted for the panels: *Use original panels*. The pitch was left open and stays as it is. The desk is
+built (T410, `goal2/ui/panels.py`); the other screens follow.
 
 **The idea.** The original's screen is 80 x 25 cells, goal2's page 90 x 28. So each original screen fits at its own coordinates, and ten columns
 and three rows are left for what goal2 adds. The titles, frames, dash leaders and background rules need no redrawing: they are packed text
 panels in GOAL.EXE's data segment, which goal2 already ships in `goal2/engine/tables/ds.hex` (CLAUDE.md rule 14, the exception of 2026-10-31).
-No new asset is needed. [confirmed: `panels.py` here draws them from that file; opengoal2 `src/pascal` names each panel and says where each
+No new asset is needed. [confirmed: `goal2/ui/panels.py` draws them from that file; opengoal2 `src/pascal` names each panel and says where each
 value is written]
-
-```bash
-python3 docs/design/ui-2026-11/proposal-original-panels/panels.py 649A 26F2 1296 1230 15A4
-```
 
 | | |
 | --- | --- |

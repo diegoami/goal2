@@ -317,16 +317,10 @@ changing its 14-character limit or the game rules.
 - **Shows**: the manager (name, rating); the team and its rankings; the next opponents, their rankings and the
   kind of match (friendly away, qualifying home…); the managers; the six options; the twenty players with
   role codes, the eleven above the bench. Every action is on this page: nothing that the original's hub offers
-  is behind another screen. [designed: owner, 2026-11-28, #673/T245; confirmed: t156-013-hub.png] The original's
-  corner block is at the page's top left and the competition's banner at the top right above the squad column;
-  the desk has no title bar. [confirmed: t156-013-hub.png] The banner is light-red line art, `European` over
-  `Championship`, with the year and the yellow phase between the lines. The squad starts at the top, and the magenta
-  cues sit low beside the options. [designed: owner, 2026-12-02, #1035; T293] The banner takes the corner's five
-  rows above the left column, the only cells the options and additions leave at their accepted spacing. The cues
-  sit under the squad, and the space below the managers stays for status messages (T274). The cues clear during
-  name entry.
-- [designed: owner playtest, T370] The native desk lists occupied extra squad places below the other reserves.
-  The navigation cue uses two lines when the roster has more than twenty players.
+  is behind another screen. [designed: owner, 2026-12-26, #1241; T410; confirmed: t156-013-hub.png] It stands on the original's
+  own sheet: corner, banner, frames, rules and cues at the original's cells, the names' dashes, each country's ranks in its
+  continent's colour. The squad's strip is ten columns further right and has room for 22 places; *select squad* names the free
+  ones. Under the sheet, a row for the desk's message and one for goal2's additions (*manager's name*, *new career*, *re-import data*).
 - **Actions**: **↑↓** option, **Enter** open it; **Space** select squad and **F2** the manager's name, both without moving the cursor
   [confirmed: opengoal2 98663526, `main_menu_loop` 000E:7439; T403]; **T** team tactics; **F1** help,
   **F3** load a saved goal, **F4** load a saved summary, **F7** save, **F10** quit; *next player* with more

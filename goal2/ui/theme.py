@@ -171,6 +171,8 @@ def stylesheet(family: str = FONT_FAMILY) -> str:
 #enterBar #enterText, #enterBar #keyCap {{ color: {ON_HIGHLIGHT}; background: transparent; }}
 #gridOption, #gridLine {{ background: {GROUND}; }}
 #gridOption QLabel {{ color: {HEADING}; }}
+#panelOption QLabel {{ color: {HEADING}; background: transparent; }}
+#panelOption[on="true"] QLabel {{ color: {ON_HIGHLIGHT}; }}
 #gridLine QLabel {{ color: {GOALKEEPER}; }}
 #gridOption[on="true"], #gridLine[on="true"] {{ background: {HIGHLIGHT}; }}
 #gridOption[on="true"] QLabel, #gridLine[on="true"] QLabel {{ color: {ON_HIGHLIGHT}; }}

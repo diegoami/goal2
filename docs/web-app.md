@@ -61,7 +61,7 @@ engine, never loads it.
 [designed: T393] `goal2/webapp`: `static/` is the page (`grid.js` the 90 x 28 grid's parts, `shell.js` the requests, the keys and the store, `app.js` the screens up to the
 desk, `career.js` those of an open career, `match.js` those of a match day with `pitch.js`'s field, `team.js` the squad's and the tactics' for both, `goals.js` the replays and the saved goals, `sound.js` the match's sounds, `parts.js` what they share, `worker.js` the Web
 Worker that holds Python) and `host.py`, with `match.py` for the match day, answers the page's requests in the worker, from the readers the desktop's screens use. No career rule is
-in the page. The colours and the line-art letters are written from `goal2/ui` by the build, so they have one source.
+in the page. The colours, the line-art letters and the sheets of the original's screens (T410) are written from `goal2/ui` by the build, so they have one source.
 
 ```bash
 python3 tools/build_web.py build

@@ -160,7 +160,9 @@ class Host:
         from goal2.desktop.model import CHAMPIONSHIPS, CONTINENTS, MANAGER, PHASES, STAGES, WORLD_CUP
         campaign = self._campaign()
         view = self.career.desk_view(data_path=self.goal_dat_path)
-        championship = {name.casefold(): CHAMPIONSHIPS[number] for number, name in CONTINENTS.items()}
+        from goal2.ui.panels import CONTINENT_COLOUR
+        continent = {name.casefold(): number for number, name in CONTINENTS.items()}
+        championship = {name: CHAMPIONSHIPS[number] for name, number in continent.items()}
         if view.stage in PHASES:        # as goal2/ui/native_desk.py
             title = WORLD_CUP if view.stage >= 5 else championship.get(view.team.continent.casefold(), STAGES[view.stage])
             phase = view.stage_word.strip()
@@ -168,8 +170,10 @@ class Host:
             title, phase = STAGES.get(view.stage, view.stage_word), ""
 
         def country(team):
-            return dict(name=team.name, world=team.world_rank, continent=team.continent, continental=team.continent_rank)
-        return {"year": view.year, "title": title, "phase": phase, "manager": view.manager.name.strip() or MANAGER, "rating": view.rating,
+            return dict(name=team.name, world=team.world_rank, continent=team.continent, continental=team.continent_rank,
+                        colour=CONTINENT_COLOUR.get(continent.get(team.continent.casefold()), 7))
+        # `kind`: the banner of the title, a continent's number or the World Cup's (goal2/ui/panels.py)
+        return {"year": view.year, "kind": "world" if title == WORLD_CUP else next((number for number, name in CHAMPIONSHIPS.items() if name == title), None), "title": title, "phase": phase, "manager": view.manager.name.strip() or MANAGER, "rating": view.rating,
                 "number": view.manager.number, "team": country(view.team), "sacked": view.sacked,
                 "opponent": None if view.fixture is None else {**country(view.fixture.opponent), "kind": view.fixture.text},
                 "squad": [[role_code({"position": row.position, "code": row.code}), row.line, row.name] for row in view.squad + view.extras],
