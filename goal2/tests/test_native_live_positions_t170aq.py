@@ -105,7 +105,7 @@ class Window(unittest.TestCase):
         self.assertIs(to_bench(case.win, case.key), page)   # [T379] half time: the board, S15, then the bench
         self.assertEqual(case.failures, [])
         self.assertTrue(page.card.isVisibleTo(page))
-        self.assertIn('club position', page.card.shown_text())      # [T413] the sheet's own words
+        self.assertIn('club┴position', page.card.shown_text())      # [T413] the sheet's own words
         self.assertTrue(page.card.positions.values['club position'].text())
         assert_fits(self, case.win)
         case.key(Qt.Key.Key_Right)
