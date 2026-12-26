@@ -804,7 +804,7 @@ class Journey(unittest.TestCase):
                     self.assertGreater(len(page.items), 100)
                     self.assertEqual([row[0] for row in page.shown_rows()[:4]], ['', '', '', CHECK])
                     # [designed: T356, #570] another country's match is ticked with Enter (below, with the worker)
-                    self.assertEqual(page.enter_hint_text(), 'Watch match: Enter')
+                    self.assertEqual(page.enter_hint_text(), 'Watch match')
                     self.key(Qt.Key.Key_Down)
                     self.assertEqual(page.index, 1)
                     self.click(page.rows[3])

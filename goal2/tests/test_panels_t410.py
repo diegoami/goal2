@@ -140,6 +140,21 @@ class Captures(unittest.TestCase):
         places = [(row, col) for row in range(24) for col in range(panels.STRIP_AT, 90) if (row, col) not in live]
         self.assertEqual(differences("m244-team-info-2030.png", panels.countries(), places, lambda row, col: (row, col - 10)), [])
 
+    def test_the_fixtures_and_the_results(self):
+        """[T416] The titles, the rules at the left and the list's frame, up to the columns that goal2 has more. What Enter does is said over the rules."""
+        matches = {(row, col) for row in range(7, 23) for col in range(13, 66)}
+        said = {(row, col) for row in (3, 4) for col in range(47, 63)} | {(5, col) for col in range(28, 80)}
+        places = [(row, col) for row in range(24) for col in range(66) if (row, col) not in matches | said]
+        self.assertEqual(differences("t156-224-fixture-list.png", panels.fixtures(), places), [])
+        ends = [(row, col) for row in range(6, 24) for col in range(66 + panels.FIXTURES_WIDER, 80) if (row, col - panels.FIXTURES_WIDER) != (15, 67)]
+        self.assertEqual(differences("t156-224-fixture-list.png", panels.fixtures(), ends, lambda row, col: (row, col - panels.FIXTURES_WIDER)), [])
+        places = [(row, col) for row in range(6, 24) for col in range(67) if (row, col) not in matches | {(row, 66) for row in range(7, 23)}]
+        self.assertEqual(differences("round-playing.png", panels.results(), places), [])
+        keys = [(24, col) for col in range(80) if col not in range(51, 57)]
+        self.assertEqual(differences("round-playing.png", panels.results(), keys), [])
+        title = [(row, col) for row in range(6) for col in range(66, 90)]
+        self.assertEqual(differences("t156-041-round1-results.png", panels.results(), title, lambda row, col: (row, col - 10)), [])
+
     def test_the_bench(self):
         """[T413] The titles and the two boxes, without what the match says in them."""
         said = {(row, col + i) for row, col, cols in (panels.BENCH_MODE, panels.BENCH_LEFT) for i in range(cols)}

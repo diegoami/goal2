@@ -40,9 +40,16 @@ class Fixtures(unittest.TestCase):
                 dict(fixture_id=2, own=True, watch=True, kind=2, kind_name='qualifying', first=20, second=13,
                      first_name='Holland', second_name='Cyprus')]
         screen = self.screen(dict(round=2, country=None, rows=rows, managed=20))
-        friendly, mine = screen.rows[0].tones, screen.rows[1].tones
-        self.assertEqual((friendly[1], friendly[3], friendly[4]), (theme.VALUE, theme.VALUE, theme.KEY_HINT))
-        self.assertEqual((mine[1], mine[3], mine[4]), (theme.TEXT_BRIGHT, theme.VALUE, theme.TEXT_NORMAL))
+        friendly, mine = ([text.attribute for text in (row.first, row.second, row.kind)] for row in screen.rows[:2])
+        self.assertEqual(friendly, [14, 14, 5])
+        self.assertEqual(mine, [15, 14, 7])
+
+    def test_a_country_of_another_continent_has_its_colour(self):
+        """[confirmed: 1771:0E24; F007] The countries are numbered by continent, 32 each. [T416, #1240]"""
+        rows = [dict(fixture_id=1, own=False, watch=False, kind=1, kind_name='friendly', first=first, second=second, first_name='A', second_name='B')
+                for first, second in ((1, 32), (33, 64), (65, 96), (97, 128))]
+        screen = self.screen(dict(round=2, country=None, rows=rows, managed=20))
+        self.assertEqual([(row.first.attribute, row.second.attribute) for row in screen.rows[:4]], [(14, 14), (3, 3), (2, 2), (12, 12)])
 
 
 from goal2.tests.test_ui_desk_t164 import CAREER, holland, tearDownModule  # noqa: F401,E402  (their career cache)

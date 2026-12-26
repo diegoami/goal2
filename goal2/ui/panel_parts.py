@@ -575,6 +575,56 @@ class CountryRow(Clickable):
         self.name.light(panels.LIST_COLS if on else 0)
 
 
+class MatchRow(Clickable):
+    """A match of a list: the first side up to the `v`, the second after it, each with the original's dashes, the goals beside the `v`, the kind, a word of goal2's
+    and the mark. [confirmed: 1771:7812 `draw_silent_fixture_row`, 1771:76FA, t156-224-fixture-list.png, t156-041-round1-results.png]"""
+    chosen = Signal(int)
+
+    def __init__(self, page, index, *, tick=False):
+        super().__init__("panelStripRow")
+        self.index, self.on, self.page, self.row = index, False, page, panels.LIST_FIRST + index
+        write = lambda place, right=False, attribute=7: page.write(self.row, *place, attribute, right)
+        self.first, self.second = write(panels.MATCH_HOME, True), write(panels.MATCH_AWAY)
+        self.versus, self.goals = write((panels.MATCH_V, 1), attribute=5), (write((panels.MATCH_V - 3, 3), True), write((panels.MATCH_V + 1, 3)))
+        self.kind, self.said = write(panels.MATCH_KIND), write((panels.MATCH_SAID, 18))
+        self.tick = write((panels.MATCH_TICK, 1), attribute=14) if tick else None
+        self.lit = write((panels.MATCH_LIT_AT, panels.MATCH_LIT_COLS))
+        self.clicked.connect(lambda: self.chosen.emit(self.index))
+        page.put(self, panels.MATCH_LIT_AT, self.row, panels.MATCH_LIT_COLS)
+
+    def set(self, first, second, kind, *, said="", tick="", score=None, inks=(14, 14), kind_ink=7, said_ink=7):
+        """`score`: the first side's goals and the second's, or None before the match. The winner's side gives their colour."""
+        (row, home, cols), (_, away, _) = (self.row, *panels.MATCH_HOME), (self.row, *panels.MATCH_AWAY)
+        for col, dashes in ((home, (0, cols - len(first)) if first else (0, 0)), (away, (len(second), cols) if second else (0, 0))):
+            self.page.leaders[row, col] = dashes
+        self.first.setText(first, inks[0])
+        self.second.setText(second, inks[1])
+        self.versus.setText("v" if first else "")
+        goals = score or ("", "")
+        ink = 7 if score is None else 6 if goals[0] == goals[1] else 15 if goals[0] > goals[1] else 13
+        for text, number in zip(self.goals, goals):
+            text.setText(number, ink)
+        self.kind.setText(kind, kind_ink)
+        self.said.setText(said, said_ink)
+        if self.tick is not None:
+            self.tick.setText(tick)
+        self.setAccessibleName(" ".join(filter(None, (first, f"{goals[0]} v {goals[1]}" if score else "v", second, kind, said, "will be watched" if tick else ""))))
+        self.page.changed()
+
+    def texts(self):
+        score = "v" if not self.goals[0].text() else f"{self.goals[0].text()} - {self.goals[1].text()}"
+        return [self.tick.text() if self.tick is not None else "", self.first.text(), score, self.second.text(), self.kind.text(), self.said.text()]
+
+    def set_on(self, on):
+        self.on = bool(on)
+        self.lit.light(panels.MATCH_LIT_COLS if on else 0)
+
+    def hide(self):
+        self.set("", "", "")
+        self.set_on(False)
+        super().hide()
+
+
 class PanelCountries:
     """The sixteen countries at the page's right, and above them the ranking in use, lit in the original's own words."""
 
@@ -592,7 +642,7 @@ class PanelCountries:
 
 
 def country_ink(continent, managed):
-    """[confirmed: 1771:0F30 `country_colour`] White for a manager's own country, its continent's colour for another. `continent`: its name or its number."""
+    """[confirmed: 1771:0E24 `country_colour`] White for a manager's own country, its continent's colour for another. `continent`: its name or its number."""
     from goal2.game.country_card import CONTINENTS
     number = continent if continent in CONTINENTS else next((number for number, name in CONTINENTS.items() if name == continent), 1)
     return 15 if managed else panels.CONTINENT_COLOUR[number]
@@ -705,8 +755,10 @@ class PanelBanner(Cells):
     """The competition's banner in the original's letters, with the year and the phase in their places. [confirmed: 1771:5AC4; t156-013-hub.png,
     m244-world-qualifying-a.png] Where there is no competition the name alone stands there."""
 
+    COLS, ROWS = panels.BANNER_COLS, panels.BANNER_ROWS
+
     def __init__(self):
-        super().__init__(panels.BANNER_COLS, panels.BANNER_ROWS, "panelBanner")
+        super().__init__(self.COLS, self.ROWS, "panelBanner")
         self.page = PanelPage(panels.banner(1), "bannerPage")
         self.put(self.page, 0, 0, self.cols, self.rows)
         self.year = self.text("", "bright", 0, 0, 4)

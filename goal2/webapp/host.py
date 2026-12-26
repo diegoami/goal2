@@ -317,14 +317,15 @@ class Host:
     # -- the fixture list (S11) ----------------------------------------------------------------------------------------
     def fixtures(self, said=""):
         from goal2.game.fixture_words import EDIT_NOTE, action
+        from goal2.ui.panels import country_ink
         self._campaign()
         listing = self.career.fixture_list()
         rows = []
         for row in listing["rows"]:
             happens, enter, answer = action(row, True, True)
             rows.append({"number": row["fixture_id"], "watch": row["watch"], "own": row["own"], "kind": row["kind"], "kind_name": row["kind_name"],
-                         "sides": [[row[side + "_name"], row["own"] and row[side] == listing["managed"]] for side in ("first", "second")],
-                         "happens": happens, "enter": enter.removesuffix(": Enter"), "answer": answer})
+                         "sides": [[row[side + "_name"], country_ink(row[side], row["own"] and row[side] == listing["managed"])] for side in ("first", "second")],
+                         "happens": happens, "enter": enter, "answer": answer})
         return {"round": listing["round"], "rows": rows, "empty": listing.get("empty_text", ""), "note": EDIT_NOTE, "said": said}
 
     def watch(self, fixture):
