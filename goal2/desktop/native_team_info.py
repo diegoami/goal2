@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from goal2.core import views
 from goal2.desktop.core_names import resolver_for
+from goal2.desktop.core_roles import role_code
 from goal2.desktop.native_desk_view import DeskCountry
 from goal2.desktop.native_player_cards import read_player_data
 from goal2.engine.original_match.image import Image
@@ -22,7 +23,6 @@ def read_card(image, country):
     card['strips'] = None if memory.ds_byte(0xA964) else tuple(memory.read_ds(0x9D80 + 3 * country, 3))
     # [designed: owner #283, kept 2026-12-22; T381] the left back, left midfielder and left winger in lower case, as the
     # desk, S15, S16 and S19 print them (`roles.LEFT`); the original prints their right-hand letter
-    from goal2.desktop.core_roles import role_code
     card['eleven'] = [role_code(row) for row in views.squad(memory, country)[:11]]
     return card
 
@@ -37,6 +37,17 @@ class NativeTeamInfoView:
     _continental: tuple[DeskCountry, ...] = field(repr=False)
     _image: Image = field(repr=False, compare=False)
     _display_name: object = field(default=None, repr=False, compare=False)
+    _extras: tuple[int, ...] = field(default=(), repr=False)
+
+    def roster(self, country):
+        """The country's stored twenty, and for the manager's own the filled extra places: rows as `views.squad`, with the names that fit the country and the code of
+        the left side in lower case. [designed: owner #283, #433, #777; T414, #1235]"""
+        with views.display_player_names(self._display_name):
+            rows = views.squad(views.Memory(self._image), country)
+            if country == self.managed_country and self._extras:
+                pool = {row['player']: row for row in views.pool(self._image)['rows'] if row['player'] in self._extras}
+                rows += [pool[word] for word in self._extras]
+        return [dict(row, code=role_code(row)) for row in rows]
 
     def rankings(self, *, continental=False):
         return self._continental if continental else self._world
@@ -55,7 +66,7 @@ class NativeTeamInfoView:
             raise ValueError('Country must be 1 through 128.')
         # [confirmed: F008/F024, 1771:50F1] This viewer uses the selected
         # country's stored twenty in order, with the XI in the first eleven.
-        roster = views.squad(views.Memory(self._image), country)
+        roster = self.roster(country)
         words = tuple(row['player'] for row in roster)
         state, names = read_player_data(self._image, country, words, display_name=self._display_name)
         # [confirmed: 1771:2F37, T170bt] Use the glyphs printed on this viewer's roster.
@@ -83,4 +94,5 @@ def read(campaign, *, data_path=None):
     world = tuple(DeskCountry(**row) for row in views.ranked_countries(image))
     continental = tuple(DeskCountry(**row) for row in views.ranked_countries(image, continental=True))
     names = resolver_for(image, data_path, campaign.name_intent)
-    return NativeTeamInfoView(len(ledger), canonical_hash(state), managed, opponent, world, continental, image, names)
+    return NativeTeamInfoView(len(ledger), canonical_hash(state), managed, opponent, world, continental, image, names,
+                              tuple(word for word in campaign.extra_squad if word is not None))

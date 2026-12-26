@@ -338,10 +338,10 @@ class CardBar:
     """A row of the sheet's blocks, the first of them lit; `value` is (lit, blocks)."""
 
     def __init__(self, page, row, col, cells):
-        self.written, self.cells, self.value = page.write(row, col, cells), cells, None
+        self.written, self.cells, self.value = page.write(row, col, cells), cells, (None, cells)
 
     def set(self, filled, words="", attribute=7):
-        self.value = None if filled is None else (filled, self.cells)
+        self.value = (filled, self.cells)
         self.written.setText(words, attribute)
         self.written.light(filled)
 
@@ -411,6 +411,216 @@ class PanelCard(PanelPage):
             self.name_line.edit.setText(text)
             self.name_line.edit.selectAll()
             self.name_line.edit.setFocus(Qt.FocusReason.ShortcutFocusReason)
+
+
+class TeamBars:
+    """The four lines' bars of the team's card, as `country_parts.CellLineBars`: `panel` is what they show, None leaves the blocks unlit."""
+
+    def __init__(self, page, row):
+        self.panel = None
+        self.bars = {name: CardBar(page, row + i, panels.TEAM_BAR_AT, panels.TEAM_BAR_COLS) for i, name in enumerate(("keeper", "defence", "midfield", "attack"))}
+
+    @property
+    def rows(self):
+        return {name: (bar, bar) for name, bar in self.bars.items()}
+
+    def set_panel(self, panel):
+        self.panel = panel
+        cells = {} if panel is None else {row["line"]: row["cells"] for row in panel["bars"]}
+        for name, bar in self.bars.items():
+            bar.set(cells.get(name))
+
+    def isHidden(self):
+        return self.panel is None
+
+    def isVisible(self):
+        return self.panel is not None
+
+    def isVisibleTo(self, widget):
+        return self.panel is not None
+
+    def text(self):
+        return " · ".join(f"{name} " + ("undrawn" if bar.value[0] is None else f"{bar.value[0]} of {panels.TEAM_BAR_COLS}") for name, bar in self.bars.items())
+
+
+class TeamTraits:
+    """The team's characteristics: a word over its bar, as `country_parts.CellCharacteristics`; `grid` is what each row's 16 cells show, (character, lit)."""
+
+    def __init__(self, page):
+        self.page, self.panel, self.grid, self.ink = page, None, [], 15
+        self.labels = {name: name for name in ("hardness", "fitness", "energy", "morale")}
+        self.bars = {name: CardBar(page, panels.TEAM_TRAITS + i, panels.TEAM_TRAIT_AT, panels.TEAM_TRAIT_COLS) for i, name in enumerate(self.labels)}
+        self.cells = self
+
+    def set_panel(self, panel):
+        from goal2.desktop.country_card import characteristic_view
+        self.panel = panel
+        self.grid = [] if panel is None else characteristic_view(panel["descriptors"])
+        for bar in self.bars.values():
+            bar.set(None)
+        for descriptor, row in zip(panel["descriptors"] if panel else (), self.grid):
+            self.bars[descriptor["field"]].set(sum(lit for _, lit in row), descriptor["text"], self.ink)
+
+    def isVisible(self):
+        return self.page.isVisible()
+
+    def text(self):
+        return "" if self.panel is None else " · ".join(f"{one['field']} {one['text']}" for one in self.panel["descriptors"])
+
+
+class TeamShirts:
+    """The team's three strips: a face each, on its raw attribute's colours. [confirmed: 1771:157D]"""
+
+    def __init__(self, page):
+        row, cols = panels.TEAM_SHIRTS
+        self.attributes = None
+        self.faces = [page.write(row, col, 1) for col in cols]
+
+    def set_strips(self, attributes):
+        self.attributes = None if attributes is None else tuple(attributes)
+        for face, attribute in zip(self.faces, self.attributes or (7, 7, 7)):
+            face.setText("☻", attribute & 0x7F)
+
+    def set_unknown(self):
+        self.attributes = None
+        for face in self.faces:
+            face.setText("")
+
+    def text(self):
+        return " ".join(face.text() for face in self.faces)
+
+
+class PanelTeamCard(PanelPage):
+    """The original's card of a team: 63 x 18 cells. [confirmed: 1771:157D `draw_team_panel`, t156-033-team-tactics.png, m244-team-info-2030.png] The values are in the
+    country's colour: white for the manager's own, its continent's for another. The names are those of `s04_country.CountryCard`. `match_context`: in a match the
+    performance's bars are lit too."""
+    COLS, ROWS = panels.CARD_COLS, panels.CARD_ROWS
+    LINES = ("defence system", "protection", "offside", "positioning", "possession", "passing", "tackling", "marking")
+
+    def __init__(self, *, match_context=False):
+        super().__init__(panels.team_card(), "teamCard")
+        self.match_context = match_context
+        places = self.places = {name: self.write(row, col, cols, right=right) for name, (row, col, cols, right) in panels.TEAM_VALUES.items()}
+        self.name, self.continent = places["name"], places["continent"]
+        self.team = {"status": places["status"], "manager": places["manager"]}
+        self.strip_view = TeamShirts(self)
+        self.shape = {"skill": places["skill"], "formation": places["formation"], "strips": self.strip_view}
+        self.ranks = {name: places[name] for name in ("world", "continental", "top_world", "top_continental")}
+        self.skills, self.performance = TeamBars(self, panels.TEAM_SKILLS), TeamBars(self, panels.TEAM_PERFORMANCE)
+        self.performance_heading = self.performance
+        lines = {name: self.write(row, panels.TEAM_TACTIC_AT, panels.TEAM_TACTIC_COLS, right=True) for name, row in zip(self.LINES, panels.TEAM_TACTIC_ROWS)}
+        self.lines = lines
+        self.tactics, self.defaults = ({name: lines[name] for name in names} for names in (self.LINES[:3], self.LINES[3:]))
+        self.averages = CardValues({"caps": places["caps"], "age": places["age"]})
+        self.characteristics = TeamTraits(self)
+        self.card = None
+
+    def set_card(self, card, average=None, *, managed=True):
+        """`card`: goal2.game.country_card.card's fields, or the native snapshot's. What a route does not know is left empty; a manager's skill can be *unknown*."""
+        from goal2.game.country_card import NOT_DECODED
+        self.card = card
+        own = country_ink(card["continent"], False)
+        ink = self.ink = 15 if managed else own
+        known = lambda value: "" if value in (None, NOT_DECODED) else str(value)
+        self.lead(*panels.TEAM_VALUES["name"][:3], card["name"])
+        self.name.setText(card["name"], ink)
+        self.team["status"].setText(known(card.get("status")), ink)
+        self.team["manager"].setText(card["manager"] or "", ink)
+        self.shape["skill"].setText(known(card.get("skill")), ink)
+        self.shape["formation"].setText(card["formation"], ink)
+        for name, rank in self.ranks.items():
+            rank.setText(known(card.get(name)), ink)
+        self.continent.setText(card["continent"], own)
+        if "strips" in card:
+            self.strip_view.set_strips(card["strips"])
+        else:
+            self.strip_view.set_unknown()
+        for pairs in (card["team_tactics"], card["player_defaults"]):
+            for name, word in pairs:
+                self.lines[name].setText(word, ink)
+        self.skills.set_panel(card.get("team_skills"))
+        self.performance.set_panel(card.get("performance") if self.match_context else None)
+        traits = card.get("characteristics")
+        self.characteristics.ink = ink
+        self.characteristics.set_panel(traits)
+        for number in traits["numbers"] if traits else ():
+            self.averages.values[number["field"]].setText(number["text"], ink)
+
+
+class CountryRow(Clickable):
+    """A country of the list: its name with the original's dashes after it, and a word of goal2's beside the list."""
+    chosen = Signal(int)
+
+    def __init__(self, page, index):
+        super().__init__("panelStripRow")
+        self.index, self.on, self.page = index, False, page
+        self.row = panels.LIST_ROW + index
+        self.name = page.write(self.row, panels.LIST_AT, panels.LIST_COLS, 15)
+        self.mark = page.write(self.row, panels.STRIP_AT - 10, 9, 14, right=True)
+        self.cells = [self.name, self.mark]
+        self.clicked.connect(lambda: self.chosen.emit(self.index))
+        page.put(self, panels.LIST_AT, self.row, panels.LIST_COLS)
+
+    def set(self, name, attribute, mark=""):
+        self.page.lead(self.row, panels.LIST_AT, panels.LIST_COLS, name)
+        self.name.setText(name, attribute)
+        self.mark.setText(mark)
+        self.setAccessibleName("; ".join(filter(None, (name, mark))))
+
+    def texts(self):
+        return [self.name.text(), self.mark.text()]
+
+    def set_on(self, on):
+        self.on = bool(on)
+        self.name.light(panels.LIST_COLS if on else 0)
+
+
+class PanelCountries:
+    """The sixteen countries at the page's right, and above them the ranking in use, lit in the original's own words."""
+
+    def __init__(self, page, choose):
+        self.rows = [CountryRow(page, index) for index in range(16)]
+        for row in self.rows:
+            row.chosen.connect(choose)
+        self.order = {continental: page.write(row, col, cells) for continental, (row, col, cells) in panels.LIST_ORDER.items()}
+        self.continental = None
+
+    def show_order(self, continental):
+        self.continental = continental
+        for order, words in self.order.items():
+            words.light(words.cols if order == continental else 0)
+
+
+def country_ink(continent, managed):
+    """[confirmed: 1771:0F30 `country_colour`] White for a manager's own country, its continent's colour for another. `continent`: its name or its number."""
+    from goal2.game.country_card import CONTINENTS
+    number = continent if continent in CONTINENTS else next((number for number, name in CONTINENTS.items() if name == continent), 1)
+    return 15 if managed else panels.CONTINENT_COLOUR[number]
+
+
+class TeamTacticLine(Clickable):
+    """One of the team's eight lines, which the player can choose: lit when it is the cursor's. [confirmed: 1771:1981] `other` is what Enter makes of it."""
+    chosen = Signal(int)
+
+    def __init__(self, card, index, name):
+        super().__init__("panelStripRow")
+        self.index, self.name, self.value, self.other, self.on = index, name, card.lines[name], "", False
+        row = panels.TEAM_TACTIC_ROWS[index]
+        self.lit = card.write(row, panels.TEAM_TACTIC_AT, panels.TEAM_TACTIC_COLS)
+        self.clicked.connect(lambda: self.chosen.emit(self.index))
+        card.put(self, panels.TEAM_TACTIC_AT, row, panels.TEAM_TACTIC_COLS)
+
+    def set(self, texts, _colours=None):
+        self.value.setText(texts[1])
+        self.other = texts[2] if len(texts) > 2 else ""
+        self.setAccessibleName(f"{texts[0]} {texts[1]}")
+
+    def texts(self):
+        return [self.name, self.value.text(), self.other]
+
+    def set_on(self, on):
+        self.on = bool(on)
+        self.lit.light(panels.TEAM_TACTIC_COLS if on else 0)
 
 
 class TacticLine(Clickable):

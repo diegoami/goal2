@@ -83,7 +83,7 @@ class FreshStoppedRoles(unittest.TestCase):
             self.assertEqual(screen.strip.rows[slot].texts()[0],roles.role(self.model.state,position,cache=table)[0])
             lines=[roles.role(self.model.state,answer.position(w),cache=table)[1] for w in answer.eleven]
             formation='-'.join(str(lines.count(line)) for line in ('defence','midfield','attack'))
-            self.assertIn(formation,screen.facts.text())
+            self.assertEqual(formation,screen.card_view.shape['formation'].text())
             for row,(_,element) in enumerate(LINES):
                 clear,set_=words(self.model.state,element)
                 now=bool(answer.team_tactics & (1<<(element-1)))

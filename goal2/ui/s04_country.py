@@ -769,24 +769,15 @@ class PlayersScreen(Screen):
         return [card(browser.state, word, browser.goaldat) for word in words], eleven
 
     def _build_players(self):
-        """[confirmed: M244-G4C-05 step 4] The Players title and cue sit above the card, beside the roster."""
-        from goal2.ui.cell_parts import GridCard, GridStrip
-        from goal2.ui.squad_card import colour
-        from goal2.ui.stencil import StencilTitle
-        body = Cells(BODY_COLS, COUNTRY_ROWS, "playersBody")
-        self.body_layout.addWidget(body, 1)
-        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        title_at = CornerBlock.COLS + 4
-        body.put(StencilTitle("Players", rows=3), title_at, 1, GridCard.COLS - title_at, CornerBlock.ROWS - 1)
-        hint = FittedCellLabel("Use ↑↓ to find", "hint")
-        colour(hint, theme.KEY_HINT)
-        body.put(hint, title_at + 7, 0, 20)
-        self.card = GridCard()
-        body.put(self.card, 0, CornerBlock.ROWS, GridCard.COLS, GridCard.ROWS)
-        strip_at = GridCard.COLS + 1
-        self.strip = GridStrip(cols=BODY_COLS - strip_at)
+        """[designed: owner, 2026-12-26, #1241; T414; confirmed: 1771:50F1, m244-team-info-players-2030.png] The original's *Players*, the card and the list."""
+        from goal2.ui import panels
+        from goal2.ui.panel_parts import PanelCard, PanelPage, PanelStrip
+        places = 22 if len(self.cards) > 20 else 20
+        page = self.area = PanelPage(panels.players(places), "playersBody")
+        self.body_layout.addWidget(page, 1)
+        self.card = page.put(PanelCard(), 0, panels.CARD_ROW, PanelCard.COLS, PanelCard.ROWS)
+        self.strip = PanelStrip(page, places)
         self.strip.chosen.connect(self.pick)
-        body.put(self.strip, strip_at, 0, self.strip.cols, 22)
 
     def _show(self):
         c = self.cards[self.index]

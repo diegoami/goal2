@@ -120,6 +120,23 @@ class Captures(unittest.TestCase):
         places = [(row, col) for row in range(24) for col in range(panels.STRIP_AT, 90) if (row, col) not in eleven | kicks]
         self.assertEqual(differences("m244-shootout-order.png", order, places, back), [])
 
+    def test_the_teams_card_and_the_list_of_countries(self):
+        """[T414] The card outside its values; the titles; the instructions over the list, with the ranking in use left out, and its frame."""
+        live = {(row, col + i) for row, col, cols, _ in panels.TEAM_VALUES.values() for i in range(cols)} | {(panels.TEAM_SHIRTS[0], col) for col in panels.TEAM_SHIRTS[1]}
+        live |= {(row, col) for row in panels.TEAM_TACTIC_ROWS for col in range(35, 61)} | {(row, col) for row in range(13, 17) for col in range(45, 61)}
+        live |= {(row, col) for row in (*range(8, 12), *range(13, 17)) for col in range(9, 34)}
+        places = [(row, col) for row in range(18) for col in range(63) if (row, col) not in live]
+        self.assertGreater(len(places), 550)
+        for name in ("t156-033-team-tactics.png", "m244-team-info-2030.png", "t156-005-country-holland.png"):
+            with self.subTest(capture=name):
+                self.assertEqual(differences(name, panels.team_card(), places, lambda row, col: (row + panels.CARD_ROW, col)), [])
+        head = [(row, col) for row in range(6) for col in range(63)]
+        self.assertEqual(differences("m244-team-info-2030.png", panels.countries(), head), [])
+        self.assertEqual(differences("m244-team-info-players-2030.png", panels.players(), head), [])
+        live = {(row, panels.LIST_AT + col) for row in range(7, 23) for col in range(15)} | {(row, col + i) for row, col, cols in panels.LIST_ORDER.values() for i in range(cols)}
+        places = [(row, col) for row in range(24) for col in range(panels.STRIP_AT, 90) if (row, col) not in live]
+        self.assertEqual(differences("m244-team-info-2030.png", panels.countries(), places, lambda row, col: (row, col - 10)), [])
+
     def test_the_bench(self):
         """[T413] The titles and the two boxes, without what the match says in them."""
         said = {(row, col + i) for row, col, cols in (panels.BENCH_MODE, panels.BENCH_LEFT) for i in range(cols)}

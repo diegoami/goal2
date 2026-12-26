@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from goal2.desktop.core_roles import role_code
 from goal2.core.views import Memory
 from goal2.desktop import data_setup
 from goal2.desktop.native_save_owner import NativeSaveOwner
@@ -886,7 +887,7 @@ class Journey(unittest.TestCase):
                     self.assertEqual(browser.card, snapshot.card(opponent.country))
                     self.assertEqual(browser.card_view.name.text(), opponent.name)
                     self.assertEqual(browser.card_view.ranks['world'].text(), str(opponent.world_rank))
-                    self.assertEqual(browser.marks()[browser.index % 16], 'next opponent')
+                    self.assertEqual(browser.marks()[browser.index % 16], 'opponent')
                     for continental in (False, True):
                         if continental:
                             self.key(Qt.Key.Key_Insert)
@@ -1009,8 +1010,7 @@ class Journey(unittest.TestCase):
                     roster = squad(Memory(image), country)
                     self.assertEqual([c['id'] for c in page.cards], [r['player'] for r in roster])
                     self.assertEqual([tuple(row) for row in page.strip.shown_texts()],
-                                     [(r['code'], r['name']) for r in roster])
-                    self.assertTrue(page.strip.gap.isVisible())
+                                     [(role_code(r), r['name']) for r in roster])
                     self.key(Qt.Key.Key_Down)
                     self.assertEqual(page.index, 1)
                     self.click(page.strip.rows[19])
@@ -1055,9 +1055,9 @@ class Journey(unittest.TestCase):
             expected = team_tactics(image, opponent)
             self.assertEqual(foreign.lines(), [(row['name'], row['word']) for row in expected['rows']])
             self.assertEqual([tuple(row) for row in foreign.strip.shown_texts()],
-                             [(row['code'], row['name']) for row in browser.card['squad']])
+                             [(role_code(row), row['name']) for row in browser.card['squad']])
             self.key(Qt.Key.Key_Return)
-            self.click(foreign.rows[3])
+            self.click(foreign.strip.rows[3])
             self.assertEqual(campaign.committed_snapshot(), before)
             self.key(Qt.Key.Key_Escape)
         self.assertIs(self.window.current(), browser)
@@ -1121,7 +1121,7 @@ class Journey(unittest.TestCase):
                 self.assertTrue(editor.characteristics.isVisible())
                 self.assertFalse(editor.performance.isVisible())
                 self.assertEqual([tuple(r) for r in editor.strip.shown_texts()],
-                                 [(r['code'], r['name']) for r in card['squad']])
+                                 [(role_code(r), r['name']) for r in card['squad']])
                 self.assertEqual(editor.lines(),
                                  [(r['name'], r['word'], r['words'][not r['on']]) for r in original['rows']])
                 before, revision = campaign.state, campaign.revision

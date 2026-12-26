@@ -547,7 +547,7 @@ class TeamInfo(App):
         self.assertEqual(screen.chosen(), (opponent, name), "it opens on the next opponent, as the mockup")
         self.assertEqual(screen.card_view.name.text(), name)
         start = screen.index // 16 * 16
-        self.assertEqual(screen.marks()[screen.index - start], "next opponent")
+        self.assertEqual(screen.marks()[screen.index - start], "opponent")
         self.assertEqual(sum(1 for m in screen.marks() if m), 1)
         self.assertEqual(screen.enter_text.text(), "Fixtures")
         card = country_card(model.state, opponent, model.goaldat)

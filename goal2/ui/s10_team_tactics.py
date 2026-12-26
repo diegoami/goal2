@@ -18,22 +18,16 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 
-from goal2.ui import theme
-from goal2.ui.corner_block import CornerBlock
-from goal2.ui.s08_squad import SquadStrip
-from goal2.ui.screen import LINE_HEIGHT, Screen
-from goal2.ui.squad_card import (NOT_DECODED, colour, full_name, last_on_the_bar, rich,
-                                 squad_rows)
+from goal2.ui import panels, theme
+from goal2.ui.panel_parts import FootNote, PanelPage, PanelStrip, PanelTeamCard, TeamTacticLine
+from goal2.ui.screen import Screen
+from goal2.ui.squad_card import colour, full_name, last_on_the_bar, rich, squad_rows
 
 # [confirmed: F010 element order DS:6BBF; the names of goal2.game.country_card]
 LINES = (("defence system", 5), ("protection", 6), ("offside", 7), ("positioning", 1), ("possession", 2),
          ("passing", 3), ("tackling", 4), ("marking", 8))
-CHARACTERISTICS = ("hardness", "fitness", "energy", "morale")
-DEFAULTS = "The last five lines are the defaults every player follows unless his own tactics say otherwise (P)."
-WIDTHS = (200, 0, 0)
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 2   # [designed: owner, 2026-11-28, #673; T250] no title bar
-STRIP_AT, STRIP_COLS = 70, 20                       # the squad's column, with `Tactics` over it
-TITLE_ROWS = 3
+DEFAULTS = "The last five are every player's defaults, unless his own say otherwise."
+FACTS_ROW, NOTE_COLS = 24, panels.STRIP_AT - 1        # under the card, where the original has nothing
 
 
 def words(state, element, *, memory=None):
@@ -74,76 +68,23 @@ class TeamTacticsScreen(Screen):
         self.refresh()
 
     def _build(self):
-        """[designed: owner, #667; T212b] TEAM and its bars, the editor and traits, and the twenty in three cell columns."""
-        from goal2.ui.cells import Cells, CellPara, FittedCellLabel
-        from goal2.ui.cell_parts import CellTableRow, CellValues, CellFacts
-        from goal2.ui.country_parts import CellTeamHeader, CellLineBars, CellCharacteristics, framed
-        from goal2.ui.stencil import StencilTitle
-        body = Cells(BODY_COLS, BODY_ROWS, "tacticsBody")
-        self.body_layout.addWidget(body, 1)
-        # [designed: #673, T254] Keep match context beside the corner, with all performance rows below it.
-        team_at = CornerBlock.ROWS
-        facts_at = CornerBlock.COLS + 1
-        team_cols = CellTeamHeader.COLS
-        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        self.facts = CellPara("", "sub")
-        body.put(self.facts, facts_at, 0, team_cols - facts_at, team_at)
-        self.team_header = CellTeamHeader(self.window_.family)
-        self.country = self.team_header.name
-        body.put(self.team_header, 0, team_at, team_cols, CellTeamHeader.ROWS)
-        skills_at = team_at + CellTeamHeader.ROWS
-        skills, inner = framed("skills", team_cols, 4)
-        self.skills = CellLineBars(segmented=True)
-        inner.put(self.skills, 0, 0, team_cols, 4)
-        body.put(skills, 0, skills_at, team_cols, 5)
-        self.performance_heading, inner = framed("performance", team_cols, 4)
-        self.performance = CellLineBars(segmented=True)
-        inner.put(self.performance, 0, 0, team_cols, 4)
-        body.put(self.performance_heading, 0, skills_at + 5, team_cols, 5)
-        self.rows = []
-        for caption, first, count, row in (("team tactics", 0, 3, 0), ("player defaults", 3, 5, 5)):
-            frame, inner = framed(caption, 34, count)
-            if first == 0:
-                self.team_heading = frame.rule
-            else:
-                self.defaults_heading = frame.rule
-            for i in range(first, first + count):
-                line = CellTableRow(i, (14, 19, 0), gaps=(0, 1, 0), plain=True, label_type=FittedCellLabel)
-                line.cells[2].hide()  # lines() retains the alternative; the original shows the current value only
-                line.chosen.connect(self.click)
-                inner.put(line, 0, i - first, 34)
-                self.rows.append(line)
-            body.put(frame, 35, row, 34, count + 1)
-        # [designed: #679, T273] Keep the movement cue with the editor and leave the roster every row.
-        self.move_hint = FittedCellLabel("Use ↑↓ to move", "hint")
-        colour(self.move_hint, theme.KEY_HINT)
-        body.put(self.move_hint, 36, 11, 32)
-        traits, inner = framed("characteristics", 34, 7)
-        self.averages = CellFacts({"caps": 17, "age": 17}, rows=2)
-        inner.put(self.averages, 0, 0, 34, 3)
-        self._characteristic_panel = CellCharacteristics()
-        self._characteristic_fallback = CellValues(CHARACTERISTICS, 34, 8)
-        for name in CHARACTERISTICS:
-            self._characteristic_fallback.set(name, NOT_DECODED)
-        inner.put(self._characteristic_panel, 0, 3, 25, 4)
-        inner.put(self._characteristic_fallback, 0, 3, 34, 4)
-        body.put(traits, 35, 12, 34, 8)
-        self.characteristics = self._characteristic_panel if self.answer is None else self._characteristic_fallback
-        self._characteristic_panel.setVisible(self.answer is None)
-        self._characteristic_fallback.setVisible(self.answer is not None)
-        self.note = CellPara("", "sub")
-        body.put(self.note, 35, 21, 34, 4)
+        """[designed: owner, 2026-12-26, #1241; T414; confirmed: 1771:1981, 1771:157D, t156-033-team-tactics.png] The original's *Tactics*, the team's card with the
+        eight lines on it, and the squad; the next opponent and what the screen says under the card."""
         state = getattr(self.model, "state", None)
-        count = (len(self.answer.words()) if self.answer is not None else
+        count = (len(self.answer.words()) if self.answer is not None else len(self.roster) if hasattr(self, "roster") else
                  20 + sum(word is not None for word in getattr(state, "extra_squad", ())))
-        # [designed: owner, 2026-11-28, #674; T250; confirmed: team-tactics.png] `Tactics` in outline over the right
-        # column, the strip under it. An expanded squad shows twenty-two at most (T240), so its compact page is 23 rows.
-        self.stencil = StencilTitle("Tactics", TITLE_ROWS, columns=STRIP_COLS)
-        body.put(self.stencil, STRIP_AT + 1, 0, STRIP_COLS - 2, TITLE_ROWS)   # a cell clear of the column's edges
-        self.strip = SquadStrip(expanded=count > 20, count=min(count, 22))
-        strip_rows = 23 if count > 20 else 22
-        body.put(self.strip, STRIP_AT, TITLE_ROWS, STRIP_COLS, strip_rows)
-        self.injury_hint = body.text("* injured", "sub", STRIP_AT, TITLE_ROWS + strip_rows, STRIP_COLS)
+        page = self.area = PanelPage(panels.tactics(22 if count > 20 else 20), "tacticsBody")
+        self.body_layout.addWidget(page, 1)
+        self.card_view = page.put(PanelTeamCard(match_context=self.answer is not None), 0, panels.CARD_ROW, PanelTeamCard.COLS, PanelTeamCard.ROWS)
+        self.team_header, self.country = self.card_view, self.card_view.name
+        self.skills, self.performance = self.card_view.skills, self.card_view.performance
+        self.averages, self.characteristics = self.card_view.averages, self.card_view.characteristics
+        self.rows = [TeamTacticLine(self.card_view, i, name) for i, name in enumerate(self.card_view.LINES)]
+        for line in self.rows:
+            line.chosen.connect(self.click)
+        self.facts = page.text("", "sub", 0, FACTS_ROW, NOTE_COLS)
+        self.note = FootNote(page, FACTS_ROW + 1, NOTE_COLS, over=(self.facts,))
+        self.strip = PanelStrip(page, 22 if count > 20 else 20)
 
     def refresh(self):
         model, state = self.model, self.model.state
@@ -158,9 +99,6 @@ class TeamTacticsScreen(Screen):
             trait_state.managed_squad = list(self.answer.words()[:20])
             trait_state.starting_eleven = list(self.answer.eleven)
         decoded = trait_state is not None
-        self._characteristic_panel.setVisible(decoded)
-        self._characteristic_fallback.setVisible(not decoded)
-        self.characteristics = self._characteristic_panel if decoded else self._characteristic_fallback
         from goal2.game.team_card import TeamMemory
         from goal2.game.country_card import card as country_card
         memory = TeamMemory(trait_state if decoded else state)
@@ -187,8 +125,7 @@ class TeamTacticsScreen(Screen):
             opponent_name = model.goaldat.country_names[opponent]
         card = {**card, 'formation':formation, 'eleven':[r['role'] for r in lineup]}
         injured = getattr(self.answer, 'injured', ())
-        roster = [(r["role"], r["line"], full_name(model, r["id"]) +
-                   (' *' if r['id'] in injured else '')) for r in rows]
+        roster = [(r["role"], r["line"], full_name(model, r["id"])) for r in rows]
         values = []
         byte = state.country_tactics if self.answer is None else self.answer.team_tactics
         for name, element in LINES:
@@ -199,45 +136,30 @@ class TeamTacticsScreen(Screen):
                      injured=[i for i, r in enumerate(rows) if r['id'] in injured])
 
     def _render(self, card, roster, eleven, values, opponent_name, *, decoded=True, injured=()):
-        if decoded:
-            traits = card['characteristics']
-            self.characteristics.set_panel(traits)
-            self.averages.set({n['field']:n['text'] for n in traits['numbers']}, theme.VALUE)
-        else:
-            self.averages.set({'caps':NOT_DECODED,'age':NOT_DECODED}, theme.TEXT_NORMAL)
-        self.skills.set_panel(card['team_skills'] if decoded else None)
-        performance = card['performance'] if self.answer is not None and decoded else None
-        self.performance.set_panel(performance)
-        self.performance.setVisible(performance is not None)
-        self.performance_heading.setVisible(performance is not None)
-        facts = [("formation ", None), (card['formation'], theme.TEXT_BRIGHT)]
-        if opponent_name is not None:
-            facts += [(" · next ", None), (opponent_name, theme.TEXT_BRIGHT)]
-        self.team_header.set_card(card)
+        self.card_view.set_card({**card, **({} if decoded else {"characteristics": None, "team_skills": None, "performance": None})})
+        if not decoded:
+            for number in self.averages.values.values():
+                number.setText("")
+        facts = [] if opponent_name is None else [("next ", None), (opponent_name, theme.TEXT_BRIGHT)]
         if self.answer is not None:
-            if getattr(self.answer, "opportunity_visible", False):
-                facts += [(" · SUBSTITUTION OPPORTUNITY", theme.VALUE)]
-            elif getattr(self.answer, "substitution_requested", False):
-                facts += [(" · SUBSTITUTION REQUESTED", theme.VALUE)]
-        if injured and self.strip.compact:
-            facts += [(" · * injured", theme.VALUE)]
+            said = ("SUBSTITUTION OPPORTUNITY" if getattr(self.answer, "opportunity_visible", False)
+                    else "SUBSTITUTION REQUESTED" if getattr(self.answer, "substitution_requested", False) else "")
+            facts += [(" · " * bool(facts), None), (said, theme.VALUE)] if said else []
         self.facts.setText(rich(facts))
         for i, (value, line) in enumerate(zip(values, self.rows)):
-            line.set(value, (theme.TEXT_BRIGHT, theme.TEXT_BRIGHT, theme.TEXT_NORMAL))
+            line.set(value)
             line.set_on(i == self.line)
-        parts = [(DEFAULTS, None)]
+        words = DEFAULTS
         if self.changed is not None:
             name, before, after = self.changed
-            parts = [(f"Changed just now: {name} {before} → ", None), (after, theme.VALUE),
-                     (". Match remains paused." if self.answer is not None else ".", None)]
+            words = f"Changed just now: {name} {before} → {after}." + (" Match remains paused." if self.answer is not None else "")
         if self.pending:
-            parts = [(self.waiting_message, theme.VALUE)]
+            words = self.waiting_message
         elif self.message:
-            parts = [(self.message, theme.VALUE)]
-        self.note.setText(f'<p style="line-height:{LINE_HEIGHT}%">{rich(parts)}</p>')
-        self.move_hint.setVisible(not self.pending)
-        self.injury_hint.setVisible(bool(injured) and not self.strip.compact)
-        self.strip.show_rows(card['name'], roster, -1, eleven == 11, injured=injured)
+            words = self.message
+        self.note.setText(words)
+        colour(self.note, theme.TEXT_NORMAL if words == DEFAULTS else theme.VALUE)
+        self.strip.show_rows(card['name'], roster[:len(self.strip.rows)], -1, eleven == 11, injured=injured)
         self._refresh_hint()
 
     def lines(self):

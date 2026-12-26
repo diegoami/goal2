@@ -1,6 +1,6 @@
 // [designed: T395, T397, #1130] The squad (S08), a player's tactics (S09) and the team's tactics (S10), for the desk, the menu before a match and its stops.
-import { bar, corner, facts, frame, page, pair, panels, put, roster, runs, sheet, squadStrip, stencil, strips, text, traits } from "./grid.js";
-import { playerCard, say, upDown } from "./parts.js";
+import { frame, page, panels, put, runs, sheet, squadStrip, text } from "./grid.js";
+import { playerCard, say, teamCard, upDown } from "./parts.js";
 import { ask, busy, enter, key, show } from "./shell.js";
 
 // -- S08 and S09 -------------------------------------------------------------------------------------------------
@@ -108,36 +108,13 @@ export async function tactics(players, back, { load = () => ask("team"), change 
     busy(async () => { team = await change(element); const { word } = team.tactics[line]; note = team.said || (word === before ? "The game kept it as it was." : `Changed just now: ${name} ${before} → ${word}.`); draw(); }, error => { note = error.message; draw(); });
   }
   const go = i => { line = i; note = ""; draw(); };
-  const row = (box, i, at) => {
-    const button = put(box, "button", 0.125, at, 33.75, 1, i === line ? "on" : "bright", team.tactics[i].name);
-    text(button, team.tactics[i].word, "", 15, 0);
-    button.tabIndex = -1;
-    button.onclick = () => i === line ? alter() : go(i);
-  };
   function draw() {
     show("team-tactics", () => {
-      corner();
-      text(page, `formation ${team.formation}${team.opponent && `\nnext ${team.opponent}`}`, "", 13, 0, 21, 2);
-      let box = frame(page, "team", 0, 5, 34, 11);
-      text(box, team.country, "bright", 0.125, 1);
-      ["status", "manager", "skill", "formation"].forEach((name, i) => pair(box, name, team[name], 2 + i));
-      text(box, "strips", "label", 0.125, 6); strips(box, team.strips, 10, 6);
-      text(box, "now", "", 10, 7); text(box, "top", "", 18, 7);
-      [["world", team.world, team.top_world], [team.continent, team.continental, team.top_continental]].forEach(([name, now, top], i) => { pair(box, name, now, 8 + i); text(box, top, "bright", 18, 8 + i); });
-      runs(box, players.slice(0, 11).map(([code, position]) => [`${code} `, position]), 0.125, 10, 33);
-      box = frame(page, "skills", 0, 16, 34, 5);
-      team.skills.forEach(([name, cells], i) => { text(box, name, "label", 0.125, 1 + i); bar(box, cells, 25, 8.75, 1 + i, 25, name); });
-      box = frame(page, "team tactics", 35, 0, 34, 4);
-      for (let i = 0; i < 3; i++) row(box, i, 1 + i);
-      box = frame(page, "player defaults", 35, 5, 34, 6);
-      for (let i = 3; i < 8; i++) row(box, i, i - 2);
-      text(page, "Use ↑↓ to move", "hint", 36, 11);
-      box = frame(page, "characteristics", 35, 12, 34, 8);
-      facts(box, team.averages.map(([name, value]) => [name, value, 17]), 0, 1, 2, "value");
-      traits(box, team.characteristics, 0.125, 4);
-      say(note || "The last five lines are the defaults every player follows unless his own tactics say otherwise (P).", note ? "value" : "", 35, 21, 34, 5);
-      stencil(page, "Tactics", 71, 0, 18, 3, "text-bright");
-      roster(team.country, players.map(([code, position, player]) => [player, code, position]), { row: 3 });
+      sheet(page, `tactics${players.length > 20 ? 22 : 20}`);
+      teamCard(team, { line, choose: i => i === line ? alter() : go(i) });
+      if (team.opponent) runs(page, [["next ", ""], [team.opponent, "bright"]], 0, 24, 60);
+      say(note || "The last five are every player's defaults, unless his own say otherwise.", note ? "value" : "", 0, 25, panels.places.strip[0] - 1, 1);
+      squadStrip(page, team.country, players);
       return [...upDown(line, team.tactics.length, go), key([], "↑↓", "line"), key("Escape", "Esc", label, () => back()), enter("Change tactic", alter)];
     });
   }

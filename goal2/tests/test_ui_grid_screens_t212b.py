@@ -7,19 +7,15 @@ requires.require(modules=("PySide6",))
 from goal2.ui.s07_team_info import CountryTacticsScreen, TeamPlayersScreen
 from goal2.ui.s09_player_tactics import PlayerTacticsScreen
 from goal2.ui.s10_team_tactics import TeamTacticsScreen
-from goal2.ui import theme
+from goal2.ui import cells, panels
 from goal2.ui.cells import CellPara
-from goal2.ui.corner_block import CornerBlock
-from goal2.ui.frame import Frame
-from goal2.ui.stencil import StencilTitle
-from PySide6.QtCore import QPoint
-from PySide6.QtWidgets import QLabel
 
 @CAREER
 class TacticsOnTheGrid(Base):
     kind = TeamTacticsScreen
     live = False
     complete = False
+    SEEN = 60      # [T414] the frames are painted by the page, no widgets of their own
     marks = None   # [T309] a decision's `marks` rows, as watched_match.decision_marks attaches them
 
     def make(self, window):
@@ -59,12 +55,15 @@ class TacticsOnTheGrid(Base):
         for kind in (TeamTacticsScreen, CountryTacticsScreen, PlayerTacticsScreen, TeamPlayersScreen):
             self.not_pending(kind.__name__, kind)
 
-    def test_the_tactics_screens_use_segmented_skills_and_a_right_hand_role_column(self):
+    def test_the_tactics_screens_light_whole_blocks_and_have_a_right_hand_role_column(self):
         for kind in (PlayerTacticsScreen, TeamTacticsScreen):
             self.kind = kind
             _, screen = self.canonical(self.make)
             if kind is TeamTacticsScreen:
-                self.assertTrue(all(bar.segmented for bar, _ in screen.skills.rows.values()))
+                cells = screen.card_view.picture_cells()
+                for name, (bar, _) in screen.skills.rows.items():
+                    inks = [ink for _, ink in cells[bar.written.row][panels.TEAM_BAR_AT:panels.TEAM_BAR_AT + panels.TEAM_BAR_COLS]]
+                    self.assertEqual(inks, [0x70] * bar.value[0] + [5] * (25 - bar.value[0]), name)
             code, name = screen.strip.rows[0].cells
             self.assertLess(name.geometry().left(), code.x())
 
@@ -72,7 +71,7 @@ class TacticsOnTheGrid(Base):
         for kind in (TeamTacticsScreen, CountryTacticsScreen, PlayerTacticsScreen, TeamPlayersScreen):
             self.kind = kind
             window, screen = self.canonical(self.make)
-            count = len(screen.cards) if kind is TeamPlayersScreen else len(screen.rows)
+            count = len(screen.cards) if kind is TeamPlayersScreen else 1 if kind is CountryTacticsScreen else len(screen.rows)
             for index in range(count):
                 if kind is TeamPlayersScreen:
                     screen.pick(index)
@@ -154,33 +153,20 @@ class TacticsOnTheGrid(Base):
         self.assertEqual(screen.rows[4].texts()[1], expected)
         self.assertEqual(screen.mark_role.text(), "")
 
-    def test_country_tactics_has_the_corner_and_tactics_over_the_roster(self):
-        """[derived: team-tactics.png, m244-team-tactics.png; S10] The read-only tactics page carries the corner at the
-        top left and `Tactics` line art over the roster column, as the team's own tactics page does. [designed: #673,
-        #674, T289] The country, its formation and `read only` sit beside the corner; all eight lines and twenty
-        players keep their rows."""
+    def test_country_tactics_is_the_same_page_without_a_cursor(self):
+        """[T414; confirmed: m244-team-tactics.png] Another country's eight lines on its card, *Tactics* over it and its twenty beside it."""
         self.kind = CountryTacticsScreen
         window, screen = self.canonical(self.make)
-        self.assertFalse(screen.shows_title_bar)
         self.assertFalse(screen.name_label.isVisibleTo(screen))
-        corner = screen.findChild(CornerBlock)
-        self.assertEqual(corner.pos(), QPoint(0, 0))
-        team = next(frame for frame in screen.findChildren(Frame) if frame.label == "team")
-        self.assertGreaterEqual(team.x(), corner.geometry().right())
-        self.assertLessEqual(team.geometry().bottom(), corner.geometry().bottom())
-        [title] = screen.findChildren(StencilTitle)
-        self.assertEqual(title.text, "Tactics")
-        self.assertEqual(title.colour, theme.TEXT_BRIGHT)
-        self.assertGreaterEqual(title.height(), title.ink_box().height())
-        self.assertGreater(title.x(), team.geometry().right())
-        self.assertLess(title.geometry().bottom(), screen.strip.y())
-        self.assertGreaterEqual(title.x(), screen.strip.x())
-        self.assertLessEqual(title.geometry().right(), screen.strip.geometry().right())
+        page = screen.area.shown_text()
+        self.assertIn("(c) NE'93", page)
+        self.assertNotIn("to move", page)
+        self.assertEqual(screen.area.sheet.runs(), panels.tactics_to_look_at(20).runs())
+        self.assertEqual(screen.card_view.y(), panels.CARD_ROW * cells.row_px(screen))
         self.assertEqual(len(screen.lines()), 8)
+        self.assertTrue(all(word for _, word in screen.lines()))
+        self.assertEqual({line.attribute for line in screen.card_view.lines.values()}, {screen.card_view.continent.attribute}, "in its continent's colour")
         self.assertEqual(len(screen.strip.shown_texts()), 20)
-        for frame in screen.findChildren(Frame):
-            if frame.label in ("team tactics", "player defaults"):
-                self.assertGreaterEqual(frame.y(), corner.geometry().bottom())
         self.key_bar_is_two_rows(window, screen)
         self.on_the_grid(window, 20)
 
@@ -200,41 +186,30 @@ class TacticsOnTheGrid(Base):
                     self.assertEqual(lit, [24 * (i == index) for i in range(len(screen.rows))])
                 self.key_bar_is_two_rows(window, screen)
 
-    def test_the_originals_tactics_title_names_the_right_column(self):
-        """[designed: owner, 2026-11-28, #674; T250; confirmed: team-tactics.png] `Tactics` in outline over the column
-        the original titles, with the squad under it and the country on the strip's own rule."""
+    def test_the_original_page_names_the_tactics_and_lights_the_line(self):
+        """[designed: owner, 2026-12-26, #1241; T414; confirmed: 1771:1981, team-tactics.png] *Tactics* and *use ↑↓ to move* on the sheet; the line is lit on the card."""
         self.kind = TeamTacticsScreen
         window, screen = self.canonical(self.make)
-        self.assertIsInstance(screen.stencil, StencilTitle)
-        self.assertEqual(screen.stencil.text, "Tactics")
+        self.assertEqual(screen.area.sheet.runs(), panels.tactics(20).runs())
+        self.assertIn("Use ↑↓ to move", screen.area.shown_text())
         self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
-        strip_top = screen.strip.mapTo(screen, QPoint(0, 0)).y()
-        self.assertGreaterEqual(strip_top, screen.stencil.mapTo(screen, QPoint(0, 0)).y() + screen.stencil.height(),
-                                "the strip under the title")
-        self.assertGreaterEqual(screen.stencil.x(), screen.strip.x(), "the title over the strip's column")
-        self.assertLessEqual(screen.stencil.x() + screen.stencil.width(), window.page.width(), "inside the page")
+        self.assertEqual(screen.card_view.y(), panels.CARD_ROW * cells.row_px(screen))
+        for index in range(8):
+            screen.choose(index)
+            self.assertEqual([line.lit.lit for line in screen.rows], [26 * (i == index) for i in range(8)])
         self.assertEqual(len(screen.strip.rows), 20, "the twenty, as the strip shows them")
 
-    def test_the_tactics_movement_hint_follows_the_live_edit_state(self):
+    def test_a_live_edit_says_that_it_waits_under_the_card(self):
         self.live = self.complete = True
         window, screen = self.fitting(self.make)
-        hint = getattr(screen, "move_hint", None)
-        self.assertIsNotNone(hint)
-        self.assertEqual(hint.text(), "Use ↑↓ to move")
-        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
-        self.assertTrue(hint.isVisibleTo(screen))
-        area = hint.parentWidget()
-        last_tactic = screen.rows[-1].mapTo(area, QPoint(0, screen.rows[-1].height())).y()
-        traits = next(frame for frame in screen.findChildren(Frame) if frame.label == "characteristics")
-        self.assertGreaterEqual(hint.y(), last_tactic)
-        self.assertLess(hint.geometry().bottom(), traits.y())
-        self.assertLess(hint.geometry().right(), screen.strip.x())
+        self.assertGreater(screen.note.y(), screen.card_view.geometry().bottom())
+        self.assertLess(screen.note.geometry().right(), panels.STRIP_AT * cells.cell_w(screen))
         screen.choose(1)
         self.assertEqual(screen.line, 1)
         screen.change()
-        self.assertFalse(hint.isVisibleTo(screen))
+        self.assertEqual(screen.note.text(), screen.waiting_message)
         screen.applied(screen.answer, None)
-        self.assertTrue(hint.isVisibleTo(screen))
+        self.assertNotEqual(screen.note.text(), screen.waiting_message)
         self.key_bar_is_two_rows(window, screen)
 
     def test_an_expanded_squad_still_leaves_the_title_its_rows(self):
@@ -252,67 +227,58 @@ class TacticsOnTheGrid(Base):
             return window.push(TeamTacticsScreen(window, model))
 
         window, screen = self.canonical(expanded)
-        self.assertTrue(screen.strip.compact, "the expanded strip")
         self.assertEqual(len(screen.strip.rows), 22)
-        self.assertLess(screen.move_hint.geometry().right(), screen.strip.x())
-        self.assertGreaterEqual(screen.strip.mapTo(screen, QPoint(0, 0)).y(),
-                                screen.stencil.mapTo(screen, QPoint(0, 0)).y() + screen.stencil.height())
-        self.assertLessEqual(screen.strip.mapTo(screen, QPoint(0, 0)).y() + screen.strip.height(),
-                             window.page.height() - screen.key_bar.height())
+        self.assertEqual(len(screen.strip.shown_texts()), 22)
+        self.assertEqual(screen.area.sheet.runs(), panels.tactics(22).runs(), "the frame goes on for the two")
+        self.assertLess(screen.strip.rows[-1].geometry().bottom(), screen.area.height())
 
-    def test_the_corner_and_match_facts_fit_above_the_team_and_performance(self):
+    def test_the_match_facts_stand_under_the_card_and_its_performance_is_lit(self):
         self.live = self.complete = True
         window, screen = self.canonical(self.make)
-        corner = screen.findChild(CornerBlock)
-        self.assertIsNotNone(corner)
-        self.assertEqual(corner.pos(), QPoint(0, 0))
-        self.assertGreaterEqual(screen.facts.x(), corner.width())
-        self.assertEqual(screen.facts.y(), corner.y())
-        self.assertEqual(screen.team_header.y(), corner.height())
+        self.assertGreater(screen.facts.y(), screen.card_view.geometry().bottom())
+        self.assertTrue(screen.performance.isHidden())
         fixture = screen.model.state.campaign.next_fixture
         screen.answer.team_context = {"match_set_up": 1, "in_match_menu_used": 1,
                                       "sides": (fixture.side_a, fixture.side_b)}
+        screen.answer.substitution_requested = True
         screen.refresh()
         self.relayout(window)
-        self.assertFalse(screen.performance_heading.isHidden())
-        self.assertLessEqual(screen.performance_heading.mapTo(screen, QPoint(0, 0)).y() + screen.performance_heading.height(),
-                             screen.key_bar.mapTo(screen, QPoint(0, 0)).y())
-        screen.facts.setText("formation 4-4-2 · next Trinidad/Tobago · SUBSTITUTION OPPORTUNITY · * injured")
-        self.assertLessEqual(len(screen.facts.lines()), self.rows_of(screen.facts))
+        self.assertFalse(screen.performance.isHidden())
+        lit = [bar.written.lit for bar, _ in screen.performance.rows.values()]
+        self.assertEqual(lit, [bar.value[0] for bar, _ in screen.performance.rows.values()])
+        self.assertTrue(any(lit))
+        self.assertIn("SUBSTITUTION REQUESTED", screen.facts.text())
+        screen.facts.setText("next Trinidad/Tobago · SUBSTITUTION OPPORTUNITY")
+        self.text_fits_its_cells(screen)
 
     def test_other_countries_values_are_read_only_and_the_longest_heading_fits(self):
         import copy
         from goal2.desktop import fixed_page
         self.kind = TeamPlayersScreen
         window, screen = self.canonical(self.make)
-        self.assertEqual(screen.strip.label, "trinidad/tobago")
+        self.assertEqual(screen.strip.label, "Trinidad/Tobago")
         self.assertEqual(fixed_page.problems(window), [])
         self.kind = CountryTacticsScreen
         window, screen = self.canonical(self.make)
         before = copy.deepcopy(window.career.state)
-        for row in screen.rows:
+        for row in screen.strip.rows:
             row.chosen.emit(0)
+        self.assertFalse(hasattr(screen, "change"))
         self.assertEqual(window.career.state, before)
 
-    def test_read_only_players_identity_fits_above_the_card_beside_the_roster(self):
+    def test_read_only_players_are_the_originals_page(self):
+        """[T414; confirmed: 1771:50F1, m244-team-info-players-2030.png]"""
         self.kind = TeamPlayersScreen
         _, screen = self.canonical(self.make)
-        corner = screen.findChild(CornerBlock)
-        title = screen.findChild(StencilTitle)
-        hint = screen.findChild(QLabel, "hint")
-        self.assertIsNotNone(corner)
-        self.assertIsNotNone(title)
-        self.assertIsNotNone(hint)
         self.assertFalse(screen.name_label.isVisibleTo(screen))
-        self.assertEqual((corner.x(), corner.y()), (0, 0))
-        self.assertEqual(title.text, "Players")
-        self.assertGreaterEqual(title.height(), 1.3 * title.ink_box().height())
-        self.assertIn("↑↓", hint.text())
-        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
-        self.assertLess(hint.geometry().bottom(), title.y())
-        self.assertLess(title.geometry().bottom(), screen.card.y())
-        self.assertLess(screen.card.geometry().right(), screen.strip.x())
+        self.assertEqual(screen.area.sheet.runs(), panels.players(20).runs())
+        for words in ("(c) NE'93", "use ↓↑ to find"):
+            self.assertIn(words, screen.area.shown_text())
+        self.assertEqual(screen.card.y(), panels.CARD_ROW * cells.row_px(screen))
         self.assertEqual(len(screen.strip.shown_texts()), 20)
+        for index in (0, 11, 19):
+            screen.pick(index)
+            self.assertEqual([row.index for row in screen.strip.rows if row.on], [index])
 
 
 if __name__ == "__main__":

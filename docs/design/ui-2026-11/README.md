@@ -338,24 +338,12 @@ changing its 14-character limit or the game rules.
 ### S07 Team info
 
 - **Purpose**: check out all the competitors.
-- **Shows**: any country's card (the S04 card) and the country list, the next opponent marked.
-  [designed: #862] Dashed rows keep the list easy to scan. Its frame names the active ranking and its last row shows the page range.
-  [designed: #673, T253] The corner block and Team info title sit above the card and ranking list. Removing the
-  three blank rows between the left-hand panels fits the complete card into 21 rows so a player can read all four
-  performance bars alongside the tactics at the usual text size.
-- [confirmed: m244-team-info-2030.png; designed: #679, T277] The top band shows magenta browse, Fixtures
-  and exit hints, with a compact Ins cue above the country list. All sixteen countries and the card keep their rows.
-- [confirmed: m244-team-info-players-2030.png] The read-only Players page has the corner, a Players stencil and
-  a magenta movement hint above the card, with the country on the roster frame. [designed: #673, #674, #679,
-  T284] The shared page uses this band in country selection and Match Menu as well, so players can recognize
-  the same browsing controls. The full card and twenty roster rows fit together.
-- [derived: team-tactics.png, m244-team-tactics.png; S10] The read-only Country Tactics page (T) has the corner at
-  the top left and `Tactics` over the roster column. [designed: #673, #674, T289] It takes S10's identity, so players
-  recognize a tactics page whether or not they can edit it. The eight lines and twenty players keep their rows.
-- [confirmed: m244-team-info-2030.png] The card is one ruled panel, with the left half's headings at the left and
-  the right half's at the right, leaders between a line's label and its value, and each bar joined to its label.
-  [designed: owner, 2026-12-02, #862; T295] It keeps its 60 by 21 cells (halves of 33 and 26 with a rule between)
-  and the eleven's role codes under the ranking.
+- **Shows**: [designed: owner, 2026-12-26, #1241; T414; confirmed: 1771:26B9, 1771:157D, m244-team-info-2030.png] the original's own screen: *Check out all the
+  competitors* and its instructions, the team's card, and the ranking's sixteen countries with the ranking in use lit in the original's words. A country is in its
+  continent's colour, your own is white. goal2's own stand where the original has nothing: *opponent* beside the next one, the line-up and the place in the ranking
+  under the card. [supersedes #673, #679, T253, T277, T295]
+- [confirmed: 1771:50F1, m244-team-info-players-2030.png; T414] **Space** is the original's *Players*: the card and the list. [confirmed: 1771:1981] **T** is the page of S10
+  without its cursor. Both show the names that fit the country and, for your own, the extra places (#1235).
 - **Actions**: **arrows** country, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **Ins** ranking, **Space** that country's players (the S08 card, read
   only), **T** its tactics, **Enter** its fixtures, **Esc** desk.
 - **Replaces**: `m244-team-info-2030`, `m244-team-info-players-2030`. [confirmed: M244-G4C-05 steps 2–6]
@@ -411,16 +399,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S10 Team tactics
 
 - **Purpose**: the team's eight lines: defence system, protection, offside, then the player defaults.
-- **Shows**: each line and its current value, the formation, team skills, characteristics and squad.
-  [designed: #862] The skill and performance bars show segments and the roster uses Squad's right-hand role rail.
-  [designed: owner, 2026-11-28, #674/T250; confirmed: team-tactics.png, m244-team-tactics.png] `Tactics` in stencil
-  line-art over the right-hand column, with the squad under it. The two original captures put the title there when
-  the column is free and the players there when it is not; the rebuild always has the players, so the title takes
-  the column's top three rows and the strip the rest.
-  [designed: #673, T254] The corner block and match facts share the top of the left column. This keeps the
-  opponent and substitution status visible during tactic changes and leaves room for every performance bar.
-  [designed: #679, T273] The magenta movement cue sits below the editor so the squad keeps all twenty-two places.
-  It clears while an edit awaits acknowledgement.
+- **Shows**: [designed: owner, 2026-12-26, #1241; T414; confirmed: 1771:1981, 1771:157D, t156-033-team-tactics.png] the original's card of the team, with the eight lines on it
+  and the cursor's line lit, beside the squad. Over it is the original's *Tactics* with its instruction. The original has that title there only from its list of
+  countries (read from the code; no capture shows it) and keeps the desk's banner or the match's band otherwise; goal2 has it always, so the page says what it is.
+  Under the card stand the next opponent, the state of a substitution, and what the last change was. [supersedes #674, #679, T250, T254, T273]
 - **Actions**: **↑↓** line, **Enter** change, **Esc** desk.
 - **Replaces**: `team-tactics`, `m244-team-tactics`, `t156-033-team-tactics`, `t156-034-team-tactic-changed`.
   [confirmed: T156-R1 steps 33–35; M244-G1A-02 step 11; E031 C07]
