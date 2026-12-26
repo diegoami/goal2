@@ -99,6 +99,23 @@ desktop's window leaves.
   desktop's finds none in the engine's samples (#1215). No title tune: the desktop reads it from the player's GOAL.EXE, which the web app does not have. Ins and F9 are kept in localStorage.
 - **Not yet**: a new name for a player, the saved boards, the other side's players and tactics.
 
+## Putting it on Cloudflare
+[designed: owner, 2026-12-24 and 2026-12-25; T399] The app is the Worker `goal2` on the owner's Cloudflare account since 2026-12-25: its files are the Worker's
+static files, and `tools/cloudflare/site.js` answers for `/GOAL.DAT` from a private storage (R2) bucket, also `goal2`. The address is not written here: it carries the
+name of the account. An update builds the app from the checkout and puts it live in one command:
+
+```bash
+CLOUDFLARE_API_TOKEN=your-token python3 tools/deploy_web.py
+```
+
+- **The token** is made once in the Cloudflare dashboard (My Profile, API Tokens, Create Custom Token) with *Account: Workers Scripts: Edit* and *Account: Workers R2
+  Storage: Edit*. It stays out of the repository, and the command never shows it. `CLOUDFLARE_ACCOUNT_ID` is needed only for a token that reaches several accounts.
+- **GOAL.DAT** goes into the bucket once, by the owner, in the dashboard (R2, `goal2`, Upload), under exactly that name. No command and no session sends it, and an update
+  leaves it alone. Without it the page asks each player for their own copy.
+- The command sends only the files that changed, and refuses a folder that holds an original file or anything the app does not have (rule 14).
+- The first deployment made the same calls through a session's Cloudflare connector. [measured: 2026-12-25] All 26 files at the address equal the build, and a round played there
+  in Chromium.
+
 ## Saved games in the browser
 [designed: T395] A save is the desktop's own `.native.g2game` file (docs/ui.md, "Saved games"), written and checked by the same code, `goal2/ui/saves.py`. The
 page keeps it in the browser's IndexedDB under its name. The start page continues the newest one; Y lists them, with **E** export (the file, for a
@@ -113,4 +130,4 @@ says so, and the career stays unsaved. Leaving with changes that are not saved a
 3. **The match** (T396): pitch, commentary, half time, bench with substitutions, quick result, round results.
 4. **The team during the match** (T397): tactics, positions and marks at the stops, and the squad at the menu before the match.
 5. **Goals and sound** (T398): replays, saved goals, the kick and the whistle.
-6. **Release**: the upload to Cloudflare and the owner's playtest.
+6. **Release** (T399): on Cloudflare since 2026-12-25; the owner's GOAL.DAT and playtest are left.
