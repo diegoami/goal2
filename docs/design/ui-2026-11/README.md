@@ -420,6 +420,9 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   the round. [designed: #679, T272, T276] The magenta scroll cue sits at the top right when the selection can
   move. Below it, the selected action's name and the Enter cue tell the player where to find details. Pressing
   Enter replaces the cue with the full explanation for that fixture.
+- [designed: owner, 2026-12-26, #1229; confirmed: opengoal2 98663526, `choose_matches_to_watch` 000E:0000; T406] From the desk it lists every match
+  still to come in the stage, as the original's does. A ruled line under your next match ends the coming round. A tick on a match of a later
+  round is kept, and the match is shown when its round is played.
 - **Actions**: **↑↓** scroll, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **Enter** the named action, **Esc** desk.
 - **Replaces**: `fixtures-watch`, `fixtures-auto`, `m244-fixtures`, `m244-fixtures-watch`,
   `t156-224-fixture-list`. [confirmed: T156-R1 step 224; M244-G1A-03 steps 4–5; E031 C17–C18]

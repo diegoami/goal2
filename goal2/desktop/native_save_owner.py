@@ -42,7 +42,7 @@ class NativeSaveOwner:
         return edit['name'].strip()
 
     def start_fixture_watch(self, number):
-        """[designed: T356, #570] Tick or untick one computer fixture of the coming round on the shared pipe (T354): the job's reply is
+        """[designed: T356, #570] Tick or untick one computer fixture of the stage on the shared pipe (T354): the job's reply is
         published by `finish_fixture_watch`."""
         from goal2.game.native_squad_job import NativeSquadJob
         return NativeSquadJob(self, self.campaign.state, self.campaign.revision, 'fixture_watch', fixture=number)
@@ -90,6 +90,10 @@ class NativeSaveOwner:
         if country is not None:
             raise ValueError('Open country fixtures from Team info.')
         return read_fixtures(self.campaign)
+
+    def stage_fixtures(self):
+        """[designed: owner, 2026-12-26, #1229; T406] Every match still to come in the stage, the coming round's marked."""
+        return read_fixtures(self.campaign, whole_stage=True)
 
     def summary(self):
         view = self.desk_view()

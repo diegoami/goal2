@@ -102,6 +102,8 @@ class List(unittest.TestCase):
         owner = NativeSaveOwner(SeasonCampaign(state))
         owner.start_fixture_watch = lambda number: Job(owner.campaign, number)
         screen = self.window.push(FixturesScreen(self.window, owner))
+        self.assertEqual([row['fixture_id'] for row in screen.items[:len(rows)]], [row['fixture_id'] for row in rows])
+        rows = list(screen.items)      # [T406] the coming round, then the rest of the stage
         ticked = {row['fixture_id'] for row in rows if row['watch']}
         index = next(i for i, row in enumerate(rows) if not row['watch'] and i)
         for _ in range(index):
@@ -113,10 +115,13 @@ class List(unittest.TestCase):
         def seen(screen):
             """The ticked fixtures as the rows read, from the first page to the last and back."""
             found = {}
-            for step in (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_Up):
-                for press in range(len(rows)):
+            # [T406] the whole stage is hundreds of rows: a row at a time over the first forty, then by pages to the end and back
+            pages = len(rows) // 8
+            for step, presses in ((Qt.Key.Key_Home, 1), (Qt.Key.Key_Down, 40), (Qt.Key.Key_PageDown, pages), (Qt.Key.Key_PageUp, pages),
+                                  (Qt.Key.Key_Down, 40)):
+                for press in range(presses):
                     self.key(step)
-                    if press % 8 and press != len(rows) - 1:
+                    if step == Qt.Key.Key_Down and press % 8 and press != presses - 1:
                         continue   # a page is sixteen rows: every row is read at least twice
                     for place, shown in enumerate(screen.shown_rows()):
                         item = screen.items[screen.top + place]

@@ -67,8 +67,8 @@ class Op(unittest.TestCase):
         back = toggle_fixture_watch(result['state'], 3)
         self.assertEqual((back['watch'], back['output_hash']), (False, canonical_hash(self.state)))
 
-    def test_the_managed_slot_a_fixture_outside_the_round_and_a_played_one_cannot_be_ticked(self):
-        for number in (5, 1, 6, 0, -1, 99999, True, '3', None):
+    def test_the_managed_slot_a_fixture_outside_the_stage_and_a_played_one_cannot_be_ticked(self):
+        for number in (5, 1, 0, -1, 99999, True, '3', None):
             with self.subTest(number=number), self.assertRaises(ValueError):
                 toggle_fixture_watch(self.state, number)
         played = tamper(self.state, lambda image: image.memory.__setitem__(

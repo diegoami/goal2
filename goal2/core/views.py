@@ -361,13 +361,19 @@ def country_fixtures(state, country):
     return rows
 
 
-def native_round_fixtures(state, country, include_cancelled=False):
-    """[derived: F030, 000E:6CA7; T170bv] Visible fixtures in one native Play call."""
+def native_stage_fixtures(state, country, include_cancelled=False):
+    """[confirmed: opengoal2 98663526, news.pas, `choose_matches_to_watch` 000E:0000, from `next_fixture` to `fixture_end - 1`; designed: owner,
+    2026-12-26, #1229, T406] Every match still to come in the stage. `coming` marks those the next Play call plays, up to the manager's own."""
+    return native_round_fixtures(state, country, include_cancelled, stage=True)
+
+
+def native_round_fixtures(state, country, include_cancelled=False, *, stage=False):
+    """[derived: F030, 000E:6CA7; T170bv] Visible fixtures in one native Play call; with `stage`, `native_stage_fixtures`."""
     mem = Memory(state)
     start, end = mem.game(0x26, 2), mem.game(0x28, 2)
     if not 1 <= start <= end:
         raise ValueError('The native calendar has an invalid fixture range.')
-    rows = []
+    rows, coming = [], True
     for number in range(start, end):
         fixture = mem.fixture(number)
         first, second = fixture['a'], fixture['b']
@@ -384,8 +390,12 @@ def native_round_fixtures(state, country, include_cancelled=False):
             # [confirmed: T146, F041 A] The mark byte is the player's choice: 0xFE is to be watched (the managed slot's too),
             # 0xFF an auto result. [designed: T354, #570] `watch` is the real mark; it was only the managed slot's before.
             rows.append(dict(_row(mem, fixture), fixture_id=number, own=managed_stop, watch=fixture['mark'] == 0xFE))
+        if stage and rows and rows[-1]['fixture_id'] == number:
+            rows[-1]['coming'] = coming
         if managed_stop:
-            break
+            if not stage:
+                break
+            coming = False
     return rows
 
 
