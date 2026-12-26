@@ -382,8 +382,8 @@ class CountryKeys(App):
         players = window.current()
         self.assertIsInstance(players, PlayersScreen)
         self.assertEqual(len(players.cards), 20)
-        from goal2.ui.cell_parts import GridCard
-        self.assertIsInstance(players.card, GridCard, "S08's grid card, read only")
+        from goal2.ui.panel_parts import PanelCard
+        self.assertIsInstance(players.card, PanelCard, "S08's card, read only")
         self.key(window, Qt.Key.Key_Down)
         self.assertEqual(players.player_name.text(), players.cards[1]["full_name"])
         skill_words = [word.text() for _, word in players.card.skills.rows.values()]
