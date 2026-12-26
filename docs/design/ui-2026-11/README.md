@@ -466,6 +466,8 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S12 Tournament
 
 - **Purpose**: the groups, their tables and matches, the finals and the bracket.
+- [confirmed: opengoal2 98663526, `show_updated_group_tables` 0791:E929; t156-316; T401] After a competitive match, yours or another you
+  watched, it opens by itself on that match's group with the match counted, without the tabs, and any key goes on.
 - **Shows**: the display (Qualifying, Finals, Championship) and the continent, as tabs; the group table
   (P W D L F A T) beside the group's matches; on Finals the top scorers; on Championship the bracket.
   [designed: owner, 2026-11-28, #673/#674/T248; confirmed: m244-tournament-group-f.png] The original's top band:
@@ -714,6 +716,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   stop and pause boards carry the same title; the quick boards keep QUICK RESULT.
 - **Actions**: **Enter** (hit any key) continue, **Esc** bench. After a watched match, *exit* asks
   *save the match summary?* (**Y**/**N**) and a name of the player's choosing (S21's box).
+- [confirmed: opengoal2 98663526, `run_match` 0791:F1F6 and `pre_half_sequence` 0791:9A32; T401] The full-time board comes first, after **R**
+  too. **Enter** and **Esc** open the match menu with *exit*; any other key goes on without it. A match of two other countries has both boards
+  as well. [designed: T401] After R in such a match the half-time board opens no menu: the engine is past half time then, and its elevens would
+  be later ones.
 - **Replaces**: `t156-119-halftime-board`, `t156-192-fulltime-board`, `t156-270-quick-halftime`,
   `t156-310-quick-fulltime`, `match-summary-save-prompt`, `match-summary`, `t156-198-summary-prompt`,
   `t156-199-summary-file-name`. [confirmed: T156-R1 steps 118–119, 191–199, 270, 310–313; E015-r0007 states

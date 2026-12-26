@@ -113,15 +113,15 @@ class RealMatch(unittest.TestCase):
             elif isinstance(current, BoardScreen):
                 boards.append(current.data)
                 self.key(Qt.Key.Key_N if current.save_summary else Qt.Key.Key_Return)
+            elif type(current).__name__ == 'NativeTournamentScreen' or getattr(current, 'phase', None) == 'full':
+                self.key(Qt.Key.Key_Return)   # [T401] S15's exit, the group's table
             elif type(current).__name__ == 'MenuScreen':
                 self.key(Qt.Key.Key_Space)   # [T379] half time: S15's players, the bench
             elif isinstance(current, NativeReviewScreen) and current.phase == 'ready':
-                if current.title == 'Post-match review' and not boards:
-                    current.show_statistics()
-                else:
-                    self.key(Qt.Key.Key_Return)
+                self.key(Qt.Key.Key_Return)
 
-        self.until(lambda: self.day.phase == 'complete', step=step, limit=900)
+        from goal2.tests.native_interval import ended
+        self.until(lambda: ended(self.day), step=step, limit=900)
         self.assertIs(driver.quick_taken, True)
         self.assertNotIn('pause', [context for context, _ in driver.choices])
         self.assertFalse(any('PAUSE' in line for line in pitch.lines), pitch.lines)

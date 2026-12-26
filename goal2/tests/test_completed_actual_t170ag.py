@@ -376,9 +376,8 @@ class Window(unittest.TestCase):
                     self.assertEqual(len(failures), 1)
                     self.assertEqual(completed, [])
                     QTest.keyClick(win, Qt.Key.Key_Escape)
-                    self.assertIs(win.current(), page)
                     self.assertFalse(page.available())
-                    page.exit_review()
+                    self.assertNotIn(page, win.stack)       # [T401] no page and no board of a match that was never read
                     self.assertFalse(any(context == 'post_match' for context, _ in d.choices))
                     helper.until(lambda: native.disposed)
                     return
@@ -386,44 +385,65 @@ class Window(unittest.TestCase):
                 self.assertIsInstance(win.current(), HelpScreen)
                 self.assertFalse(page.available())
                 self.assertEqual(completed, [])
+                self.assertNotIn(page, win.stack)
                 QTest.keyClick(win, Qt.Key.Key_Escape)
+                # [T401, #1220] the board first, then S15 with exit, then its *players*
+                from goal2.ui.s15_match_menu import MenuScreen
+                helper.until(lambda: isinstance(win.current(), BoardScreen), tick)
+                left, right = page.snapshot.snapshot.data['board']['final_score']
+                self.assertEqual(win.current().data['score'], [left, right])
+                assert_fits(self, win)
+                QTest.keyClick(win, Qt.Key.Key_Return)
+                menu = win.current()
+                self.assertIsInstance(menu, MenuScreen)
+                self.assertEqual((menu.phase, menu.play.text_label.text(), menu.enter_hint_text()), ('full', 'exit', 'Exit'))
+                assert_fits(self, win)
+                QTest.keyClick(win, Qt.Key.Key_Space)
                 self.assertIs(win.current(), page)
                 assert_fits(self, win)
                 self.assertTrue(page.available())
                 self.assertNotEqual(page.snapshot.team_context['match_set_up'], 0)
-                left, right = page.snapshot.snapshot.data['board']['final_score']
                 # [T381] the home side (side B, the match's second team) first, as S14, S15, S17 and S20
-                self.assertEqual(page.score.text(), f'{page.names[1]} {right}–{left} {page.names[0]}')
-                self.assertEqual(page.players, page.snapshot.squad if page.snapshot.managed_country ==
-                                 page.snapshot.sides[0] else page.snapshot.opponents)
-                QTest.mouseClick(page.team_button, Qt.MouseButton.LeftButton)
-                self.assertEqual(page.side, 1)
-                self.assertEqual(page.players, page.snapshot.squad if page.snapshot.managed_country ==
-                                 page.snapshot.sides[1] else page.snapshot.opponents)
+                self.assertIn(f'{page.names[1]} {right}-{left} {page.names[0]}', page.context.text())
+                own = page.snapshot.sides.index(page.snapshot.managed_country)
+                self.assertEqual((page.side, page.players), (own, page.snapshot.squad))
+                self.assertTrue(page.card.isVisible())
+                self.assertFalse(page.tactics_button.isEnabled())
+                before_keys = len(d.choices)
+                for key in (Qt.Key.Key_Return, Qt.Key.Key_G, Qt.Key.Key_X, Qt.Key.Key_Space, Qt.Key.Key_F2):
+                    QTest.keyClick(win, key)                # to look at only: nothing is changed and nothing plays on
+                self.assertIs(win.current(), page)
+                self.assertFalse(page.editing)
+                self.assertEqual(len(d.choices), before_keys)
+                QTest.keyClick(win, Qt.Key.Key_Right)
+                self.assertEqual((page.side, page.players), (1 - own, page.snapshot.opponents))
                 QTest.keyClick(win, Qt.Key.Key_Down)
                 self.assertEqual(page.row, 1)
                 QTest.mouseClick(page.roster.rows[2], Qt.MouseButton.LeftButton)
                 self.assertEqual(page.row, 2)
-                QTest.mouseClick(page.stats_button, Qt.MouseButton.LeftButton)
+                QTest.keyClick(win, Qt.Key.Key_S)
                 self.assertIsInstance(win.current(), BoardScreen)
                 self.assertEqual(win.current().data['score'], [left, right])
                 QTest.keyClick(win, Qt.Key.Key_Escape)
                 self.assertIs(win.current(), page)
                 QTest.keyClick(win, Qt.Key.Key_Escape)
-                self.assertIs(win.current(), page)
+                self.assertIsInstance(win.current(), MenuScreen)
+                from goal2.ui.native_full_time import HangOn
                 answer = screen.answer_native
                 with patch.object(screen, 'answer_native', side_effect=lambda number, _: answer(number, {})):
                     QTest.keyClick(win, Qt.Key.Key_Return)
+                    self.assertIsInstance(win.current(), HangOn)
                     helper.until(lambda: page.phase == 'retry', tick)
+                self.assertIs(win.current(), page)
                 self.assertEqual(d.waiting['decision'], page.decision)
                 QTest.keyClick(win, Qt.Key.Key_Return)
                 helper.until(lambda: page.phase == 'ready', tick)
-                QTest.mouseClick(page.enter_hint, Qt.MouseButton.LeftButton)
-                QTest.keyClick(win, Qt.Key.Key_Return)
+                QTest.keyClick(win, Qt.Key.Key_Escape)
+                QTest.keyClick(win, Qt.Key.Key_Escape)      # Esc leaves the menu as exit does
+                self.assertIsInstance(win.current(), HangOn)
                 QTest.keyClick(win, Qt.Key.Key_F1)
                 helper.until(lambda: page.phase == 'finished', tick)
-                self.assertIsInstance(win.current(), HelpScreen)
-                self.assertEqual(completed, [])
+                self.assertIsInstance(win.current(), HelpScreen)    # the match is handed back under the help, which stays
                 self.assertEqual(d.choices.count(('post_match', {'post_match_exit': True})), 1)
                 QTest.keyClick(win, Qt.Key.Key_Escape)
                 helper.until(lambda: screen.review is None, tick)

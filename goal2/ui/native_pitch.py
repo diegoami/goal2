@@ -227,7 +227,7 @@ class NativePitchScreen(PitchScreen):
                  on_complete, on_failure, connection=None, half_time_controls=False,
                  choice_controls=False, pause_controls=False, opportunity_controls=False,
                  substitution_controls=False, extra_time_controls=False,
-                 replay_auto=False, recorded_menu=None, name_intent=None):
+                 replay_auto=False, recorded_menu=None, name_intent=None, on_leave=None):
         callbacks = (on_decision, on_goal, on_complete, on_failure)
         if not all(callable(c) for c in callbacks):
             raise ValueError('native pitch requires every owner callback')
@@ -258,6 +258,9 @@ class NativePitchScreen(PitchScreen):
         self.review = None
         self.choice = None
         self.opportunity = None
+        self.on_leave = on_leave   # [T401] (this pitch, the match's memory, the screen that waits): its screens are done
+        self.leaving = False       # then the pitch only hands the match back, under whatever stands over it
+        self._ended = False        # a computer match's last board has been shown
         self._pitch_request = None
         controller = NativePitchController(model, native, connection, name_intent=name_intent)
         try: super().__init__(window, model, controller)
@@ -272,6 +275,7 @@ class NativePitchScreen(PitchScreen):
             self.set_enter('', lambda: None)
         elif self._pause_controls and self._opportunity_controls:
             self.set_enter('Request substitution', self.request_substitution)
+        controller.driver.stops_at_half_time = not controller.has_bench   # [T401, #1222]
         self.effects = MatchSounds(self, window.target.root)
         controller.effects = self.effects
         window.destroyed.connect(self.closing)
@@ -291,7 +295,7 @@ class NativePitchScreen(PitchScreen):
     def tick(self):
         if self._closed: return
         c = self.controller
-        c.covered = self.window_.current() is not self or self.opportunity is not None
+        c.covered = (not self.leaving or self._completed) and (self.window_.current() is not self or self.opportunity is not None)
         try:
             if self.replay is not None:
                 if not c.covered:
@@ -345,9 +349,8 @@ class NativePitchScreen(PitchScreen):
                     if not c.quick and context in WHISTLE_STOPS:
                         self.effects.whistle()
                     if context == 'post_match':
-                        from goal2.ui.native_review import NativeReviewScreen
-                        self.review = NativeReviewScreen(self, waiting['decision'])
-                        self.window_.push(self.review)
+                        from goal2.ui.native_full_time import NativeFullTimeScreen
+                        self.review = NativeFullTimeScreen(self, waiting, self.on_leave)
                     elif context == 'half_time' and self._half_time_controls:
                         from goal2.ui.native_half_time import NativeHalfTimeScreen
                         self.review = NativeHalfTimeScreen(self, waiting)
@@ -378,11 +381,23 @@ class NativePitchScreen(PitchScreen):
                     from goal2.ui.native_opportunity import NativeOpportunityFlow
                     self.opportunity = NativeOpportunityFlow(self, waiting['decision'])
                 return
+            if c.driver.at_half_time:
+                return self._watched_stop('half')
+            if c.driver.status == 'complete' and not c.has_bench and not self._ended:
+                self._ended = True
+                return self._watched_stop('full')
             if c.driver.status == 'complete' and not self._completed:
                 self._completed = True; self.on_complete(self)
         except Exception as exc:
             if self._failed: raise
             self._failure(f'{type(exc).__name__}: {exc}')
+
+    def _watched_stop(self, phase):
+        """[T401, #1222] The board of a computer match, at its half time or after its end."""
+        from goal2.ui.native_full_time import WatchedStop
+        if not self.controller.quick:
+            self.effects.whistle()
+        self.review = WatchedStop(self, phase, self.on_leave if phase == 'full' else None)
 
     def request_substitution(self):
         controller = self.controller
@@ -447,6 +462,8 @@ class NativePitchScreen(PitchScreen):
         poll and plays the rest as a quick result, with or without a managed side. [T385] Until then a managed match asked
         for a pause and answered it with `quick` (T378), which left a PAUSE line in the commentary."""
         c = self.controller
+        if self.review is not None:
+            return   # [T401] the whistle has gone and its board is being read: no play is left to skip
         if c.notice is not None and self.stop_box.open:
             self.answer_stop_box(Qt.Key.Key_R)   # [T388] R at the other side's notice plays on, as any key, and is R too
         offer = self.opportunity
