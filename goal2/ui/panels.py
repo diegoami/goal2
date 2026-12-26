@@ -17,7 +17,7 @@ from goal2.game import engine_tables
 
 PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190, "championship": 0x1230, "player": 0x486E, "select your team": 0x57F0,
           "assistant": 0x58E6, "pool strip": 0x454C, "players": 0x5A1A, "tactics and substitutions": 0x1704, "substitutions left": 0x47CC, "in the match": 0x6192, "clock": 0x613E, "match corner": 0x5796,
-          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A}
+          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A, "select your country": 0x14F4}
 CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
 COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
 EMPTY = (32, 7)
@@ -257,6 +257,22 @@ def countries(head="competitors"):
     return sheet
 
 
+SELECT_PLAYER, SELECT_LEVEL = (0, 25, 1), (4, 42, 10)       # [confirmed: 1771:26B9, purpose 2] the manager's number and the level of difficulty, both lit
+SELECT_RANK, SELECT_SHIRT = (63, 4), 69                     # goal2's own beside the list, in the columns the original has not: a rank's cells, a shirt's column
+SELECT_NAME = (CARD_ROW + 3, 1, 15)                         # [confirmed: 1771:09A0, country-select-name-entry.png] the name is typed in the manager's place
+
+
+@lru_cache(maxsize=None)
+def select():
+    """[confirmed: 1771:26B9, t156-005-country-holland.png] *Please select your country*; the words over goal2's two columns are its own."""
+    sheet = countries("select your country")
+    chosen = Sheet(sheet.rows, sheet.cols)
+    chosen.cells = [list(row) for row in sheet.cells]
+    chosen.write(CARD_ROW, SELECT_RANK[0], codes("rank"), 6)
+    chosen.write(CARD_ROW, SELECT_SHIRT - 1, codes("shirt"), 6)
+    return chosen
+
+
 @lru_cache(maxsize=None)
 def players(places=20):
     """[confirmed: 1771:50F1 `view_squad_screen`, m244-team-info-players-2030.png] A country's players, to look at."""
@@ -342,8 +358,9 @@ def web():
             **{f"squad{places}": squad(places).runs() for places in PLACES}, **{f"squad{places} held": squad(places, assistant=False).runs() for places in PLACES},
             **{f"bench{places}": bench(places).runs() for places in PLACES},
             "choose": choose().runs(), **{f"order{kicks}": choose(True, kicks).runs() for kicks in range(1, 12)},
-            "team": team_card().runs(), **{f"tactics{places}": tactics(places).runs() for places in PLACES},
-            "places": {"team": [TEAM_VALUES, TEAM_SHIRTS, [TEAM_TACTIC_ROWS, TEAM_TACTIC_AT, TEAM_TACTIC_COLS], [TEAM_SKILLS, TEAM_BAR_AT, TEAM_BAR_COLS],
+            "team": team_card().runs(), "select": select().runs(), **{f"tactics{places}": tactics(places).runs() for places in PLACES},
+            "places": {"countries": [LIST_ROW, LIST_AT, LIST_COLS, [LIST_ORDER[False], LIST_ORDER[True]]], "select": [SELECT_PLAYER, SELECT_LEVEL, SELECT_RANK, SELECT_SHIRT, SELECT_NAME],
+                       "team": [TEAM_VALUES, TEAM_SHIRTS, [TEAM_TACTIC_ROWS, TEAM_TACTIC_AT, TEAM_TACTIC_COLS], [TEAM_SKILLS, TEAM_BAR_AT, TEAM_BAR_COLS],
                                 [TEAM_TRAITS, TEAM_TRAIT_AT, TEAM_TRAIT_COLS]], "bench": [BENCH_MODE, BENCH_LEFT], "choose": [ELEVEN_ROW, ORDER_ROW, ELEVEN_COUNTRY], "band": [BAND_NAMES, BAND_NAME_AT, BAND_SCORE_AT, BAND_KIND_AT], "card": [CARD_ROW, CARD_VALUES, CARD_MARKS, [CARD_SKILLS, CARD_SKILL_AT], [CARD_TACTICS, CARD_TACTIC_AT, CARD_TACTIC_COLS],
                                 [CARD_TRAITS, CARD_TRAIT_AT, CARD_TRAIT_COLS]],
                        "strip": [STRIP_AT, STRIP_NAME, STRIP_CODE], "options": [DESK_OPTION_AT, DESK_OPTIONS], "banner": BANNER_AT,

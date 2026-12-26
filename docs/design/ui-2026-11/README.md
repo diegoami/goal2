@@ -272,17 +272,11 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
 ### S04 Country and manager's name
 
 - **Purpose**: choose the country, then type the manager's name.
-- **Shows**: the country card as in the original: status, manager, world and continental ranking now and top,
-  formation, skill, the level of difficulty, the team's skills and performance bars, team tactics and player
-  defaults, characteristics with their words, average caps and age; the country list in groups of 16; the
-  name line (14 characters at most) once a country is chosen. [designed: owner, 2026-11-28, #673/T251; confirmed:
-  country-select.png] The corner block at the top left with the prompt and the level beside it, the card under the
-  block and the country list down the right-hand side; the screen has no title bar. [designed: #679, T271]
-  The magenta browse-and-select cue sits above the card. [designed: #679, T275] A one-line magenta Ins cue above
-  the list explains the ranking switch while keeping all sixteen countries and the full name panel visible.
-  Both cues clear during name entry.
-- [confirmed: country-select.png; designed: owner, 2026-12-02, #862; T296] The card is S07's ruled panel (T295). A
-  top rank the route has not decoded reads `?` in the ranking's three-cell columns.
+- **Shows**: [designed: owner, 2026-12-26, #1241; T415; confirmed: 1771:26B9, 1771:09A0; t156-005-country-holland.png, country-select-name-entry.png] the original's own
+  screen: *Please select your country* with its instructions and the level of difficulty, the team's card, and the ranking's sixteen with the ranking in use lit.
+  The name (14 characters at most) is typed on the card, in the manager's place, as in the original. goal2's own stand where the original has nothing: each
+  country's rank and shirt (#1140) beside the list, and under the card the line-up, the first match, or what the name waits for. What a route has not decoded is
+  left empty. [supersedes #673, #679, T251, T271, T275, T296]
 - **Actions**: **↑↓** country, **←→** next group of 16, **PgUp** / **PgDn** a page, **Home** / **End** the ends [T402], **Ins** world or continental ranking, **Space** the
   country's players (the S08 card, read only), **Enter** choose, then **Enter** accept the name,
   **Esc** abort the name / back.
@@ -291,8 +285,8 @@ does ("◄┘-move player", "Hit ◄┘ to watch match").
 
 ![S04 Country and name](images/s04-country.png)
 
-[designed: owner playtest, 2026-11-16, #754] Choosing a country makes the name field visibly active, changes the prompt
-and heading to typing instructions, and shows Enter/Esc/Backspace hints. Clicking an already active name field focuses it;
+[designed: owner playtest, 2026-11-16, #754] Choosing a country opens the name field, lit on the card [T415], and shows
+typing instructions and Enter/Esc/Backspace hints. Clicking an already active name field focuses it;
 it never starts the career. Esc restores country selection. This clarifies the original's modal name entry without
 changing its 14-character limit or the game rules.
 

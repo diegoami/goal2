@@ -127,6 +127,20 @@ export function squadStrip(parent, heading, rows, { on = -1, pool = false, marks
   });
 }
 
+/** The sixteen countries in the sheet's frame [confirmed: 1771:1934]: `rows` of [name, colour]; the one `on` is lit, and the ranking in use over them; `choose(i)`
+    answers a click. */
+export function countryList(parent, rows, { on = -1, continental = false, choose } = {}) {
+  const [top, col, cols, orders] = panels.places.countries, [row, at, cells] = orders[Number(continental)];
+  const order = put(parent, "div", at, row, cells, 1, "on", continental ? " continental " : " world ");
+  order.style.whiteSpace = "pre"; order.dataset.order = continental ? "continental" : "world";
+  rows.forEach(([name, colour], i) => {
+    const line = named(parent, name, colour, col, top + i);
+    line.dataset.country = name; line.role = "button";
+    if (i === on) { line.replaceChildren(name.padEnd(cols, "-")); line.className += " on"; line.ariaCurrent = "true"; }
+    if (choose) line.onclick = () => choose(i);
+  });
+}
+
 /** The corner block, as goal2/ui/corner_block.py draws it [confirmed: title-load-prompt.png; T244]. */
 export function corner(parent = page) {
   text(parent, "(c) NE'93", "", 1, 0);
@@ -158,48 +172,8 @@ export function stencil(parent, words, col, row, cols, rows, colour) {
 }
 
 // -- the parts of the squad and the team screens (goal2/ui/cell_parts.py, goal2/ui/country_parts.py; T395) --------
-/** A label and its value on one line. */
-export function pair(parent, label, value, row, at = 10, className = "bright") {
-  text(parent, label, "label", 0.125, row);
-  return text(parent, value, className, at, row);
-}
-
-/** A bar of `cells` blocks, `filled` of them lit. */
-export function bar(parent, filled, cells, col, row, cols, label) {
-  const node = put(parent, "div", col, row, cols, 1);
-  if (filled === null) return node;
-  const block = cols * W / cells;
-  Object.assign(node.style, { height: "20px", marginTop: "6px", background: `repeating-linear-gradient(90deg, transparent 0 calc(${block}px - var(--line)), var(--ground) calc(${block}px - var(--line)) ${block}px), ` +
-    `linear-gradient(90deg, var(--bar-filled) ${filled * block}px, var(--bar-empty) 0)` });
-  node.setAttribute("role", "img");
-  node.setAttribute("aria-label", `${label}: ${filled} of ${cells}`);
-  return node;
-}
-
-/** Frames side by side, each a label over its value: [[label, value, cols, label's class], ...]. */
-export function facts(parent, cells, col, row, rows, className) {
-  for (const [label, value, cols, name = "red"] of cells) {
-    const box = frame(parent, label, col, row, cols, rows, name);
-    box.style.width = `${cols * W + 2}px`;
-    text(box, value, `wrap ${className}`, 0.125, 1, cols - 0.5, rows - 1);
-    col += cols;
-  }
-}
-
-/** The three strips of a team, a face each. */
-export const strips = (parent, colours, col, row) =>
-  (colours ?? [7, 7, 7]).forEach((colour, i) => { text(parent, "☻", "", col + i * 2, row).style.color = dos(colour); });
-
-/** A team's four characteristics, each word written over its bar. */
-export function traits(parent, rows, col, row) {
-  rows.forEach(([name, cells], i) => {
-    text(parent, name, "label", col, row + i);
-    cells.forEach(([letter, lit], c) => { const node = text(parent, letter === "■" ? "▪" : letter, lit ? "on" : letter === "■" ? "hint" : "value", col + 9 + c, row + i); node.setAttribute("aria-hidden", letter === "■"); });
-  });
-}
-
 /** The rule between the eleven and a bench that has no row to spare. */
-export const divider = (box, cols) => { Object.assign(put(box, "i", 0, 12, cols, 1).style, { height: "1px", background: "var(--frame-dark)" }); };
+const divider = (box, cols) => { Object.assign(put(box, "i", 0, 12, cols, 1).style, { height: "1px", background: "var(--frame-dark)" }); };
 
 /** The list at the right, 20 cells wide: the eleven, then the bench under a gap, or under a rule when the list is longer than twenty; or a page of the
     pool. `rows`: [name, code, line], null for an empty place; `choose(i)` answers a click. */
