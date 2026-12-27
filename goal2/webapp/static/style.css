@@ -16,6 +16,7 @@ svg { overflow: visible; fill: none; stroke-width: 2; }
 .bright { color: var(--text-bright); } .value { color: var(--value); } .label { color: var(--card-label); }
 .heading { color: var(--heading); } .red { color: var(--card-heading); } .hint { color: var(--key-hint); } .bad { color: var(--title-banner); }
 .goalkeeper { color: var(--goalkeeper); } .defence { color: var(--defence); } .midfield { color: var(--midfield); } .attack { color: var(--attack); }
+.over { background: var(--ground); }          /* words over a sheet's line */
 .on, .plate { background: var(--highlight); color: var(--on-highlight); }
 .on * { color: var(--on-highlight); }
 /* A frame: a rule through the middle of its first row, with its label on it, and the lines round the rows under it. */

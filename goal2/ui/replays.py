@@ -259,7 +259,8 @@ def offer_goal(pitch, record, action_replay, release):
 
 def summary_data(screen):
     from goal2.ui.squad_card import full_name
-    data = copy.deepcopy(screen.data)
+    # [T419] the file keeps its form: the commentary's last lines and the clock are not in it, and a saved summary shows its time alone
+    data = {key: copy.deepcopy(value) for key, value in screen.data.items() if key not in ('recent', 'left')}
     if 'scorer_names' not in data:
         data['scorer_names'] = [[full_name(screen.model, word) for word, _ in side] for side in data['scorers']]
     if 'motm_name' not in data:

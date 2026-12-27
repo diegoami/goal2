@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from goal2.tests import requires
+from goal2.ui import panels
 
 requires.require(modules=('PySide6',))
 
@@ -97,33 +98,28 @@ class Screens(unittest.TestCase):
     def test_the_board_draws_its_bars_and_prints_no_count(self):
         screen = self.board()
         self.assertEqual(screen.bar_cells, [10, None])
-        possession = screen.bar_labels[0].text()
-        self.assertEqual(possession.count('█'), 24)
-        self.assertNotIn('699', possession)
-        self.assertNotIn('decoded', possession)
+        lines, (row, col) = screen.area.shown_text().splitlines(), panels.STATISTICS_BARS[0]
+        self.assertEqual(lines[row][col - 1:col + 25], ':' + '■' * 24 + ':')
+        inks = [ink for _, ink in screen.area.picture_cells()[row][col:col + 24]]
+        self.assertEqual(inks, [15] * 10 + [12] * 14, "the home side's share from the left, each in its shirt")
+        self.assertNotIn('699', lines[row])
 
-    def test_the_bars_stand_under_the_originals_scale(self):
-        """[T390, #1189; confirmed: t156-119-halftime-board.png] 50 over the middle of both bars, which stand one above the other;
-        with long scorer lists they stand side by side, each under its own scale."""
-        from goal2.ui.cells import cell_w
-        from goal2.ui.s20_board import BAR_CELLS, BAR_SCALE
-        self.assertEqual((len(BAR_SCALE), BAR_SCALE.index('50')), (BAR_CELLS + 2, BAR_CELLS // 2))
-        for goals, scales in ((0, 1), (9, 2)):
+    def test_the_goals_have_a_row_each_and_more_than_eleven_are_counted(self):
+        """[T419; confirmed: 0791:0106] The original keeps eleven a side."""
+        for goals in (0, 9, 11, 13):
             with self.subTest(goals=goals):
-                screen = self.board(goals, bars=((699, 555), (420, 700)))
-                self.assertEqual([scale.text() for scale in screen.bar_scales], [BAR_SCALE] * scales)
-                boxes = [label.geometry() for label in screen.bar_labels]
-                for number, box in enumerate(boxes):
-                    scale = screen.bar_scales[number if scales == 2 else 0]
-                    cell = cell_w(scale)
-                    self.assertAlmostEqual(box.right() - BAR_CELLS * cell, scale.geometry().left() + cell, delta=2)   # the bar's first cell
-                    self.assertAlmostEqual(box.right() + cell, scale.geometry().right(), delta=2)
-                    self.assertGreaterEqual(box.top(), scale.geometry().bottom())
-                self.assertEqual(boxes[0].top() == boxes[1].top(), scales == 2)
+                screen = self.board(goals)
+                lines, (first, (home, away)) = screen.area.shown_text().splitlines(), panels.STATISTICS_SCORERS
+                minutes = [line[home:home + panels.SCORER_MINUTE + 1].strip(' │').split()[-1] for line in lines[first:first + 11] if line[home:home + panels.SCORER_MINUTE + 1].strip(' │')]
+                self.assertEqual(minutes, [str(m) for m in range(1, goals + 1)] if goals < 12 else [str(m) for m in range(1, 11)] + ['more'])
+                self.assertEqual(len(screen.scorer_texts[0]), goals)
+                self.assertEqual({line[away:away + panels.SCORER_MINUTE + 1].strip(' │') for line in lines[first:first + 11]}, {''})
 
-    def test_a_board_without_bars_has_no_scale(self):
+    def test_a_board_without_the_figures_shows_none(self):
         screen = self.board(phase='half')
-        self.assertEqual((screen.bar_scales, screen.bar_cells), ([], [None, None]))
+        self.assertEqual(screen.bar_cells, [None, None])
+        self.assertNotIn('■', screen.area.shown_text())
+        self.assertEqual(screen.note.text(), 'The other figures come at full time.')
 
 
 @requires.need(modules=('PySide6',), files=('GOAL.DAT',))

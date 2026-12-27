@@ -70,6 +70,18 @@ export function band(names, kits, score, kind, cols) {
   text(box, "versus", "", 0.125, 2);
   return frame(page, kind.toLowerCase(), 33, 0, cols, 4);
 }
+/** What stands on the original's band over a match: the sides with their goals, the kind of match, the last lines of the commentary and the minutes left.
+    [confirmed: 0791:A841, 0791:054C; T419] */
+function matchBand({ names, kits, score, kind, recent = [], left = null }) {
+  const [rows, nameAt, scoreAt, kindAt, eventAt, eventCols] = panels.places.band;
+  [HOME, away].forEach((side, i) => {
+    text(page, names[side].toUpperCase(), "over", nameAt, rows[i]).style.color = dos(kits.shirt[side]);
+    text(page, score[side], "on", scoreAt + 2 - String(score[side]).length, rows[i]);
+  });
+  text(page, kind.toUpperCase(), "hint over", kindAt, 0);
+  recent.slice(-3).forEach(([words, side], i) => { text(page, words, "cut", eventAt, 1 + i, eventCols).style.color = dos(side === null ? 12 : kits.shirt[side]); });
+  if (left !== null) for (const [row, col, glyph] of panels.places.clock[Math.max(0, left)]) text(page, glyph, "over", col, row).style.color = dos(3);
+}
 const TIMES = { before: "before kick-off", half: "HALF TIME", extra: "EXTRA TIME", stop: "MATCH STOPPED", pause: "PAUSED", full: "FULL TIME" };
 /** S15: both elevens and the `options` [[words, run], ...], the last one *play*. */
 export function menu({ teams, kind, kits, score = [0, 0] }, phase, options, { note = "", keys = [], escape, on = options.length - 1 }) {
@@ -162,43 +174,33 @@ function choose({ players, current, available, title, words, wait, verb, side, t
 }
 
 // -- S20 ---------------------------------------------------------------------------------------------------------
-const SCALE = "┌───┬───┬───50───┬───┬───┐", CELLS = 24;    // [confirmed: t156-119-halftime-board.png; 0791:006C]
-function statistics(board, names, kits, kind, on) {
+const CELLS = 24, LEFT = { half: 45, extra: 30, full: 0 };    // [confirmed: 0791:006C; t156-119-halftime-board.png, t156-192-fulltime-board.png]
+/** [designed: owner, 2026-12-26, #1241; T419; confirmed: 0791:0106, t156-119-halftime-board.png] The original's page, each value at its cells. */
+function statistics(board, names, kits, kind, on, minute = 90) {
   show("board", () => {
-    corner();
-    const colour = side => dos(kits.shirt[side]), sides = [HOME, away];
-    text(page, names[HOME], "", 13, 0).style.color = colour(HOME);
-    text(page, `${board.score[HOME]}  ${board.score[away]}`, "bright", 30, 0); text(page, names[away], "", 41, 0).style.color = colour(away);
-    text(page, TIMES[board.phase], "bright right", 59, 0, 30);
-    const half = board.half_time && board.phase !== "half" ? `half time ${board.half_time[HOME]}:${board.half_time[away]} · ` : "";
-    text(page, half + kind, "right", 13, 1, 76);
-    if (board.best) text(page, `MAN OF THE MATCH ${board.best}`, "value", 13, 2);
-    else if (!board.quick) { text(page, "MATCH", "label", 13, 3); stencil(page, "STATISTICS", 19, 2, 70, 3, "card-label"); }
-    const rows = Math.max(1, ...board.scorers.map(side => Math.ceil(side.length / 2))), dense = rows > 3;
+    const [[nameRow, nameAt], [countRow, countAt], [scorerRow, scorerAt], inks, bars, [bestRow, bestAt], [halfRow, halfAt], most, minuteAt] = panels.places.statistics;
+    const sides = [HOME, away], colour = side => dos(kits.shirt[side]);
+    sheet(page, `statistics${Number(board.quick)}${Number(Boolean(board.best))}${Number(Boolean(board.half_time))}`);
+    const recent = board.recent.some(([words]) => words.includes(TIMES[board.phase])) ? board.recent : [...board.recent, [`---- ${TIMES[board.phase]} ----`, null]];
+    matchBand({ names, kits, score: board.score, kind, recent, left: LEFT[board.phase] ?? (minute > 90 ? 121 : 91) - minute });
+    if (board.half_time) sides.forEach((side, i) => text(page, board.half_time[side], "right", halfAt[i] - 1, halfRow, 2));
     sides.forEach((side, i) => {
-      const box = frame(page, `${names[side]} scorers`, 46 * i, 5, 44, 1 + rows), lines = board.scorers[side].map(([name, minute]) => `${name} ${minute}′`);
-      for (let row = 0; row < rows; row++) text(box, lines.slice(2 * row, 2 * row + 2).join(" · ") || (row ? "" : "—"), "value cut", 0.5, 1 + row, 43);
+      text(page, names[side], "over", nameAt[i], nameRow).style.color = colour(side);
+      const goals = board.scorers[side], full = goals.length > most;
+      goals.slice(0, full ? most - 1 : most).forEach(([name, at, line], row) => {
+        text(page, name, line ?? "", scorerAt[i], scorerRow + row, 15);
+        text(page, at, "right", scorerAt[i] + minuteAt - 2, scorerRow + row, 3).style.color = dos(4);
+      });
+      if (full) text(page, `and ${goals.length - most + 1} more`, "", scorerAt[i], scorerRow + most - 1, 15);
+      if (!board.quick) board.counters.forEach(([, values], row) => { text(page, values[side], "right", countAt[i] - 2, countRow + row, 3).style.color = dos(inks[row]); });
     });
-    const top = dense ? 6 + rows : 9;
-    if (board.quick) {                  // [confirmed: t156-270-quick-halftime.png]
-      const box = frame(page, "", 25, top, 40, dense ? 13 : 16);
-      stencil(box, "QUICK", 1, 2, 38, 5, "key-hint"); stencil(box, "RESULT", 1, 8, 38, 5, "key-hint");
-    } else {
-      const box = frame(page, "match statistics", 0, top, COLS, dense ? 13 : 16), titled = (words, col, row, cols) => { if (!dense) rule(box, words, col, row, cols); };
-      sides.forEach((side, i) => text(box, names[side], "center", 60 * i, 1, 30));
-      board.counters.forEach(([name, values], i) => {
-        const row = 1 + (dense ? i + 1 : [1, 2, 3, 5, 6, 7, 9, 10, 11][i]);
-        sides.forEach((side, n) => text(box, values[side], "bright center", 60 * n, row, 30)); text(box, name, "center", 30, row, 30);
-      });
-      titled("goal attempts", 0.5, 5, 89); titled(names[HOME], 0.5, 9, 17); titled("discipline", 18, 9, 54); titled(names[away], 73, 9, 16.5);
-      titled("possession and territory", 0.5, 13, 31); titled("", 59, 13, 30.5);
-      ["possession", "territory"].forEach((name, i) => {
-        const col = dense ? [17, 61][i] : 32, row = dense ? 12 : 14 + i, lit = board.bars[i];
-        if (dense || !i) text(box, SCALE, "hint", col, dense ? 11 : 13);
-        const line = runs(box, [[`${name}:`, ""], ["█".repeat(lit ?? 0), "home"], ["█".repeat(lit === null ? 0 : CELLS - lit), "away"]], col - name.length, row, name.length + CELLS + 2);
-        for (const [part, side] of [["home", HOME], ["away", away]]) line.querySelector(`.${part}`).style.color = colour(side);
-      });
-    }
+    if (board.best) text(page, board.best, board.best_line ?? "", bestAt, bestRow, 13);
+    if (!board.quick) bars.forEach(([row, col], i) => {
+      const lit = board.bars[i];
+      if (lit === null) return;
+      const line = runs(page, [["■".repeat(lit), "home"], ["■".repeat(CELLS - lit), "away"]], col, row, CELLS);
+      for (const [part, side] of [["home", HOME], ["away", away]]) line.querySelector(`.${part}`).style.color = colour(side);
+    });
     return [enter("Continue", on)];
   });
 }
@@ -328,7 +330,7 @@ function pitch(match, back) {
     then ? then(answer.stop, said) : stopped(answer.stop, said);
   }
   function stopped(stop, said = stop.said) {
-    const { context } = stop, own_side = names[managed], play = () => reply(stop, "play"), board = then => statistics(stop.board, names, kits, kind, then);
+    const { context } = stop, own_side = names[managed], play = () => reply(stop, "play"), board = then => statistics(stop.board, names, kits, kind, then, stop.minute);
     if (context === "post_match") return board(play);
     if (context === "substitution_opportunity") return offer(stop);
     if (context === "set_piece" || context === "shootout_order") {
