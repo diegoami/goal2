@@ -28,6 +28,9 @@ def match_board(pitch, phase, state, data, names, sides, *, final_board=None, on
     # [T378; confirmed: t156-270, t156-310, t156-313] after R the boards are the original's quick-result boards
     stop = None if phase == 'full' else stopped_board(state.mem)   # [T379]
     values = board(controller.shown(), phase, bool(controller.quick), final_board=final_board, stop_board=stop)
+    left = (getattr(controller.display, 'frame', None) or {}).get('remaining')
+    if left is not None and phase != 'full':
+        values['left'] = left                                      # [T419] the clock over the statistics
     if final_board is not None:
         from goal2.desktop.core_names import NamesPolicy
         memory = Memory(Image.from_memory_component(state.mem))

@@ -435,7 +435,7 @@ class Browser(unittest.TestCase):
         self.assertIn(" on for ", seen["made"])
         self.assertEqual(seen["refused"], ["That bench player is unavailable.", seen["bench"][1]])     # who went off stays off
         self.assertIn("MATCH STOPPED", seen["stop menu"])
-        self.assertIn("possession", seen["stop board"])
+        self.assertIn("Possession", seen["stop board"])
 
     def test_a_quick_result_stops_at_half_time_and_ends_with_the_board(self):
         self.assertIn("HALF TIME", self.seen["boards"][0])

@@ -438,15 +438,16 @@ class MatchDay(SubstitutionOffers):
     def _board(self, phase, data, state, goaldat):
         """S20's values; the names are those of the stopped match."""
         from goal2.desktop.native_match_model import full_name
-        from goal2.game.match_board import COUNTERS, board, stopped_board, summary_bar
+        from goal2.game.match_board import COUNTERS, board, player_line, stopped_board, summary_bar
         final = data["board"] if phase == "full" else None
         values = board(self.driver.events, phase, bool(self.driver.quick), final_board=final, stop_board=None if final else stopped_board(state.mem))
         name = lambda word: full_name(SimpleNamespace(goaldat=goaldat), word)       # noqa: E731
         best = values["man_of_the_match"]
         return {"phase": phase, "quick": values["quick"], "score": values["score"], "half_time": values["half_time"],
-                "scorers": [[[name(word), minute] for word, minute in side] for side in values["scorers"]],
+                "scorers": [[[name(word), minute, player_line(state, word)] for word, minute in side] for side in values["scorers"]],
                 "counters": [[label, values["counters"][key]] for key, label in COUNTERS],
-                "bars": [summary_bar(*pair) for pair in values["bars"]], "best": name(best) if best else ""}
+                "bars": [summary_bar(*pair) for pair in values["bars"]], "best": name(best) if best else "", "best_line": player_line(state, best),
+                "recent": values["recent"]}
 
     def _edit(self, action, player, pair, element):
         """The one change that `action` asks for, as the engine takes it at a stop; None when there is nothing to change."""

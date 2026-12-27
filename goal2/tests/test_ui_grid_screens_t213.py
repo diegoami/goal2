@@ -68,39 +68,17 @@ class MatchDayOnTheGrid(Base):
                 self.every_state_fits()
                 self.not_pending(kind.__name__,kind)
 
-    def test_the_board_s_right_hand_lines_keep_their_last_letter_on_the_page(self):
-        """[designed: T243] A right-aligned label ends before the page's last pixel at every size: the original's
-        time and kind sit inside the board, and a glyph on the last column loses its right side at every scale."""
+    def test_the_board_s_longest_lines_are_whole(self):
+        """[designed: T243, T419] The kind of match, the names and the clock end inside the page."""
         self.kind = BoardScreen
         for phase in ("half", "full"):
             self.phase = phase
-            with self.subTest(phase=phase):
-                window, screen = self.canonical(self.make)
-                self.relayout(window)
-                self.board_lines_end_inside_the_page(window, screen)
-                shown = self.window()
-                shown_screen = self.make(shown)
-                for width, height in SIZES:
-                    shown.resize(width, height)
-                    shown.show()
-                    for _ in range(3):
-                        self.app.processEvents()
-                    self.board_lines_end_inside_the_page(shown, shown_screen)
-
-    def board_lines_end_inside_the_page(self, window, screen):
-        """Each right-aligned line stops a cell short of its area's last column, where a glyph's right bearing
-        would be clipped; the line's own box is measured, as the rule behind it shares the label's colour."""
-        cell = round(cells.cell_w(screen))
-        checked = 0
-        for label in (screen.time_label, screen.detail_label, *screen.bar_labels):
-            if not label.isVisibleTo(screen) or not label.alignment() & Qt.AlignmentFlag.AlignRight:
-                continue
-            parent = label.parentWidget()
-            checked += 1
-            self.assertLessEqual(label.x() + label.width(), parent.width() - cell + 1,
-                                 f"{label.text()!r} reaches its area's last column at "
-                                 f"{window.width()}x{window.height()}")
-        self.assertGreaterEqual(checked, 2, "the time, the kind and at least one bar line were checked")
+            window, screen = self.canonical(self.make)
+            lines = screen.area.shown_text().splitlines()
+            self.assertIn("CONTINENTAL SEMI-FINALS AND FINAL", lines[0])
+            self.assertIn("TRINIDAD/TOBAGO", lines[1])
+            self.assertIn("│ Trinidad/Tobago │", lines[6])
+            self.assertEqual(max(len(line) for line in lines), theme.COLS)
 
     def test_round_frames_the_results_and_updates_the_controls_as_they_arrive(self):
         completed = dict(home_name="Trinidad/Tobago", away_name="Luxembourg", score=[12, 1],
@@ -339,68 +317,25 @@ class MatchDayOnTheGrid(Base):
             self.assertLessEqual(len(screen.note.lines()),self.rows_of(screen.note))
             self.on_the_grid(window,20)
 
-    def test_quick_result_uses_two_centered_magenta_stencil_lines(self):
+    def test_the_board_is_the_originals_for_each_phase(self):
+        """[designed: owner, 2026-12-26, #1241; T419; confirmed: 0791:0106, t156-119-halftime-board.png, t156-192-fulltime-board.png, t156-270-quick-halftime.png]"""
         self.kind = BoardScreen
-        self.phase = "half"
-        _, watched = self.canonical(self.make)
-        self.assertIsNone(watched.banner)
-        self.assertEqual(len(watched.stat_rows), len(COUNTERS))
-        self.quick = True
-        for phase in ("half", "full"):
-            self.phase = phase
-            with self.subTest(phase=phase):
-                _, screen = self.canonical(self.make)
-                titles = screen.banner.findChildren(StencilTitle)
-                self.assertEqual([title.text for title in titles], ["QUICK", "RESULT"])
-                self.assertLess(titles[0].geometry().bottom(), titles[1].y())
-                for title in titles:
-                    self.assertEqual(title.colour, theme.KEY_HINT)
-                    self.assertAlmostEqual(title.ink_box().center().x(), title.width() / 2)
-                    self.assertGreaterEqual(title.height(), title.ink_box().height())
-                self.assertGreaterEqual(titles[0].height(), 1.04 * titles[0].ink_box().height())
-                self.assertEqual(screen.stat_rows, [])
-                self.assertEqual(screen.scorer_texts, watched.scorer_texts)
-
-    def statistics_titles(self, screen):
-        return [title for title in screen.findChildren(StencilTitle) if title.text == "STATISTICS"]
-
-    def test_the_watched_board_names_itself_beside_the_corner_until_full_time(self):
-        """[confirmed: t156-119-halftime-board.png] MATCH and STATISTICS in card-label brown on the watched board;
-        [designed: T288] beside the corner, where full time shows the man of the match (t156-192-fulltime-board.png)."""
-        self.kind = BoardScreen
-        for phase in ("half", "extra", "stop", "pause"):
-            self.phase = phase
-            with self.subTest(phase=phase):
-                window, screen = self.canonical(self.make)
-                self.relayout(window)
-                corner = screen.findChild(CornerBlock)
-                [title] = self.statistics_titles(screen)
-                self.assertEqual(title.colour, theme.CARD_LABEL)
-                self.assertEqual(screen.match_word.text(), "MATCH")
-                self.assertEqual(screen.match_word.palette().color(screen.match_word.foregroundRole()).name(),
-                                 theme.CARD_LABEL)
-                # both sit right of the corner, within its rows, below the kind line and in reading order
-                for part in (screen.match_word, title):
-                    self.assertGreaterEqual(part.x(), corner.geometry().right())
-                    self.assertGreater(part.y(), screen.detail_label.geometry().bottom())
-                    self.assertLessEqual(part.geometry().bottom(), corner.geometry().bottom())
-                self.assertLess(screen.match_word.geometry().right(), title.x())
-                self.assertGreaterEqual(title.height(), title.ink_box().height())
-                self.assertEqual(screen.motm.text(), "")
-                self.assertEqual(len(screen.stat_rows), len(COUNTERS))
-                self.assertEqual(len(screen.bar_labels), 2)
-                self.on_the_grid(window, 20)
-        for phase, quick in (("full", False), ("half", True), ("full", True)):
+        for phase, quick, clock in (("half", False, "45"), ("extra", False, "30"), ("full", False, "0"), ("half", True, "45"), ("full", True, "0")):
             self.phase, self.quick = phase, quick
             with self.subTest(phase=phase, quick=quick):
-                _, screen = self.canonical(self.make)
-                self.assertEqual(self.statistics_titles(screen), [])
-                self.assertIsNone(screen.match_word)
+                window, screen = self.canonical(self.make)
+                motm = phase == "full"
+                self.assertEqual(screen.area.sheet.runs(), panels.statistics(quick, motm, True, False).runs())
+                self.assertEqual(screen.band.clock.digits(), clock)
+                self.assertIn({"half": "HALF TIME", "extra": "EXTRA TIME", "full": "FULL TIME"}[phase], screen.area.shown_text().splitlines()[1])
+                self.assertEqual(len(screen.stat_rows), 0 if quick else len(COUNTERS))
+                self.assertEqual(bool(screen.motm.text()), motm)
+                self.on_the_grid(window, 10)
+                self.key_bar_is_two_rows(window, screen)
         self.quick = False
 
-    def test_the_dense_half_time_board_keeps_its_stencil_counters_and_bars(self):
+    def test_more_goals_than_the_original_keeps_are_counted(self):
         from goal2.desktop import fixed_page
-        from goal2.ui.frame import Frame
         self.kind = BoardScreen
         self.phase = "half"
         window, screen = self.canonical(self.make)
@@ -413,50 +348,9 @@ class MatchDayOnTheGrid(Base):
                                        lambda *a: None, for_fixture(model, fixture), bench=lambda: None))
         self.relayout(window)
         self.assertEqual(fixed_page.problems(window), [])
-        self.assertEqual(len(self.statistics_titles(made)), 1)
-        self.assertEqual(len(made.stat_rows), len(COUNTERS))
-        self.assertEqual(len(made.bar_labels), 2)
-        self.assertEqual([len(lines) for lines in made.scorer_texts], [12, 12])
-        frames = {frame.label: frame for frame in made.findChildren(Frame)}
-        self.assertLess(frames["match statistics"].geometry().bottom(), made.note.y())
-        self.on_the_grid(window, 20)
-        self.key_bar_is_two_rows(window, made)
-        shown = self.window()
-        shown.open_career(model)
-        shown.push(BoardScreen(shown, model, ["Trinidad/Tobago"]*2, "FRIENDLY", "half", data,
-                               lambda *a: None, for_fixture(model, fixture), bench=lambda: None))
-        for width, height in SIZES:
-            shown.resize(width, height)
-            shown.show()
-            for _ in range(3):
-                self.app.processEvents()
-            self.assertEqual(fixed_page.problems(shown), [], f"{shown.width()}x{shown.height()}")
-
-    def test_many_scorers_reflow_into_pairs_without_dropping_a_name_or_minute(self):
-        from goal2.ui.frame import Frame
-        self.kind = BoardScreen
-        self.phase = "full"
-        window,screen = self.canonical(self.make)
-        # The board's renderer, not a claim about the result of an original match.
-        model=window.career
-        fixture=model.state.campaign.next_fixture
-        data=dict(screen.data,scorers=[[(model.state.managed_squad[1],i) for i in range(12)],[]])
-        window.pop()
-        made=window.push(BoardScreen(window,model,["Trinidad/Tobago"]*2,"FRIENDLY","full",data,
-                                     lambda *a:None,for_fixture(model,fixture),save_summary=True))
-        self.relayout(window)
-        from goal2.desktop import fixed_page
-        self.assertEqual(fixed_page.problems(window),[])
-        self.assertEqual(len(made.scorer_texts[1]),12)
-        for i in range(12):self.assertTrue(any(line.endswith(f" {i}′") for line in made.scorer_texts[1]))
-        self.assertFalse(made.name_label.isVisibleTo(made))
-        corner = made.findChild(CornerBlock)
-        self.assertEqual((corner.x(), corner.y()), (0, 0))
-        self.assertGreaterEqual(made.score_label.x(), corner.width())
-        frames = {frame.label: frame for frame in made.findChildren(Frame)}
-        self.assertEqual(frames["trinidad/tobago scorers"].y(), corner.height())
-        self.assertLess(frames["match statistics"].geometry().bottom(), made.note.y())
-        self.assertLessEqual(len(made.note.lines()), self.rows_of(made.note))
+        lines = made.area.shown_text().splitlines()
+        self.assertEqual(lines[21].count("and 2 more"), 2)
+        self.assertEqual([len(goals) for goals in made.scorer_texts], [12, 12])
         self.key_bar_is_two_rows(window, made)
 
 
