@@ -583,6 +583,55 @@ class CountryRow(Clickable):
         self.name.light(panels.LIST_COLS if on else 0)
 
 
+class MatchText:
+    """A match on a page's own cells: the first side up to the `v`, the second after it, the goals about it. [confirmed: 1771:77C3 `draw_fixture_row`, 1771:76FA]"""
+    NAME = 15
+
+    def __init__(self, page, row, home, versus, away):
+        self.page, self.row, self.home, self.away = page, row, home, away
+        self.first, self.second = page.write(row, home, self.NAME, right=True), page.write(row, away, self.NAME)
+        self.versus = page.write(row, versus, 1, 5)
+        self.goals = page.write(row, versus - 3, 3, right=True), page.write(row, versus + 1, 3)
+
+    def set(self, first="", second="", score=None, inks=(14, 14)):
+        self.page.leaders[self.row, self.home] = (0, self.NAME - len(first)) if first else (0, 0)
+        self.page.leaders[self.row, self.away] = (len(second), self.NAME) if second else (0, 0)
+        self.first.setText(first, inks[0])
+        self.second.setText(second, inks[1])
+        self.versus.setText("v" if first else "")
+        for text, number in zip(self.goals, score or ("", "")):
+            text.setText(number, goals_ink(score))
+        self.page.changed()
+
+    def texts(self):
+        return [self.first.text(), "v" if not self.goals[0].text() else f"{self.goals[0].text()}–{self.goals[1].text()}", self.second.text()]
+
+    def isHidden(self):
+        return not self.first.text()
+
+
+def goals_ink(score):
+    """The colour of a result: white for a win of the first side, magenta of the second, brown for a draw. [confirmed: 1771:76FA, `score_colour`]"""
+    return 7 if score is None else 6 if score[0] == score[1] else 15 if score[0] > score[1] else 13
+
+
+class PageTab(Clickable):
+    """A box of the sheet with words in it, lit when it is the page's choice."""
+
+    def __init__(self, page, place, words, handler):
+        super().__init__("panelStripRow")
+        row, col, cols = place
+        self.words, self.on, self.lit = words, False, page.write(row, col, cols)
+        self.cols = cols
+        self.clicked.connect(handler)
+        page.put(self, col, row, cols)
+        self.setAccessibleName(words)
+
+    def set_on(self, on):
+        self.on = bool(on)
+        self.lit.light(self.cols if on else 0)
+
+
 class MatchRow(Clickable):
     """A match of a list: the first side up to the `v`, the second after it, each with the original's dashes, the goals beside the `v`, the kind, a word of goal2's
     and the mark. [confirmed: 1771:7812 `draw_silent_fixture_row`, 1771:76FA, t156-224-fixture-list.png, t156-041-round1-results.png]"""
@@ -609,7 +658,7 @@ class MatchRow(Clickable):
         self.second.setText(second, inks[1])
         self.versus.setText("v" if first else "")
         goals = score or ("", "")
-        ink = 7 if score is None else 6 if goals[0] == goals[1] else 15 if goals[0] > goals[1] else 13
+        ink = goals_ink(score)
         for text, number in zip(self.goals, goals):
             text.setText(number, ink)
         self.kind.setText(kind, kind_ink)
@@ -779,7 +828,7 @@ class PanelBanner(Cells):
         self.kind, self._text = None, ""
 
     def show_banner(self, competition, fallback, *, phase_colour=None):
-        """As `CompetitionBanner.show_banner`: the model's {'year', 'name', 'phase'}, or None (`fallback` names it)."""
+        """`competition`: the model's {'year', 'name', 'phase', 'host'}, or None (`fallback` names it)."""
         from goal2.desktop.model import CHAMPIONSHIPS, WORLD_CUP
         name = competition["name"] if competition else fallback
         self.kind = "world" if competition and name == WORLD_CUP else next((number for number, title in CHAMPIONSHIPS.items() if competition and title == name), None)

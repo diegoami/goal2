@@ -17,7 +17,7 @@ requires.require(modules=("PySide6",))
 from PySide6.QtCore import QPoint  # noqa: E402
 
 from goal2.tests.test_ui_boards_t178 import career, played_round  # noqa: E402
-from goal2.ui import cells, s12_tournament  # noqa: E402
+from goal2.ui import cells, panels, s12_tournament  # noqa: E402
 from goal2.ui.s12_tournament import TournamentScreen  # noqa: E402
 
 
@@ -27,35 +27,25 @@ class Foot(Base):
         window.open_career(model)
         return window.push(TournamentScreen(window, model))
 
-    @staticmethod
-    def top(screen, widget):
-        return widget.mapTo(screen, QPoint(0, 0)).y()
-
-    def row(self, screen, widget):
-        return round(widget.mapTo(screen.body_area, QPoint(0, 0)).y() / cells.cell_h(screen.body_area))
-
-    def test_the_tabs_and_their_cues_sit_at_the_foot_on_qualifying_and_finals(self):
+    def test_the_choices_are_the_originals_boxes_and_a_click_takes_them(self):
+        """[confirmed: 1771:958D, `view_column`, `continent_row`; t156-227-tournament-europe.png; T418] The displays at the foot on the right, the continents on the left."""
         window, screen = self.canonical(self.make)
+        cell, row = cells.cell_w(screen), cells.row_px(screen)
         for display in (0, 1):
-            with self.subTest(display=s12_tournament.DISPLAYS[display]):
-                screen.choose_display(display)
-                window.repaint()
-                self.app.processEvents()
-                for tab in screen.display_tabs + screen.continent_tabs:
-                    self.assertEqual(self.row(screen, tab), s12_tournament.TABS_AT, "every tab on the foot row")
-                right = max(tab.mapTo(screen, QPoint(tab.width(), 0)).x() for tab in screen.continent_tabs)
-                left = min(tab.mapTo(screen, QPoint(0, 0)).x() for tab in screen.display_tabs)
-                self.assertLess(right, left, "the continent tabs on the left, the display tabs on the right")
-                for hint, tabs in ((screen.display_hint, screen.display_tabs),
-                                   (screen.continent_hint, screen.continent_tabs)):
-                    self.assertEqual(self.row(screen, hint), s12_tournament.TABS_AT - 1, "the cue on the row above")
-                    self.assertEqual(hint.mapTo(screen, QPoint(0, 0)).x(), tabs[0].mapTo(screen, QPoint(0, 0)).x(),
-                                     "the cue starts over its first tab")
-                for panel in (screen.table_panel, screen.matches_panel):
-                    bottom = panel.mapTo(screen, QPoint(0, panel.height())).y()
-                    self.assertLessEqual(bottom, self.top(screen, screen.display_hint), "the frames end above the cues")
-                    self.assertLess(self.top(screen, screen.corner) + screen.corner.height(), self.top(screen, panel) + 1,
-                                    "the frames start under the band")
+            screen.choose_display(display)
+            lines = screen.area.shown_text().splitlines()
+            for tabs, places in ((screen.display_tabs, panels.DISPLAY_TABS), (screen.continent_tabs, [panels.CONTINENT_TABS[number] for number, _ in s12_tournament.TABS])):
+                for tab, (at, col, cols) in zip(tabs, places):
+                    self.assertEqual((round(tab.y() / row), round(tab.x() / cell), round(tab.width() / cell)), (at, col, cols))
+                    self.assertEqual(lines[at][col:col + cols].strip(), tab.words, "the box's words are the choice's")
+                    self.assertEqual((lines[at][col - 1], lines[at][col + cols]), ("│", "│"))
+            self.assertEqual([tab.on for tab in screen.display_tabs], [i == display for i in range(3)])
+        for i, tab in enumerate(screen.continent_tabs):
+            tab.clicked.emit()
+            self.assertEqual(screen.tab, i)
+            self.assertEqual([one.lit.lit > 0 for one in screen.continent_tabs], [j == i for j in range(4)])
+        screen.display_tabs[2].clicked.emit()
+        self.assertEqual(screen.display, 2)
 
 
 if __name__ == "__main__":

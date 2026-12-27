@@ -27,8 +27,6 @@ from goal2.desktop.bracket_page import bracket_lines  # noqa: E402
 from goal2.desktop.native_tournament import read  # noqa: E402
 from goal2.tests.test_core_world_t113 import ARTIFACTS  # noqa: E402
 from goal2.tests.test_ui_native_bracket_t320 import knockout_owner  # noqa: E402
-from goal2.ui import native_tournament  # noqa: E402
-from goal2.ui.cells import plain  # noqa: E402
 from goal2.ui.window import Window  # noqa: E402
 
 NEEDS = dict(modules=("unicorn",), files=(ARTIFACTS[1]["name"], "GOAL.DAT"))
@@ -62,10 +60,8 @@ class Bracket(unittest.TestCase):
         self.app.processEvents()
 
     def body_row(self, page, needle):
-        """The body row of the first canvas row holding `needle`."""
-        rows = [plain(row.text()).replace("\xa0", " ") for row in page.bracket_rows]
-        index = next(i for i, row in enumerate(rows) if needle in row)
-        return native_tournament.BRACKET_AT + index
+        """The page's row that holds `needle`."""
+        return next(i for i, row in enumerate(page.area.shown_text().splitlines()) if needle in row)
 
     def test_no_space_on_the_world_bracket_and_the_continental_one_at_the_originals_rows(self):
         owner = knockout_owner()
@@ -83,7 +79,7 @@ class Bracket(unittest.TestCase):
         self.key(Qt.Key.Key_Space)
         self.assertEqual(page.tab, tab)
 
-        # Insert: the continental bracket keeps Space and sits at the original's rows, one lower.
+        # Insert: the continental bracket keeps Space and sits at the original's rows.
         self.key(Qt.Key.Key_Insert)
         self.assertFalse(page.model.world)
         self.assertEqual(page.display, 2)
@@ -91,9 +87,8 @@ class Bracket(unittest.TestCase):
         bracket = page.model.bracket(page.continent())
         first = min(bracket["slots"], key=lambda slot: slot["y"])
         match = next(m for m in bracket["matches"] if m["slot"] == first["slot"])
-        self.assertEqual(self.body_row(page, match["first_name"]), 8, "t156-230's first team on row 7")
-        self.assertEqual(self.body_row(page, "winner"), 10, "t156-230's winner on row 9")
-        self.assertEqual(self.body_row(page, "SEMI-FINALS"), native_tournament.BRACKET_AT)
+        self.assertEqual(self.body_row(page, match["first_name"]), 7, "t156-230's first team on row 7")
+        self.assertEqual(self.body_row(page, "winner"), 9, "t156-230's winner on row 9")
 
         self.key(Qt.Key.Key_Escape)
         self.assertIs(self.window.current(), desk)

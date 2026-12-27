@@ -128,8 +128,9 @@ class Screens(unittest.TestCase):
             screen, gone = self.table(after)
             self.assertEqual(screen.shown_group()['group'], group)
             self.assertEqual(len(screen.table()), 4)
-            for widget in (*screen.display_tabs, *screen.continent_tabs, screen.group_hint, screen.display_hint, screen.continent_hint):
+            for widget in (*screen.display_tabs, *screen.continent_tabs):
                 self.assertTrue(widget.isHidden())
+            self.assertNotIn("Use", screen.area.shown_text(), "nor the instructions of the page's choices")
         shown = screen.table()
         for number, key in enumerate((Qt.Key.Key_Down, Qt.Key.Key_Space, Qt.Key.Key_Escape, Qt.Key.Key_Return, Qt.Key.Key_X), 1):
             self.key(key)
