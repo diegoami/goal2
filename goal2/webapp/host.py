@@ -222,10 +222,10 @@ class Host:
                 "pool": [row(source) for source in model.pool_view()["reserves"]], "said": said or ""}
 
     def position(self, player, key):
-        """R, the next position, or C, the club position."""
+        """R, the next position, R- the one before, or C, the club position."""
         from goal2.game.native_position import edit_position
         if self.day is not None:
-            return self.squad(self.day.change(lambda model: model.club_position(player) if key == "C" else model.set_position(player, 1)))
+            return self.squad(self.day.change(lambda model: model.club_position(player) if key == "C" else model.set_position(player, -1 if key == "R-" else 1)))
         return self.squad(self._edit("player-position", edit_position(self._campaign().state, player, key)))
 
     def own_tactic(self, player, element):

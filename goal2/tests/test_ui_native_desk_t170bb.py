@@ -1614,6 +1614,10 @@ class Journey(unittest.TestCase):
                 self.assertEqual(page.card.card['role'], page.current_row()['role'])
                 if side == 'pool' and letter == 'R':
                     self.assertNotEqual(page.cursor['pool'], index)
+            position = page.model.state.players[word][6]                  # Shift+R: the position before [#423, #1237; T423]
+            QTest.keyClick(self.window, Qt.Key.Key_R, Qt.KeyboardModifier.ShiftModifier)
+            self.wait_for(lambda: page.squad_job is None)
+            self.assertEqual((page.current(), page.model.state.players[word][6]), (word, (position - 1) % 14))
         self.key(Qt.Key.Key_Escape)
         self.assertIs(self.window.current(), desk)
         self.key(Qt.Key.Key_F7)

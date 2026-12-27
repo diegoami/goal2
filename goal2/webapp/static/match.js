@@ -248,7 +248,11 @@ function pitch(match, back) {
         const line = `${when}′ ── ${STOPS[data.context] ?? data.context}`;
         if (lines.at(-1)?.[0] !== line) lines.push([line, null]);
       } else if (what === "substitution" && !quick && own && data.team === 1 - managed) notice = `SUBSTITUTION ${data.on_name} on for ${data.off_name}`;
-      else if (what === "goal" && data.player && !quick && settings.replay) ask_replay({ scorer: data.scorer, minute: when, score: goals });
+      else if (what === "goal" && data.player && !quick && settings.replay) {
+        // [confirmed: t156-175-replay-prompt.png; #1239] the GOAL line first, then the question
+        while (told < count && events[told].kind === "commentary") { const said = events[told++]; lines.push([`${said.minute}′ ${said.data.text ?? ""}`, said.data.team]); }
+        ask_replay({ scorer: data.scorer, minute: when, score: goals });
+      }
       if (quick || !stock.length) { minute = when; score = goals; }
     }
     return told > from;
@@ -435,7 +439,7 @@ function bench(stop, side, { menu: up, play, board, edit, own, words, on }) {
       say(note || (now && left ? "Select both players to make the substitution here, before Play." : request ? "Substitutions are made at the next stoppage after a request." : ""), "value", 0, 25, panels.places.strip[0] - 1, 1);
       const word = players[on]?.player, turn = action => () => edit(action, { player: word }, on, word);
       const verb = request ? stop.requested ? "Cancel request" : "Request substitution" : now && left && players[on] ? first === on ? "Unmark this player" : on < 11 ? "Take off this player" : "Put on this player" : "";
-      return [...word && stop.positions ? [key("r", "R", "next position", turn("position"), { top: true }), key("c", "C", "club position", turn("club"), { top: true })] : [],
+      return [...word && stop.positions ? [key("r", "R", "next position", turn("position"), { top: true }), key("shift+r", "Shift+R", "previous position", turn("position back"), { top: true }), key("c", "C", "club position", turn("club"), { top: true })] : [],
         ...word && stop.own ? [key("t", "T", "his tactics", () => own(word), { top: true })] : [], key("s", "S", "statistics", board, { top: true }), ...upDown(on, players.length, go), key([], "↑↓", "player"), key(" ", "Space", "play", play), key("Escape", "Esc", "match menu", up), ...verb ? [enter(verb, press)] : []];
     });
   }

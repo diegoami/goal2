@@ -194,9 +194,8 @@ class NativeSquadScreen(SquadScreen):
         self._submit('roster_move', first=outgoing, second=extra)
 
     def reposition(self, step):
-        if step == 1:
-            return self._edit_position('R')
-        self.say('Use R for the next position.')
+        from goal2.game.native_position import BACK
+        return self._edit_position('R' if step == 1 else BACK)
 
     def club_position(self):
         return self._edit_position('C')

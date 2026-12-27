@@ -111,6 +111,7 @@ class Browser(unittest.TestCase):
     def test_a_goal_asks_and_holds_the_match(self):
         seen = self.seen
         self.assertIn("Do you want an action replay?", seen["asked"])
+        self.assertEqual(seen["asked"].count("**** GOAL **** by"), 2)       # over the pitch and in the commentary, before the answer [#1239]
         self.assertEqual(*seen["held"])
         self.assertIn("Do you want to save this goal?", seen["save asked"])
 

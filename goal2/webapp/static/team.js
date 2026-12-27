@@ -71,7 +71,7 @@ export async function squad(back, label = "desk") {
         text(page, picked.place !== undefined ? "Fill the empty place" : `Put ${name(picked.player)} here`, "value", 0, 24);
         text(page, picked.place !== undefined ? "Enter on a pool player to select him." : picked.side === "squad" ? "Enter: swap · → pool, Enter on his replacement · Enter on him: keep" : "← squad, Enter on the one he replaces · Enter on him: keep", "", 0, 25);
       } else say(note.replaceAll("\n", " "), "value", 0, 24, panels.places.strip[0] - 1, 2);
-      return [key("r", "R", "next position", position("R"), { top: true }), key("c", "C", "club position", position("C"), { top: true }),
+      return [key("r", "R", "next position", position("R"), { top: true }), key("shift+r", "Shift+R", "previous position", position("R-"), { top: true }), key("c", "C", "club position", position("C"), { top: true }),
         key("t", "T", "his tactics", () => { if (player) { line = 0; note = ""; draw(); } }, { top: true }), ...view.held ? [] : [key(["a", "Insert"], "A", "assistant", assistant, { top: true })],
         ...upDown(at[side], rows().length, go), key("ArrowLeft", "", "", turn("squad")), key("ArrowRight", "", "", turn("pool")),
         key("Escape", "Esc", picked ? "put him back" : label, () => { if (picked) { picked = null; note = ""; draw(); } else back(); }),

@@ -10,10 +10,12 @@ from goal2.game.season import canonical_hash
 
 
 _EDIT = '1771:4952'
+BACK = 'R-'     # [designed: owner, #423, #1237; T423] the position before: the original has R alone, so it is R thirteen times
+POSITIONS = 14
 
 
 def validate_selection(player, key):
-    if type(key) is not str or key not in ('R', 'C'):
+    if type(key) is not str or key not in ('R', 'C', BACK):
         raise ValueError('A standalone position edit needs the original R or C key.')
     if type(player) is not int or not 1 <= player < N_PLAYERS:
         raise ValueError('A standalone position edit needs a valid player word.')
@@ -37,11 +39,11 @@ def position_codes(state, player):
 
 
 def position_goal(position, club, key):
-    return club if key == 'C' else (position + 1) % 14
+    return club if key == 'C' else (position + (-1 if key == BACK else 1)) % POSITIONS
 
 
 def edit_position(state, player, key):
-    """[designed: T170bf] Produce a detached candidate for one original R or C."""
+    """[designed: T170bf] Produce a detached candidate for one original R or C, or for the position before (`BACK`)."""
     validate_selection(player, key)
     tables = engine_tables.load()
     image = Image.from_state(state, tables)
@@ -63,13 +65,14 @@ def edit_position(state, player, key):
     # [confirmed: E44F E484/E491/E72A/E7E7] Run the original preparation, position and exit routines.
     machine.wr(0xC20, 0, 1)
     far_menu_call(machine, PREPARE, (roster.country,), '0791:E491')
-    byte = ord(key)
-    machine.wr(0xA976, byte | (byte << 8))
-    far_menu_call(machine, _EDIT, (player,), '0791:E72A')
+    byte, times = ord(key[0]), POSITIONS - 1 if key == BACK else 1
+    for _ in range(times):
+        machine.wr(0xA976, byte | (byte << 8))
+        far_menu_call(machine, _EDIT, (player,), '0791:E72A')
     far_menu_call(machine, EXIT, (), '0791:E7E7')
     new_position = machine.read(player_at + 6, 1)[0]
     expected = position_goal(position, club, key)
-    if visits != [(player, byte)] or new_position != expected:
+    if visits != [(player, byte)] * times or new_position != expected:
         raise RuntimeError('The original position edit did not complete for the selected player.')
     image.memory[:MEM_SIZE] = machine.read(0, MEM_SIZE)
     value = image.state(tables)

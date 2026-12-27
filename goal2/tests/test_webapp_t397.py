@@ -33,6 +33,7 @@ def changes(folder):
     twenty, pool = [row["player"] for row in squad["squad"] if row], [row["player"] for row in squad["pool"]]
     marker = next(row["player"] for row in squad["squad"][:11] if row["marks"])
     step("position", "position", player=twenty[3], key="R")
+    step("back", "position", player=twenty[3], key="R-")
     step("club", "position", player=twenty[3], key="C")
     step("tactic", "own_tactic", player=twenty[4], element=1)
     step("mark", "own_tactic", player=marker, element=5)
@@ -65,7 +66,7 @@ def changes(folder):
         man = next(row["player"] for row in stop["players"][:11] if row["marks"])
         for name, arguments in (("tactic", dict(action="tactic", player=eleven[4], element=2)), ("mark", dict(action="tactic", player=man, element=5)),
                                 ("mark again", dict(action="tactic", player=man, element=5)), ("team", dict(action="team", element=4)),
-                                ("position", dict(action="position", player=eleven[5])), ("club", dict(action="club", player=eleven[5]))):
+                                ("position", dict(action="position", player=eleven[5])), ("back", dict(action="position back", player=eleven[5])), ("club", dict(action="club", player=eleven[5]))):
             stop = step(f"{context} {name}", "answer", decision=stop["decision"], **arguments)["stop"]
         ask("answer", decision=stop["decision"], action="play")
     to_stop("post_match")
@@ -112,6 +113,7 @@ class Changes(unittest.TestCase):
         positions = [by_player(answer[name])[player]["position"] for name in ("squad", "position", "club")]
         self.assertNotEqual(positions[0], positions[1])
         self.assertEqual(positions[2], by_player(answer["squad"])[player]["club_position"])
+        self.assertEqual(by_player(answer["back"])[player]["position"], positions[0])                      # Shift+R [#1237]
         self.assertEqual([by_player(answer[name])[tactician]["tactics"][0][2] for name in ("squad", "tactic")].count(True), 1)      # P comes or goes
         marks = [by_player(answer[name])[seen["marker"]]["mark"] for name in ("squad", "mark", "mark again")]
         self.assertEqual((marks[1], len(set(marks))), ("Protect zone P", 3))
@@ -151,6 +153,7 @@ class Changes(unittest.TestCase):
                 # offers its keys there once `positions` says so
                 self.assertNotEqual(positions[0], positions[1])
                 self.assertEqual(positions[2], by_player(stop)[moved]["club_position"])
+                self.assertEqual(by_player(answers["back"])[moved]["position"], positions[0])
         self.assertEqual([self.seen["stops"][context]["positions"] for context in ("pause", "half_time")], [False, True])
 
 

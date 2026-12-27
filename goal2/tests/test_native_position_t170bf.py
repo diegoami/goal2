@@ -7,10 +7,10 @@ import unittest
 from unittest.mock import patch
 
 from goal2.desktop.native_save_owner import NativeSaveOwner
-from goal2.engine.original_match.image import GAME_PTR, Image
+from goal2.engine.original_match.image import GAME_PTR, Image, PLAYERS_PTR
 from goal2.engine.original_match.machine import Uc
 from goal2.game import engine_tables
-from goal2.game.native_position import edit_position
+from goal2.game.native_position import BACK, edit_position
 from goal2.game.season_publication import SeasonCampaign
 from goal2.tests import pypy_engine, requires
 from goal2.tests.test_best_twenty_t183a import records
@@ -38,6 +38,14 @@ def produce(state, word, key):
         result = edit_position(state, word, key)
     assert state == before
     return result
+
+
+def produce_back(state, word):
+    """The position before, the same by thirteen edits with R, and R after it."""
+    back, pressed = edit_position(state, word, BACK), {'state': state}
+    for _ in range(13):
+        pressed = edit_position(pressed['state'], word, 'R')
+    return back, pressed, edit_position(back['state'], word, 'R')
 
 
 class Guards(unittest.TestCase):
@@ -70,6 +78,20 @@ class Guards(unittest.TestCase):
             dismissed.memory[game + 0x47 + dismissed.memory[game + 1]] = 1
             with self.assertRaisesRegex(ValueError, 'active native manager'):
                 edit_position(dismissed.state(tables), word, 'C')
+
+
+@requires.need(files=('e006-r0001-main.sav', 'GOAL.DAT'))
+class Back(unittest.TestCase):
+    def test_the_position_before_is_the_originals_r_all_the_way_round(self):
+        """[#423, #1237; T423] `BACK` leaves what thirteen presses of R leave, and an R undoes it."""
+        image = Image.from_bytes(reference_raw())
+        country, = image.managed_countries()
+        word, state = image.squad(country)[3], image.state(engine_tables.load())
+        start = image.memory[image.far(PLAYERS_PTR) + 20 * word + 6]
+        back, round_, undone = pypy_engine.call(__name__ + ':produce_back', state, word)
+        self.assertEqual((back['position'], undone['position']), ((start - 1) % 14, start))
+        saved, pressed = (records(Image.from_state(result['state'], engine_tables.load())) for result in (back, round_))
+        self.assertEqual(saved['players'], pressed['players'])          # the pool's order may differ between equals: each edit sorts it again
 
 
 @requires.need(modules=('unicorn',), files=('e006-r0001-main.sav', 'GOAL.DAT'))
