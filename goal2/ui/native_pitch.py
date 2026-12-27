@@ -62,7 +62,7 @@ class NativePitchController(SubstitutionOffers):
         self._event_names = NativeEventNames(image, model.goaldat, self.driver)
         self.note = ''; self.error = None; self.finished = False
         self.goal = self.notice = None
-        self._events = []; self._goal_seen = 0; self._notice_seen = 0
+        self._events = []; self._told = []; self._goal_seen = 0; self._notice_seen = 0
         self._reading = False; self.covered = False
         self._dropped = self._refused = 0; self._bench_requested = False; self.bench_retry = False
         self.substitution_flow = False   # [T385] the pause asked for belongs to Enter's substitution request, which asks again itself
@@ -99,6 +99,7 @@ class NativePitchController(SubstitutionOffers):
         for event in events:
             rendered = self._event_names.event(event)
             rendered['score'] = list(rendered['score'])
+            self._told.append(rendered)
             self.display.accept(['native-pitch', self.display.sequence, 'event', rendered])
         shown = self.shown()
         # [confirmed: goal2-archaeology static/goal-exe/named/seg_0791_11.c, 0791:C5DC refresh_pitch_slot] the original shows
@@ -108,7 +109,7 @@ class NativePitchController(SubstitutionOffers):
             event = shown[self._notice_seen]; self._notice_seen += 1
             if (not self.quick and managed is not None and event['kind'] == 'substitution'
                     and event['data'].get('team') == 1 - managed):
-                self.notice = self._event_names.event(event)
+                self.notice = deepcopy(event)
         if self.driver.dropped_pauses > self._dropped:
             self._dropped = self.driver.dropped_pauses
             self._bench_requested = False
@@ -201,7 +202,9 @@ class NativePitchController(SubstitutionOffers):
         if sent: self._bench_requested = True; self.note = REQUESTED
         return sent
 
-    def shown(self): return self._events[:self.driver.shown_count]
+    def shown(self):
+        """The events so far as the player reads them, with the names of the career (#1144, #1236); `_events` stays the engine's own words."""
+        return self._told[:self.driver.shown_count]
 
     def frame_or_event(self):
         frame = self.display.frame
