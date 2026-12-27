@@ -46,7 +46,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from goal2.desktop import data_setup, fixed_page  # noqa: E402
 from goal2.desktop.model import DesktopModel  # noqa: E402
-from goal2.ui import theme  # noqa: E402
+from goal2.ui import panels, theme  # noqa: E402
 
 CACHE = requires.CACHE
 CAREER = requires.need(**requires.HALFTIME)
@@ -77,6 +77,15 @@ def app():
     application = QApplication.instance() or QApplication([])
     theme.install(application)
     return application
+
+
+def quick_page(screen):
+    """Whether the board stands on the original's *QUICK RESULT* page (T419): the sheet that is drawn, which is one of the two kinds and never both."""
+    on, off = ([panels.statistics(quick, motm, half, keys).runs() for motm in (False, True) for half in (False, True) for keys in (False, True)]
+               for quick in (True, False))
+    drawn = screen.area.sheet.runs()
+    assert (drawn in on) != (drawn in off), "the board's page is neither the statistics nor the quick result"
+    return drawn in on
 
 
 def key(window, k, text=""):
@@ -195,8 +204,8 @@ class MatchDay(unittest.TestCase):
                     on_taker(screen, len(takers))
                 elif kind == "BoardScreen":
                     out.setdefault("boards", {})[screen.phase] = {
-                        "banner": screen.banner is not None, "rows": list(screen.stat_rows),
-                        "scorers": list(screen.scorer_texts), "data": screen.data}
+                        "banner": quick_page(screen), "rows": list(screen.stat_rows),
+                        "scorers": list(screen.scorer_texts), "data": screen.data, "note": screen.note.text()}
                     key(window, Qt.Key.Key_N if screen.save_summary else Qt.Key.Key_Return)
                 elif kind == "MenuScreen":
                     out.setdefault("menus", {})[screen.phase] = {
@@ -473,7 +482,8 @@ class MatchDay(unittest.TestCase):
     def test_the_half_time_board_shows_only_what_the_route_has(self):
         board = self.out["friendly"]["boards"]["half"]
         rows = dict((r[1], (r[0], r[2])) for r in board["rows"])
-        self.assertEqual(rows["corners"], ("at full time", "at full time"))
+        self.assertEqual(rows["corners"], ("", ""))
+        self.assertEqual(board["note"], "The other figures come at full time.")          # said once, at the foot (T419)
         data = board["data"]
         self.assertIsNone(data["bars"])
         self.assertIsNotNone(data["half_time"])

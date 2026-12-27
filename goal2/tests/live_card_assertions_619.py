@@ -46,8 +46,10 @@ def _visible(test, widget, expected):
     test.assertEqual(widget.card, expected)
     test.assertEqual(widget.readiness.text(), expected['readiness'])
     test.assertEqual(widget.facts.values['performance'].text(), '*' * expected['performance_bar'])
-    for field in ('age', 'caps', 'goals', 'height', 'foot'):
+    for field in ('age', 'caps', 'goals', 'height'):
         test.assertEqual(widget.facts.values[field].text(), str(expected[field]))
+    # [confirmed: 1771:42BC, t156-014-squad.png] the card's heading says *foot*, the value under it which one (T411)
+    test.assertEqual(widget.facts.values['foot'].text(), expected['foot'].removesuffix(' foot'))
     test.assertEqual(widget.positions.values['position'].text(), expected['position'])
     test.assertEqual(widget.positions.values['club position'].text(), expected['club_position'])
     test.assertEqual(widget.positions.values['cards'].text(), ', '.join(expected['cards']) or 'none')
@@ -57,7 +59,7 @@ def _visible(test, widget, expected):
         test.assertEqual(bar.value, (fill, 14))
     for name, word, personal in expected['tactics']:
         test.assertEqual(widget.tactics.values[name].text(), word + (' P' if personal else ''))
-    test.assertEqual(widget.tactics.values['mark'].text(), expected['mark'] or '—')
+    test.assertEqual(widget.tactics.values['mark'].text(), expected['mark'] or '')   # [confirmed: 1771:3B3F `draw_mark_row`] a keeper's stays empty (T411)
 
 
 def verify_bench(test, screen, controller, receipts, phase):
@@ -85,9 +87,11 @@ def verify_bench(test, screen, controller, receipts, phase):
         personal = PlayerTacticsScreen(screen.window_, answer.model, word, answer)
         try:
             test.assertEqual(personal.card(), expected)
-            test.assertIn(expected['readiness'], personal.facts.text())
+            shown = personal.player_card            # S09 stands on the same card (T412)
+            test.assertEqual(shown.card, expected)
+            test.assertEqual(shown.readiness.text(), expected['readiness'])
             for name, text, fill, _ in expected['characteristics']:
-                bar, label = personal.characteristics.rows[name]
+                bar, label = shown.characteristics.rows[name]
                 test.assertEqual(label.text(), text)
                 test.assertEqual(bar.value, (fill, 14))
             test.assertEqual(personal.lines()[:4], [(n, v + (' P' if own else '')) for n, v, own in expected['tactics']])

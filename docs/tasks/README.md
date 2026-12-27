@@ -615,3 +615,4 @@ operational status.
 - [T424](T424.md): a new friendly opponent picked on the original's country page, in both apps (#1241, #1240).
 - [T425](T425.md): the 0.3.0 release prepared: version, the ZIP's README and the draft notes (#1130).
 - [T426](T426.md): the desktop's commentary has the career's names again (#1236).
+- [T427](T427.md): four slow test modules read the redrawn screens (found by the full suite at the 0.3.0 candidate).
