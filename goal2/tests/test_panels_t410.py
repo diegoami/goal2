@@ -49,6 +49,19 @@ class Sheets(unittest.TestCase):
         self.assertEqual(len(set(drawn.values())), 5)
         self.assertFalse(any("199" in runs for runs in drawn.values()), "the panel's own year is a placeholder")
 
+    @requires.need(modules=("PySide6",))
+    def test_the_banner_shown_is_the_competitions_own(self):
+        """The window drew Europe's for every competition until T416: the sheets were tested, not which of them the banner takes."""
+        from PySide6.QtWidgets import QApplication
+        from goal2.desktop.model import CHAMPIONSHIPS, WORLD_CUP
+        from goal2.ui import theme
+        from goal2.ui.panel_parts import PanelBanner
+        theme.install(QApplication.instance() or QApplication([]))
+        banner = PanelBanner()
+        for kind, name in (*CHAMPIONSHIPS.items(), ("world", WORLD_CUP), (1, CHAMPIONSHIPS[1])):
+            banner.show_banner({"year": 2030, "name": name, "phase": "FINALS"}, "")
+            self.assertEqual(banner.page.sheet.runs(), panels.banner(kind).runs(), name)
+
     def test_the_web_app_gets_the_windows_sheets(self):
         import sys
         sys.path.insert(0, str(ROOT / "tools"))
