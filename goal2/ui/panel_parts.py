@@ -786,6 +786,8 @@ class PanelBanner(Cells):
         year, phase = (str(competition["year"]), competition["phase"]) if competition else ("", "")
         self._text = f"{year} {name}".strip() + (f" · {phase}" if phase else "")
         drawn = self.kind is not None
+        if drawn:
+            self.page.show_sheet(panels.banner(self.kind))
         self.page.setVisible(drawn)
         self.plain.setText("" if drawn else self._text)
         host = competition.get("host", "") if drawn else ""
