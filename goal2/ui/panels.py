@@ -18,7 +18,8 @@ from goal2.game import engine_tables
 PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190, "championship": 0x1230, "player": 0x486E, "select your team": 0x57F0,
           "assistant": 0x58E6, "pool strip": 0x454C, "players": 0x5A1A, "tactics and substitutions": 0x1704, "substitutions left": 0x47CC, "in the match": 0x6192, "clock": 0x613E, "match corner": 0x5796,
           "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A, "select your country": 0x14F4, "fixtures": 0x20AC, "latest results": 0x5C0C, "results": 0x142A, "history": 0x3BD8, "group": 0x351E, "displays": 0x2D7A, "continents": 0x2C68, "select group": 0x2D5A,
-          "select display": 0x2E36, "championship results": 0x2E0C, "world cup results": 0x2DE4, "top scorers": 0x1766, "winners": 0x2C02, "semi-finals": 0x3308, "last sixteen": 0x2EF4}
+          "select display": 0x2E36, "championship results": 0x2E0C, "world cup results": 0x2DE4, "top scorers": 0x1766, "winners": 0x2C02, "semi-finals": 0x3308, "last sixteen": 0x2EF4,
+          "match statistics": 0x414A, "any key": 0x276E, "quick result": 0x1B58, "man of the match": 0x14C8, "half time": 0x5B10}
 CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
 COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
 EMPTY = (32, 7)
@@ -315,7 +316,7 @@ def bench(places=20, mode=True):
 
 
 # -- the band over a match (S15 to S18, S20) ----------------------------------------------------------------------------------
-BAND_ROWS, BAND_NAMES, BAND_NAME_AT, BAND_SCORE_AT, BAND_KIND_AT, BAND_EVENTS_AT = 5, (1, 3), 13, 29, 32, 32    # [confirmed: 0791:A841 `draw_setup_screen`]
+BAND_ROWS, BAND_NAMES, BAND_NAME_AT, BAND_SCORE_AT, BAND_KIND_AT, BAND_EVENTS_AT, BAND_EVENT_COLS = 5, (1, 3), 13, 29, 32, 32, 45    # [confirmed: 0791:A841 `draw_setup_screen`]
 
 
 def band(sheet):
@@ -327,6 +328,61 @@ def band(sheet):
         cells = source.cells[row]
         for col, cell in enumerate([*cells[:60], *[cells[60]] * extra, *cells[60:]]):
             sheet.put(row, col, cell)
+    return sheet
+
+
+CLOCK_AT = (78, 84)                                            # the two digits' first cells, ten to the right of the original's 68 and 74
+# [confirmed: 0791:054C `draw_big_digits`, its `digit_segment` and `segment_place`] Three segments across, from the top; then the left ones, upper and lower, and the right.
+_ACROSS, _DOWN = (0, 2, 4), ((0, 0), (2, 0), (0, 4), (2, 4))
+_DIGIT_SEGMENTS = ("1011010111", "0011111011", "1011011010", "1000111011", "1010001010", "1111100111", "1101111111")
+
+
+def clock(left):
+    """[confirmed: 0791:054C] The cells of the minutes left, (row, column, code); none before the first minute."""
+    digits, cells = "" if left is None else str(max(0, int(left)))[-2:], {}
+    for at, digit in zip(CLOCK_AT[2 - len(digits):], digits):
+        for number, shown in enumerate(int(row[int(digit)]) for row in _DIGIT_SEGMENTS):
+            if shown and number < 3:
+                cells.update({(_ACROSS[number], at + 1 + i): 223 for i in range(4)})
+            elif shown:
+                row, col = _DOWN[number - 3]
+                cells[row, at + col], cells[row + 1, at + col] = 220, 219
+    return [(row, col, code) for (row, col), code in cells.items()]
+
+
+# -- S20, the statistics of a match -------------------------------------------------------------------------------------------
+# [confirmed: 0791:0106 `draw_match_summary`, `name_column`, `scorer_column`, `statistic_column`, `statistic_colour`; t156-119-halftime-board.png] The home side first. The
+# scorers' boxes keep the page's edges and what is between them its middle.
+STATISTICS_NAMES, STATISTICS_COUNTS, STATISTICS_SCORERS = (6, (26, 49)), (8, (41, 61)), (11, (1, 70))    # the row, the first cell; a count's last cell
+STATISTICS_INKS, STATISTICS_BARS, STATISTICS_MOTM, HALF_TIME = (2, 2, 2, 7, 7, 7, 4, 4, 4), ((18, 39), (19, 39)), (21, 47), (5, (13, 15))
+SCORER_ROWS, SCORER_MINUTE = 11, 18
+
+
+@lru_cache(maxsize=None)
+def statistics(quick=False, motm=False, half=False, keys=True):
+    """[confirmed: 0791:0106; t156-119-halftime-board.png, t156-192-fulltime-board.png, t156-270-quick-halftime.png] The match's statistics under its band; `quick`: *Quick result* in
+    their place; `motm`: the box of the man of the match in the title's; `half`: the score at half time; `keys`: the original's row of keys."""
+    source = Sheet(25, 80).unpack("match statistics")
+    if quick:
+        source.unpack("quick result")
+    elif motm:
+        source.unpack("man of the match")
+    sheet = band(Sheet())
+    for row in range(5, 24):
+        left, right = (19, 61) if row < 9 else (21, 59)
+        if row == 23:
+            left, right = 40, 40
+        cells = source.cells[row]
+        moved = [*cells[:left], *[cells[left - 1] if cells[left - 1][0] == 196 else EMPTY] * 5, *cells[left:right],
+                 *[cells[right] if cells[right][0] == 196 else EMPTY] * 5, *cells[right:]]
+        for col, cell in enumerate(moved):
+            sheet.put(row, col, cell)
+    if half:
+        sheet.unpack("half time")
+    if keys:
+        for col, cell in enumerate(Sheet(25, 80).unpack("any key").cells[24]):
+            if cell[0] != 32 or cell[1] >> 4:
+                sheet.put(24, col + (10 if col > 60 else 5), cell)
     return sheet
 
 
@@ -472,10 +528,15 @@ def web():
             "choose": choose().runs(), **{f"order{kicks}": choose(True, kicks).runs() for kicks in range(1, 12)},
             "team": team_card().runs(), "select": select().runs(), **{f"tactics{places}": tactics(places).runs() for places in PLACES},
             "fixtures": fixtures().runs(), **{f"results{int(banner)}{int(rolling)}": results(banner, rolling).runs() for banner in (False, True) for rolling in (False, True)},
-            "places": {"matches": [LIST_FIRST, [MATCH_LIT_AT, MATCH_LIT_COLS], MATCH_HOME, MATCH_V, MATCH_AWAY, MATCH_KIND, MATCH_SAID, MATCH_TICK],
+            "band": band(Sheet()).runs()[:BAND_ROWS],
+            **{f"statistics{int(quick)}{int(motm)}{int(half)}": statistics(quick, motm, half, False).runs() for quick, motm in ((False, False), (False, True), (True, False))
+               for half in (False, True)},
+            "places": {"clock": {digit: [[row, col, glyph(code)] for row, col, code in clock(digit)] for digit in range(100)},
+                       "statistics": [STATISTICS_NAMES, STATISTICS_COUNTS, STATISTICS_SCORERS, STATISTICS_INKS, STATISTICS_BARS, STATISTICS_MOTM, HALF_TIME, SCORER_ROWS, SCORER_MINUTE],
+                       "matches": [LIST_FIRST, [MATCH_LIT_AT, MATCH_LIT_COLS], MATCH_HOME, MATCH_V, MATCH_AWAY, MATCH_KIND, MATCH_SAID, MATCH_TICK],
                        "fixtures": [FIXTURES_HINT, FIXTURES_HEAD], "results": [RESULTS_TITLE_AT, RESULTS_SPEED], "countries": [LIST_ROW, LIST_AT, LIST_COLS, [LIST_ORDER[False], LIST_ORDER[True]]], "select": [SELECT_PLAYER, SELECT_LEVEL, SELECT_RANK, SELECT_SHIRT, SELECT_NAME],
                        "team": [TEAM_VALUES, TEAM_SHIRTS, [TEAM_TACTIC_ROWS, TEAM_TACTIC_AT, TEAM_TACTIC_COLS], [TEAM_SKILLS, TEAM_BAR_AT, TEAM_BAR_COLS],
-                                [TEAM_TRAITS, TEAM_TRAIT_AT, TEAM_TRAIT_COLS]], "bench": [BENCH_MODE, BENCH_LEFT], "choose": [ELEVEN_ROW, ORDER_ROW, ELEVEN_COUNTRY], "band": [BAND_NAMES, BAND_NAME_AT, BAND_SCORE_AT, BAND_KIND_AT], "card": [CARD_ROW, CARD_VALUES, CARD_MARKS, [CARD_SKILLS, CARD_SKILL_AT], [CARD_TACTICS, CARD_TACTIC_AT, CARD_TACTIC_COLS],
+                                [TEAM_TRAITS, TEAM_TRAIT_AT, TEAM_TRAIT_COLS]], "bench": [BENCH_MODE, BENCH_LEFT], "choose": [ELEVEN_ROW, ORDER_ROW, ELEVEN_COUNTRY], "band": [BAND_NAMES, BAND_NAME_AT, BAND_SCORE_AT, BAND_KIND_AT, BAND_EVENTS_AT, BAND_EVENT_COLS], "card": [CARD_ROW, CARD_VALUES, CARD_MARKS, [CARD_SKILLS, CARD_SKILL_AT], [CARD_TACTICS, CARD_TACTIC_AT, CARD_TACTIC_COLS],
                                 [CARD_TRAITS, CARD_TRAIT_AT, CARD_TRAIT_COLS]],
                        "strip": [STRIP_AT, STRIP_NAME, STRIP_CODE], "options": [DESK_OPTION_AT, DESK_OPTIONS], "banner": BANNER_AT,
                        **{f"banner{kind}": banner_places(kind) for kind in (1, "world")}}}

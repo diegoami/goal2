@@ -610,6 +610,53 @@ class MatchText:
         return not self.first.text()
 
 
+def kit_ink(kits, team):
+    """A side's colour on the sheets: its shirt's, of the sixteen. [confirmed: 0791:1073]"""
+    shirt = getattr(kits, "shirt", None)
+    return shirt[team] if shirt is not None else next((number for number, tone in enumerate(INK) if tone.lower() == kits.colour(team).lower()), 7)
+
+
+class PanelClock(PanelText):
+    """The minutes left in the original's large digits. [confirmed: 0791:054C]"""
+
+    def __init__(self, page):
+        super().__init__(page, 0, panels.CLOCK_AT[0], 0, 3)
+        self.left = None
+
+    def show_left(self, left):
+        self._set(left=left)
+
+    def digits(self):
+        return "" if self.left is None else str(self.left)
+
+    def cells(self):
+        return panels.clock(self.left)
+
+
+class MatchBand:
+    """What stands on the band over a match: the sides in their shirts' colours with their goals, the kind of match, the last three lines of the commentary and the
+    clock. [confirmed: 0791:A841 `draw_setup_screen`, 0791:0691 `draw_score`]"""
+
+    def __init__(self, page, names, kits, kind):
+        self.kits, home = kits, 1
+        self.names = [page.write(row, panels.BAND_NAME_AT, 15, kit_ink(kits, team)) for row, team in zip(panels.BAND_NAMES, (home, 1 - home))]
+        for text, team in zip(self.names, (home, 1 - home)):
+            text.setText(names[team].upper())
+        self.goals = [page.write(row, panels.BAND_SCORE_AT, 2, 0x70, right=True) for row in panels.BAND_NAMES]
+        self.kind = page.write(0, panels.BAND_KIND_AT, panels.BAND_EVENT_COLS - 1, 5)
+        self.kind.setText(kind.upper())
+        self.events = [page.write(row, panels.BAND_EVENTS_AT, panels.BAND_EVENT_COLS) for row in (1, 2, 3)]
+        self.clock = PanelClock(page)
+
+    def show(self, score, recent=(), left=None):
+        """`score`: by team; `recent`: (words, team or None), the newest last."""
+        for text, team in zip(self.goals, (1, 0)):
+            text.setText(score[team])
+        for text, (words, team) in zip(self.events, [*recent][-3:] + [("", None)] * 3):
+            text.setText(words, 12 if team is None else kit_ink(self.kits, team))
+        self.clock.show_left(left)
+
+
 def goals_ink(score):
     """The colour of a result: white for a win of the first side, magenta of the second, brown for a draw. [confirmed: 1771:76FA, `score_colour`]"""
     return 7 if score is None else 6 if score[0] == score[1] else 15 if score[0] > score[1] else 13

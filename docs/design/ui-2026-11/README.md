@@ -614,20 +614,11 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S20 Match board
 
 - **Purpose**: the statistics at half time and full time, and a saved match summary.
-- **Shows**: the score and half-time score, scorers and minutes, man of the match; corners, free kicks,
-  penalties, shots, on target, saves, fouls, bookings, red cards, possession, territory. After a quick result
-  a QUICK RESULT banner stands in place of the statistics, as in the original.
-- [designed: #673, T260] The corner and score share the top band. The statistics and all scorer names stay in
-  view, with one row for the summary question at the foot even on the dense board.
-- [confirmed: t156-270-quick-halftime.png and t156-310-quick-fulltime.png] The quick board uses two stacked
-  magenta stencil words in a centered panel. [designed: #674, T287] The score and scorer lists stay in their
-  board positions so players can scan them in either mode, even when the scorer lists use more rows.
-- [confirmed: t156-119-halftime-board.png, t156-192-fulltime-board.png] The watched half-time board names itself
-  with a small `MATCH` and `STATISTICS` line art, both in the card labels' brown, below the bars; at full time the
-  man of the match takes that place. [designed: #674, T288] The rebuild draws the title beside the corner, in the
-  rows where its full-time board shows the man of the match, because the dense scorer lists and the summary
-  question leave no rows under the bars. Every counter, both bars and every scorer row stay in view. The extra-time,
-  stop and pause boards carry the same title; the quick boards keep QUICK RESULT.
+- **Shows**: [designed: owner, 2026-12-26, #1241; T419; confirmed: 0791:0106, t156-119-halftime-board.png, t156-192-fulltime-board.png, t156-270-quick-halftime.png] the
+  original's page (`panels.statistics`), its scorers at the page's edges: over it the band of the match with the sides in their shirts' colours, the goals, the last lines of
+  the commentary and the minutes left; the score at half time; each side's scorers and minutes; the nine counters; possession and territory under their scale; *MATCH
+  STATISTICS*, or the man of the match at full time, or *QUICK RESULT* in place of the counters. A side's scorers are at most eleven, as the original keeps them; further
+  goals are counted on the last row. A saved summary has no commentary and no clock but the final whistle's. It supersedes T260, T287 and T288's own arrangements.
 - **Actions**: **Enter** (hit any key) continue, **Esc** bench. After a watched match, *exit* asks
   *save the match summary?* (**Y**/**N**) and a name of the player's choosing (S21's box).
 - [confirmed: opengoal2 98663526, `run_match` 0791:F1F6 and `pre_half_sequence` 0791:9A32; T401] The full-time board comes first, after **R**

@@ -10,6 +10,15 @@ EVENT_COUNTERS = {"bookings": "booking", "red_cards": "sending_off"}   # counted
 BAR_CELLS = 24   # [confirmed: 0791:006C] the bar's cells
 
 
+def player_line(state, word):
+    """The line a player stands in, which gives his name its colour, or None where the state does not say. [confirmed: 0791:1289 `player_name_colour`]"""
+    from goal2.game import roles
+    try:
+        return roles.role(state, state.players[word][6])[1]
+    except (AttributeError, IndexError, KeyError, TypeError):
+        return None                                            # a saved summary has the names alone
+
+
 def summary_bar(first, second):
     """[confirmed: 0791:006C, T123's port] The cells of team 1's colour among the bar's 24 (the rest are team 0's), from the
     statistic's two words: LOW16(second * 24) // the wrapped 16-bit sum (XOR DX,DX discards the product's high word);
@@ -51,7 +60,9 @@ def board(events, phase, quick, *, final_board=None, stop_board=None):
             counters[key] = None
     if full is not None:
         score = list(full["final_score"]) if phase == "full" else score
-    return {"score": score, "half_time": half, "scorers": scorers, "counters": counters,
+    # [T419] the last lines of the commentary, with the side each is about: the original's page has them over the statistics
+    recent = [[e["data"].get("text", ""), e["data"].get("team")] for e in events if e["kind"] == "commentary"][-3:]
+    return {"score": score, "half_time": half, "recent": recent, "scorers": scorers, "counters": counters,
             "bars": [list(b) for b in full["bars"]] if full is not None else None,
             # [confirmed: t156-310-quick-fulltime.png; finding F014 (A-MATCH-6): a quick result names no man of the match]
             "man_of_the_match": full["man_of_the_match"] if full is not None and not quick else None, "quick": quick}

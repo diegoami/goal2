@@ -189,6 +189,30 @@ class Captures(unittest.TestCase):
         box = [(row, col) for row in range(6) for col in range(66, 90) if not (row in (2, 3, 4) and col > 69)]
         self.assertEqual(differences("t156-229-tournament-finals.png", panels.tournament(1), box, lambda row, col: (row, col - 10)), [])
 
+    def test_the_match_statistics(self):
+        """[T419] The page's frames and words, its sides at the page's edges; the clock's digits."""
+        def split(row):
+            return (19, 61) if row < 9 else (21, 59) if row < 23 else (40, 40)
+
+        def shift(row, col):                             # the sheet's cell in the capture
+            left, right = split(row)
+            return row, col - (0 if col < left else 5 if col < right + 5 else 10)
+
+        def places(quick, motm):
+            for row in range(5, 24):
+                left, right = split(row)
+                for col in range(80):
+                    live = (row == 6 and (20 <= col < 37 or 43 <= col < 60) or 11 <= row < 22 and (col < 20 or col >= 59) or not quick and
+                            (8 <= row < 17 and col in (34, 35, 36, 54, 55, 56) or row in (18, 19) and 34 <= col < 58 or motm and row == 21 and 42 <= col < 58))
+                    if not live and (row > 5 or col > 18):
+                        yield row, col + (0 if col < left else 5 if col < right else 10)
+        for name, quick, motm in (("t156-119-halftime-board.png", False, False), ("t156-192-fulltime-board.png", False, True), ("t156-270-quick-halftime.png", True, False)):
+            self.assertEqual(differences(name, panels.statistics(quick, motm), list(places(quick, motm)), shift), [], name)
+        clock = {(row, col): code for row, col, code in panels.clock(45)}
+        self.assertEqual((clock[0, 78], clock[1, 78], clock[2, 79], clock[2, 88]), (220, 219, 223, 220))
+        self.assertEqual(panels.clock(None), [])
+        self.assertTrue(all(col >= 84 for _, col, _ in panels.clock(7)))
+
     def test_the_history(self):
         """[T417] The boxes, their headings, the rules between the columns and the title, whole."""
         written = {(row, end - i) for row in range(2, 6) for end in (37, 41, 45, 49, 53, 57) for i in range(3)} | {(row, end - i) for row in (3, 5) for end in (65, 69, 73, 77) for i in range(3)}
