@@ -213,6 +213,23 @@ class Captures(unittest.TestCase):
         self.assertEqual(panels.clock(None), [])
         self.assertTrue(all(col >= 84 for _, col, _ in panels.clock(7)))
 
+    def test_the_match_menu(self):
+        """[T420] The page's frames and words; the elevens at the page's edges, the choices in its middle."""
+        def split(row):
+            return (27, 53) if row < 9 else (18, 62) if row < 24 else (20, 64)
+
+        def shift(row, col):
+            left, right = split(row)
+            return row, col - (0 if col < left else 5 if col < right + 5 else 10)
+
+        boxes = {(row + 1, col + i) for row, col, cols in (*panels.MENU_TACTICS, *panels.MENU_PLAYERS, panels.MENU_TOURNAMENT, panels.MENU_STATISTICS, panels.MENU_PLAY)
+                 for i in range(1, cols - 1)}
+        live = boxes | {(row, col) for row in range(12, 23) for col in (*range(2, 14), 15, *range(75, 87), 88)} | {(10, col) for col in (*range(4, 13), *range(77, 86))}
+        live |= {(7, col) for col in (*range(9, 25), *range(64, 80))} | {(6, col) for col in range(42, 57)} | {(24, col) for col in range(65, 68)}
+        added = {(row, left + i) for row in range(5, 25) for left, right in [split(row)] for i in (*range(5), *range(right - left + 5, right - left + 10))}
+        places = [(row, col) for row in range(5, 25) for col in range(90) if (row, col) not in live | added]
+        self.assertEqual(differences("t156-042-match-menu.png", panels.match_menu(), places, shift), [])
+
     def test_the_history(self):
         """[T417] The boxes, their headings, the rules between the columns and the title, whole."""
         written = {(row, end - i) for row in range(2, 6) for end in (37, 41, 45, 49, 53, 57) for i in range(3)} | {(row, end - i) for row in (3, 5) for end in (65, 69, 73, 77) for i in range(3)}

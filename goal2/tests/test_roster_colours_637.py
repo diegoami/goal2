@@ -44,28 +44,22 @@ class RosterColour(unittest.TestCase):
         finally:strip.close();strip.deleteLater();self.app.processEvents()
 
     def test_match_menu_eleven_colours_the_full_names(self):
-        from goal2.ui.s15_match_menu import MenuScreen
-        from goal2.ui.squad_card import Row
+        """[T420] On the menu's own cells: the name and the letter in the line's colour, an injured man's name red."""
+        from goal2.ui import panels
+        from goal2.ui.panel_parts import PanelPage
+        from goal2.ui.s15_match_menu import INJURED_INK, Elevens
         lines=('goalkeeper','defence','midfield','attack')
-        names=['']*129;names[7]='TEST'
-        state=SimpleNamespace(managed_country=4)
-        model=SimpleNamespace(state=state,goaldat=SimpleNamespace(country_names=names))
-        menu=SimpleNamespace(model=model,day=SimpleNamespace(bench=None),phase='before',away_country=7,lineups={},
-                             lineup_words={},lineup_rows={},lineup_headings={},formation_labels={},
-                             SIDE_COLS=MenuScreen.SIDE_COLS,SIDE_ROWS=MenuScreen.SIDE_ROWS)
-        cards={i:{'role':str(i),'line':lines[(i-1)%4],'full_name':'NAME '+lines[(i-1)%4].upper()} for i in range(1,12)}
-        with patch('goal2.game.country_card.card',return_value={'players':list(cards),'formation':'4-4-2'}),patch('goal2.game.player_card.card',side_effect=lambda state,word,data,**_:cards[word]):
-            frame,_=MenuScreen._lineup(menu,7)
-            texts=menu.lineups[7][1]
-        frame.setStyleSheet(theme.stylesheet());frame.resize(300,650);frame.show();self.app.processEvents()
-        try:
-            rows=frame.findChildren(Row)
-            self.assertEqual(len(rows),11)
-            self.assertEqual(len(texts),11)
-            for row,card in zip(rows,cards.values()):
-                image=row.cells[1].grab().toImage();wanted=QColor(LINE_COLOUR[card['line']]).rgba()
-                pixels=sum(image.pixel(x,y)==wanted for x in range(image.width()) for y in range(image.height()))
-                with self.subTest(line=card['line']):self.assertGreater(pixels,10)
-        finally:frame.close();frame.deleteLater();self.app.processEvents()
+        page=PanelPage(panels.match_menu())
+        elevens=Elevens(page)
+        players=[(str(i%10),lines[i%4],'N '+lines[i%4].upper(),i==5) for i in range(11)]
+        for side,(first,code) in enumerate(((2,15),(75,88))):
+            elevens.show(side,'TEST',14,'4-4-2',players)
+            cells=page.picture_cells()
+            for i,(letter,line,name,injured) in enumerate(players):
+                row=cells[12+i]
+                self.assertEqual(''.join(panels.glyph(c) for c,_ in row[first:first+len(name)]),name)
+                self.assertEqual(row[first][1],INJURED_INK if injured else panels.LINE_INK[line])
+                self.assertEqual((panels.glyph(row[code][0]),row[code][1]),(letter,panels.LINE_INK[line]))
+        page.deleteLater()
 
 if __name__=='__main__':unittest.main()

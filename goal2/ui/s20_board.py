@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 
-from goal2.game.match_board import BAR_CELLS, COUNTERS, EVENT_COUNTERS, board, player_line, summary_bar  # noqa: F401
+from goal2.game.match_board import BAR_CELLS, COUNTERS, EVENT_COUNTERS, LEFT, board, player_line, summary_bar  # noqa: F401
 from goal2.ui import panels
 from goal2.ui.panel_parts import FootNote, MatchBand, PanelPage, kit_ink
 from goal2.ui.pitch import HOME
@@ -44,8 +44,6 @@ from goal2.ui.squad_card import full_name
 TIMES = {"half": "HALF TIME", "extra": "EXTRA TIME", "full": "FULL TIME",
          # [designed: S15 offers *match stats* at a substitution stop and a pause too; S15's own words]
          "stop": "MATCH STOPPED", "pause": "PAUSED"}
-# The minutes left at a stop whose match says nothing of them (a summary saved before T419). [confirmed: t156-119-halftime-board.png, t156-192-fulltime-board.png]
-LEFT = {"half": 45, "extra": 30, "full": 0}
 NOTE_ROW = 25
 
 

@@ -10,6 +10,10 @@ EVENT_COUNTERS = {"bookings": "booking", "red_cards": "sending_off"}   # counted
 BAR_CELLS = 24   # [confirmed: 0791:006C] the bar's cells
 
 
+# The minutes left at a stop whose match says nothing of them. [confirmed: t156-119-halftime-board.png, t156-192-fulltime-board.png]
+LEFT = {"half": 45, "extra": 30, "full": 0}
+
+
 def player_line(state, word):
     """The line a player stands in, which gives his name its colour, or None where the state does not say. [confirmed: 0791:1289 `player_name_colour`]"""
     from goal2.game import roles
@@ -17,6 +21,16 @@ def player_line(state, word):
         return roles.role(state, state.players[word][6])[1]
     except (AttributeError, IndexError, KeyError, TypeError):
         return None                                            # a saved summary has the names alone
+
+
+def recent_lines(events):
+    """[T419] The last lines of the commentary, [words, the side each is about]: the original's pages have them in the band over a match."""
+    return [[e["data"].get("text", ""), e["data"].get("team")] for e in events if e["kind"] == "commentary"][-3:]
+
+
+def moment(controller):
+    """[T420] What the band over a match says while it waits: the last lines of the commentary, and the minutes left or None."""
+    return recent_lines(controller.shown()), (getattr(controller.display, "frame", None) or {}).get("remaining")
 
 
 def summary_bar(first, second):
@@ -60,9 +74,7 @@ def board(events, phase, quick, *, final_board=None, stop_board=None):
             counters[key] = None
     if full is not None:
         score = list(full["final_score"]) if phase == "full" else score
-    # [T419] the last lines of the commentary, with the side each is about: the original's page has them over the statistics
-    recent = [[e["data"].get("text", ""), e["data"].get("team")] for e in events if e["kind"] == "commentary"][-3:]
-    return {"score": score, "half_time": half, "recent": recent, "scorers": scorers, "counters": counters,
+    return {"score": score, "half_time": half, "recent": recent_lines(events), "scorers": scorers, "counters": counters,
             "bars": [list(b) for b in full["bars"]] if full is not None else None,
             # [confirmed: t156-310-quick-fulltime.png; finding F014 (A-MATCH-6): a quick result names no man of the match]
             "man_of_the_match": full["man_of_the_match"] if full is not None and not quick else None, "quick": quick}

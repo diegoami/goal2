@@ -19,7 +19,7 @@ PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190
           "assistant": 0x58E6, "pool strip": 0x454C, "players": 0x5A1A, "tactics and substitutions": 0x1704, "substitutions left": 0x47CC, "in the match": 0x6192, "clock": 0x613E, "match corner": 0x5796,
           "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A, "select your country": 0x14F4, "fixtures": 0x20AC, "latest results": 0x5C0C, "results": 0x142A, "history": 0x3BD8, "group": 0x351E, "displays": 0x2D7A, "continents": 0x2C68, "select group": 0x2D5A,
           "select display": 0x2E36, "championship results": 0x2E0C, "world cup results": 0x2DE4, "top scorers": 0x1766, "winners": 0x2C02, "semi-finals": 0x3308, "last sixteen": 0x2EF4,
-          "match statistics": 0x414A, "any key": 0x276E, "quick result": 0x1B58, "man of the match": 0x14C8, "half time": 0x5B10}
+          "match statistics": 0x414A, "any key": 0x276E, "quick result": 0x1B58, "man of the match": 0x14C8, "half time": 0x5B10, "match menu": 0x534A, "replays": 0x2598, "watch": 0x3A36}
 CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
 COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
 EMPTY = (32, 7)
@@ -386,6 +386,59 @@ def statistics(quick=False, motm=False, half=False, keys=True):
     return sheet
 
 
+# -- S15, the menu of a match ---------------------------------------------------------------------------------------------------
+# [confirmed: 0791:A75D `draw_match_lineups`, 0791:ED8A `in_match_menu`, `line_up_column`, `line_up_player_column`, `menu_item_row`; t156-042-match-menu.png] The elevens keep
+# the page's edges, the choices its middle. The home side first.
+MENU_NAMES, MENU_FORMATIONS, MENU_ELEVENS, MENU_CODE = (7, (10, 65)), (10, (11, 84)), (12, (2, 75)), 13     # the row, the first cell; a formation's last cell
+MENU_LOCATION, MENU_REPLAYS = (6, 42), (24, 65)
+MENU_TACTICS, MENU_PLAYERS = ((9, 26, 16), (9, 48, 16)), ((11, 29, 11), (11, 50, 11))                    # the boxes: the row of the top, the first cell, the cells
+MENU_TOURNAMENT, MENU_STATISTICS, MENU_PLAY = (14, 38, 14), (16, 38, 14), (18, 41, 8)
+MENU_YES, MENU_NO = (14, 38, 7), (14, 46, 6)
+
+
+@lru_cache(maxsize=None)
+def match_menu(kind="play", side=None, stats=True):
+    """[confirmed: 0791:A75D, 0791:ED8A, 0791:E80D; t156-042-match-menu.png, match-menu-fulltime.png] The two elevens with what can be done, without the words of the choices, which
+    can be lit. `kind`: "play"; "watch", the question whether to watch over the choices; "saved" [designed: T181], a saved goal's, whose two choices take the
+    middle box. `side`: the web app's page, with the choices of that side alone (0 the home side) and without the tournament; `stats`: with the statistics' box."""
+    source = Sheet(25, 80).unpack("match menu").unpack("replays")
+    if kind == "watch":
+        source.unpack("watch")
+    sheet = band(Sheet())
+    for row in range(5, 25):
+        left, right = (27, 53) if row < 9 else (18, 62) if row < 24 else (20, 64)
+        cells, line = source.cells[row], row in (7, 24)                 # the frame round both elevens goes on over the added cells
+        moved = [*cells[:left], *[(196, 8) if line else EMPTY] * 5, *cells[left:right], *[(196, 8) if line else EMPTY] * 5, *cells[right:]]
+        for col, cell in enumerate(moved):
+            sheet.put(row, col, cell)
+    boxes = [*MENU_TACTICS, *MENU_PLAYERS] if kind != "watch" else []
+    for row, col, cols in [*boxes, *([MENU_TOURNAMENT, MENU_STATISTICS, MENU_PLAY] if boxes else [])]:
+        sheet.clear(row + 1, col + 1, cols - 2)
+    if side is not None and kind == "play":
+        for row in range(9, 14):
+            sheet.clear(row, (46, 26)[side], 18)
+        for row in range(14, 18):
+            sheet.clear(row, 38, 14)
+        if stats:
+            sheet.write(16, 38, [218, *[196] * 12, 191], 3)
+            sheet.put(17, 38, (179, 3))
+            sheet.put(17, 51, (179, 3))
+        else:
+            sheet.write(18, 38, [32, 32, 32, 218, *[196] * 6, 191, 32, 32, 32], 3)
+    if kind == "saved" or side is not None and kind == "play":
+        sheet.clear(15, 31, 2)                                          # ↑↓ alone choose
+    if kind == "saved":
+        for row in range(9, 14):
+            sheet.clear(row, 26, 18)
+            sheet.clear(row, 46, 18)
+        sheet.write(18, 41, [196] * 8, 3)
+        sheet.clear(6, 33, 9)                                           # no place is saved, and Ins does nothing here
+        sheet.write(24, 25, [196] * 44, 8)
+        for row in (19, 20):
+            sheet.clear(row, 41, 8)
+    return sheet
+
+
 # -- S16, a player chosen -------------------------------------------------------------------------------------------------------
 ELEVEN_ROW, ORDER_ROW, ELEVEN_COUNTRY = 7, 13, (22, 74)       # the first man's row; the first kick's; the country's box under the eleven
 
@@ -531,7 +584,11 @@ def web():
             "band": band(Sheet()).runs()[:BAND_ROWS],
             **{f"statistics{int(quick)}{int(motm)}{int(half)}": statistics(quick, motm, half, False).runs() for quick, motm in ((False, False), (False, True), (True, False))
                for half in (False, True)},
-            "places": {"clock": {digit: [[row, col, glyph(code)] for row, col, code in clock(digit)] for digit in range(100)},
+            **{f"menu {name}": match_menu(kind, side, stats).runs() for name, kind, side, stats in (("watch", "watch", 0, True), ("saved", "saved", None, True),
+               *((f"{side}{int(stats)}", "play", side, stats) for side in (0, 1) for stats in (False, True)))},
+            "places": {"menu": [MENU_NAMES, MENU_FORMATIONS, MENU_ELEVENS, MENU_CODE, MENU_LOCATION, MENU_REPLAYS],
+                       "menu boxes": {"tactics": MENU_TACTICS, "players": MENU_PLAYERS, "tournament": MENU_TOURNAMENT, "stats": MENU_STATISTICS, "play": MENU_PLAY, "yes": MENU_YES, "no": MENU_NO},
+                       "clock": {digit: [[row, col, glyph(code)] for row, col, code in clock(digit)] for digit in range(100)},
                        "statistics": [STATISTICS_NAMES, STATISTICS_COUNTS, STATISTICS_SCORERS, STATISTICS_INKS, STATISTICS_BARS, STATISTICS_MOTM, HALF_TIME, SCORER_ROWS, SCORER_MINUTE],
                        "matches": [LIST_FIRST, [MATCH_LIT_AT, MATCH_LIT_COLS], MATCH_HOME, MATCH_V, MATCH_AWAY, MATCH_KIND, MATCH_SAID, MATCH_TICK],
                        "fixtures": [FIXTURES_HINT, FIXTURES_HEAD], "results": [RESULTS_TITLE_AT, RESULTS_SPEED], "countries": [LIST_ROW, LIST_AT, LIST_COLS, [LIST_ORDER[False], LIST_ORDER[True]]], "select": [SELECT_PLAYER, SELECT_LEVEL, SELECT_RANK, SELECT_SHIRT, SELECT_NAME],

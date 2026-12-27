@@ -149,7 +149,7 @@ class Acknowledgement(unittest.TestCase):
         key(self.window,Qt.Key.Key_Escape)
         self.assertIs(self.window.current(),self.menu)
         self.assertNotEqual(self.menu.lineups[self.model.state.managed_country],before)
-        self.assertNotIn('substitution opportunity',self.menu.situation.text().lower())
+        self.assertNotIn('substitution opportunity',self.menu.situation.lower())
         self.assertNotIn('substitution opportunity',self.bench.context.text().lower())
         self.assertNotIn('substitution opportunity',self.pitch.request_badge.text().lower())
     def test_returned_menu_shows_the_acknowledged_current_xi(self):
@@ -157,7 +157,7 @@ class Acknowledgement(unittest.TestCase):
         before=copy.deepcopy(self.menu.lineups[country])
         self.pair();self.deliver();self.window.pop();self.app.processEvents()
         self.assertNotEqual(self.menu.lineups[country],before)
-        self.assertEqual(self.menu.formation_labels[country].text(), f"formation {self.menu.lineups[country][0]}")
+        self.assertEqual(self.menu.elevens.sides[int(country != self.menu.home_country)].formation.text(), self.menu.lineups[country][0])
 
     def test_refusal_or_pending_edit_does_not_clear_an_offered_opportunity(self):
         self.pair()

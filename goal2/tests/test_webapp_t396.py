@@ -417,7 +417,7 @@ class Browser(unittest.TestCase):
     def test_before_the_match(self):
         seen = self.seen
         self.assertIn("your match is next", seen["results"])
-        self.assertIn("before kick-off", seen["menu"])
+        self.assertIn("Next: choose your captain, then kick-off", seen["menu"])
         self.assertIn("Choose your captain to kick off", seen["captain"])
 
     def test_the_pitch_plays_and_takes_the_keys(self):
