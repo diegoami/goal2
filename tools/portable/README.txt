@@ -1,4 +1,4 @@
-goal2 0.2.0 for Windows
+goal2 0.3.0 for Windows
 =======================
 
 What goal2 is
@@ -58,8 +58,8 @@ Known limits
   tune plays when GOAL.EXE is there.
 - Squads have twenty or twenty-two places; two to six managers in one
   game is not offered yet.
-- If you are upgrading from 0.1, start a new career. Your old save files stay in
-  the saves folder.
+- Careers of 0.2 go on in 0.3. If you are upgrading from 0.1, start a new career;
+  your old save files stay in the saves folder.
 - Windows only, 64-bit.
 - Please report what goes wrong at https://github.com/diegoami/goal2/issues
 

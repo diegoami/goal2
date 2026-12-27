@@ -55,6 +55,7 @@ on GitHub, not in these files (CLAUDE.md rule 9). [designed: owner, 2026-11-27]
 - [watched-jobs.md](watched-jobs.md): the process bridge both windows' matches run through.
 - [releases/v0.1.0.md](releases/v0.1.0.md): the v0.1 release notes.
 - [releases/v0.2.0.md](releases/v0.2.0.md): the v0.2 release notes.
+- [releases/v0.3.0.md](releases/v0.3.0.md): the v0.3 release notes (a draft until the milestone review and the owner's playtest).
 
 ## History
 
