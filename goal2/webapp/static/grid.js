@@ -171,24 +171,3 @@ export function stencil(parent, words, col, row, cols, rows, colour) {
   }
 }
 
-// -- the parts of the squad and the team screens (goal2/ui/cell_parts.py, goal2/ui/country_parts.py; T395) --------
-/** The rule between the eleven and a bench that has no row to spare. */
-const divider = (box, cols) => { Object.assign(put(box, "i", 0, 12, cols, 1).style, { height: "1px", background: "var(--frame-dark)" }); };
-
-/** The list at the right, 20 cells wide: the eleven, then the bench under a gap, or under a rule when the list is longer than twenty; or a page of the
-    pool. `rows`: [name, code, line], null for an empty place; `choose(i)` answers a click. */
-export function roster(label, rows, { row = 0, current = -1, squad = true, marks = [], choose } = {}) {
-  const gap = squad && rows.length === 20 ? 1 : 0, box = frame(page, label.toLowerCase(), 70, row, 20, 1 + rows.length + gap);
-  Object.assign(put(box, "i", 17, 0.5, 1, rows.length + gap + 0.5).style, { width: "2px", background: "var(--frame-dark)" });
-  if (squad && !gap) divider(box, 20);
-  rows.forEach((player, i) => {
-    const line = put(box, "button", 0.125, 1 + i + (i > 10 ? gap : 0), 19.75, 1, i === current ? "on" : player?.[2] ?? "");
-    line.tabIndex = -1;
-    line.dataset.row = i;
-    text(line, player?.[0] ?? "Empty place", "cut", 0.875, 0, 16);
-    if (player) text(line, player[1], "", 17.875, 0);
-    if (marks[i]) text(line, marks[i], "", 0, 0);
-    if (choose) line.onclick = () => choose(i);
-  });
-  return box;
-}

@@ -19,7 +19,7 @@ PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190
           "assistant": 0x58E6, "pool strip": 0x454C, "players": 0x5A1A, "tactics and substitutions": 0x1704, "substitutions left": 0x47CC, "in the match": 0x6192, "clock": 0x613E, "match corner": 0x5796,
           "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A, "select your country": 0x14F4, "fixtures": 0x20AC, "latest results": 0x5C0C, "results": 0x142A, "history": 0x3BD8, "group": 0x351E, "displays": 0x2D7A, "continents": 0x2C68, "select group": 0x2D5A,
           "select display": 0x2E36, "championship results": 0x2E0C, "world cup results": 0x2DE4, "top scorers": 0x1766, "winners": 0x2C02, "semi-finals": 0x3308, "last sixteen": 0x2EF4,
-          "match statistics": 0x414A, "any key": 0x276E, "quick result": 0x1B58, "man of the match": 0x14C8, "half time": 0x5B10, "match menu": 0x534A, "replays": 0x2598, "watch": 0x3A36, "news": 0x4ED8, "hit any key": 0x14A6}
+          "match statistics": 0x414A, "any key": 0x276E, "quick result": 0x1B58, "man of the match": 0x14C8, "half time": 0x5B10, "match menu": 0x534A, "replays": 0x2598, "watch": 0x3A36, "news": 0x4ED8, "hit any key": 0x14A6, "opponents": 0x23CC}
 CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
 COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
 EMPTY = (32, 7)
@@ -611,7 +611,7 @@ def web():
             "choose": choose().runs(), **{f"order{kicks}": choose(True, kicks).runs() for kicks in range(1, 12)},
             "team": team_card().runs(), "select": select().runs(), **{f"tactics{places}": tactics(places).runs() for places in PLACES},
             "fixtures": fixtures().runs(), **{f"results{int(banner)}{int(rolling)}": results(banner, rolling).runs() for banner in (False, True) for rolling in (False, True)},
-            "news": news().runs(), "band": band(Sheet()).runs()[:BAND_ROWS],
+            "opponents": countries("opponents").runs(), "news": news().runs(), "band": band(Sheet()).runs()[:BAND_ROWS],
             **{f"statistics{int(quick)}{int(motm)}{int(half)}": statistics(quick, motm, half, False).runs() for quick, motm in ((False, False), (False, True), (True, False))
                for half in (False, True)},
             **{f"menu {name}": match_menu(kind, side, stats).runs() for name, kind, side, stats in (("watch", "watch", 0, True), ("saved", "saved", None, True),

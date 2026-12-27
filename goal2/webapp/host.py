@@ -38,7 +38,7 @@ def team_page(image, country, opponent):
 
 class Host:
     REQUESTS = ("load", "opening", "browse", "card", "start", "desk", "squad", "position", "own_tactic", "pick", "move", "fill", "assistant",
-                "team", "team_tactic", "fixtures", "watch", "friendly", "opponents", "save", "not_kept", "open", "close",
+                "team", "team_tactic", "fixtures", "watch", "friendly", "opponents", "opponent", "save", "not_kept", "open", "close",
                 "round", "menu", "kick_off", "play", "answer", "finish", "leave", "record")
 
     DURING = ("kick_off", "play", "answer", "finish", "leave", "load", "record")       # what the page may ask while a round is played
@@ -109,13 +109,17 @@ class Host:
 
     def browse(self, year, now):
         """S04's list for the clock's `year`: both orders and the shirts. `now` is the page's local time, ISO, the career's clock."""
-        from goal2.desktop.native_countries import GROUP, native_countries, ordered
         from goal2.game import native_new_game
-        from goal2.game.difficulty import level
-        from goal2.ui.panels import CONTINENT_COLOUR
         self.clock = native_new_game.clock(self._start_year(year), datetime.datetime.fromisoformat(now))
         self.worlds = {}
-        image = self._world(None)
+        return self._ranking(self._world(None))
+
+    @staticmethod
+    def _ranking(image):
+        """The 128 countries of a world, and their order by continent and in the world."""
+        from goal2.desktop.native_countries import GROUP, native_countries, ordered
+        from goal2.game.difficulty import level
+        from goal2.ui.panels import CONTINENT_COLOUR
         rows = native_countries(image)
         shirts = [image.rd(SHIRTS + 3 * row[0], 1) for row in rows]
         return {"group": GROUP, "countries": [dict(number=row[0], name=row[1], world=row[2], continental=row[4], shirt=shirt,
@@ -126,9 +130,13 @@ class Host:
     def card(self, country):
         """The country card's fields and the career's first match with that country."""
         from goal2.desktop.native_countries import native_first_match
+        image = self._world(country)
+        return dict(self._team_card(image, country), first=native_first_match(image, country))
+
+    @staticmethod
+    def _team_card(image, country):
         from goal2.desktop.native_team_info import read_card
         from goal2.game.country_card import CODE_LINE, characteristic_view
-        image = self._world(country)
         card = read_card(image, country)
         traits = card["characteristics"]
         return {"name": card["name"], "status": card["status"], "skill": card["skill"] or "", "manager": card["manager"],
@@ -139,8 +147,7 @@ class Host:
                 "team_tactics": card["team_tactics"], "player_defaults": card["player_defaults"],
                 "averages": [[row["field"], row["text"]] for row in traits["numbers"]],
                 "characteristics": [[row["field"], cells] for row, cells in
-                                    zip(traits["descriptors"], characteristic_view(traits["descriptors"]))],
-                "first": native_first_match(image, country)}
+                                    zip(traits["descriptors"], characteristic_view(traits["descriptors"]))]}
 
     def start(self, country, name):
         """A career: the native new game with the player's country and name at the browser's clock; the news it opens with."""
@@ -344,8 +351,16 @@ class Host:
         return self.fixtures(FRIENDLY_SAID[outcome])
 
     def opponents(self):
-        self._campaign()
-        return {"countries": self.career.friendly_opponents()}
+        """The list a new opponent is picked from, and the player's own country, which cannot be picked. [confirmed: 1771:26B9, purpose 4; T424]"""
+        from goal2.engine.original_match.image import Image
+        image = Image.from_state(self._campaign().state, self.tables)
+        own, = image.managed_countries()
+        return {**self._ranking(image), "own": own}
+
+    def opponent(self, country):
+        """The card of a country on that list."""
+        from goal2.engine.original_match.image import Image
+        return self._team_card(Image.from_state(self._campaign().state, self.tables), country)
 
     # -- the round (S14 to S20) ------------------------------------------------------------------------------------------
     def _round(self, work):

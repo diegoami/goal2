@@ -1,10 +1,10 @@
 // [designed: T393, T395, #1130] The screens of an open career: the desk (S06), the fixture list (S11) and saving (S21), drawn as goal2/ui draws them. host.py makes every change; what a list may do comes from it.
-import { COLS, banner, dos, frame, named, page, panels, put, sheet, squadStrip, text } from "./grid.js";
+import { COLS, banner, countryList, dos, named, page, panels, put, sheet, squadStrip, text } from "./grid.js";
 import { goals } from "./goals.js";
 import { playRound } from "./match.js";
-import { downloadLink, matchRow, over, question, say, upDown } from "./parts.js";
+import { downloadLink, matchRow, over, question, say, teamCard, upDown } from "./parts.js";
 import { squad, tactics } from "./team.js";
-import { HANG_ON, ask, busy, enter, key, savedGames, show, store, unsaved } from "./shell.js";
+import { HANG_ON, ask, broken, busy, enter, key, savedGames, show, store, unsaved } from "./shell.js";
 
 const LATER = "This part of the web app is still to come. The desktop app has it.";
 
@@ -74,7 +74,7 @@ async function fixtures(back) {
     const row = view.rows[on];
     if (!row.own) return change("watch", { fixture: row.number });
     if (row.kind === 1) return change("friendly", { fixture: row.number });
-    if (row.kind === 0) return busy(async () => opponents((await ask("opponents")).countries, opponent => change("friendly", { fixture: row.number, opponent }), draw));
+    if (row.kind === 0) return busy(async () => opponents(await ask("opponents"), opponent => change("friendly", { fixture: row.number, opponent }), draw));
     view.said = row.answer; draw();
   }
   function draw() {
@@ -96,21 +96,33 @@ async function fixtures(back) {
   draw();
 }
 
-/** S11a: the country of a rearranged friendly. */
-function opponents(countries, chosen, back, on = 0) {
-  const go = i => opponents(countries, chosen, back, Math.max(0, Math.min(countries.length - 1, i))), pick = () => chosen(countries[on][0]);
-  show("opponents", () => {
-    const box = frame(page, "rearrange the friendly: pick the opponent", 0, 2, COLS, VISIBLE + 1);
-    window_(countries, on).forEach(([n, [number, name]], i) => {
-      const line = put(box, "button", 0.125, 1 + i, COLS - 0.25, 1, n === on ? "on" : "bright", name);
-      line.tabIndex = -1;
-      line.dataset.country = number;
-      line.onclick = () => n === on ? pick() : go(n);
+/** S11a: the country of a rearranged friendly, on the original's page. [designed: owner, 2026-12-26, #1241; T424; confirmed: 1771:26B9, purpose 4] */
+function opponents(list, chosen, back) {
+  const byNumber = new Map(list.countries.map(country => [country.number, country])), cards = new Map();
+  let continental = true, order = list.by_continent, index = order.indexOf(list.own), note = "", timer;
+  const go = to => () => { index = Math.max(0, Math.min(order.length - 1, to())); note = ""; draw(); }, move = by => go(() => index + by);
+  const other = () => { const number = order[index]; continental = !continental; order = continental ? list.by_continent : list.by_world; index = order.indexOf(number); draw(); };
+  const pick = () => { if (order[index] !== list.own) return chosen(order[index]); note = "Your own country cannot be its own opponent."; draw(); };
+  function card(number) {
+    const known = cards.get(number);
+    if (known) return teamCard({ ...known, country: known.name, tactics: [...known.team_tactics, ...known.player_defaults].map(([one, word]) => ({ name: one, word })) }, { own: number === list.own });
+    text(page, `${byNumber.get(number).name}…`, "", 1, 7);
+    clearTimeout(timer);
+    timer = setTimeout(() => ask("opponent", { country: number }).then(answer => { cards.set(number, answer); if (page.dataset.screen === "opponents" && order[index] === number) draw(); }, broken), 120);
+  }
+  function draw() {
+    const from = Math.floor(index / list.group) * list.group, seen = order.slice(from, from + list.group).map(number => byNumber.get(number));
+    show("opponents", () => {
+      sheet(page, "opponents");
+      countryList(page, seen.map(country => [country.name, country.number === list.own ? 15 : country.colour]), { on: index - from, continental, choose: i => { if (from + i === index) pick(); else go(() => from + i)(); } });
+      text(page, `${from + 1}–${from + list.group} of ${order.length}`, "", panels.places.countries[1], 24);
+      if (note) say(note, "value", 0, 25, panels.places.strip[0] - 1, 1);
+      card(order[index]);
+      return [key("ArrowUp", "", "", move(-1)), key("ArrowDown", "", "", move(1)), key(["ArrowLeft", "PageUp"], "", "", move(-list.group)), key(["ArrowRight", "PageDown"], "", "", move(list.group)), key("Home", "", "", go(() => 0)), key("End", "", "", go(() => order.length - 1)),
+        key([], "↑↓←→", "country"), key("Insert", "Ins", "world / continental rank", other), key("Escape", "Esc", "fixture list", back), enter("Pick", pick)];
     });
-    text(page, `${on + 1} of ${countries.length}`, "", 0, VISIBLE + 4);
-    return [...upDown(on, countries.length, go), key("PageUp", "", "", () => go(on - VISIBLE)), key("PageDown", "", "", () => go(on + VISIBLE)), key("Home", "", "", () => go(0)), key("End", "", "", () => go(countries.length - 1)),
-      key([], "↑↓", "scroll"), key("Escape", "Esc", "fixture list", back), enter("Pick", pick)];
-  });
+  }
+  draw();
 }
 
 // -- S21 ---------------------------------------------------------------------------------------------------------
