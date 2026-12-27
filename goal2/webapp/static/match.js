@@ -1,6 +1,6 @@
 // [designed: T396, #1130] The screens of a match day: the round's results (S14), the match menu (S15), a player chosen (S16), the pitch (S17) with
 // its stops (S18), the bench (S19) and the board (S20), drawn as goal2/ui draws them. match.py plays the round; the page only paces what it shows.
-import { COLS, H, W, banner, corner, dos, frame, named, page, panels, put, rule, runs, sheet, squadStrip, stencil, text } from "./grid.js";
+import { COLS, banner, dos, frame, named, page, panels, put, runs, sheet, squadStrip, text } from "./grid.js";
 import { ask, broken, busy, enter, key, prefer, settings, show } from "./shell.js";
 import { ACTION_REPLAY, REPLAY, SAVE_GOAL, SHOWN, nameGoal, reel } from "./goals.js";
 import { heard, whistle } from "./sound.js";
@@ -59,28 +59,21 @@ function results({ after, settled = [], match, rows }, on) {
   draw();
 }
 
-// -- the band over S15 and S17 --------------------------------------------------------------------------------------
-/** [confirmed: t156-045-kick-off.png] The two sides with their goals, the home side over the away side, and the frame of the kind of match. */
-export function band(names, kits, score, kind, cols) {
-  const box = frame(page, "", 13, 0, 20, 4);
-  [HOME, away].forEach((side, i) => {
-    text(box, names[side].padEnd(15, "-"), "", 0.125, 1 + 2 * i).style.color = dos(kits.shirt[side]);
-    text(box, score[side], "bright center box", 16, 1 + 2 * i, 3);
-  });
-  text(box, "versus", "", 0.125, 2);
-  return frame(page, kind.toLowerCase(), 33, 0, cols, 4);
-}
+// -- the band over S15, S17 and S20 ----------------------------------------------------------------------------------
 /** What stands on the original's band over a match: the sides with their goals, the kind of match, the last lines of the commentary and the minutes left.
-    [confirmed: 0791:A841, 0791:054C; T419] */
-function matchBand({ names, kits, score, kind, recent = [], left = null }) {
+    `alone`: with its sheet. [confirmed: 0791:A841, 0791:054C; T419] */
+export function matchBand({ names, kits, score, kind, recent = [], left = null, plain = 12, alone = false }) {
+  if (alone) sheet(page, "band");
   const [rows, nameAt, scoreAt, kindAt, eventAt, eventCols] = panels.places.band;
   [HOME, away].forEach((side, i) => {
     text(page, names[side].toUpperCase(), "over", nameAt, rows[i]).style.color = dos(kits.shirt[side]);
     text(page, score[side], "on", scoreAt + 2 - String(score[side]).length, rows[i]);
   });
   text(page, kind.toUpperCase(), "hint over", kindAt, 0);
-  recent.slice(-3).forEach(([words, side], i) => { text(page, words, "cut", eventAt, 1 + i, eventCols).style.color = dos(side === null ? 12 : kits.shirt[side]); });
-  if (left !== null) for (const [row, col, glyph] of panels.places.clock[Math.max(0, left)]) text(page, glyph, "over", col, row).style.color = dos(3);
+  recent.slice(-3).forEach(([words, side], i) => { text(page, words, "cut", eventAt, 1 + i, eventCols).style.color = dos(side === 0 || side === 1 ? kits.shirt[side] : plain); });
+  const clock = put(page, "div", 78, 0, 12, 5);
+  clock.setAttribute("role", "img"); clock.setAttribute("aria-label", left === null ? "not started" : `${left} minutes left`);
+  if (left !== null) for (const [row, col, glyph] of panels.places.clock[Math.max(0, left)]) text(clock, glyph, "over", col - 78, row).style.color = dos(3);
 }
 const TIMES = { before: "before kick-off", half: "HALF TIME", extra: "EXTRA TIME", stop: "MATCH STOPPED", pause: "PAUSED", full: "FULL TIME" };
 const NEXT = { before: "Next: choose your captain, then kick-off", half: "Next: second half", extra: "Next: extra time", stop: "Next: play on", pause: "Resume the match" };
@@ -211,17 +204,6 @@ function statistics(board, names, kits, kind, on, minute = 90) {
 }
 
 // -- S17 ---------------------------------------------------------------------------------------------------------
-const SEGMENTS = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
-/** [confirmed: 0791:970C, t156-045-kick-off.png] The minutes left, in large digits; empty boxes before the first minute. */
-export function clock(left) {
-  const box = put(page, "div", 83, 0, 7, 4), wide = 3 * W, high = 4 * H, thick = 12, half = high / 2;
-  box.setAttribute("role", "img"); box.setAttribute("aria-label", left === null ? "not started" : `${left} minutes left`);
-  const bars = { a: [0, 0, wide, thick], d: [0, high - thick, wide, thick], g: [0, half - thick / 2, wide, thick], f: [0, 0, thick, half], e: [0, half, thick, half], b: [wide - thick, 0, thick, half], c: [wide - thick, half, thick, half] };
-  [...String(left ?? "").padStart(2)].forEach((digit, i) => {
-    const place = put(box, "i", 4 * i, 0, 3, 4, digit === " " ? "box" : "");
-    for (const segment of SEGMENTS[digit] ?? "") { const [x, y, w, h] = bars[segment]; Object.assign(put(place, "i", 0, 0, 0, 0).style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, background: "var(--heading)" }); }
-  });
-}
 const STOPS = { half_time: "HALF TIME", substitution: "SUBSTITUTION OPPORTUNITY", pause: "PAUSE", substitution_opportunity: "SUBSTITUTION OPPORTUNITY", extra_time: "EXTRA TIME", shootout_order: "PENALTY SHOOT-OUT", set_piece: "SET PIECE TAKER", post_match: "MATCH REVIEW" };
 
 function pitch(match, back) {
@@ -377,10 +359,8 @@ function pitch(match, back) {
   }
   /** The pitch with what is over and beside it, `line` at its foot. */
   function paint(line = null) {
-    corner();
-    const inside = band(names, kits, score, kind, 50);
-    lines.filter(([, side]) => side !== null).slice(-3).forEach(([words, side], i) => { text(inside, words.replace(/^\d+′ /, ""), "cut", 0.5, 1 + i, 49).style.color = tone(side); });
-    clock(left);
+    // [designed: owner, 2026-12-26, #1241; T421; confirmed: t156-045-kick-off.png] the original's band
+    matchBand({ names, kits, score, kind, left, plain: 15, alone: true, recent: lines.filter(([, side]) => side !== null).slice(-3).map(([words, side]) => [words.replace(/^\d+′ /, ""), side]) });
     page.append(picture.canvas);
     if (requested) text(page, "SUBSTITUTION REQUESTED", "on center", 1, 6, 62);
     if (reading === null) {

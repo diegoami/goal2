@@ -8,7 +8,7 @@ player watched is the match the engine published. It drives nothing: `MatchContr
 - **Shows** [confirmed: T156-R1 steps 45-192, t156-045-kick-off.png, t156-066-injury-and-booking.png, match-commentary.png;
   designed: owner, 2026-11-25, #862] the original's top band: the score box (the home side over `versus` over the away side,
   each name run out with dashes and its goals boxed on its row), the frame of the kind of match with the last three events,
-  and the big clock, the minutes left in large blocky digits at the right (`Clock`, line-art, #675). Under it the pitch (goal2/ui/pitch.py) down to
+  and the big clock, the minutes left in the original's digits at the right (`panels.band`, `MatchBand`, T421). Under it the pitch (goal2/ui/pitch.py) down to
   the key line, and the commentary beside it (owner decision 2), with what the bench or a key said and your side's colour at
   its foot.
 - **Keys** [confirmed: E031 C39-C40, C08; T156-R1 steps 45, 267; the capture's bottom line, `↑↓-display ↔-speed»»»»»»
@@ -50,42 +50,34 @@ from __future__ import annotations
 import copy
 import time
 
-from PySide6.QtCore import QRect, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QWidget
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QLabel
 
 from goal2.desktop.match_view import MAX_BACKLOG, PLAYBACK_RATE, Display
 from goal2.desktop.native_match_model import best_leader, suggested_captain  # noqa: F401
 from goal2.desktop.pygame_viewer import MARKS
-from goal2.ui import cells, theme
+from goal2.ui import cells, panels, theme
 from goal2.ui.cells import CellLabel, CellPara, Cells, FittedCellLabel
 from goal2.ui.corner_block import CornerBlock
 from goal2.ui.frame import Frame, PanelOutline
 from goal2.ui.kits import for_fixture
-from goal2.ui.pitch import HOME, PitchWidget, side_colour
-from goal2.ui.readable_text import Excerpt, recent_cells
+from goal2.ui.panel_parts import MatchBand, PanelPage
+from goal2.ui.pitch import HOME, PitchWidget
+from goal2.ui.readable_text import recent_cells
 from goal2.ui.screen import Clickable, Screen
 from goal2.ui.squad_card import colour
 
 TICK_MS = 4            # the controller's poll; the fastest speed shows 240 samples a second [designed: T166]
 COMMENTARY_ROWS = 15   # the lines the commentary box shows [designed: s17-pitch.png, the box's height]
 # [designed: T212; owner, 2026-11-25, #862; confirmed: t156-045-kick-off.png] S17 on the 16 x 32 grid, in cells (90 columns, the 25 rows
-# between the title row and the two key rows). The original's top band, four rows: the score box at the left (a rule, then the home side,
-# `versus` and the away side, each side's goals boxed on its row), the frame of the kind of match (its rule and the last three events),
-# the clock at the right. The pitch under it down to the key line (64 x 21 cells; the field keeps the size it had in 18 rows, 1024 x 576,
+# between the title row and the two key rows). The original's own band, five rows (`panels.band`, T421). The pitch under it down to the key line (64 x 21 cells; the field keeps the size it had in 18 rows, 1024 x 576,
 # the mockup's 1000 x 560 to the cell, and the three rows it gains are surround: no dead band above the key line), and the commentary in
 # a frame at its right (25 columns, a cell apart, a row lower), what the bench or a key said and your side's colour at its foot. The
 # reading pause's banner takes the band's rows.
 BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - Screen.KEY_ROWS
-HEAD_ROWS = 4             # the rule, then the home side, `versus`, the away side beside the last three events; the clock's height
-EVENT_ROWS = HEAD_ROWS - 1
-SIDE_COLS = 15            # a country's name: the longest is 15 characters, run out with dashes to 15 (`NORWAY---------`)
-DIGIT_COLS = 3
-SCORE_COLS = SIDE_COLS + 1 + DIGIT_COLS + 1   # the name, a cell, the goals' box, a cell for the frame's side
+HEAD_ROWS = panels.BAND_ROWS          # the original's band
+EVENT_ROWS = 3
 SCORE_AT = CornerBlock.COLS + 1
-CLOCK_COLS = 7            # two digits of three cells a cell apart (t156-045-kick-off.png: the two boxes)
-KIND_AT = SCORE_COLS      # the frame of the kind of match touches the score box, as the original's (t156-045-kick-off.png)
-KIND_COLS = BODY_COLS - SCORE_AT - SCORE_COLS - CLOCK_COLS
 PITCH_AT = CornerBlock.ROWS
 PITCH_COLS, PITCH_ROWS = 64, BODY_ROWS - PITCH_AT
 FIELD_ROWS = 18           # the rows the field's drawing takes, centred in the pitch's (T212's size, T179/#573 own the drawing)
@@ -489,97 +481,6 @@ def commentary_line(event):
     return f"{event['minute']}′ ── {STOPS.get(context, str(context).replace('_', ' ').upper())}: your answer"
 
 
-class ScoreDigit(QFrame):
-    """A side's goals: a digit in a box of three cells by a row, its border drawn at the edge so the digit keeps its cell. [designed: T212]"""
-
-    def __init__(self):
-        super().__init__()
-        self.setObjectName("scoreDigit")
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        self.text = CellLabel("0", "digitText")
-        self.text.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.text)
-
-    def sizeHint(self):
-        return QSize(int(DIGIT_COLS * cells.cell_w(self)), cells.row_px(self))
-
-    def minimumSizeHint(self):
-        return self.sizeHint()
-
-    def paintEvent(self, event):
-        super().paintEvent(event)
-        painter = QPainter(self)
-        painter.setPen(QColor(theme.FRAME_DARK))
-        painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
-        painter.end()
-
-
-# The clock's segments, each digit's lit ones of a, b, c, d, e, f, g (top, upper right, lower right, bottom, lower left, upper left,
-# middle).
-SEGMENTS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc",
-            "8": "abcdefg", "9": "abcdfg"}
-
-
-class Clock(QWidget):
-    """The big clock at the right of the band, drawn as line-art: segments, not type (one text size, #666, #675).
-
-    [confirmed: decompiled/seg_0791_06.c 0791:970C, the match clock, draws DS:831B with draw_big_digits 0791:054C; 0791:998C sets
-    DS:831B := 91 for the first half and 0791:9B0C := 31 for extra time (routines.tsv); t156-175-replay-prompt.png shows 8 at
-    Bergkamp's goal in minute 83; M244-G4C-07 step 50 shows 15 at the extra-time half time] The original's clock is the minutes
-    **left**, counting down, in regular and extra time alike. Every pitch sample carries DS:831B as `remaining`
-    (goal2/game/watched_pitch.py), and the clock shows it. [confirmed: t156-045-kick-off.png, two empty boxes] Until the
-    clock's first minute (the sample's minute 0) the places are empty boxes; a place with no digit is an empty dark-grey box, so
-    a one-digit minute is right-aligned. Two places (DS:831B is 91 at most), cyan, as tall as the band.
-    """
-
-    PLACES = 2
-
-    def __init__(self):
-        super().__init__()
-        self.setObjectName("clock")
-        self.left = None
-
-    def digits(self) -> str:
-        return "" if self.left is None else str(self.left)
-
-    def show_left(self, left):
-        """The minutes left (DS:831B), or None for the empty boxes before the clock's first minute."""
-        left = None if left is None else max(0, int(left))
-        if left != self.left:
-            self.left = left
-            self.update()
-
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        cell = cells.cell_w(self)
-        width = round(DIGIT_COLS * cell)
-        height = self.height()
-        digits = self.digits()
-        places = max(2, len(digits))
-        shown = digits.rjust(places)
-        thick_x = max(2, round(cell * 0.75))
-        thick_y = max(2, round(height * 0.09))
-        for index, digit in enumerate(shown):
-            place = self.PLACES - places + index
-            left = round(place * (DIGIT_COLS + 1) * cell)
-            box = QRect(left, 0, width, height)
-            if digit == " ":
-                painter.setPen(QColor(theme.FRAME_DARK))
-                painter.drawRect(box.adjusted(0, 0, -1, -1))
-                continue
-            half = height // 2
-            bars = {"a": QRect(left, 0, width, thick_y), "d": QRect(left, height - thick_y, width, thick_y),
-                    "g": QRect(left, half - thick_y // 2, width, thick_y),
-                    "f": QRect(left, 0, thick_x, half), "e": QRect(left, half, thick_x, height - half),
-                    "b": QRect(left + width - thick_x, 0, thick_x, half),
-                    "c": QRect(left + width - thick_x, half, thick_x, height - half)}
-            for segment in SEGMENTS[digit]:
-                painter.fillRect(bars[segment], QColor(theme.HEADING))
-        painter.end()
-
-
 class PitchScreen(Screen):
     GRID = True   # [designed: T212] laid out on the 16 x 32 grid, no card
     title = "watching"
@@ -637,49 +538,15 @@ class PitchScreen(Screen):
         self.body_layout.addWidget(body, 1)
         self.area = body
         self.kits = getattr(self.controller, 'kits', None) or for_fixture(self.model, self.controller.pending)
-        # [derived: t156-045-kick-off.png] The corner stays at the left of the score, events and clock.
-        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        head = Cells(BODY_COLS - SCORE_AT, HEAD_ROWS, "scoreHead")
-        # The score box: the home side, `versus`, the away side, each name run out with dashes and its goals boxed on its row.
-        # [derived: t156-045-kick-off.png (Norway at home), match-commentary.png (Italy at home, its kit blue),
-        # e031-shootout-start.png (Belgium at home): the original names home light red and away white whatever the kits.]
-        # [designed: owner, 2026-12-03, #1054; T304] A departure: each name in its side's kit colour, as its players and
-        # its commentary lines (T303), so the player recognises a side's name at a glance.
-        score = Frame("", "red")
-        box = Cells(SCORE_COLS, EVENT_ROWS, "scoreRows")
-        score.add(box, 1)
-        self.home = CellLabel(_leader(names[HOME]), "h1", reserve=SIDE_COLS)
-        colour(self.home, self.kits.colour(HOME))
-        self.versus = CellLabel("versus", "h1")
-        colour(self.versus, theme.TEXT_NORMAL)
-        self.away = CellLabel(_leader(names[1 - HOME]), "h1", reserve=SIDE_COLS)
-        colour(self.away, self.kits.colour(1 - HOME))
-        box.put(self.home, 0, 0, SIDE_COLS)
-        box.put(self.versus, 0, 1, SIDE_COLS)
-        box.put(self.away, 0, 2, SIDE_COLS)
-        self.goals = []
-        for row in (0, 2):
-            digit = ScoreDigit()
-            box.put(digit, SIDE_COLS + 1, row, DIGIT_COLS)
-            self.goals.append(digit.text)
-        head.put(score, 0, 0, SCORE_COLS, HEAD_ROWS)
-        # The original's frame of the kind of match, its label on the rule (`-friendly----`) and the last three events inside it
-        # [confirmed: t156-045-kick-off.png, t156-066-injury-and-booking.png; designed: T212, the grammar of the frame].
-        self.kind = Frame(self.controller.display.kind, "red")
-        shown = Cells(KIND_COLS, EVENT_ROWS, "recentRows")
-        self.kind.add(shown, 1)
-        self.recent = [Excerpt() for _ in range(EVENT_ROWS)]
-        for number, widget in enumerate(self.recent):
-            widget.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-            shown.put(widget, 0, number, shown.cols)
-        head.put(self.kind, KIND_AT, 0, KIND_COLS, HEAD_ROWS)
-        self.clock = Clock()
-        head.put(self.clock, head.cols - CLOCK_COLS, 0, CLOCK_COLS, HEAD_ROWS)
-        self.score_head = head
-        body.put(head, SCORE_AT, 0, head.cols, HEAD_ROWS)
+        # [designed: owner, 2026-12-26, #1241; T421; confirmed: 0791:A841, 0791:1829, t156-045-kick-off.png] The original's band: the corner, the sides in their shirts'
+        # colours [T304] with their goals, the kind of match over the last three lines of the commentary, and the minutes left.
+        head = self.score_head = PanelPage(panels.band(panels.Sheet(HEAD_ROWS, BODY_COLS)), "scoreHead")
+        body.put(head, 0, 0, BODY_COLS, HEAD_ROWS)
+        self.band = MatchBand(head, names, self.kits, self.controller.display.kind)
+        self.clock = self.band.clock
         # [designed: T258] Reading pause replaces the score band and keeps the corner visible.
         self.main_layout.removeWidget(self.wait_box)
-        body.put(self.wait_box, SCORE_AT, 0, head.cols, 2)
+        body.put(self.wait_box, SCORE_AT, 0, BODY_COLS - SCORE_AT, 2)
         # The pitch, under the band and down to the key line; the field keeps its 18 rows' size, the rest is surround.
         self.pitch = PitchWidget(self.display, self.painted, self.window_.family)
         self.pitch.kits = self.kits
@@ -930,20 +797,14 @@ class PitchScreen(Screen):
                          if self.replay is not None and self.replay.frame is not None else controller.frame_or_event())
         frame = (self.replay.frame if self.replay is not None and self.replay.frame is not None
                  else getattr(controller.display, "frame", None))
+        left = self.clock.left
         if frame is not None and "remaining" in frame:
-            self.clock.show_left(frame["remaining"] if frame.get("minute", 0) > 0 else None)
+            left = frame["remaining"] if frame.get("minute", 0) > 0 else None
         elif minute == 0:
-            self.clock.show_left(None)
-        for text, goals in zip(self.goals, (score[HOME], score[1 - HOME])):
-            _set(text, str(goals))
-        recent = [e for e in shown if e["kind"] == "commentary"][-EVENT_ROWS:]
-        texts = [e["data"].get("text", "") for e in recent]
-        teams = [e["data"].get("team") for e in recent]
+            left = None
         # [confirmed: t156-045-kick-off.png] the events fill the frame from its first row, the newest last
-        for widget, text, team in zip(self.recent, texts + [""] * (EVENT_ROWS - len(texts)),
-                                      teams + [None] * (EVENT_ROWS - len(teams))):
-            widget.setText(text)  # Excerpt owns the full text as well as its visible preview.
-            colour(widget, self.side_tone(team))
+        recent = [(e["data"].get("text", ""), e["data"].get("team")) for e in shown if e["kind"] == "commentary"][-EVENT_ROWS:]
+        self.band.show(score, recent, left, plain=15)
         _set(self.note, controller.note)
         self._place_note()
         # [designed: T212] the newest whole entries that fit the commentary's cells (the paragraph wraps at the characters its width holds)
@@ -1101,11 +962,6 @@ class PitchScreen(Screen):
         self.request_badge.hide()
         self.ended = True
         self.controller.cancel()
-
-
-def _leader(name):
-    """[confirmed: t156-045-kick-off.png, `NORWAY---------`] A side's name run out with dashes to the box's width."""
-    return name + "-" * max(0, SIDE_COLS - len(name))
 
 
 def _set(widget, text):

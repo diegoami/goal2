@@ -603,6 +603,7 @@ operational status.
 - [T418](T418.md): the tournament's tables and brackets on the original's screens (#1241).
 - [T419](T419.md): the statistics of a match on the original's page, in both apps (#1241).
 - [T420](T420.md): the match menu on the original's page, in both apps (#1241).
+- [T421](T421.md): the original's band over the pitch, in both apps (#1241).
 - [T401](T401.md): after the match as the original: the board, the menu with exit, the summary question, the group's table; the boards of a computer match (#1220, #1221, #1222).
 - [T402](T402.md): the banner and the round on the native results; PgUp, PgDn, Home and End on the long lists (#1225, #1228).
 - [T403](T403.md): the level of difficulty, the bench's key line, whole letters, F2 and Space on the desk, the finals before they come (#1224, #1226, #1227, #1231, #1232).

@@ -37,7 +37,6 @@ from goal2.ui.panel_parts import PanelCard  # noqa: E402
 from goal2.ui.cells import CellLabel  # noqa: E402
 from goal2.ui.frame import Frame  # noqa: E402
 from goal2.ui.s16_choose import ChooseScreen  # noqa: E402
-from goal2.ui.corner_block import CornerBlock  # noqa: E402
 
 TRINIDAD = "Trinidad/Tobago"   # fifteen characters: the longest country name
 
@@ -420,16 +419,14 @@ class PitchOnTheGrid(Base):
         ui_assertions.assert_no_exemptions(self)
 
     def test_the_score_the_pitch_and_the_commentary_are_where_the_cells_put_them(self):
-        """The four-row score beside the corner, with the pitch and commentary in their existing cells."""
+        """The original's band [T421], with the pitch and commentary in their existing cells."""
         from goal2.ui.s17_pitch import COMMENTARY_COLS, HEAD_ROWS, PITCH_COLS, PITCH_ROWS
         window, screen = self.canonical(self.make)
         cell, row = cells.cell_w(screen), cells.row_px(screen)
         self.assertFalse(screen.name_label.isVisibleTo(screen))
-        corner = screen.findChild(CornerBlock)
-        self.assertEqual((corner.x(), corner.y()), (0, 0))
-        self.assertGreaterEqual(screen.score_head.x(), corner.width())
-        self.assertEqual(screen.pitch.y(), corner.height())
-        self.assertEqual((HEAD_ROWS, PITCH_ROWS), (4, 21))
+        self.assertEqual((screen.score_head.x(), screen.score_head.y()), (0, 0))
+        self.assertEqual(round(screen.pitch.y() / row), HEAD_ROWS)
+        self.assertEqual((HEAD_ROWS, PITCH_ROWS), (5, 21))
         self.assertEqual(round(screen.pitch.width() / cell), PITCH_COLS)
         self.assertEqual(round(screen.pitch.height() / row), PITCH_ROWS)
         self.assertEqual(round(screen.score_head.height() / row), HEAD_ROWS)
@@ -470,7 +467,6 @@ class PitchOnTheGrid(Base):
         self.relayout(window)
         self.assertFalse(screen.wait_box.isVisibleTo(screen))
         self.assertTrue(screen.score_head.isVisibleTo(screen))
-        self.assertTrue(screen.findChild(CornerBlock).isVisibleTo(screen))
         screen.toggle_commentary()
         self.relayout(window)
         self.assertTrue(screen.score_head.isVisibleTo(screen))
@@ -502,7 +498,7 @@ class PitchOnTheGrid(Base):
                 self.relayout(window)
                 box = screen.stop_box
                 self.assertTrue(box.open)
-                self.assertTrue(screen.findChild(CornerBlock).isVisibleTo(screen))
+                self.assertTrue(screen.score_head.isVisibleTo(screen))
                 self.assertEqual(box.width(), screen.width())
                 self.assertEqual(round(box.width() / cell), box.cols)
                 self.assertEqual(box.height(), cells.span_px(screen, box.rows()))

@@ -205,7 +205,7 @@ class SameMatch(unittest.TestCase):
             out["painted"] = list(screen.pitch.painted)
             out["kits"] = screen.kits
             out["countries"] = list(controller.display.countries)
-            out["home_label"] = screen.home.styleSheet()
+            out["home_label"] = screen.band.names[0].attribute
             # Painting stalled: the engine stops at the acknowledged sample + LEAD, and stays there.
             screen.pitch.setUpdatesEnabled(False)
             stalled_at = controller.drawn
@@ -331,7 +331,7 @@ class SameMatch(unittest.TestCase):
         fixture = self.out["fixture"]
         names = self.model.goaldat.country_names
         self.assertEqual(self.out["countries"], [names[fixture.side_a], names[fixture.side_b]])
-        self.assertIn(kits.colour(HOME), self.out["home_label"])
+        self.assertEqual(kits.shirt[HOME], self.out["home_label"])
         painted = self.out["painted"]
         self.assertEqual({team for _, team, *_ in painted}, {0, 1})
         image = self.out["kick_off_image"]

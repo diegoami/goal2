@@ -29,8 +29,9 @@ from PySide6.QtGui import QColor  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QLabel  # noqa: E402
 
-from goal2.ui import cells, theme  # noqa: E402
+from goal2.ui import cells, panels, theme  # noqa: E402
 from goal2.ui.frame import Frame  # noqa: E402
+from goal2.ui.panel_parts import INK  # noqa: E402
 
 
 def tearDownModule():
@@ -66,35 +67,29 @@ class PitchBand(GridBase):
         """[designed: owner, 2026-12-03, #1054; T304] A departure from the original, whose home name is light red and away
         name white whatever the kits (t156-045, match-commentary.png, e031-shootout-start.png): each name in its kit."""
         from goal2.ui.pitch import HOME, side_colour
-        from goal2.ui.s17_pitch import SIDE_COLS
         screen = self.screen()
-        names = screen.controller.display.countries
-        self.assertEqual(screen.home.text(), names[HOME] + "-" * (SIDE_COLS - len(names[HOME])))
-        self.assertEqual(screen.away.text(), names[1 - HOME] + "-" * (SIDE_COLS - len(names[1 - HOME])))
-        self.assertEqual(colour_of(screen.home), screen.kits.colour(HOME))
-        self.assertEqual(colour_of(screen.away), screen.kits.colour(1 - HOME))
+        names, page = screen.controller.display.countries, screen.score_head
+        cells_of, lines = page.picture_cells(), page.shown_text().splitlines()
+        for row, side in zip(panels.BAND_NAMES, (HOME, 1 - HOME)):
+            self.assertEqual(lines[row][13:28], names[side].upper().ljust(15, "-"))
+            self.assertEqual(INK[cells_of[row][13][1]].lower(), screen.kits.colour(side).lower())
+            self.assertEqual(cells_of[row][30][1], 0x70, "its goals boxed on its row")
         self.assertNotEqual(side_colour(1 - HOME, screen.kits), theme.TEXT_BRIGHT,
                             "the fixture's away kit is not white, so its name's colour is its kit, not the old white")
-        self.assertEqual(screen.versus.text(), "versus")
-        home, versus, away = (rect_in(screen, w) for w in (screen.home, screen.versus, screen.away))
-        row = cells.row_px(screen)
-        self.assertEqual((versus.y() - home.y(), away.y() - versus.y()), (row, row))
-        digits = [rect_in(screen, label.parentWidget()) for label in screen.goals]
-        self.assertEqual([d.y() for d in digits], [home.y(), away.y()], "each side's goals on its own row")
+        self.assertIn("versus", lines[2])
 
     def test_the_frame_of_the_kind_of_match_holds_the_last_three_events(self):
         screen = self.screen()
         shown = events("Bratseth wins the toss", "Nilsen to take kick off", "FOUL by Nilsen", "Nilsen BOOKED")
         screen.controller.shown = lambda: shown
         screen.refresh()
-        self.assertEqual([w.text() for w in screen.recent], ["Nilsen to take kick off", "FOUL by Nilsen", "Nilsen BOOKED"])
+        self.assertEqual([w.text() for w in screen.band.events], ["Nilsen to take kick off", "FOUL by Nilsen", "Nilsen BOOKED"])
         two = events("Bratseth wins the toss", "Nilsen to take kick off")
         screen.controller.shown = lambda: two
         screen.refresh()
-        self.assertEqual([w.text() for w in screen.recent], ["Bratseth wins the toss", "Nilsen to take kick off", ""],
+        self.assertEqual([w.text() for w in screen.band.events], ["Bratseth wins the toss", "Nilsen to take kick off", ""],
                          "from the first row, as t156-045-kick-off.png")
-        frame = next(f for f in screen.findChildren(Frame) if f.label == screen.controller.display.kind.lower())
-        self.assertEqual(round(frame.height() / cells.row_px(screen)), 4, "the rule and three events")
+        self.assertIn(screen.controller.display.kind.upper(), screen.score_head.shown_text().splitlines()[0])
 
     def test_commentary_lines_wear_the_acting_sides_kit_colour(self):
         """[confirmed: match-commentary.png, Italy's lines blue (its kit) and Turkey's white; owner playtest,
@@ -106,9 +101,9 @@ class PitchBand(GridBase):
                      (0, 1, 1, 0))]
         screen.controller.shown = lambda: shown
         screen.refresh()
-        kit = [screen.kits.colour(0), screen.kits.colour(1)]
+        kit = [screen.kits.colour(0).lower(), screen.kits.colour(1).lower()]
         self.assertNotEqual(kit[0], kit[1], "the fixture's kits differ, so the colours tell the sides apart")
-        self.assertEqual([colour_of(w) for w in screen.recent], [kit[1], kit[1], kit[0]])
+        self.assertEqual([INK[w.attribute].lower() for w in screen.band.events], [kit[1], kit[1], kit[0]])
         entries = screen.commentary.text().split("\n")
         self.assertEqual(len(screen.commentary.entry_colours), len(entries))
         self.assertEqual(screen.commentary.entry_colours[-4:], [kit[0], kit[1], kit[1], kit[0]])
@@ -119,19 +114,12 @@ class PitchBand(GridBase):
         screen.refresh()
 
     def test_the_clock_is_large_line_art_digits_at_the_right(self):
-        from goal2.ui.s17_pitch import HEAD_ROWS
         screen = self.screen()
-        clock = screen.clock
-        self.assertEqual(clock.findChildren(QLabel), [], "line-art, not type")
-        self.assertNotIsInstance(clock, QLabel)
-        page = self.window_.page
-        right = clock.mapTo(page, QPoint(clock.width(), 0)).x()
-        self.assertEqual(right, page.width(), "at the right of the band")
-        self.assertEqual(round(clock.height() / cells.row_px(screen)), HEAD_ROWS, "as tall as the band")
         self.frame(screen, 83, 8)
-        image = clock.grab().toImage()
-        ink = {image.pixelColor(x, y).name() for x in range(image.width()) for y in range(image.height())}
-        self.assertIn(theme.HEADING, ink, "cyan digits")
+        page = screen.score_head.picture_cells()
+        self.assertEqual({(row, col): code for row, col, code in panels.clock(8)}, {(row, col): page[row][col][0] for row, col, _ in panels.clock(8)})
+        self.assertEqual({page[row][col][1] for row, col, _ in panels.clock(8)}, {3}, "cyan digits")
+        self.assertEqual(max(col for _, col, _ in panels.clock(8)), theme.COLS - 2, "at the right of the band")
 
     def test_the_clock_counts_the_minutes_left_as_the_originals(self):
         """[confirmed: 0791:970C draws DS:831B; t156-045 (empty at kick-off), t156-175 (8 at minute 83)]"""
