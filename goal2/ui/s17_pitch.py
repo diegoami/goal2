@@ -563,8 +563,11 @@ class PitchScreen(Screen):
         self.note = CellPara("", "note")
         colour(self.note, theme.VALUE)
         self.note_rows = None
-        side = self.kits.name(managed) if managed is not None else "none"
-        self.side_tag = CellLabel(f"YOUR SIDE: {side}", "tag")
+        # [designed: #1236; T426] by its name, in its shirt's colour, as the web app says it; the longest name takes the space's cell
+        own = f"YOUR SIDE: {names[managed]}" if managed is not None else ""
+        self.side_tag = CellLabel(own if len(own) <= COMMENTARY_COLS else own.replace(": ", ":"), "tag")
+        if managed is not None:
+            colour(self.side_tag, self.kits.colour(managed))
         inner.put(self.side_tag, 0, INNER_ROWS - 1, COMMENTARY_COLS)
         inner.put(self.commentary, 0, 0, COMMENTARY_COLS, INNER_ROWS - 1)
         inner.put(self.note, 0, INNER_ROWS - 2, COMMENTARY_COLS, 1)
