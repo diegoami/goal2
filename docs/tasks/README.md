@@ -613,3 +613,4 @@ operational status.
 - [T422](T422.md): the news in the original's three papers, in both apps (#1241).
 - [T423](T423.md): Shift+R steps a position back in both apps, the GOAL line before the replay question (#1237, #1239).
 - [T424](T424.md): a new friendly opponent picked on the original's country page, in both apps (#1241, #1240).
+- [T425](T425.md): the 0.3.0 release prepared: version, the ZIP's README and the draft notes (#1130).
