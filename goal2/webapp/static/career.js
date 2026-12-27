@@ -1,8 +1,8 @@
 // [designed: T393, T395, #1130] The screens of an open career: the desk (S06), the fixture list (S11) and saving (S21), drawn as goal2/ui draws them. host.py makes every change; what a list may do comes from it.
-import { COLS, banner, corner, dos, frame, named, page, panels, put, sheet, squadStrip, stencil, text } from "./grid.js";
+import { COLS, banner, dos, frame, named, page, panels, put, sheet, squadStrip, text } from "./grid.js";
 import { goals } from "./goals.js";
 import { playRound } from "./match.js";
-import { downloadLink, over, question, say, upDown } from "./parts.js";
+import { downloadLink, matchRow, over, question, say, upDown } from "./parts.js";
 import { squad, tactics } from "./team.js";
 import { HANG_ON, ask, busy, enter, key, savedGames, show, store, unsaved } from "./shell.js";
 
@@ -16,7 +16,7 @@ export async function desk(leave, note = "", on = 0) {
   if (view.sacked) note = "The manager has been dismissed.";
   const back = (words = "") => desk(leave, words, on);
   const options = [["team info"], ["fixture list", () => fixtures(back)], ["tournament"], ["history"],
-    [`select squad (${view.capacity}, ${view.free} free)`, () => squad(back)], ["play next game", () => { note = `${HANG_ON}…`; draw(); playRound(back); }]];
+    [`select squad (${view.capacity}, ${view.free} free)`, () => squad(back)], ["play next game", () => { note = `${HANG_ON}…`; draw(); playRound(back, view); }]];
   const choose = i => () => { on = i; note = ""; if (options[i][1]) options[i][1](); else { note = LATER; draw(); } };
   /** [confirmed: 000E `draw_ranks`] A country's two ranks: a managed one's are white, another's in its continent's colour, as the continent's name is. */
   const ranks = (team, row, managed) => {
@@ -79,24 +79,17 @@ async function fixtures(back) {
   }
   function draw() {
     show("fixtures", () => {
-      corner();
-      stencil(page, "Fixtures", 14, 0, 20, 3, "text-bright");
-      text(page, "and results", "heading", 14, 3);
-      const row = view.rows[on];
-      if (view.rows.length > 1) text(page, "Use ↑↓ to scroll", "hint", 52, 0);
-      say(view.said || (row ? `Enter for details\n${row.enter}` : ""), "hint", 52, 1, 38, 4);
-      const box = frame(page, view.round === null ? "the coming matches" : `round ${view.round}`, 0, 5, COLS, VISIBLE + 2);
-      [["watch", 0.5], ["match", 41], ["at kick-off", 75]].forEach(([words, col]) => text(box, words, "label", col, 1));
+      const [[hintRow, hintAt], [headRow, headAt]] = panels.places.fixtures, row = view.rows[on], what = row?.enter ?? "";
+      sheet(page, "fixtures");
+      const over = (words, col, at, name) => { text(page, ` ${words} `, name, col, at).style.background = "var(--ground)"; };
+      if (what) { over(`Hit ◄┘ ${what === "Auto result" ? "for" : "to"}`, hintAt, hintRow, "hint"); over(what[0].toLowerCase() + what.slice(1), hintAt, hintRow + 1, "hint"); }
+      over(`· ${view.round === null ? "the coming matches" : `round ${view.round}`}`, headAt + 12, headRow, "");
+      if (row) over(`${on + 1} of ${view.rows.length}`, 77, headRow, "");
       window_(view.rows, on).forEach(([n, { watch, sides: [first, second], kind, kind_name, happens, own }], i) => {
-        const line = put(box, "button", 0.125, 2 + i, COLS - 0.25, 1, n === on ? "on" : ""), side = ([, managed]) => managed ? "bright" : "value";
-        text(line, watch ? "✓" : "", "value center", 0, 0, 6); text(line, first[0], `${side(first)} right`, 6, 0, 16); text(line, "v", "center", 22, 0, 3); text(line, second[0], side(second), 25, 0);
-        text(line, kind_name, kind === 1 ? "hint" : "", 41, 0); text(line, happens, own ? "bright" : "", 75, 0);
-        line.tabIndex = -1;
-        line.dataset.fixture = n;
-        line.onclick = () => n === on ? press() : go(n);
+        matchRow(i, { first, second, kind: kind_name, friendly: kind === 1, said: happens, own, tick: watch }, { on: n === on, choose: () => n === on ? press() : go(n) }).dataset.fixture = n;
       });
-      text(page, view.rows.length ? `${on + 1} of ${view.rows.length}` : view.empty, "", 0, 23);
-      text(page, view.note, "", 0, 24, COLS, 2);
+      if (!row) text(page, view.empty, "wrap", panels.places.matches[1][0], panels.places.matches[0], 60, 3);
+      say(view.said || (row ? view.note : ""), view.said ? "value" : "", 0, 24, COLS, 2);
       return [...upDown(on, view.rows.length, go), key([], "↑↓", "scroll"), key("Escape", "Esc", "desk", () => back()), ...row ? [enter(row.enter, press)] : []];
     });
   }

@@ -17,26 +17,14 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer
 
-from goal2.ui import theme
-from goal2.ui.cell_parts import CellTableRow
-from goal2.ui.cells import CellPara, Cells
-from goal2.ui.corner_block import CornerBlock
-from goal2.ui.frame import PanelOutline
+from goal2.ui import panels, theme
+from goal2.ui.panel_parts import MatchRow, PanelBanner, PanelPage
 from goal2.ui.screen import Screen
 from goal2.ui.squad_card import colour
-from goal2.ui.stencil import StencilTitle
 
 PACES = (1600, 1000, 600, 300, 120)   # ms between two results [designed: T167]
 PACE = 2                              # the pace a round opens at [designed: T167]
-ROWS = 16                             # established history limit before the managed fixture
-ROW_WIDTHS = (16, 9, 16, 33)           # reserves the full competition name on an ordinary row
-ROW_COLS = sum(ROW_WIDTHS)
-PANEL_COLS = ROW_COLS + 4
-PANEL_ROWS = ROWS + 5                  # two margins and room for the wrapped managed result
-
-
-def score_text(row):
-    return "v" if row["score"] is None else f"{row['score'][0]} - {row['score'][1]}"
+ROWS = 16                             # [confirmed: t156-263-round2-results.png] the original's list, your match among them
 
 
 class RoundScreen(Screen):
@@ -48,7 +36,7 @@ class RoundScreen(Screen):
     escape_text = None
     shows_title_bar = False   # [designed: #673, #674, T255] The top band identifies the page.
 
-    def __init__(self, window, before, onward, after=None, *, onward_text=None, competition=None):
+    def __init__(self, window, before, onward, after=None, *, onward_text=None, competition=None, managed=None):
         """`competition`: the banner's year, name and phase; without it the career names it, where it can. [T402, #1225] A native owner
         names none, so a native round is told by its desk."""
         super().__init__(window)
@@ -76,52 +64,28 @@ class RoundScreen(Screen):
         self.bind((Qt.Key.Key_Right,), "", lambda: self.step_pace(1), captions=("→",), shown=False)
         self.speed_key = self.bind((), "speed", lambda: self.step_pace(1), captions=("←", "→"))
         self.set_enter(onward_text or ("To your match" if self.mine is not None else "To the desk"), self.go_on)
-        # [derived: round-results.png] The corner and results title sit above the centered cyan frame.
-        body = Cells(theme.COLS, theme.ROWS - self.KEY_ROWS, "roundBody")
-        self.body_layout.addWidget(body, 1)
-        body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        title_cols = 22
-        title_at = body.cols - title_cols - 2
-        body.put(StencilTitle("RESULTS", 3, columns=title_cols), title_at, 1, title_cols, 3)
-        # [confirmed: round-results.png; designed: owner, 2026-12-02, #1035; T298] the hub's line-art banner between the
-        # corner and `RESULTS`, as the original's round prints it; hidden where the route names no competition.
-        from goal2.ui.competition_banner import CompetitionBanner
-        banner_at, banner_cols = CornerBlock.COLS + 1, 36   # "Championship" at full height, the pace line beside it
-        self.banner = CompetitionBanner(banner_cols)
-        body.put(self.banner, banner_at, 0, banner_cols, CornerBlock.ROWS)
+        # [designed: owner, 2026-12-26, #1241; T416; confirmed: 000E:6970, t156-041-round1-results.png, round-playing.png] the original's screen, with the round's number
+        # beside the competition's banner and goal2's word after a match's kind
         model = getattr(window, "career", None)
         if competition is None and hasattr(model, "competition"):
             competition = model.competition()
+        self.drawn = competition is not None
+        self.managed = managed if managed is not None else getattr(getattr(model, "state", None), "managed_country", None)
+        page = self.area = PanelPage(panels.results(self.drawn, bool(self.arriving)), "roundBody")
+        self.body_layout.addWidget(page, 1)
+        self.banner = page.put(PanelBanner(), panels.RESULTS_BANNER, 0, PanelBanner.COLS, PanelBanner.ROWS)
         self.banner.show_banner(competition, "")
-        self.banner.setVisible(competition is not None)
-        # [designed: T255, T298] The round's number under `RESULTS` and the playback pace above it, so the banner keeps
-        # its band and no result row is lost.
+        self.banner.setVisible(self.drawn)
         self.round_label = None
         if number is not None:
-            self.round_label = body.text(f"round {number}", "h1", title_at, 4, title_cols)
-            self.round_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        pace_at = banner_at + banner_cols + 1
-        self.state_label = body.text("", "sub", pace_at, 0, body.cols - pace_at - 1)
-        self.state_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            self.round_label = page.text(f"round {number}", "h1", panels.RESULTS_TITLE_AT - 9, 1)
+            self.round_label.setVisible(self.drawn)
+        self.speed = page.write(*panels.RESULTS_SPEED, len(PACES), 14)
+        self.state_label = page.text("", "sub", panels.MATCH_LIT_AT, 25, 40)
         colour(self.state_label, theme.VALUE)
-        panel = self.results_area = Cells(PANEL_COLS, PANEL_ROWS, "roundResults")
-        body.put(panel, (body.cols - PANEL_COLS) // 2, CornerBlock.ROWS, PANEL_COLS, PANEL_ROWS)
-        self.rows = []
-        for i in range(ROWS + 1):
-            row = CellTableRow(i, ROW_WIDTHS,
-                               aligns=(Qt.AlignmentFlag.AlignRight, Qt.AlignmentFlag.AlignHCenter, None, None))
-            # The managed row also carries a note, which can wrap below the fixture type.
-            old = row.cells[3]
-            text = CellPara("", "rowCell")
-            row.area.layout().takeAt(3)
-            old.setParent(None)
-            old.deleteLater()
-            row.area.put(text, ROW_COLS - ROW_WIDTHS[-1], 0, ROW_WIDTHS[-1])
-            row.cells[3] = text
+        self.rows = [MatchRow(page, i) for i in range(ROWS)]
+        for row in self.rows:
             row.setCursor(Qt.CursorShape.ArrowCursor)
-            panel.put(row, 2, i + 1, ROW_COLS)
-            self.rows.append(row)
-        panel.grid.addWidget(PanelOutline(panel, self._result_edges, colour=theme.HEADING))
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.arrive)
         self.timer.setInterval(PACES[self.pace])
@@ -129,30 +93,18 @@ class RoundScreen(Screen):
         if self.arriving:
             self.timer.start()
 
-    def _result_edges(self):
-        right, bottom = self.results_area.width() - 1, self.results_area.height() - 1
-        return ((0, 0, right, 0), (0, bottom, right, bottom), (0, 0, 0, bottom), (right, 0, right, bottom))
-
     def _show(self):
-        rows = self.shown_rows[-(ROWS + 1):] if self.mine is None else self.shown_rows[-ROWS:] + [self.mine]
-        at = 1
+        rows = self.shown_rows[-ROWS:] if self.mine is None else self.shown_rows[1 - ROWS:] + [self.mine]
         for i, widget in enumerate(self.rows):
             if i >= len(rows):
-                widget.set(("", "", "", ""))
                 widget.hide()
                 continue
             row = rows[i]
-            kind = row["kind_name"]
-            tones = (theme.VALUE, theme.TEXT_BRIGHT, theme.VALUE, theme.KEY_HINT)
-            if "note" in row:
-                kind = f"{kind} · {row['note']}"
-                tones = (theme.VALUE,) * 4
-            widget.set((row["home_name"], score_text(row), row["away_name"], kind), tones)
-            height = 3 if len(kind) > ROW_WIDTHS[-1] else 1
-            self.results_area.move(widget, 2, at, ROW_COLS, height)
-            widget.area.move(widget.cells[3], ROW_COLS - ROW_WIDTHS[-1], 0, ROW_WIDTHS[-1], height)
+            own = "note" in row
+            inks = tuple(panels.country_ink(row[side], row[side] == self.managed) if row.get(side) else 14 for side in ("home", "away"))
+            widget.set(row["home_name"], row["away_name"], row["kind_name"], said=row.get("note", ""), score=row["score"],
+                       inks=inks, kind_ink=5 if row.get("kind", 1) == 1 else 7, said_ink=15 if own else 7)
             widget.show()
-            at += height
         self._show_status()
 
     def _show_status(self):
@@ -162,6 +114,8 @@ class RoundScreen(Screen):
             self.pause_key.shown = self.speed_key.shown = rolling
             self.pause_key.text = action
             self._refresh_bar()
+        self.area.show_sheet(panels.results(self.drawn, rolling))
+        self.speed.setText("»" * (self.pace + 1) if rolling else "")
         state = "paused" if self.paused else "results arriving"
         self.state_label.setText(f"{state} · speed {self.pace + 1}/{len(PACES)}" if rolling else "")
 
@@ -185,7 +139,7 @@ class RoundScreen(Screen):
 
     def visible(self):
         """The rows as they read now, your match last: (home, score, away, kind)."""
-        return [tuple(row.texts()) for row in self.rows if not row.isHidden()]
+        return [(row.texts()[1], row.texts()[2], row.texts()[3], " · ".join(filter(None, row.texts()[4:]))) for row in self.rows if not row.isHidden()]
 
     def go_on(self):
         self.timer.stop()

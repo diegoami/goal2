@@ -31,12 +31,12 @@ def action(row, toggles=False, edits=False):
     caption says that rather than promising a watch this screen cannot perform."""
     if toggles and not row["own"]:
         # [designed: T356, #570; confirmed: T146, F030 section 3] the original's ✓ toggle: a ticked fixture is asked about and shown
-        return ("watch match", "Auto result: Enter", "") if row["watch"] else ("auto result", "Watch match: Enter", "")
+        return ("watch match", "Auto result", "") if row["watch"] else ("auto result", "Watch match", "")
     if row["own"] and edits and row["kind"] == 1:
         # [designed: T357, #571; confirmed: T146] Enter on your own pending friendly cancels it, as the original's list does
-        return "your match", "Cancel the friendly: Enter", ""
+        return "your match", "Cancel the friendly", ""
     if row["own"] and edits and row["kind"] == 0:
-        return "cancelled", "Rearrange: Enter", ""
+        return "cancelled", "Rearrange", ""
     if row["own"]:
         if row["kind"] == 1:
             return "your match", "Cancel or rearrange: later", LATER_FRIENDLY

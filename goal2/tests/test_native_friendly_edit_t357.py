@@ -282,12 +282,12 @@ class S11(unittest.TestCase):
         from goal2.ui.s11_opponent import OpponentScreen
         model = FakeModel()
         screen = self.screen(model)
-        self.assertEqual((screen.shown_rows()[0][4:], screen.enter_text.text()), (('friendly', 'your match'), 'Cancel the friendly: Enter'))
+        self.assertEqual((screen.shown_rows()[0][4:], screen.enter_text.text()), (('friendly', 'your match'), 'Cancel the friendly'))
         self.key(Qt.Key.Key_Return)
         self.assertEqual(model.jobs[0][:2], (1, None))
         self.until(lambda: screen.job is None, check_failures=False)
         self.assertEqual((screen.note.text(), screen.shown_rows()[0][4:]), (FRIENDLY_SAID['cancelled'], ('cancelled', 'cancelled')))
-        self.assertEqual(screen.enter_text.text(), 'Rearrange: Enter')
+        self.assertEqual(screen.enter_text.text(), 'Rearrange')
         self.key(Qt.Key.Key_Return)                                  # the picker
         picker = self.window.current()
         self.assertIsInstance(picker, OpponentScreen)

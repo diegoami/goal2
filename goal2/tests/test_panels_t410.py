@@ -49,6 +49,19 @@ class Sheets(unittest.TestCase):
         self.assertEqual(len(set(drawn.values())), 5)
         self.assertFalse(any("199" in runs for runs in drawn.values()), "the panel's own year is a placeholder")
 
+    @requires.need(modules=("PySide6",))
+    def test_the_banner_shown_is_the_competitions_own(self):
+        """The window drew Europe's for every competition until T416: the sheets were tested, not which of them the banner takes."""
+        from PySide6.QtWidgets import QApplication
+        from goal2.desktop.model import CHAMPIONSHIPS, WORLD_CUP
+        from goal2.ui import theme
+        from goal2.ui.panel_parts import PanelBanner
+        theme.install(QApplication.instance() or QApplication([]))
+        banner = PanelBanner()
+        for kind, name in (*CHAMPIONSHIPS.items(), ("world", WORLD_CUP), (1, CHAMPIONSHIPS[1])):
+            banner.show_banner({"year": 2030, "name": name, "phase": "FINALS"}, "")
+            self.assertEqual(banner.page.sheet.runs(), panels.banner(kind).runs(), name)
+
     def test_the_web_app_gets_the_windows_sheets(self):
         import sys
         sys.path.insert(0, str(ROOT / "tools"))
@@ -139,6 +152,21 @@ class Captures(unittest.TestCase):
         live = {(row, panels.LIST_AT + col) for row in range(7, 23) for col in range(15)} | {(row, col + i) for row, col, cols in panels.LIST_ORDER.values() for i in range(cols)}
         places = [(row, col) for row in range(24) for col in range(panels.STRIP_AT, 90) if (row, col) not in live]
         self.assertEqual(differences("m244-team-info-2030.png", panels.countries(), places, lambda row, col: (row, col - 10)), [])
+
+    def test_the_fixtures_and_the_results(self):
+        """[T416] The titles, the rules at the left and the list's frame, up to the columns that goal2 has more. What Enter does is said over the rules."""
+        matches = {(row, col) for row in range(7, 23) for col in range(13, 66)}
+        said = {(row, col) for row in (3, 4) for col in range(47, 63)} | {(5, col) for col in range(28, 80)}
+        places = [(row, col) for row in range(24) for col in range(66) if (row, col) not in matches | said]
+        self.assertEqual(differences("t156-224-fixture-list.png", panels.fixtures(), places), [])
+        ends = [(row, col) for row in range(6, 24) for col in range(66 + panels.FIXTURES_WIDER, 80) if (row, col - panels.FIXTURES_WIDER) != (15, 67)]
+        self.assertEqual(differences("t156-224-fixture-list.png", panels.fixtures(), ends, lambda row, col: (row, col - panels.FIXTURES_WIDER)), [])
+        places = [(row, col) for row in range(6, 24) for col in range(67) if (row, col) not in matches | {(row, 66) for row in range(7, 23)}]
+        self.assertEqual(differences("round-playing.png", panels.results(), places), [])
+        keys = [(24, col) for col in range(80) if col not in range(51, 57)]
+        self.assertEqual(differences("round-playing.png", panels.results(), keys), [])
+        title = [(row, col) for row in range(6) for col in range(66, 90)]
+        self.assertEqual(differences("t156-041-round1-results.png", panels.results(), title, lambda row, col: (row, col - 10)), [])
 
     def test_the_bench(self):
         """[T413] The titles and the two boxes, without what the match says in them."""

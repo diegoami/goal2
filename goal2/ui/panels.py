@@ -17,7 +17,7 @@ from goal2.game import engine_tables
 
 PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190, "championship": 0x1230, "player": 0x486E, "select your team": 0x57F0,
           "assistant": 0x58E6, "pool strip": 0x454C, "players": 0x5A1A, "tactics and substitutions": 0x1704, "substitutions left": 0x47CC, "in the match": 0x6192, "clock": 0x613E, "match corner": 0x5796,
-          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A, "select your country": 0x14F4}
+          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A, "select your country": 0x14F4, "fixtures": 0x20AC, "latest results": 0x5C0C, "results": 0x142A}
 CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
 COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
 EMPTY = (32, 7)
@@ -351,6 +351,57 @@ def choose(order=False, kicks=11):
     return sheet
 
 
+# -- S11 and S14, the fixtures and the results ------------------------------------------------------------------------------
+LIST_FIRST, MATCH_LIT_AT, MATCH_HOME, MATCH_V, MATCH_AWAY, MATCH_KIND, MATCH_SAID = 7, 13, (14, 15), 32, (36, 15), (54, 11), 66
+# the first match's row; where the cursor's bar begins; the first side (column, cells), ending beside the v; the v; the second side; the kind; goal2's own word
+FIXTURES_WIDER, RESULTS_WIDER = 12, 17                      # goal2's word stands in the columns that these lists have more than the original's
+MATCH_TICK, MATCH_LIT_COLS = 67 + FIXTURES_WIDER, 53 + FIXTURES_WIDER
+FIXTURES_HINT, FIXTURES_HEAD = (3, 48), (5, 17)             # what Enter does, on two rows; *and results*, and what goal2 says after it
+RESULTS_BANNER, RESULTS_TITLE_AT, RESULTS_SPEED = 13, 66, (24, 51)
+
+
+def _wider(sheet, name, more, title_rows=6):
+    """A list's panel over goal2's page: its frame `more` columns wider, the rules on both sides kept."""
+    source = Sheet(25, 80).unpack(name)
+    for row in range(25):
+        cells = source.cells[row]
+        middle = more if row >= title_rows else sheet.cols - 80
+        at = 60 if row >= title_rows else 79
+        for col, cell in enumerate([*cells[:at], *[cells[at]] * middle, *cells[at:]][:sheet.cols]):
+            sheet.put(row, col, cell)
+        for col in range(80 + middle, sheet.cols):
+            sheet.put(row, col, cells[79])
+    return sheet
+
+
+@lru_cache(maxsize=None)
+def fixtures():
+    """[confirmed: 1771:7BA2, t156-224-fixture-list.png] *Fixtures and results*, its list and the mark's column."""
+    return _wider(Sheet(), "fixtures", FIXTURES_WIDER).unpack("corner")
+
+
+@lru_cache(maxsize=None)
+def results(banner=True, rolling=True):
+    """[confirmed: 000E:6970, t156-041-round1-results.png, round-playing.png] The round's results under the competition's banner, or under the original's *latest results* where
+    no competition is known; its row of keys is there while results arrive."""
+    sheet = _wider(Sheet(), "latest results", RESULTS_WIDER)
+    if banner:
+        for row in range(6):
+            sheet.clear(row, 13, sheet.cols - 13)
+        title = Sheet(25, 80).unpack("results")
+        for row in range(6):
+            for col in range(56, 80):
+                sheet.put(row, col - 56 + RESULTS_TITLE_AT, title.cells[row][col])
+    if not rolling:
+        sheet.clear(24, 0, sheet.cols)
+    return sheet.unpack("corner")
+
+
+def country_ink(number, managed=False):
+    """[confirmed: 1771:0E24 `country_colour`; F007: the 128 countries are numbered by continent, 32 each] White for a manager's own, else its continent's colour."""
+    return 15 if managed else CONTINENT_COLOUR[(number - 1) // 32 + 1]
+
+
 def web():
     """Every sheet the web app draws, by name (tools/build_web.py)."""
     return {**{f"desk{places}": desk(places).runs() for places in PLACES}, **{f"banner{kind}": banner(kind).runs() for kind in (1, 2, 3, 4, "world")},
@@ -359,7 +410,9 @@ def web():
             **{f"bench{places}": bench(places).runs() for places in PLACES},
             "choose": choose().runs(), **{f"order{kicks}": choose(True, kicks).runs() for kicks in range(1, 12)},
             "team": team_card().runs(), "select": select().runs(), **{f"tactics{places}": tactics(places).runs() for places in PLACES},
-            "places": {"countries": [LIST_ROW, LIST_AT, LIST_COLS, [LIST_ORDER[False], LIST_ORDER[True]]], "select": [SELECT_PLAYER, SELECT_LEVEL, SELECT_RANK, SELECT_SHIRT, SELECT_NAME],
+            "fixtures": fixtures().runs(), **{f"results{int(banner)}{int(rolling)}": results(banner, rolling).runs() for banner in (False, True) for rolling in (False, True)},
+            "places": {"matches": [LIST_FIRST, [MATCH_LIT_AT, MATCH_LIT_COLS], MATCH_HOME, MATCH_V, MATCH_AWAY, MATCH_KIND, MATCH_SAID, MATCH_TICK],
+                       "fixtures": [FIXTURES_HINT, FIXTURES_HEAD], "results": [RESULTS_TITLE_AT, RESULTS_SPEED], "countries": [LIST_ROW, LIST_AT, LIST_COLS, [LIST_ORDER[False], LIST_ORDER[True]]], "select": [SELECT_PLAYER, SELECT_LEVEL, SELECT_RANK, SELECT_SHIRT, SELECT_NAME],
                        "team": [TEAM_VALUES, TEAM_SHIRTS, [TEAM_TACTIC_ROWS, TEAM_TACTIC_AT, TEAM_TACTIC_COLS], [TEAM_SKILLS, TEAM_BAR_AT, TEAM_BAR_COLS],
                                 [TEAM_TRAITS, TEAM_TRAIT_AT, TEAM_TRAIT_COLS]], "bench": [BENCH_MODE, BENCH_LEFT], "choose": [ELEVEN_ROW, ORDER_ROW, ELEVEN_COUNTRY], "band": [BAND_NAMES, BAND_NAME_AT, BAND_SCORE_AT, BAND_KIND_AT], "card": [CARD_ROW, CARD_VALUES, CARD_MARKS, [CARD_SKILLS, CARD_SKILL_AT], [CARD_TACTICS, CARD_TACTIC_AT, CARD_TACTIC_COLS],
                                 [CARD_TRAITS, CARD_TRAIT_AT, CARD_TRAIT_COLS]],

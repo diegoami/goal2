@@ -202,7 +202,7 @@ class NativeMatchDay(QObject):
                                           self.model.goaldat.country_names, self.round_number)
         self.phase = 'before_results'
         self.round_screen = self.window.push(RoundScreen(self.window, self.results.before, self.finish_before_results,
-                                                         competition=self.competition))
+                                                         competition=self.competition, managed=self.model.state.managed_country))
 
     def leave_results(self, phase):
         if self.phase != phase or self.window.current() is not self.round_screen:
@@ -339,7 +339,8 @@ class NativeMatchDay(QObject):
         self.phase = 'after_results'
         self.round_screen = self.window.push(RoundScreen(
             self.window, before, lambda: self.finish_after_results(observation),
-            after=after, onward_text='Continue round', competition=self.competition))
+            after=after, onward_text='Continue round', competition=self.competition,
+            managed=self.model.state.managed_country))
         return True
 
     def finish_after_results(self, observation):
