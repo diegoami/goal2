@@ -179,7 +179,8 @@ class NativeMatchDay(QObject):
         from goal2.ui.native_tournament import NativeTournamentScreen
 
         self.cover = cover
-        fixture = self.native.fixture
+        # [T428] the match of this pitch: while a computer match's board is read, the engine goes on to the managed one
+        fixture = pitch.controller.pending
         if fixture.kind != FRIENDLY:
             view = tournament_view(self.window, image, pitch.controller.driver.name_intent)
             self.window.push(NativeTournamentScreen(self.window, view, after=(fixture.side_a, fixture.side_b), onward=self.window.pop))

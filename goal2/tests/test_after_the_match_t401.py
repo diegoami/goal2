@@ -144,8 +144,11 @@ class Screens(unittest.TestCase):
         from goal2.ui import native_match_day
         for kind, tables in ((1, 0), (3, 1), (10, 1)):
             window = Mock()
-            day = SimpleNamespace(window=window, native=SimpleNamespace(fixture=SimpleNamespace(kind=kind, side_a=6, side_b=32)))
-            pitch = SimpleNamespace(controller=SimpleNamespace(driver=SimpleNamespace(name_intent={})))
+            # [T428] the engine is at the next match by then, of the other kind: the match that is over is the pitch's own
+            after = SimpleNamespace(kind=2 if kind == 1 else 1, side_a=7, side_b=5)
+            day = SimpleNamespace(window=window, native=SimpleNamespace(fixture=after))
+            pitch = SimpleNamespace(controller=SimpleNamespace(driver=SimpleNamespace(name_intent={}),
+                                                               pending=SimpleNamespace(kind=kind, side_a=6, side_b=32)))
             with patch('goal2.ui.native_full_time.tournament_view') as view, \
                  patch('goal2.ui.native_tournament.NativeTournamentScreen') as screen:
                 native_match_day.NativeMatchDay.match_over(day, pitch, 'image', 'cover')
