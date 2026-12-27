@@ -1,6 +1,6 @@
 // [designed: T396, #1130] The screens of a match day: the round's results (S14), the match menu (S15), a player chosen (S16), the pitch (S17) with
 // its stops (S18), the bench (S19) and the board (S20), drawn as goal2/ui draws them. match.py plays the round; the page only paces what it shows.
-import { COLS, H, W, banner, corner, dos, frame, page, panels, put, rule, runs, sheet, squadStrip, stencil, text } from "./grid.js";
+import { COLS, H, W, banner, corner, dos, frame, named, page, panels, put, rule, runs, sheet, squadStrip, stencil, text } from "./grid.js";
 import { ask, broken, busy, enter, key, prefer, settings, show } from "./shell.js";
 import { ACTION_REPLAY, REPLAY, SAVE_GOAL, SHOWN, nameGoal, reel } from "./goals.js";
 import { heard, whistle } from "./sound.js";
@@ -83,34 +83,38 @@ function matchBand({ names, kits, score, kind, recent = [], left = null }) {
   if (left !== null) for (const [row, col, glyph] of panels.places.clock[Math.max(0, left)]) text(page, glyph, "over", col, row).style.color = dos(3);
 }
 const TIMES = { before: "before kick-off", half: "HALF TIME", extra: "EXTRA TIME", stop: "MATCH STOPPED", pause: "PAUSED", full: "FULL TIME" };
-/** S15: both elevens and the `options` [[words, run], ...], the last one *play*. */
-export function menu({ teams, kind, kits, score = [0, 0] }, phase, options, { note = "", keys = [], escape, on = options.length - 1 }) {
-  const again = (to, words = note) => menu({ teams, kind, kits, score }, phase, options, { note: words, keys, escape, on: to });
+const NEXT = { before: "Next: choose your captain, then kick-off", half: "Next: second half", extra: "Next: extra time", stop: "Next: play on", pause: "Resume the match" };
+/** S15: both elevens and the `options` [[box, words, run], ...], each in its box; the last one is *play* unless the page is a saved goal's.
+    [designed: owner, 2026-12-26, #1241; T420; confirmed: 0791:A75D, 0791:ED8A, t156-042-match-menu.png] */
+export function menu(match, phase, options, { note = "", keys = [], escape, on = options.length - 1, page: kind = "" }) {
+  const { teams, kits, score = [0, 0], side } = match, own = Math.max(0, teams.findIndex(team => team.country === side));
+  const again = (to, words = note) => menu(match, phase, options, { note: words, keys, escape, on: to, page: kind });
   show("menu", () => {
-    corner();
-    const names = [teams[1].country, teams[0].country], inside = band(names, kits, score, kind, 57);
-    text(inside, `location: ${names[HOME]}\n${TIMES[phase] ?? phase}`, "wrap", 0.5, 1, 55, 2);
+    const [[nameRow, nameAt], [shapeRow, shapeAt], [first, elevenAt], code, [placeRow, placeAt], [replayRow, replayAt]] = panels.places.menu, boxes = panels.places["menu boxes"];
+    sheet(page, `menu ${kind || `${own}${Number(options.some(([box]) => box === "stats"))}`}`);
+    const recent = phase === "before" ? [] : phase in TIMES ? [...(match.board?.recent ?? []).filter(([words]) => !words.includes(TIMES[phase])), [`---- ${TIMES[phase]} ----`, null]] : [["saved goal", null], [phase, null]];
+    matchBand({ names: [teams[1].country, teams[0].country], kits, score, kind: match.kind, recent, left: phase === "before" || !(phase in TIMES) ? null : LEFT[phase] ?? (match.minute > 90 ? 121 : 91) - match.minute });
     teams.forEach((team, i) => {
-      const box = frame(page, team.country, i ? 61 : 0, 5, 29, 13);
-      text(box, `formation ${team.formation}`, "value center", 1, 1, 27);
-      team.eleven.forEach(([code, line, name], n) => {
-        text(box, code, line, i ? 27 : 1, 2 + n); text(box, name, `${line} cut ${i ? "right" : ""}`, i ? 1 : 3, 2 + n, 25);
-      });
+      const ink = team.number ? countryInk(team.number, team.country === side) : kits.shirt[1 - i];
+      named(page, team.country, ink, nameAt[i], nameRow);
+      if (team.number && !i) named(page, team.country, ink, placeAt, placeRow);        // [confirmed: F031] side B, the home side
+      text(page, team.formation, "right", shapeAt[i] - 6, shapeRow, 7);
+      team.eleven.forEach(([letter, line, name], n) => { text(page, name, `${line} cut`, elevenAt[i], first + n, 13); text(page, letter, line, elevenAt[i] + code, first + n); });
     });
-    const top = options.length > 3 ? 8 : 11;
-    text(page, "Use ↑↓ to select\nEnter to open option", "hint center", 30, top - 3, 30, 2);
-    options.forEach(([words, run], i) => {
-      const button = put(page, "button", 30, top + 3 * i, 30, 2, `box center ${i === on ? "on" : "heading"}`, words);
+    options.forEach(([box, words, run], i) => {
+      const [row, col, cols] = Array.isArray(boxes[box][0]) ? boxes[box][own] : boxes[box], button = put(page, "button", col, row, cols, 3);
+      text(button, ` ${words} `, i === on ? "on" : "", 1, 1, Math.min(cols - 2, words.length + 2));
+      button.ariaLabel = words;
       button.tabIndex = -1;
+      if (i === on) button.ariaCurrent = "true";
       button.onclick = () => run(again);
     });
-    say(note, "value", 30, 20, 30, 3);
+    say(note || NEXT[phase] || "", "value", 0, 25, COLS, 1);
     // [confirmed: t156-042-match-menu.png; E031 C37] the line names what Ins would do next
-    const replays = phase in TIMES && phase !== "full";
-    if (replays) text(page, `Hit Ins to turn automatic action replay ${settings.replay ? "OFF" : "ON"}`, "hint center", 0, 23, COLS);
-    stencil(page, "bench", 40, 24, 10, 2, "card-label");
-    const run = () => options[on][1](again);
-    return [...upDown(on, options.length, i => again(i, "")), key([], "↑↓", "option"), ...keys, ...replays ? [key("Insert", "Ins", "action replay", () => { prefer("replay", !settings.replay); again(on); })] : [], ...escape ? [key("Escape", "Esc", phase in TIMES ? "resume match" : "back", escape)] : [], enter(options[on][0].replace("▶ ", "").split(" · ")[0].replace(/^./, letter => letter.toUpperCase()), run)];
+    const replays = kind !== "saved";
+    if (replays) text(page, settings.replay ? "OFF" : "ON", "", replayAt, replayRow, 3).id = "replays";
+    const [, words, run] = options[on], press = () => run(again);
+    return [...upDown(on, options.length, i => again(i, "")), key([], "↑↓", "option"), ...kind === "watch" ? [key("ArrowLeft", "", "", () => again(0, "")), key("ArrowRight", "", "", () => again(1, ""))] : [], ...keys, ...replays ? [key("Insert", "Ins", "action replay", () => { prefer("replay", !settings.replay); again(on); })] : [], ...escape ? [key("Escape", "Esc", phase in TIMES ? "resume match" : "back", escape)] : [], enter(words.replace(/^./, letter => letter.toUpperCase()), press)];
   });
 }
 
@@ -128,12 +132,13 @@ function before(match, back, watch = match.asks_watch ? null : true) {
   // [confirmed: archaeology T133-T137] the team can still be changed here, in the match that waits; the menu is read again after it
   const again = () => busy(async () => before((await ask("menu")).screens[0], back, watch), async error => { await ask("leave"); back(error.message); });
   const side = match.teams.find(team => team.country === match.side), change = { team: () => tactics(side.eleven.map(([code, line, name]) => [code, line, name]), again, { label: "match menu" }), players: () => squad(again, "match menu") };
-  const options = play => [["team tactics", change.team], ["players", change.players], play], keys = [key("t", "T", "team tactics", change.team), key(" ", "Space", "players", change.players)];
-  const open = (note = match.said) => menu(match, "before", options(["▶ play · choose your captain", play]), { note, keys });
+  const options = play => [["tactics", "team tactics", change.team], ["players", "players", change.players], ["play", "play", play]], keys = [key("t", "T", "team tactics", change.team), key(" ", "Space", "players", change.players)];
+  const open = (note = match.said) => menu(match, "before", options(play), { note, keys });
   if (watch === null) {               // [confirmed: E031 C35; F030] the original asks this before some matches only
     const answered = yes => () => { watch = yes; open(yes ? "You watch this match." : "A quick result."); };
-    menu(match, "before", options(["▶ play", stay => stay(2, "Answer the question first: Y to watch, N for a quick result.")]),
-      { note: "Do you want to watch this match? (Y/N)", keys: [...keys, key("y", "Y", "watch", answered(true)), key("n", "N", "quick result", answered(false))] });
+    const question = (words = "") => menu(match, "before", [["yes", "yes", answered(true)], ["no", "no", answered(false)]],
+      { page: "watch", on: 0, note: words || "Y: watch on the pitch · N: quick result (same as R during play)", keys: [key("y", "Y", "watch", answered(true)), key("n", "N", "quick result", answered(false))] });
+    question();
   } else open();
 }
 
@@ -350,7 +355,7 @@ function pitch(match, back) {
     };
     const team = () => tactics(stop.players.filter(Boolean).map(player => [player.code, player.line, player.full_name]), breaks, { label: "match menu", load: async () => stop.team,
       change: element => new Promise(resolve => edit("team", { element }, said => resolve({ ...stop.team, said }))) });
-    const breaks = () => menu(stop, phase, [["team tactics", team], ["players", () => sheet()], ["match stats", () => board(breaks)], [`▶ play · ${phase === "half" ? "second half" : phase === "extra" ? "extra time" : "resume the match"}`, play]],
+    const breaks = () => menu(stop, phase, [["tactics", "team tactics", team], ["players", "players", () => sheet()], ["stats", "match stats", () => board(breaks)], ["play", "play", play]],
       { note: stop.said, escape: play, keys: [key("t", "T", "team tactics", team), key(" ", "Space", "players", () => sheet())] });
     // [confirmed: T156-R1 steps 118-124] at a break the board first, then the menu, whose *players* opens the bench
     if (context === "substitution" || context === "pause") sheet(said); else board(breaks);

@@ -72,7 +72,7 @@ export async function goals(back, on = 0, note = "") {
 /** [confirmed: t156-246-goal-replay-menu] The menu over a saved goal: its elevens at the kick-off, and the recording. */
 function saved(goal, back) {
   const teams = [1, 0].map(side => ({ country: goal.countries[side], formation: goal.menu[side]?.[0] ?? "", eleven: (goal.menu[side]?.[1] ?? []).map(([code, name]) => [code, "", name]) }));
-  menu({ teams, kind: goal.kind, kits: goal.kits, score: goal.score }, `${goal.scorer} · ${goal.minute}′`, [["exit", back], ["▶ play", () => watch(goal, () => saved(goal, back))]], { escape: back });
+  menu({ teams, kind: goal.kind, kits: goal.kits, score: goal.score }, `${goal.scorer} · ${goal.minute}′`, [["tournament", "play", () => watch(goal, () => saved(goal, back))], ["stats", "exit", back]], { escape: back, page: "saved", on: 0 });
 }
 function watch(goal, back) {
   const picture = field({ ...goal, order: [22, 11, 1, 12, 6, 17, 2, 13, 21, 10, 18, 7, 3, 20, 9, 14, 5, 16, 4, 15, 8, 19] }), film = reel(goal.frames);     // [confirmed: 0791:8537] the drawing order

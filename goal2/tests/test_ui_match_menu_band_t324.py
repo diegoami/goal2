@@ -1,10 +1,5 @@
-"""[designed: owner, 2026-12-06, #862; T324] S15's score band redrawn as the original's, as S17 draws it.
-
-The claims it protects [confirmed: match-menu.png, match-menu-halftime.png]: S15's top band is S17's: the score frame beside
-the corner at S17's column, each side's name run out with dashes and in its kit colour, `versus` between them, each side's
-goals boxed on its row; the frame of the kind of match touches it with the kind on its rule, and holds the location and the
-time (the original prints `location:` under the band). The time follows the phase, `MATCH STOPPED` included.
-"""
+"""[designed: owner, 2026-12-06, #862; T324; T420] S15's band is the original's: the sides run out with dashes, each in its shirt's colour with its goals, the kind of match
+on the frame, and in it why the match waits; the location under it."""
 import unittest
 from types import SimpleNamespace
 
@@ -14,15 +9,9 @@ from goal2.tests.test_ui_match_day_t167 import CAREER, career, tearDownModule  #
 
 requires.require(modules=("PySide6",))
 
-from goal2.ui import s17_pitch  # noqa: E402
-from goal2.ui.cells import Cells  # noqa: E402
 from goal2.ui.kits import for_fixture  # noqa: E402
 from goal2.ui.pitch import HOME  # noqa: E402
 from goal2.ui.s15_match_menu import TIMES, MenuScreen  # noqa: E402
-
-
-def ink(widget):
-    return widget.palette().color(widget.foregroundRole()).name().lower()
 
 
 @CAREER
@@ -38,28 +27,20 @@ class Band(Base):
                               refresh_menu=lambda *a: None)
         return window.push(MenuScreen(window, day, self.phase, self.score))
 
-    def column(self, screen, widget):
-        body = screen.findChild(Cells, "matchBody")
-        return round(widget.mapTo(body, widget.rect().topLeft()).x() / (body.width() / body.cols))
-
-    def test_the_band_is_the_originals_score_frame_and_kind_frame(self):
+    def test_the_band_is_the_originals(self):
+        """[T420; confirmed: 0791:A841] The sheet's band: each side in its shirt's colour with its goals, the kind of match, and why it waits."""
         _, screen = self.canonical(self.make)
-        names = screen.model.goaldat.country_names
+        names, page = screen.model.goaldat.country_names, screen.area
         kits = for_fixture(screen.model, screen.day.fixture)
-        for row, side, country in ((0, HOME, screen.home_country), (1, 1 - HOME, screen.away_country)):
-            name, goals = screen.score_names[row], screen.score_goals[row]
-            self.assertEqual(name.text(), s17_pitch._leader(names[country]))
-            self.assertEqual(ink(name), kits.colour(side).lower())
-            self.assertEqual(goals.text(), str(self.score[side]))
-        self.assertEqual(screen.versus.text(), "versus")
-        self.assertEqual(self.column(screen, screen.score_frame), s17_pitch.SCORE_AT, "S17's column")
-        self.assertEqual(screen.kind_frame.label, "friendly")
-        self.assertTrue(screen.kind_frame.isAncestorOf(screen.situation))
-        location = names[screen.model.home(screen.day.fixture)]
-        self.assertEqual(screen.situation.text(), f"location: {location}\n{TIMES['half']}")
-        self.assertEqual(screen.kind_frame.mapTo(screen, screen.kind_frame.rect().topLeft()).x(),
-                         screen.score_frame.mapTo(screen, screen.score_frame.rect().topRight()).x() + 1,
-                         "the kind frame touches the score frame")
+        cells, lines = page.picture_cells(), page.shown_text().splitlines()
+        for row, side, country in ((1, HOME, screen.home_country), (3, 1 - HOME, screen.away_country)):
+            self.assertEqual(lines[row][13:28], names[country].upper().ljust(15, "-"))
+            self.assertEqual(cells[row][13][1], kits.shirt[side])
+            self.assertEqual((lines[row][30], cells[row][30][1]), (str(self.score[side]), 0x70))
+        self.assertIn("versus", lines[2])
+        self.assertIn("FRIENDLY", lines[0])
+        self.assertIn(TIMES["half"], lines[1])
+        self.assertIn(f"location:{names[screen.model.home(screen.day.fixture)]}", lines[6])
 
 
 if __name__ == "__main__":

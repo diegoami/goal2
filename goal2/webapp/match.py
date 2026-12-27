@@ -209,7 +209,7 @@ class MatchDay(SubstitutionOffers):
         lines = roles.tables(state)[1]
         positions = [state.players[word][6] for word in eleven]
         shown = [card(state, word, goaldat, in_match=True) for word in eleven]
-        return {"country": goaldat.country_names[country],
+        return {"country": goaldat.country_names[country], "number": country,
                 "formation": "-".join(str(sum(1 for p in positions if p < 14 and lines[p] == line)) for line in (1, 2, 3)),
                 "eleven": [[row["role"], row["line"], row["full_name"]] for row in shown]}
 

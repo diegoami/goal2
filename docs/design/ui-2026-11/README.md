@@ -476,26 +476,14 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 
 - **Purpose**: before kick-off, at half time, at full time and before extra time: compare the sides, change
   yours, then play.
-- **Shows**: the score, the kind of match, the location, the time (HALF TIME, FULL TIME, EXTRA TIME); both
-  formations and elevens; the actions, with *play* highlighted first as in the original (step 42): each side's
-  team tactics and players, tournament, match stats, and
-  **play** (before and during) or **exit** (after the final whistle); automatic action replay ON/OFF.
-- [derived: T156-R1 step 42; designed: #862] Each team's formation, lineup and actions share a frame. The opponent's
-  actions are marked view-only. Shared actions stay between the teams, with the replay state below them.
-- [derived: T156-R1 steps 42 and 133] Each formation has its own boxed readout above the lineup and refreshes with a
-  confirmed change.
-- [confirmed: match-menu.png, match-menu-halftime.png; designed: owner, 2026-12-06, #862; T324] The top band is the
-  original's, drawn as S17's: the score frame beside the corner (each name run out with dashes in its kit colour,
-  `versus` between them, each side's goals boxed on its row) and the frame of the kind of match touching it, the kind on
-  its rule. That frame holds the location and the time, which the original prints under the band. The original's
-  last three events and clock are S17's alone.
-- [designed: #673, #674, T256] The corner and score share the top band. The outlined `bench` sits below the
-  actions in the match and saved-goal menus. While the watch question is open it uses the stencil's two rows,
-  giving the player room to read both answers while both elevens remain visible.
-- [designed: #679, T281] The magenta navigation cue sits above the shared options and the Ins hint names the
-  replay state below the lineups. Both cues clear during the watch question. Saved goals cue Play and Exit.
-- **Actions**: **arrows** choose, **Enter** open; **Ins** action replay on/off. *play* names what follows:
-  "choose your captain, then kick-off" before the match, "second half" at half time. [designed: #523, the owner
+- **Shows**: [designed: owner, 2026-12-26, #1241; T420; confirmed: 0791:A75D, 0791:ED8A, 0791:E80D; t156-042-match-menu.png, match-menu-fulltime.png,
+  t156-246-goal-replay-menu.png] the original's page (`panels.match_menu`): the band over the match with the goals, the last lines of the commentary, why the match waits and
+  the minutes left; the location; each side's name, formation and eleven at the page's edge, an injured man in red; in the middle the choices in the original's boxes, *play*
+  lit first, *exit* after the final whistle. What *play* leads to, and what the menu answers, stands on goal2's row under the original's. The other side's choices, and both
+  sides' after the match, say *(view only)* on the key line. The question whether to watch stands over the choices, as the original's, and its two boxes take a click. The web
+  app has the choices of the player's own side and no tournament. A saved goal's menu has *play* and *exit*. It supersedes T256, T281 and T324's own arrangements.
+- **Actions**: **arrows** choose, **Enter** open; **Ins** action replay on/off. The row under the page names what
+  follows *play*: "choose your captain, then kick-off" before the match, "second half" at half time. [designed: #523, the owner
   did not know that kick-off waits for a captain]
 - **The watch question.** When the original asks *watch this match? (Y/N)* (some fixtures; it never came for
   Holland's two matches in T156-R1), goal2 asks it over this menu with the same **Y**/**N**.

@@ -220,7 +220,7 @@ class FriendlyWalk(Walk):
     def on_menu(self, screen):
         if screen.phase == "stop" and "stop_bench" not in self.out:
             self.out["stop_bench"] = True
-            self.out["stop_menu"] = {"situation": screen.situation.text(), "play": screen.play.text_label.text()}
+            self.out["stop_menu"] = {"situation": screen.situation, "play": screen.play.text_label.text()}
             key(self.window, Qt.Key.Key_Space)      # Austria's players: the bench
             return
         play_on(self.window, screen)
@@ -308,7 +308,7 @@ class QualifierWalk(Walk):
             key(self.window, Qt.Key.Key_Space)
             return
         if screen.phase == "stop" and "made_stop" not in self.out and "requested" in self.out:
-            self.out["made_stop"] = {"situation": screen.situation.text()}
+            self.out["made_stop"] = {"situation": screen.situation}
             key(self.window, Qt.Key.Key_Space)
             return
         play_on(self.window, screen)

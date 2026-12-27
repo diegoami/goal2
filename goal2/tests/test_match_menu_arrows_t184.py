@@ -18,7 +18,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from goal2.desktop import data_setup
 from goal2.ui import theme
-from goal2.ui.country_parts import framed
+from goal2.ui.kits import Kits
 from goal2.ui.screen import Screen
 from goal2.ui.s15_match_menu import MenuScreen
 from goal2.ui.window import Window
@@ -45,9 +45,8 @@ class MenuArrows(unittest.TestCase):
                               set_replay_auto=lambda *args: None, refresh_menu=lambda *args: None)
         def lineup(screen, country):
             screen.lineups[country] = ('4-4-2', [])
-            return framed(names[country], screen.SIDE_COLS, screen.SIDE_ROWS)
         with patch.object(MenuScreen, '_lineup', lineup), patch('goal2.ui.s15_match_menu.for_fixture') as kits:
-            kits.return_value.colour.return_value = theme.HEADING
+            kits.return_value = Kits((15, 12), (9, 14))
             screen = MenuScreen(window, day, phase)
         window.push(screen)
         window.show()
@@ -66,10 +65,10 @@ class MenuArrows(unittest.TestCase):
         self.application.processEvents()
 
     def caption(self, screen):
-        return screen.highlighted().text_label.text()
+        return screen.highlighted().accessibleName()
 
     def choose(self, screen, text):
-        screen.highlight(next(i for i, o in enumerate(screen.options) if o.text_label.text() == text))
+        screen.highlight(next(i for i, o in enumerate(screen.options) if o.accessibleName() == text))
 
     def test_up_from_play_reaches_managed_players_for_either_side_and_phase(self):
         for own in (1, 2):
@@ -104,7 +103,7 @@ class MenuArrows(unittest.TestCase):
                     self.key(window, Qt.Key.Key_Down)
                     self.assertEqual(self.caption(screen), f'{country} players')
         window, screen = self.menu()
-        self.assertTrue(self.caption(screen).startswith('▶ play'))
+        self.assertTrue(self.caption(screen).startswith('play'))
         self.key(window, Qt.Key.Key_Left)
         self.assertEqual(self.caption(screen), f'{names[screen.home_country]} team tactics')
 
@@ -141,7 +140,7 @@ class MenuArrows(unittest.TestCase):
                 self.key(window, Qt.Key.Key_T)
                 self.assertEqual(window.current().title, name + ' team tactics')
                 self.key(window, Qt.Key.Key_Escape)
-                target = next(o for o in screen.options if o.text_label.text() == 'Poland players')
+                target = next(o for o in screen.options if o.accessibleName() == 'Poland players')
                 target.clicked.emit()
                 self.assertEqual(window.current().title, 'Poland players')
 

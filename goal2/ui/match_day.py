@@ -496,6 +496,10 @@ class MatchDay:
         self._after_board(phase, data, None)
         return self.open_bench()
 
+    def moment(self):
+        from goal2.game.match_board import moment
+        return moment(self.controller)
+
     def show_stats(self, menu):
         """S15's *match stats*: S20 for the match so far (nothing before kick-off)."""
         if self.controller is None:

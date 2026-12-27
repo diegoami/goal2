@@ -263,6 +263,10 @@ class WatchedMenuDay:
     def open_tournament(self):
         return open_tournament(self.stop.window(), self.stop.image, self.stop.driver.name_intent)
 
+    def moment(self):
+        from goal2.game.match_board import moment
+        return moment(self.stop.pitch.controller)
+
     def show_stats(self, _menu):
         return self.stop.push_board()
 
