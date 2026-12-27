@@ -193,7 +193,7 @@ class Browser(unittest.TestCase):
         self.assertEqual((seen["first"][:3], len(seen["first"])), (["Denmark", "Germany", "Holland"], 16))
         self.assertIn("Denmark", seen["kept"])
         self.assertIn("D Advocaat", seen["card"])
-        self.assertIn("Type the manager's name.", seen["nameless"])
+        self.assertIn("Type the manager's name first", seen["nameless"])
         self.assertIn("K EES !", seen["news"][0])
         for words in ("1992", "QUALIFYING", "K Ees", "Holland------", "M Van Basten", "select squad (22, 2 free)", "Fixture list Enter"):
             self.assertIn(words, seen["desk"])

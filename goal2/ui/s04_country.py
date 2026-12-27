@@ -1,10 +1,8 @@
 """S04 Country and manager's name, and the country's twenty (read only).
 
 [designed: owner, 2026-11-03, #526; docs/design/ui-2026-11, S04 and its mockup s04-country.html; T163, #537]
-- The country card as the mockup draws it, with what today's browse page shows (goal2/desktop/launch.py over
-  goal2/game/country_card.py): name, manager, status, skill, world and continental ranking (top not decoded),
-  formation and its eleven role codes, strips, team tactics, player defaults, the bars and characteristics, and the
-  first match. Fields the Python route has not decoded say so in `country_card.NOT_DECODED`'s words, as today.
+- [designed: owner, 2026-12-26, #1241; T415] The original's sheet (`panels.select`): the team's card (`panel_parts.PanelTeamCard`), the ranking's sixteen, the level of
+  difficulty; each country's rank and shirt beside the list, the line-up and the first match under the card.
 - The country list in groups of 16: **↑↓** country, **←→** group of 16, **Ins** world or continental ranking,
   **Space** the country's twenty (`PlayersScreen`, read only). [confirmed: T156-R1 steps 3–5; E031 C13–C15b]
 - The list is in the order of the ranking Ins selects (`ordered`): under *continental* each continent's 32 by their
@@ -12,9 +10,7 @@
   *continental*, at Denmark. [confirmed: T156-R1 step 3 opens on Denmark, and step 5, two Downs later, shows Holland
   third with *continental* selected: docs/original-game/images/t156-005-country-holland.png; m244-team-info-2030
   shows *world* selected and the world order, Germany, Argentina, Italy…; #559]
-- The card (`CountryCard`) is shared with S07 Team info (goal2/ui/s07_team_info.py), which shows it for any
-  country of the open career. [designed: docs/design/ui-2026-11, S07 "the S04 card"; T164]
-- **Enter** chooses the country and opens the name line on the same screen (14 characters at most, the original's
+- **Enter** chooses the country and opens the name line on the card, in the manager's place (14 characters at most, the original's
   name entry, 1771:09A0); **Enter** again starts the career, **Esc** aborts the name, then goes back to S03.
   [confirmed: T156-R1 steps 6–11]
 
@@ -30,40 +26,25 @@ import threading
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QHBoxLayout, QWidget
+from PySide6.QtWidgets import QWidget
 
 from goal2.desktop.native_countries import GROUP, native_countries, native_first_match, ordered
-from goal2.game.country_card import NOT_DECODED, card as country_card
+from goal2.game.country_card import card as country_card
 from goal2.game import difficulty
 from goal2.game.identities import MANAGER_MAX
-from goal2.ui import theme
-from goal2.ui.cell_parts import CellLineField, CellTableRow, key_values
-from goal2.ui.cells import CellLabel, CellPara, Cells, FittedCellLabel
-from goal2.ui.corner_block import CornerBlock
-from goal2.ui.country_parts import (CardRule, CellCharacteristics, CellFactsLine, CellLineBars, CellStripGlyphs,
-                                     card_lines, decoded, framed)
+from goal2.ui import panels, theme
+from goal2.ui.cell_parts import CellLineField
 from goal2.ui.kits import DOS, TABLE
 from goal2.ui.list_keys import bind_page_keys, turn_page
+from goal2.ui.panel_parts import FootNote, PanelCountries, PanelPage, PanelTeamCard, country_ink
 from goal2.ui.screen import Screen
-from goal2.ui.start_look import coloured_codes, refresh
+from goal2.ui.squad_card import colour
+from goal2.ui.start_look import coloured_codes
 
-# [designed: T211b; docs/design/ui-2026-11/proposal/README.md] The cells of S04 and S07: 90 columns and the 25 rows between the title row
-# and the two key rows. The card is 60 columns (34 and 25 with a cell between), the list at its right 29 (a country's 15 characters,
-# or one of 14 and the mark "next opponent", with room for a rank of three digits): 60 + 1 + 29 = 90.
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 3
-# [designed: owner, 2026-11-28, #673; T251] S04 has no title bar: the corner block takes its row and the card starts
-# under the block, as the original's country screen does. S07 keeps the bar and the shared 25 rows until its card is
-# compressed to fit a block of its own.
-COUNTRY_ROWS = theme.ROWS - 2
-LEVEL = "level of difficulty :"
-CARD_AT = 5   # [confirmed: country-select.png] the corner block's rows: the card starts under them
-LIST_WIDTH = 390     # [designed: owner #598] the list's width in pixels on the screens not yet on the grid (the standalone friendly's, goal2/ui/friendly.py)
-LIST_COLS, RANK_COLS = 29, 4
-LIST_AT = BODY_COLS - LIST_COLS
 PREVIEW_MS = 120     # [designed: T86, Launch's preview delay] the card follows the highlight after a pause
-BROWSE_HINT = "Use ←→↑↓ to browse, then Enter to select"
-NAME_NOTE = "Choose a country, then Enter to enter your name."
-NAME_ACTIVE = "Type your name.\nEnter: start career\nEsc: choose country"  # [designed: owner playtest, #754]
+NOTE_COLS = panels.STRIP_AT - 1
+# [confirmed: country-select-name-entry.png, "Type in characters (maximum 14)."; designed: owner playtest, #754]
+NAME_ACTIVE = "Type your name (maximum 14). Enter: start career · Esc: choose country"
 # [confirmed: F008 DS:699A] a role code's line, by the code itself (goal2/desktop/country_card.py's table)
 from goal2.desktop.country_card import CODE_LINE  # noqa: E402
 
@@ -123,252 +104,6 @@ def averages(state, words=None):
     records = [state.players[word] for word in words]
     values = {"age": [r[1] for r in records], "caps": [r[8] | r[9] << 8 for r in records]}
     return {key: sum(v) // len(v) for key, v in values.items()}
-
-
-class CountryCard(Cells):
-    """The country card, S04's and S07's, on the 16 x 32 grid [designed: owner, 2026-11-08, #667; T211b; docs/design/ui-2026-11/
-    proposal/README.md]: two columns of frames (a rule with its lowercase label), a cell apart, a row between a column's frames. At
-    the left, 34 cells: the team (its name, status, manager, skill, formation and strips), the skills, the performance (only with
-    `match_context`) and the team tactics; at the right, 25: the ranking now and top, the eleven's role codes, the characteristics
-    with the original XI's average caps and age, and the player defaults. The same names as the card it replaces (`name`, `team`,
-    `ranks`, `shape`, `strip_view`, `role_codes`, `skills`, `performance`, `performance_heading`, `tactics`, `defaults`, `averages`,
-    `characteristics`, `first`, `set_card`); S04's first match is a line across the page, so its label is the screen's. S04's card is
-    never in a match context. S07 has the same 21 rows and closes the gaps between its left panels to fit performance.
-    [designed: s04-country.html, s07-team-info.html; T163, T164; T211b; T253]"""
-    LEFT, GAP, RIGHT = 34, 1, 25
-    COLS = LEFT + GAP + RIGHT
-    ROWS = 21                  # the right column's 21 rows, with a row between its frames (the left's are 18)
-    RIGHT_AT = LEFT + GAP
-
-    def __init__(self, chooser=False, *, match_context=False, family=None, rows=ROWS, compact=False):
-        if type(match_context) is not bool:
-            raise ValueError("match_context must be a boolean")
-        super().__init__(self.COLS, rows, "countryCard")
-        self.match_context = match_context
-        self.family = family or theme.FONT_FAMILY
-        self.chooser = chooser
-        self.first = None   # S04's first match, over the page: its label is the screen's (`CountryScreen.first`)
-        left, right = self.LEFT, self.RIGHT
-        # The team: its name, then status, manager, skill, formation and the strips. [designed: s04-country.html]
-        team, inner = framed("team", left, 6)
-        self.name = inner.text("", "h1", 0, 0, left)
-        self.team, self.shape = {}, {}
-        for row, (store, key) in enumerate((("team", "status"), ("team", "manager"), ("shape", "skill"),
-                                            ("shape", "formation"), ("shape", "strips")), 1):
-            caption = inner.text(key, "cardLabel", 0, row, 9)
-            value = CellStripGlyphs(self.family) if key == "strips" else CellLabel("", "value")
-            inner.put(value, 10, row, left - 10)
-            value.caption = caption
-            getattr(self, store)[key] = value
-        self.strip_view = self.shape["strips"]
-        self.shape["formation"].setTextFormat(Qt.TextFormat.RichText)
-        self.put(team, 0, 0, left, 7)
-        panel_gap = 0 if compact else 1
-        skills_at = 7 + panel_gap
-        self.performance_at = skills_at + 5 + panel_gap
-        self.performance_span = 5 + panel_gap
-        skills, inner = framed("skills", left, 4)
-        self.skills = CellLineBars()
-        inner.put(self.skills, 0, 0, left, 4)
-        self.put(skills, 0, skills_at, left, 5)
-        self.performance_heading, inner = framed("performance", left, 4)
-        self.performance = CellLineBars()
-        inner.put(self.performance, 0, 0, left, 4)
-        self.put(self.performance_heading, 0, self.performance_at, left, 5)
-        self.performance_heading.hide()
-        self.tactics_frame, inner = framed("team tactics", left, 3)
-        tactic_rows, self.tactics = key_values((("defence system", "defence system"), ("protection", "protection"),
-                                                ("offside", "offside")), left, 14)
-        inner.put(tactic_rows, 0, 0, left, 3)
-        self.put(self.tactics_frame, 0, self.performance_at, left, 4)
-        # The ranking now and at the top, and the eleven's role codes. [designed: s04-country.html]
-        ranking, inner = framed("ranking", right, 3)
-        inner.text("now", "sub", 8, 0, 7)
-        inner.text("top", "sub", 16, 0, 7)
-        self.ranks = {}
-        for row, (key, caption) in enumerate((("world", "world"), ("continental", "")), 1):   # the continent's name is set with the card
-            caption_label = inner.text(caption, "cardLabel", 0, row, 7)
-            for column, name in ((8, key), (16, "top_" + key)):
-                value = CellLabel("", "value")
-                inner.put(value, column, row, 7)
-                value.caption = caption_label
-                self.ranks[name] = value
-        self.put(ranking, self.RIGHT_AT, 0, right, 4)
-        eleven, inner = framed("line-up", right, 1)
-        self.role_codes = inner.text("", "value", 0, 0, right)
-        self.role_codes.setTextFormat(Qt.TextFormat.RichText)
-        self.put(eleven, self.RIGHT_AT, 5, right, 2)
-        # The characteristics, with the original XI's caps and age, and the player defaults. [designed: s04-country.html]
-        traits, inner = framed("characteristics", right, 5)
-        self.averages = CellFactsLine(right)
-        inner.put(self.averages, 0, 0, right, 1)
-        self.characteristics = CellCharacteristics()
-        inner.put(self.characteristics, 0, 1, right, 4)
-        self.put(traits, self.RIGHT_AT, 8, right, 6)
-        defaults, inner = framed("player defaults", right, 5)
-        default_rows, self.defaults = key_values((("positioning", "positioning"), ("possession", "possession"),
-                                                  ("passing", "passing"), ("tackling", "tackling"),
-                                                  ("marking", "marking")), right, 11)
-        inner.put(default_rows, 0, 0, right, 5)
-        self.put(defaults, self.RIGHT_AT, 15, right, 6)
-
-    def set_card(self, c, average=None, first=None):
-        """Show decoded card fields. `average` remains accepted for existing callers; original numbers take precedence. `first`,
-        S04's first match, is written to the `first` label the screen has put across the top of the page (the card has no room for
-        it: 62 characters on a row of 60 cells), if there is one."""
-        if first is not None and self.first is not None:
-            self.first.setText("first: " + first)
-        self.name.setText(c["name"])
-        # [confirmed: F036–F038; T198] Consume original panels; the old twenty
-        # mean is not the TEAM number. Browser context cannot inherit match flags.
-        self.skills.set_panel(c["team_skills"])
-        performance = c["performance"] if self.match_context else None
-        self.performance.set_panel(performance)
-        self.performance_heading.setVisible(performance is not None)
-        # [designed: T211b, T253] The tactics follow whichever panel is visible above them.
-        if self.tactics_frame is not None:
-            tactics_at = self.performance_at + (self.performance_span if performance is not None else 0)
-            self.move(self.tactics_frame, 0, tactics_at, self.LEFT, 4)
-        traits = c["characteristics"]
-        self.averages.set({n["field"]: n["text"] for n in traits["numbers"]}, theme.VALUE)
-        self.characteristics.set_panel(traits)
-        self.team["status"].setText(c.get("status", NOT_DECODED))
-        self.team["manager"].setText(c["manager"] or "")
-        self.ranks["world"].setText(str(c["world"]))
-        self.ranks["continental"].caption.setText(c["continent"])
-        self.ranks["continental"].setText(str(c["continental"]))
-        self.ranks["top_world"].setText(str(c["top_world"]) if "top_world" in c else NOT_DECODED)
-        self.ranks["top_continental"].setText(str(c["top_continental"]) if "top_continental" in c else NOT_DECODED)
-        self.shape["formation"].setText(c["formation"])
-        self.role_codes.setText(coloured_codes((code, CODE_LINE.get(code, "unknown")) for code in c["eleven"]))
-        self.shape["skill"].setText(c.get("skill", NOT_DECODED) or "")
-        if "strips" in c:
-            self.strip_view.set_strips(c["strips"])
-        else:
-            self.strip_view.set_unknown()
-        for widget in (*self.team.values(), *self.ranks.values(), *self.shape.values()):
-            if widget is not self.strip_view:
-                decoded(widget, widget.text())
-        for values, pairs in ((self.tactics, c["team_tactics"]), (self.defaults, c["player_defaults"])):
-            for key, value in pairs:
-                values[key].setText(value)
-        refresh(self)
-
-
-class RuledCountryCard(CountryCard):
-    """[confirmed: m244-team-info-2030.png, country-select.png] The country card as the original draws it: one ruled
-    panel, a fine frame round it and a rule down its middle. The left half has the team (its name, status, manager and
-    skill), the ranking now and top beside the formation and strips, the skills and, in a match, the performance; the
-    right half has the tactics: the team tactics and the player defaults, then the characteristics with the average caps
-    and age. Each section is a rule with its heading on it, at the left on the left half and at the right on the right
-    half; a right-hand line joins its label to its value by a rule, and a bar's label to its bar.
-    [designed: owner, 2026-12-02, #862; T295] The left half is 33 cells, the rule a cell and the right half 26: the
-    original's 34 and 27 less the frame's own cells, so the card keeps S04's and S07's 60 by 21 and the list its cell
-    apart. The eleven's role codes (a rebuild's line, T211b) keep their own section under the ranking. The same names
-    as `CountryCard`; `tactics_frame` is None, as the tactics never move."""
-    LEFT, GAP, RIGHT = 33, 1, 26
-    COLS = LEFT + GAP + RIGHT
-    RIGHT_AT = LEFT + GAP
-    SUB_AT = 16                # the left half's second column: status, skill, formation, strips
-
-    def __init__(self, chooser=False, *, match_context=False, family=None, rows=CountryCard.ROWS, compact=False):
-        if type(match_context) is not bool:
-            raise ValueError("match_context must be a boolean")
-        Cells.__init__(self, self.COLS, rows, "countryCard")
-        from goal2.ui.frame import PanelOutline
-        self.match_context = match_context
-        self.family = family or theme.FONT_FAMILY
-        self.chooser = chooser
-        self.first = None
-        self.tactics_frame = None
-        left, right, sub = self.LEFT, self.RIGHT, self.SUB_AT
-
-        def rule(label, row, *, at=0, cols=left, right_side=False):
-            widget = CardRule(label, right=right_side)
-            self.put(widget, at, row, cols)
-            return widget
-
-        # The left half: the team.
-        self.headings = {"team": rule("team", 0)}
-        self.name = self.text("", "h1", 0, 1, sub - 1)
-        self.team, self.shape = {}, {}
-        for row, (store, key) in ((1, ("team", "status")), (3, ("shape", "skill"))):
-            caption = self.text(key, "cardLabel", sub, row, len(key))
-            value = CellLabel("", "value")
-            self.put(value, sub + len(key) + 1, row, left - sub - len(key) - 1)
-            value.caption = caption
-            getattr(self, store)[key] = value
-        self.headings["manager"] = rule("manager", 2)
-        manager = CellLabel("", "value")
-        self.put(manager, 0, 3, sub - 1)
-        manager.caption = self.headings["manager"]
-        self.team["manager"] = manager
-        # The ranking now and top, and beside it, past a rule, the formation and the strips.
-        self.headings["ranking"] = rule("ranking now top", 4)
-        self.ranks = {}
-        for row, (key, caption) in ((5, ("world", "World")), (6, ("continental", ""))):
-            caption_label = self.text(caption, "cardLabel", 0, row, 7)
-            for column, name in ((7, key), (11, "top_" + key)):
-                value = CellLabel("", "value")
-                value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                self.put(value, column, row, 3)
-                value.caption = caption_label
-                self.ranks[name] = value
-        for row, key in ((5, "formation"), (6, "strips")):
-            caption = self.text(key, "cardLabel", sub, row, 9)
-            value = CellStripGlyphs(self.family) if key == "strips" else CellLabel("", "value")
-            self.put(value, sub + 10, row, left - sub - 10)
-            value.caption = caption
-            self.shape[key] = value
-        self.strip_view = self.shape["strips"]
-        self.shape["formation"].setTextFormat(Qt.TextFormat.RichText)
-        self.headings["line-up"] = rule("line-up", 7)
-        self.role_codes = self.text("", "value", 0, 8, left)
-        self.role_codes.setTextFormat(Qt.TextFormat.RichText)
-        self.headings["skills"] = rule("skills", 9)
-        self.skills = CellLineBars(tight=True)
-        self.put(self.skills, 0, 10, left, 4)
-        self.performance_heading = Cells(left, 5, "performance")
-        self.performance_heading.put(CardRule("performance"), 0, 0, left)
-        self.performance = CellLineBars(tight=True)
-        self.performance_heading.put(self.performance, 0, 1, left, 4)
-        self.put(self.performance_heading, 0, 14, left, 5)
-        self.performance_heading.hide()
-        # The right half: the tactics, the team tactics, the player defaults and the characteristics.
-        at = self.RIGHT_AT
-        self.headings["tactics"] = rule("tactics", 0, at=at, cols=right, right_side=True)
-        self.headings["team tactics"] = rule("team tactics", 1, at=at, cols=right, right_side=True)
-        tactic_rows, self.tactics = card_lines((("defence system", "defence system"), ("protection", "protection"),
-                                                ("offside", "offside")), right)
-        self.put(tactic_rows, at, 2, right, 3)
-        self.headings["player defaults"] = rule("player defaults", 5, at=at, cols=right, right_side=True)
-        default_rows, self.defaults = card_lines((("positioning", "positioning"), ("possession", "possession"),
-                                                  ("passing", "passing"), ("tackling", "tackling"),
-                                                  ("marking", "marking")), right)
-        self.put(default_rows, at, 6, right, 5)
-        self.headings["characteristics"] = rule("characteristics", 11, at=at, cols=right, right_side=True)
-        self.averages = CellFactsLine(right)
-        self.put(self.averages, at, 12, right, 1)
-        self.characteristics = CellCharacteristics()
-        self.put(self.characteristics, at, 13, self.characteristics.cols, 4)
-        # The frame round the card and the rule down its middle, under the headings' rules.
-        def outline():
-            width, height = self.width() - 1, self.height() - 1
-            middle = self.findChild(CardRule).height() // 2 if self.findChild(CardRule) else 0
-            x = round((self.LEFT + 0.5) * width / self.COLS)
-            return ((0, middle, 0, height), (width, middle, width, height), (0, height, width, height),
-                    (x, middle, x, height))
-
-        self.outline = PanelOutline(self, outline)
-        self.grid.addWidget(self.outline)
-
-    def set_card(self, c, average=None, first=None):
-        """`CountryCard.set_card`; [designed: T296] a rank the route has not decoded reads `?` in the ranking's
-        three-cell columns, where the original always prints a number (`unknown` elsewhere on the card)."""
-        super().set_card(c, average, first)
-        for value in self.ranks.values():
-            if value.text() == "unknown":
-                value.setText("?")
 
 
 def prepare_country_browser(goal_dat, start_year):
@@ -460,92 +195,55 @@ class CountryScreen(Screen):
 
     # The screen.
     def _build(self):
-        """[designed: owner, 2026-11-08, #667; T211b; docs/design/ui-2026-11/proposal/README.md] The 90 x 25 cells between the title row
-        and the key rows: the prompt, the level of difficulty and the first match across the top; under them the card (60 x 21: its two
-        columns of frames) at the left and at the right the sixteen countries in a frame, with the manager's name in a frame under
-        them."""
-        body = Cells(BODY_COLS, COUNTRY_ROWS, "countryBody")
-        self.body_layout.addWidget(body, 1)
-        self.area = body
-        # [confirmed: country-select.png] the corner block at the page's top left, the prompt and the level beside it,
-        # the card under them and the country list down the right-hand side.
-        self.corner = CornerBlock()
-        body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        # The prompt grows to `Player 1 · type your manager's name` (35 cells) once a country is chosen.
-        self.prompt = body.text("Player 1 · choose your country", "sub", 13, 0, 35)
-        shirt_hint = body.text("Primary shirt colour", "sub", LIST_AT, 0, LIST_COLS)
-        shirt_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
-        shirt_hint.setStyleSheet(f"color: {theme.HEADING};")
-        self.first = body.text("", "sub", 13, 1, BODY_COLS - 13)
-        # [designed: #679, T271] The browse cue fits above the card without moving the name field or list.
-        self.browse_hint = FittedCellLabel(BROWSE_HINT, "hint")
-        self.browse_hint.setStyleSheet(f"color: {theme.KEY_HINT};")
-        body.put(self.browse_hint, 13, 2, 47)
-        # [confirmed: t156-005-country-holland.png] the level of difficulty under the cue, its word on the highlight bar [T403, #1224]
-        label = body.text(LEVEL, "value", 13, 4, len(LEVEL))
-        label.setStyleSheet(f"color: {theme.VALUE};")
-        self.level = body.text("", "value", 13 + len(LEVEL) + 1, 4, 10)
-        self.level.setStyleSheet(f"color: #000000; background: {theme.HIGHLIGHT};")
-        # [designed: #679, T275] The compact rank cue leaves the full list and name panel below it.
-        self.rank_hint = FittedCellLabel("Ins swaps world/continental", "hint")
-        self.rank_hint.setStyleSheet(f"color: {theme.KEY_HINT};")
-        self.rank_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
-        body.put(self.rank_hint, LIST_AT, 2, LIST_COLS)
-        # [confirmed: country-select.png; designed: owner, 2026-12-02, #862; T296] the original's ruled card, as S07's
-        self.card_view = RuledCountryCard(chooser=True, family=self.window_.family)
-        self.card_view.first = self.first
+        """[designed: owner, 2026-12-26, #1241; T415; confirmed: 1771:26B9, t156-005-country-holland.png, country-select-name-entry.png] The original's screen. The name is
+        typed on the card, in the manager's place. goal2's own: a country's rank and shirt beside the list (#1140), and under the card the line-up, the first match
+        and what the name waits for."""
+        page = self.area = PanelPage(panels.select(), "countryBody")
+        self.body_layout.addWidget(page, 1)
+        row, col, cols = panels.SELECT_PLAYER
+        player = page.write(row, col, cols)
+        player.setText("1")
+        player.light(cols)
+        row, col, cols = panels.SELECT_LEVEL
+        self.level = page.write(row, col, cols)
+        self.card_view = page.put(PanelTeamCard(), 0, panels.CARD_ROW, PanelTeamCard.COLS, PanelTeamCard.ROWS)
         for name in ("name", "team", "ranks", "shape", "skills", "performance", "tactics", "defaults", "averages",
                      "characteristics"):
             setattr(self, name, getattr(self.card_view, name))
-        body.put(self.card_view, 0, CARD_AT, CountryCard.COLS, CountryCard.ROWS)
-        self.countries_frame, inner = framed("continental rank", LIST_COLS, GROUP + 1)
-        self.list_heading = self.countries_frame.rule
-        self.rows = []
-        self.shirt_swatches = []
-        for i in range(GROUP):
-            row = CellTableRow(i, (LIST_COLS - RANK_COLS - 2, RANK_COLS),
-                               (None, Qt.AlignmentFlag.AlignRight), gaps=(2, 0))
-            swatch = ShirtSwatch()
-            row.area.put(swatch, 0, 0, 2)
-            row.chosen.connect(self.click_row)
-            inner.put(row, 0, i, LIST_COLS)
-            self.rows.append(row)
-            self.shirt_swatches.append(swatch)
-        self.group_note = CellPara("", "sub")   # "16 of 128 · ←→ next group": 25 characters, a row
-        inner.put(self.group_note, 0, GROUP, LIST_COLS)
-        list_at, list_rows = 3, GROUP + 2
-        body.put(self.countries_frame, LIST_AT, list_at, LIST_COLS, list_rows)
-        # The manager's name under the list: the line (open once a country is chosen) and what it says.
-        name_frame, inner = framed("manager's name", LIST_COLS, 4)
-        self.name_frame = name_frame
-        self.field = CellLineField(MANAGER_MAX, count=True, on_click=self.focus_name)
-        inner.put(self.field, 0, 0, LIST_COLS)
-        self.name_note = CellPara(NAME_NOTE, "sub")
-        inner.put(self.name_note, 0, 1, LIST_COLS, 3)
-        body.put(name_frame, LIST_AT, list_at + list_rows, LIST_COLS, 5)
+        self.list = PanelCountries(page, self.click_row)
+        self.rows = self.list.rows
+        at, cols = panels.SELECT_RANK
+        self.ranks_shown = [page.write(panels.LIST_ROW + i, at, cols, 7, right=True) for i in range(GROUP)]
+        self.shirt_swatches = [page.put(ShirtSwatch(), panels.SELECT_SHIRT, panels.LIST_ROW + i, 2) for i in range(GROUP)]
+        self.role_codes = page.text("", "sub", 0, 24, NOTE_COLS)
+        self.role_codes.setTextFormat(Qt.TextFormat.RichText)
+        self.group_note = page.text("", "sub", panels.LIST_AT, 24, panels.LIST_COLS)
+        self.first = page.text("", "sub", 0, 25, NOTE_COLS)
+        self.name_note = FootNote(page, 25, NOTE_COLS, over=(self.role_codes,))
+        self.name_note.hide()
+        self.field = CellLineField(MANAGER_MAX, on_click=self.focus_name)
+        page.put(self.field, *panels.SELECT_NAME[1::-1], panels.SELECT_NAME[2])
+        self.field.hide()
 
     def _show(self):
         number, name, world, continent, within = self.order[self.index]
         start = self.index // GROUP * GROUP
-        self.countries_frame.set_label("continental rank" if self.continental else "world rank")
         for i, row in enumerate(self.rows):
-            n, country_name, w, _, inside = self.order[start + i]
-            row.set_cells([country_name, str(inside if self.continental else w)])
+            n, country_name, w, group, inside = self.order[start + i]
+            row.set(country_name, country_ink(group, False))
+            self.ranks_shown[i].setText(inside if self.continental else w)
             self.shirt_swatches[i].set_colour(self.primary_shirts[n])
             row.set_on(start + i == self.index)
+        self.list.show_order(self.continental)
         word = difficulty.level(world, within, continent)
         self.level.setText(word)
-        self.area.move(self.level, 13 + len(LEVEL) + 1, 4, len(word))
-        self.group_note.setText(f"{start + GROUP} of {len(self.order)} · ←→ next group")
+        self.level.light(len(word))
+        self.group_note.setText(f"{start + 1}–{start + GROUP} of {len(self.order)}")
         self._show_card()
-        self.prompt.setText("Player 1 · type your manager's name" if self.naming else "Player 1 · choose your country")
-        self.browse_hint.setVisible(not self.naming)
-        self.rank_hint.setVisible(not self.naming)
-        self.name_frame.set_label("type your name" if self.naming else "manager's name")
+        self.field.setVisible(self.naming)
         for binding in self.country_keys:binding.shown=not self.naming
         self.erase_key.shown=self.naming
         next(b for b in self.bindings if Qt.Key.Key_Escape in b.keys).text="cancel name" if self.naming else "back"
-        self.prompt.setStyleSheet("color: "+(theme.VALUE if self.naming else theme.TEXT_NORMAL)+";")
         self._refresh_bar()
         if self.naming:
             self.set_enter("Start the career", self.press_enter_key)
@@ -554,7 +252,9 @@ class CountryScreen(Screen):
 
     def _show_card(self):
         if self.card is not None:
-            self.card_view.set_card(self.card, self.average, self.first_match)
+            self.card_view.set_card(self.card, managed=False)
+            self.role_codes.setText("line-up " + coloured_codes((code, CODE_LINE.get(code, "unknown")) for code in self.card["eleven"]))
+            self.first.setText("first: " + self.first_match)
 
     def preview(self):
         """The highlighted country's card, from a private new campaign of the model, as today's Launch."""
@@ -579,10 +279,10 @@ class CountryScreen(Screen):
         return self.order[self.index][:2]
 
     def visible_names(self):
-        return [row.cells[0].text() for row in self.rows]
+        return [row.name.text() for row in self.rows]
 
     def visible_ranks(self):
-        return [row.cells[1].text() for row in self.rows]
+        return [rank.text() for rank in self.ranks_shown]
 
     # The keys.
     def move(self, step):
@@ -673,7 +373,7 @@ class CountryScreen(Screen):
     def start(self):
         name = self.field.text.strip()
         if not name:
-            self._note("Type the manager's name.\nEnter: start · Esc: cancel\n14 characters maximum", error=True)
+            self._note("Type the manager's name first (maximum 14). Enter: start · Esc: cancel", error=True)
             return None
         number = self.order[self.index][0]
         return self._start_native(number, name)
@@ -713,9 +413,12 @@ class CountryScreen(Screen):
             self.career_job.wait()
 
     def _note(self, text, error=False):
+        """What the name waits for, in the place of the first match; no words give that back."""
         self.name_note.setText(text)
-        self.name_note.setObjectName("error" if error else "sub")
-        refresh(self.name_note)
+        self.name_note.setVisible(bool(text))
+        self.first.setVisible(not text)
+        self.role_codes.setVisible(len(self.name_note.lines()) < 2)
+        colour(self.name_note, theme.BAD if error else theme.VALUE)
 
     def escape(self):
         """Esc aborts the name and keeps the country list; Esc again goes back to S03."""
@@ -725,7 +428,7 @@ class CountryScreen(Screen):
             self.naming = False
             self.field.set_text("")
             self.field.set_active(False)
-            self._note(NAME_NOTE)
+            self._note("")
             self._show()
             return
         self.window_.pop()

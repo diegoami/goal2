@@ -36,7 +36,7 @@ from goal2.ui.corner_block import CornerBlock  # noqa: E402
 from goal2.ui.stencil import StencilTitle  # noqa: E402
 from goal2.ui.cells import CellLabel, CellPara  # noqa: E402
 from goal2.ui.frame import Frame  # noqa: E402
-from goal2.ui.s04_country import GROUP, LIST_COLS, NAME_NOTE, CountryCard, CountryScreen  # noqa: E402
+from goal2.ui.s04_country import GROUP, NAME_ACTIVE, CountryScreen  # noqa: E402
 from goal2.ui.s07_team_info import MARK, TeamInfoScreen  # noqa: E402
 from goal2.ui.s11_fixtures import (LATER_FRIENDLY, LATER_WATCH, OWN_WATCHED, VISIBLE, FixturesScreen)  # noqa: E402
 from goal2.ui.s12_tournament import TournamentScreen  # noqa: E402
@@ -124,6 +124,7 @@ class Base(GridBase):
 @CAREER
 class CountryOnTheGrid(Base):
     """S04 with its card, its list of sixteen and its name line."""
+    SEEN = 45      # [T415] the page paints its frames and values: no widgets of their own
 
     def make(self, window):
         self.data()
@@ -165,21 +166,20 @@ class CountryOnTheGrid(Base):
                 ("an empty name", empty_name), ("world rank", world), ("the second group", second_group),
                 ("undecoded fields", unknown))
 
-    def test_the_originals_corner_block_names_the_country_screen(self):
-        """[designed: owner, 2026-11-28, #673; T251; confirmed: country-select.png] the corner block at the top left,
-        the prompt and the level beside it, the card under the block and the country list down the right-hand side."""
+    def test_the_page_is_the_originals_with_goal2s_rank_and_shirt_beside_the_list(self):
+        """[designed: owner, 2026-12-26, #1241; T415; confirmed: 1771:26B9, t156-005-country-holland.png]"""
         window, screen = self.canonical(self.make)
-        corner = screen.findChild(CornerBlock)
-        self.assertIs(screen.corner, corner)
-        self.assertEqual((corner.x(), corner.y()), (0, 0), "the corner block at the page's top left")
+        self.assertEqual(screen.area.sheet.runs(), panels.select().runs())
         self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
-        self.assertGreaterEqual(screen.prompt.x(), corner.x() + corner.width(), "the prompt beside the block")
-        card_top = screen.card_view.mapTo(screen, QPoint(0, 0)).y()
-        self.assertGreaterEqual(card_top, corner.mapTo(screen, QPoint(0, 0)).y() + corner.height(), "the card under it")
-        self.assertGreaterEqual(screen.countries_frame.mapTo(screen, QPoint(0, 0)).x(),
-                                screen.card_view.x() + screen.card_view.width(), "the list right of the card")
-        self.assertLessEqual(card_top + screen.card_view.height(), window.page.height() - screen.key_bar.height(),
-                             "the card inside the page")
+        cell, row = cells.cell_w(screen), cells.row_px(screen)
+        for words in ("PLEASE SELECT YOUR COUNTRY", "level of difficulty :", "use INS to", "rank shirt"):
+            self.assertIn(words, screen.area.shown_text())
+        self.assertEqual((screen.card_view.x(), screen.card_view.y()), (0, panels.CARD_ROW * row))
+        self.assertEqual([round(one.y() / row) for one in screen.rows], [panels.LIST_ROW + i for i in range(GROUP)])
+        self.assertEqual([round(one.y() / row) for one in screen.shirt_swatches], [panels.LIST_ROW + i for i in range(GROUP)])
+        self.assertEqual({round(one.x() / cell) for one in screen.shirt_swatches}, {panels.SELECT_SHIRT})
+        for line in (screen.role_codes, screen.first, screen.group_note):
+            self.assertGreater(line.y(), screen.card_view.geometry().bottom())
 
     def test_the_country_list_shows_the_primary_shirt_in_both_ranking_modes(self):
         window, screen = self.canonical(self.make)
@@ -188,54 +188,41 @@ class CountryOnTheGrid(Base):
             screen._show()
             row = screen.visible_names().index('Italy')
             self.assertIn(screen.shirt_swatches[row].colour.name(), ('#0000aa', '#5555ff'))
-            self.assertFalse(any(label.text() == 'level of difficulty' for label in screen.findChildren(QLabel)))
             ui_assertions.assert_fits(self, window)
             screen.toggle_rank()
 
-    def test_the_browse_hint_stays_above_the_card_and_follows_name_entry(self):
+    def test_the_name_is_typed_in_the_managers_place_on_the_card(self):
+        """[confirmed: 1771:09A0, country-select-name-entry.png]"""
         from PySide6.QtTest import QTest
 
         window, screen = self.fitting(self.make)
-        hint = getattr(screen, "browse_hint", None)
-        self.assertIsNotNone(hint)
-        self.assertTrue(hint.isVisibleTo(screen))
-        self.assertEqual(hint.text(), "Use ←→↑↓ to browse, then Enter to select")
-        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
-        self.assertGreaterEqual(hint.x(), screen.corner.geometry().right() + 1)
-        self.assertLess(hint.geometry().bottom(), screen.card_view.y())
-        self.assertLess(hint.geometry().right(), screen.countries_frame.x())
+        cell, row = cells.cell_w(screen), cells.row_px(screen)
+        self.assertFalse(screen.field.isVisibleTo(screen))
+        self.assertTrue(screen.first.isVisibleTo(screen))
         QTest.keyClick(window, Qt.Key.Key_Return)
         self.assertTrue(screen.naming)
-        self.assertFalse(hint.isVisibleTo(screen))
+        self.assertTrue(screen.field.isVisibleTo(screen))
+        at, col, cols = panels.SELECT_NAME
+        self.assertEqual((round(screen.field.y() / row), round(screen.field.x() / cell), round(screen.field.width() / cell)), (at, col, cols))
+        manager = panels.TEAM_VALUES["manager"]
+        self.assertEqual((at - panels.CARD_ROW, col, cols), manager[:3], "the manager's own cells")
+        self.assertIn("maximum 14", screen.name_note.text())
+        self.assertFalse(screen.first.isVisibleTo(screen), "the words take the first match's row")
         QTest.keyClick(window, Qt.Key.Key_Escape)
         self.assertFalse(screen.naming)
-        self.assertTrue(hint.isVisibleTo(screen))
+        self.assertFalse(screen.field.isVisibleTo(screen))
+        self.assertTrue(screen.first.isVisibleTo(screen))
 
-    def test_the_rank_hint_sits_above_both_full_lists_and_clears_while_naming(self):
+    def test_ins_lights_the_ranking_in_use_and_shows_its_ranks(self):
         from PySide6.QtTest import QTest
 
         window, screen = self.fitting(self.make)
-        hint = getattr(screen, "rank_hint", None)
-        self.assertIsNotNone(hint)
-        self.assertTrue(hint.isVisibleTo(screen))
-        self.assertEqual(hint.text(), "Ins swaps world/continental")
-        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
-        self.assertEqual(hint.x(), screen.countries_frame.x())
-        self.assertLess(hint.geometry().bottom(), screen.countries_frame.y())
-        self.assertLess(screen.countries_frame.geometry().bottom(), screen.name_frame.y())
-        self.assertLess(screen.name_frame.geometry().bottom(), screen.body.height())
-
-        for ranking in ("world rank", "continental rank"):
+        for continental in (False, True):
             QTest.keyClick(window, Qt.Key.Key_Insert)
-            self.assertEqual(screen.countries_frame.label, ranking)
+            self.assertEqual({order for order, words in screen.list.order.items() if words.lit}, {continental})
             self.assertEqual(sum(row.isVisibleTo(screen) for row in screen.rows), GROUP)
-            self.assertTrue(hint.isVisibleTo(screen))
-        QTest.keyClick(window, Qt.Key.Key_Return)
-        self.assertTrue(screen.naming)
-        self.assertFalse(hint.isVisibleTo(screen))
-        QTest.keyClick(window, Qt.Key.Key_Escape)
-        self.assertFalse(screen.naming)
-        self.assertTrue(hint.isVisibleTo(screen))
+            start = screen.index // GROUP * GROUP
+            self.assertEqual(screen.visible_ranks(), [str(c[4 if continental else 2]) for c in screen.order[start:start + GROUP]])
 
     def test_the_country_screen_fits_in_every_state_at_every_size_and_is_on_the_grid(self):
         self.every_state_fits()
@@ -244,9 +231,7 @@ class CountryOnTheGrid(Base):
         """It was listed (reflow_pending: 1688x1176 needed, grid_pending: 174 widgets off the cell and 11 cards) until T211b."""
         self.not_pending("CountryScreen", CountryScreen)
 
-    def test_an_undecoded_rank_reads_a_question_mark_in_the_ruled_card(self):
-        """[designed: T296] The ruled card's ranking columns are three cells: a top rank the route has not decoded reads
-        `?`, decoded ones their number."""
+    def test_an_undecoded_rank_is_left_empty(self):
         window, screen = self.canonical(self.make)
         data = dict(screen.card)
         data.pop("top_world", None)
@@ -254,66 +239,46 @@ class CountryOnTheGrid(Base):
         screen.card = data
         screen._show_card()
         self.assertEqual((screen.card_view.ranks["top_world"].text(), screen.card_view.ranks["top_continental"].text()),
-                         ("?", "?"))
+                         ("", ""))
         self.assertTrue(screen.card_view.ranks["world"].text().isdigit())
 
-    def test_its_panels_are_frames_a_rule_with_its_lowercase_label_and_none_is_a_card(self):
+    def test_its_frames_are_the_sheets(self):
         window, screen = self.canonical(self.make)
-        labels = [frame.label for frame in screen.findChildren(Frame)]
-        # [confirmed: country-select.png; T296] the card is the original's ruled panel; the list and name are frames
-        self.assertEqual(sorted(labels), ["continental rank", "manager's name"])
-        self.assertEqual(sorted(screen.card_view.headings), sorted(["team", "manager", "ranking", "line-up", "skills",
-                                                                     "tactics", "team tactics", "player defaults",
-                                                                     "characteristics"]))
-        for frame in screen.findChildren(Frame):
-            self.assertEqual(frame.rule.text()[0], "-")
-            self.assertEqual(len(frame.rule.text()), frame.rule.cols(), "dashes to the panel's edge")
+        self.assertEqual(screen.findChildren(Frame), [])
         self.assertEqual(grid_check.cards(window), [])
         self.assertEqual(screen.findChildren(QLabel, "boxHeading"), [])
 
-    def test_the_card_and_the_list_fill_the_page_across_a_cell_apart(self):
-        """The card is 60 cells, the list 29 and a cell between them: the 90 columns of the page, as S07's."""
-        window, screen = self.canonical(self.make)
-        cell = cells.cell_w(screen)
-        self.assertEqual(round(screen.card_view.width() / cell), CountryCard.COLS)
-        self.assertEqual(round(screen.countries_frame.width() / cell), LIST_COLS)
-        gap = screen.countries_frame.x() - (screen.card_view.x() + screen.card_view.width())
-        self.assertEqual(round(gap / cell), 1, "one empty cell separates")
-        self.assertEqual(CountryCard.COLS + 1 + LIST_COLS, theme.COLS)
-        self.assertEqual(len(screen.rows), GROUP)
-
     def test_every_country_of_the_game_fits_the_cells_its_card_gives_it(self):
-        """The 128 countries' cards: no value is longer than its cells (the longest name, manager, status, tactic word, ...)."""
+        """The 128 countries' cards as the browser reads them: none of their values is cut."""
         window, screen = self.canonical(self.make)
         from goal2.desktop.native_team_info import read_card
+        view = screen.card_view
         for number in range(1, 129):   # [designed: T333] each card as S04 reads it, from the native new game's world
             data = read_card(screen.native_world(number), number)
-            screen.card_view.set_card(data)
-            self.text_fits_its_cells(screen.card_view, f"country {number}")
-        self.assertEqual(screen.card_view.name.text(), {c[0]: c[1] for c in screen.countries}[128])
+            view.set_card(data, managed=False)
+            for name, value in {"name": view.name, **view.team, "skill": view.shape["skill"], "formation": view.shape["formation"], **view.ranks}.items():
+                self.assertEqual(value.text(), str(data[name] or ""), f"{data['name']} {name}")
+            for name, word in (*data["team_tactics"], *data["player_defaults"]):
+                self.assertEqual(view.lines[name].text(), word)
 
-    def test_the_first_match_and_the_level_of_difficulty_are_rows_across_the_page(self):
+    def test_the_longest_first_match_and_level_of_difficulty_fit(self):
+        from goal2.game import difficulty
         window, screen = self.canonical(self.make)
-        self.assertEqual(screen.first.height(), cells.row_px(screen), "one row")
-        longest = "first: 2028 Continental qualifying: " + TRINIDAD + " / Qualifier"   # the longest first match of a 2028 or 1993 start
-        screen.first.setText(longest)
+        screen.first.setText("first: 2028 Continental qualifying: " + TRINIDAD + " / Qualifier")   # the longest first match of a 2028 or 1993 start
         self.text_fits_its_cells(screen.area)
-        self.assertLessEqual(len(longest), theme.COLS)
+        words = {difficulty.level(c[2], c[4], c[3]) for c in screen.countries}
+        self.assertLessEqual(max(map(len, words)), panels.SELECT_LEVEL[2])
 
-    def test_the_card_still_takes_the_first_match_as_it_did_and_writes_it_to_the_line_over_the_page(self):
-        """`CountryCard.set_card(card, average, first)`, as T201's test calls it: the first match is the screen's own row."""
+    def test_what_the_name_waits_for_fits_the_rows_it_has(self):
         window, screen = self.canonical(self.make)
-        screen.card_view.set_card(screen.card, screen.average, "2028 Qualifier: Austria / Friendly")
-        self.assertEqual(screen.first.text(), "first: 2028 Qualifier: Austria / Friendly")
-        self.assertIs(screen.card_view.first, screen.first)
-        self.assertEqual(screen.card_view.findChildren(QLabel, "first"), [])
-
-    def test_the_name_line_and_what_it_says_fit_the_rows_they_have(self):
-        window, screen = self.canonical(self.make)
-        for message in (NAME_NOTE, "Type the manager's name first: 14 characters at most.", "x" * 60):
+        for message in (NAME_ACTIVE, "Type the manager's name first (maximum 14). Enter: start · Esc: cancel", "x" * 60, "word " * 40):
             screen._note(message)
+            self.relayout(window)
             self.assertLessEqual(len(screen.name_note.lines()), self.rows_of(screen.name_note), message)
-        self.assertEqual(self.rows_of(screen.name_note), 3)
+        screen._note(NAME_ACTIVE)
+        self.relayout(window)
+        self.assertEqual(self.rows_of(screen.name_note), 1)
+        self.assertTrue(screen.role_codes.isVisibleTo(screen))
 
     def test_the_bar_keeps_its_two_rows_for_each_enter_hint(self):
         window, screen = self.canonical(self.make)

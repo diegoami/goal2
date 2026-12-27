@@ -40,8 +40,8 @@ class Browser(unittest.TestCase):
             found[name] = screen.level.text()
         self.assertEqual(found, {'Germany': 'TOO EASY', 'Holland': 'SIMPLE', 'Denmark': 'SIMPLE', 'Italy': 'EASY TASK',
                                  'Costa Rica': 'QUITE EASY'})
-        self.assertTrue(screen.level.isVisible())
-        self.assertTrue(any(label.text() == 'level of difficulty :' and label.isVisible() for label in screen.findChildren(QLabel)))
+        self.assertTrue(screen.level.isVisibleTo(screen))
+        self.assertIn('level of difficulty : QUITE EASY', screen.area.shown_text())
 
 
 class KeyLines(unittest.TestCase):
