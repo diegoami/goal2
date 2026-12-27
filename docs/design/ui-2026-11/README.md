@@ -472,12 +472,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S13 History
 
 - **Purpose**: how the country has done over the seasons.
-- **Shows**: runs of wins and defeats home, away and all, now and top; successes; results by season with
-  the best place; top scorers and caps; the biggest wins and defeats. [designed: owner, 2026-11-28,
-  #673/#674/T249; confirmed: m244-history.png] The original's page: the corner block at the top left, the stat
-  panels beside it, the results across the page under them, the records box at the bottom left and **History** in
-  stencil line-art at the bottom right, above the key line. One layout in every state: the page does not move as
-  the career grows.
+- **Shows**: [designed: owner, 2026-12-26, #1241; T417; confirmed: 1771:1D5C, m244-history.png] the original's page: runs of wins and defeats at home, away and in all, now and at
+  the top; the places in the World Cup and the championship; ten seasons with the best place; the best scorers and the most caps; the biggest wins and defeats with the
+  opponent in its continent's colour. An empty record shows the `v` alone. The boxes at the right stand at the page's edge, ten columns further than the original's.
+  [supersedes #673, #674, T249] The page of a career without the native history keeps its own boxes.
 - **Actions**: **Enter** the list of the 128 countries, where **Enter** shows the history of any [confirmed: opengoal2 98663526,
   `country_list_screen(3)`; T404]; **Esc** back. Read only.
 - **Replaces**: `m244-history`. [confirmed: M244-G1A-03 step 12]

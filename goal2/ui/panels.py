@@ -17,7 +17,7 @@ from goal2.game import engine_tables
 
 PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190, "championship": 0x1230, "player": 0x486E, "select your team": 0x57F0,
           "assistant": 0x58E6, "pool strip": 0x454C, "players": 0x5A1A, "tactics and substitutions": 0x1704, "substitutions left": 0x47CC, "in the match": 0x6192, "clock": 0x613E, "match corner": 0x5796,
-          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A, "select your country": 0x14F4, "fixtures": 0x20AC, "latest results": 0x5C0C, "results": 0x142A}
+          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A, "select your country": 0x14F4, "fixtures": 0x20AC, "latest results": 0x5C0C, "results": 0x142A, "history": 0x3BD8}
 CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
 COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
 EMPTY = (32, 7)
@@ -394,6 +394,28 @@ def results(banner=True, rolling=True):
                 sheet.put(row, col - 56 + RESULTS_TITLE_AT, title.cells[row][col])
     if not rolling:
         sheet.clear(24, 0, sheet.cols)
+    return sheet.unpack("corner")
+
+
+# -- S13, a country's history -------------------------------------------------------------------------------------------------
+HISTORY_WIDER = ((7, 60), (19, 39), (25, 63))               # up to each row, the column from which the original's boxes stand ten to the right: they keep the page's edge
+# [confirmed: 1771:1D5C `country_record_screen`; its tables `run_column`, `run_shift`, `reached_row`, `reached_column`, `best_row`, `best_column`]
+HISTORY_RUNS = (2, (45, 49, 37, 41, 53, 57))                # the first of the four rows; the last cell of home now, top, away, all
+HISTORY_REACHED = ((3, 5), (75, 79, 83, 87))                # the World Cup's row and the championship's; the four places' cells
+HISTORY_SEASON = (8, 1, 9, (13, 16, 19, 22, 25), (26, 12))  # the first row; season; competition; W, D, L, F, A; the best place
+HISTORY_SCORERS, HISTORY_CAPS = (8, 50, 68), (8, 70, 88)    # the first row; the name; the last cell of the count
+HISTORY_RECORDS = ((20, 21, 22), (14, 41))                  # home, away and neutral; the `v` of the wins and of the defeats
+HISTORY_COUNTRY = (19, 74)
+
+
+@lru_cache(maxsize=None)
+def history():
+    """[confirmed: 1771:1D5C, m244-history.png] Statistics, successes, ten seasons, the best scorers, the most caps and the records."""
+    sheet, source = Sheet(), Sheet(25, 80).unpack("history")
+    for row in range(24):
+        split = next(col for until, col in HISTORY_WIDER if row < until)
+        for col in range(80):
+            sheet.put(row, col + 10 * (col >= split), source.cells[row][col])
     return sheet.unpack("corner")
 
 

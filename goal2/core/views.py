@@ -611,7 +611,7 @@ def history(state, country=None):
             if sides[1]:
                 shown = raw[2] != 0 and raw[0] < 0xFE
                 entry = {"score": (raw[1], raw[0]) if shown else None,
-                         "opponents": [mem.country_name(s) for s in sides if s != country]}
+                         "opponents": [mem.country_name(s) for s in sides if s != country], "countries": [s for s in sides if s != country]}
             records[what][where] = entry
     columns = sorted(((mem.ds_byte(0x0DAF + k) - mem.ds_byte(0x0DAD + f), k, f) for k in range(3) for f in range(2)))
     # [derived] the template's columns, left to right: home, away, all, each now then top.
