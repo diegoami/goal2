@@ -81,6 +81,27 @@ export function teamCard(team, { own = true, line = -1, choose } = {}) {
   return box;
 }
 
+// -- a match of a list (S11, S14) --------------------------------------------------------------------------------------
+/** The colour of a country's name: white for your own, its continent's for another. [confirmed: 1771:0E24; F007] */
+export const countryInk = (number, own) => own ? 15 : [14, 3, 2, 12][number - 1 >> 5];
+/** [designed: owner, 2026-12-26, #1241; T416; confirmed: 1771:7812, 1771:76FA] Row `i`: the two sides [name, colour] about the `v` and their goals, the kind, goal2's own
+    word, the mark. Lit when it is `on`; `choose(i)` answers a click. */
+export function matchRow(i, { first, second, kind, friendly, said = "", own, tick, score }, { on = false, choose } = {}) {
+  const [top, [litAt, litCols], [homeAt, homeCols], versus, [awayAt, awayCols], [kindAt], saidAt, tickAt] = panels.places.matches, row = top + i;
+  const line = put(page, choose ? "button" : "div", litAt, row, litCols, 1, on ? "on" : ""), at = (col, words, colour) => {
+    const node = text(line, words, "", col - litAt, 0); if (!on) node.style.color = dos(colour); return node; };
+  const goals = score ? score[0] === score[1] ? 6 : score[0] > score[1] ? 15 : 13 : 7, dashes = count => "-".repeat(Math.max(0, count));
+  at(homeAt, dashes(homeCols - first[0].length), 9); at(homeAt + homeCols - first[0].length, first[0], first[1]);
+  if (score) at(versus - String(score[0]).length, String(score[0]), goals);
+  at(versus, "v", 5);
+  if (score) at(versus + 1, String(score[1]), goals);
+  at(awayAt, second[0], second[1]); at(awayAt + second[0].length, dashes(awayCols - second[0].length), 9);
+  at(kindAt, kind, friendly ? 5 : 7); at(saidAt, said, own ? 15 : 7);
+  if (tick) text(line, "✓", "", tickAt - litAt, 0).style.color = dos(14);
+  if (choose) { line.tabIndex = -1; line.onclick = () => choose(i); }
+  return line;
+}
+
 // -- S05 ---------------------------------------------------------------------------------------------------------
 /** [confirmed: bulletin.png, t156-011; #680, T269] The news: three papers, any key for the next page. */
 export function bulletin(pages, then, at = 0) {

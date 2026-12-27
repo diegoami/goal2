@@ -26,33 +26,18 @@ from PySide6.QtCore import Qt, QTimer
 
 from goal2.game.fixture_words import (CHECK, EDIT_NOTE, FRIENDLY_SAID, LATER_FRIENDLY, LATER_WATCH, NOTE, OWN_WATCHED, STAGE_NOTE,  # noqa: F401
                                       TOGGLE_NOTE, action)
-from goal2.ui import theme
-from goal2.ui.cell_parts import CellTableRow
-from goal2.ui.cells import CellPara, Cells, FittedCellLabel
-from goal2.ui.corner_block import CornerBlock
-from goal2.ui.country_parts import framed
+from goal2.ui import panels, theme
+from goal2.ui.cells import CellPara
 from goal2.ui.frame import PanelOutline
 from goal2.ui.list_keys import bind_page_keys, scroll
+from goal2.ui.panel_parts import MatchRow, PanelPage
 from goal2.ui.screen import Screen
-from goal2.ui.stencil import StencilTitle
 from goal2.ui.squad_card import colour, last_on_the_bar
 
 # [confirmed: docs/original-game/images/fixtures-watch.png, t156-224-fixture-list.png: the original's list shows sixteen rows]
 # [designed: T211b] The list shows sixteen rows, the original's own (it held fourteen at the 24 px text of #598: s11-fixtures.html).
 VISIBLE = 16
-# Watch, the first side, v, the second side, the match's kind, what happens at kick-off. [designed: s11-fixtures.html] In cells
-# [designed: T211b]: the 90 columns of the page, a name of up to 15 characters right-aligned before the v and left-aligned after it,
-# a kind of up to 33 (the longest stage's word, `model.kind_word`) and what happens at kick-off, 11 at most.
-WIDTHS = (6, 16, 3, 16, 34, 15)
-ALIGNS = (Qt.AlignmentFlag.AlignHCenter, Qt.AlignmentFlag.AlignRight, Qt.AlignmentFlag.AlignHCenter, None, None, None)
-
-BODY_COLS, BODY_ROWS = theme.COLS, theme.ROWS - 2   # no title bar: #673's corner block and stencil title take its row
-# [designed: owner, 2026-11-28, #673/#674; T247; confirmed: fixtures-watch.png] The corner block at the top left, the
-# stencil title beside it with the cyan subtitle under it, the scroll cue and magenta Enter feedback at the top right,
-# and the list under them all.
-TITLE_AT, TITLE_COLS, TITLE_ROWS = 14, 20, 3
-HINT_AT, HINT_COLS = 52, BODY_COLS - 52
-LIST_AT = TITLE_ROWS + 2
+NOTE_ROW = 24        # [designed: owner, 2026-12-26, #1241; T416] what the ✓ means, or what Enter said: under the list, where the original has only *Esc-exit*
 
 
 class FixturesScreen(Screen):
@@ -97,48 +82,29 @@ class FixturesScreen(Screen):
         return stage() if self.country is None and callable(stage) else self.model.fixture_list(self.country)
 
     def _build(self):
-        """[designed: owner, 2026-11-08, #667; T211b; docs/design/ui-2026-11/proposal/README.md, s11-fixtures] The list in a frame (a rule
-        with its lowercase label, the round) across the 90 columns of the page: the column names in brown over the rows,
-        the sixteen rows, then the count and what the ✓ means, in rows of cells under it. [designed: T247; confirmed:
-        fixtures-watch.png] The corner block, the stencil title with its cyan subtitle and the Enter note in the hints'
-        magenta take the top five rows, as the original's corner, title and hints do."""
-        body = Cells(BODY_COLS, BODY_ROWS, "fixturesBody")
-        self.body_layout.addWidget(body, 1)
-        self.area = body
-        # [confirmed: fixtures-watch.png] the corner block, the title and the hints across the top.
-        self.corner = CornerBlock()
-        body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        self.stencil = StencilTitle("Fixtures", TITLE_ROWS, columns=TITLE_COLS)
-        body.put(self.stencil, TITLE_AT, 0, TITLE_COLS, TITLE_ROWS)
-        subtitle = "and results" if self.country is None else f"and results · {self.country_name}"
-        self.subtitle = body.text(subtitle, "heading", TITLE_AT, TITLE_ROWS)
-        # [designed: #679, T272] The first row leaves all four rows of Enter feedback available below it.
-        self.scroll_hint = FittedCellLabel("Use ↑↓ to scroll", "hint")
-        colour(self.scroll_hint, theme.KEY_HINT)
-        body.put(self.scroll_hint, HINT_AT, 0, HINT_COLS)
-        self.note = CellPara("", "hint", fit_width=True)
-        colour(self.note, theme.KEY_HINT)
-        self.note.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        body.put(self.note, HINT_AT, 1, HINT_COLS, TITLE_ROWS + 1)
-        frame, inner = framed(self.heading(), BODY_COLS, VISIBLE + 1)
-        header = CellTableRow(-1, WIDTHS, ALIGNS)
-        header.set(("watch", "", "", "", "match", "at kick-off"), (theme.CARD_LABEL,) * len(WIDTHS))
-        header.setCursor(Qt.CursorShape.ArrowCursor)
-        inner.put(header, 0, 0, BODY_COLS)
+        """[designed: owner, 2026-12-26, #1241; T416; confirmed: 1771:7BA2, t156-224-fixture-list.png] The original's *Fixtures and results*: its list with the mark's
+        column, and at the top what Enter does for the lit match. goal2's own: the round and the count on the subtitle's rule, what happens at kick-off after the
+        kind, and the line under your next match (#1229)."""
+        page = self.area = PanelPage(panels.fixtures(), "fixturesBody")
+        self.body_layout.addWidget(page, 1)
+        row, col = panels.FIXTURES_HINT
+        self.hint = [page.write(row + i, col, 34, 5) for i in range(2)]
+        row, col = panels.FIXTURES_HEAD
+        self.subtitle = page.write(row, col + 12, 60, 7)
+        self.count = page.write(row, 77, 12, 7, right=True)
         self.rows = []
         for i in range(VISIBLE):
-            row = CellTableRow(i, WIDTHS, ALIGNS)
-            row.chosen.connect(self.click_row)
-            inner.put(row, 0, i + 1, BODY_COLS)
-            self.rows.append(row)
-        self.list_area = inner
-        self.edge = PanelOutline(inner, self._round_edge, colour=theme.KEY_HINT)
-        inner.grid.addWidget(self.edge)
-        body.put(frame, 0, LIST_AT, BODY_COLS, VISIBLE + 2)
-        self.empty = CellPara("", "sub", fit_width=True)   # the count, or why there is no list: 86 characters at most, a row
-        body.put(self.empty, 0, LIST_AT + VISIBLE + 2, BODY_COLS)
+            line = MatchRow(page, i, tick=True)
+            line.chosen.connect(self.click_row)
+            self.rows.append(line)
+        self.edge = PanelOutline(page, self._round_edge, colour=theme.KEY_HINT)
+        page.grid.addWidget(self.edge)
+        self.note = CellPara("", "sub", fit_width=True)
+        page.put(self.note, 0, NOTE_ROW, page.sheet.cols, 2)
+        self.empty = CellPara("", "sub", fit_width=True)   # why there is no list
+        page.put(self.empty, panels.MATCH_LIT_AT, panels.LIST_FIRST, panels.MATCH_LIT_COLS, 3)
         stage = any(not item.get("coming", True) for item in self.items)
-        body.put(CellPara(STAGE_NOTE if stage else EDIT_NOTE if self.edits else TOGGLE_NOTE if self.toggles else NOTE, "sub", fit_width=True), 0, LIST_AT + VISIBLE + 3, BODY_COLS, 2)
+        self.meaning = STAGE_NOTE if stage else EDIT_NOTE if self.edits else TOGGLE_NOTE if self.toggles else NOTE
 
     def round_end(self):
         """The row on screen that ends the coming round, your own match, when matches of a later round follow it; None when there is none."""
@@ -153,7 +119,7 @@ class FixturesScreen(Screen):
         if row is None:
             return ()
         y = self.rows[row].geometry().bottom()
-        return ((0, y, self.list_area.width() - 1, y),)
+        return ((self.rows[row].x(), y, self.rows[row].geometry().right(), y),)
 
     def heading(self):
         """The rule's lowercase label: the round, or whose fixtures these are. [designed: T247] The stencil title above
@@ -185,12 +151,11 @@ class FixturesScreen(Screen):
             # in magenta for a friendly, grey for the rest [T382]. Without the listing's managed country, an own row's sides
             # are both white.
             managed = (self.listing or {}).get("managed")
-            side = lambda country: (theme.TEXT_BRIGHT if item["own"] and (managed is None or country == managed)
-                                    else theme.VALUE)
-            kind = theme.KEY_HINT if item.get("kind") == 1 else theme.TEXT_NORMAL
-            row.set((CHECK if item["watch"] else "", item["first_name"], "v", item["second_name"], item["kind_name"],
-                     happens), (theme.VALUE, side(item.get("first")), theme.TEXT_NORMAL, side(item.get("second")), kind,
-                                theme.TEXT_BRIGHT if item["own"] else theme.TEXT_NORMAL))
+            ink = lambda side: (15 if item["own"] and (managed is None or item.get(side) == managed)
+                                else panels.country_ink(item[side]) if item.get(side) else 14)
+            row.set(item["first_name"], item["second_name"], item["kind_name"], said=happens, tick=CHECK if item["watch"] else "",
+                    inks=(ink("first"), ink("second")), kind_ink=5 if item.get("kind") == 1 else 6 if item.get("kind") == 0 else 7,
+                    said_ink=15 if item["own"] else 7)
             row.set_on(n == self.index)
             row.show()
         if self.listing is None:
@@ -202,14 +167,22 @@ class FixturesScreen(Screen):
                 "empty_text", "No coming fixtures: the stage is complete, and the next one is not reached yet (T170)."
             )
         else:
-            empty = f"{self.index + 1} of {len(self.items)}"
+            empty = ""
         self.empty.setText(empty)
-        self.scroll_hint.setVisible(len(self.items) > 1)
+        self.empty.setVisible(bool(empty))
+        self.subtitle.setText(f" · {self.heading()} ")
+        self.count.setText(f" {self.index + 1} of {len(self.items)} " if self.items else "")
         caption = action(self.items[self.index], self.toggles, self.edits)[1] if self.items else ""
-        # [designed: #679, T276] This route explains the selected action when Enter is pressed.
-        note = (self.message or f"Enter for details\n{caption}") if caption else ""
-        self.note.setText(note)
+        # [confirmed: t156-224-fixture-list.png] the original says there what Enter does for the lit match
+        for text, words in zip(self.hint, (f" Hit ◄┘ {'for' if caption == 'Auto result' else 'to'} " if caption else "", f" {caption[0].lower()}{caption[1:]} " if caption else "")):
+            text.setText(words)
+        self.say(self.message)
         self.set_enter(caption, self.enter)
+
+    def say(self, words):
+        """What Enter answered, or what the marks mean."""
+        self.note.setText(words or (self.meaning if self.items else ""))
+        colour(self.note, theme.VALUE if words else theme.TEXT_NORMAL)
 
     def shown_rows(self):
         """The rows as they read: (watch, first, v, second, kind, at kick-off)."""
@@ -252,7 +225,7 @@ class FixturesScreen(Screen):
         if self.edits and row["own"] and row["kind"] == 0:
             return self.rearrange(row)
         self.message = action(row)[2]
-        self.note.setText(self.message)
+        self.say(self.message)
 
     def edit(self, row, opponent=None):
         """[designed: T357, #571] The own friendly's cancel or rearrange on the shared pipe; the list is read again from the published career."""
@@ -265,7 +238,7 @@ class FixturesScreen(Screen):
         else:
             self.message = "…"
             self.timer.start()
-        self.note.setText(self.message)
+        self.say(self.message)
 
     def rearrange(self, row):
         from goal2.ui.s11_opponent import OpponentScreen
@@ -275,7 +248,7 @@ class FixturesScreen(Screen):
             countries = self.model.friendly_opponents()
         except (RuntimeError, ValueError) as exc:
             self.message = str(exc)
-            return self.note.setText(self.message)
+            return self.say(self.message)
         self.window_.push(OpponentScreen(self.window_, countries, lambda number: self.edit(row, number)))
 
     def toggle(self, row):
@@ -289,7 +262,7 @@ class FixturesScreen(Screen):
         else:
             self.message = "…"
             self.timer.start()
-        self.note.setText(self.message)
+        self.say(self.message)
 
     def poll_job(self):
         result = self.job.poll() if self.job is not None else None

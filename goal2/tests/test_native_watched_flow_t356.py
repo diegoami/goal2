@@ -265,7 +265,7 @@ class S11(unittest.TestCase):
         self.key(Qt.Key.Key_Return)                                      # the own match: nothing is sent
         self.assertEqual((model.jobs, screen.note.text()), ([], OWN_WATCHED))
         self.key(Qt.Key.Key_Down)
-        self.assertEqual(screen.enter_text.text(), 'Watch match: Enter')
+        self.assertEqual(screen.enter_text.text(), 'Watch match')
         self.key(Qt.Key.Key_Return)
         self.assertEqual([number for number, _ in model.jobs], [2])
         self.key(Qt.Key.Key_Return)                                      # a second Enter while the job runs sends nothing
@@ -274,7 +274,7 @@ class S11(unittest.TestCase):
         self.assertEqual(model.published, [dict(fixture=2, watch=True)])
         self.assertEqual([row[0] for row in screen.shown_rows()], [CHECK, CHECK, CHECK])
         self.assertEqual((screen.index, screen.note.text()), (1, 'You will watch this match.'))
-        self.assertEqual(screen.enter_text.text(), 'Auto result: Enter')
+        self.assertEqual(screen.enter_text.text(), 'Auto result')
         self.key(Qt.Key.Key_Return)                                      # untick
         self.until(lambda: screen.job is None, check_failures=False)
         self.assertEqual([row[0] for row in screen.shown_rows()], [CHECK, '', CHECK])

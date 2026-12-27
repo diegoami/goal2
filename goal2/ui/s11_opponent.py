@@ -50,7 +50,7 @@ class OpponentScreen(Screen):
         body.put(frame, 0, 2, COLS, VISIBLE + 2)
         self.count = CellPara("", "sub", fit_width=True)
         body.put(self.count, 0, VISIBLE + 5, COLS)
-        self.set_enter("Pick: Enter", self.enter)
+        self.set_enter("Pick", self.enter)
         self._show()
 
     def _show(self):

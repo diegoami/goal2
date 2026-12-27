@@ -406,14 +406,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S11 Fixtures
 
 - **Purpose**: the coming round, and which other matches to watch.
-- **Shows**: each fixture with its kind, **✓** on the matches to watch, and for the highlighted row what Enter
-  will do: *Play next game on the desk* on your own match (this route starts it there), *Watch match: later* on
-  another country's, *Cancel or rearrange: later* on your own friendly. [designed: T242] [designed: owner,
-  2026-11-28, #673/#674/T247; confirmed: fixtures-watch.png] Under the corner block the screen is named
-  **Fixtures** in the original's stencil line-art, with *and results* in cyan beneath it. The list's rule names
-  the round. [designed: #679, T272, T276] The magenta scroll cue sits at the top right when the selection can
-  move. Below it, the selected action's name and the Enter cue tell the player where to find details. Pressing
-  Enter replaces the cue with the full explanation for that fixture.
+- **Shows**: [designed: owner, 2026-12-26, #1241; T416; confirmed: 1771:7BA2, 1771:7812, t156-224-fixture-list.png] the original's *Fixtures and results*: sixteen matches, a
+  country in its continent's colour and your own in white, a friendly in magenta, and **✓** in its own column on the matches to watch. Under *use ↑↓ to scroll* stands
+  what Enter does for the lit match. goal2's own: the round and the count beside *and results*, what happens at kick-off after the kind, and under the list what the
+  marks mean, or what Enter answered. [supersedes #673, #674, #679, T247, T272, T276]
 - [designed: owner, 2026-12-26, #1229; confirmed: opengoal2 98663526, `choose_matches_to_watch` 000E:0000; T406] From the desk it lists every match
   still to come in the stage, as the original's does. A ruled line under your next match ends the coming round. A tick on a match of a later
   round is kept, and the match is shown when its round is played.
@@ -491,11 +487,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 ### S14 Round results
 
 - **Purpose**: the round's other results, arriving one by one, before and after your match.
-- **Shows**: a centered cyan frame with yellow country names, aligned scores and magenta fixture types.
-  The managed fixture is marked so it is easy to find. The results keep the full country and competition names.
-  [derived: T156-R1 steps 41, 262–263; designed: #862]
-  [designed: #673, #674, T255] The corner block and `RESULTS` stencil sit above the frame. The round number and
-  playback pace share the top band, giving the player a clear view of the current round and the full results list.
+- **Shows**: [designed: owner, 2026-12-26, #1241; T416; confirmed: 000E:6970, 1771:76FA, t156-041-round1-results.png, round-playing.png] the original's screen: the
+  competition's banner, *Results*, sixteen matches with the goals beside the `v` (white for a win of the first side, magenta of the second, brown for a draw), and
+  while results arrive its row *spacebar-pause ←→-speed* with the pace. goal2's own: the round's number, and *your match* after the kind of the managed fixture.
+  Where no competition is known, the original's *latest results* stands in the banner's place. [supersedes #673, #674, T255, T298]
 - **Actions**: **Space** pauses or resumes arriving results and **←→** changes their pace. The rolling status
   shows the current pace. Once the results settle, the footer keeps the labelled **Enter** action for the match
   menu or the desk. **Enter** can also advance while the results are arriving. [designed: #862]

@@ -1,10 +1,10 @@
 // [designed: T396, #1130] The screens of a match day: the round's results (S14), the match menu (S15), a player chosen (S16), the pitch (S17) with
 // its stops (S18), the bench (S19) and the board (S20), drawn as goal2/ui draws them. match.py plays the round; the page only paces what it shows.
-import { COLS, H, W, corner, dos, frame, page, panels, put, roster, rule, runs, sheet, squadStrip, stencil, text } from "./grid.js";
+import { COLS, H, W, banner, corner, dos, frame, page, panels, put, rule, runs, sheet, squadStrip, stencil, text } from "./grid.js";
 import { ask, broken, busy, enter, key, prefer, settings, show } from "./shell.js";
 import { ACTION_REPLAY, REPLAY, SAVE_GOAL, SHOWN, nameGoal, reel } from "./goals.js";
 import { heard, whistle } from "./sound.js";
-import { bulletin, playerCard, say, upDown } from "./parts.js";
+import { bulletin, countryInk, matchRow, playerCard, say, upDown } from "./parts.js";
 import { playerTactics, squad, tactics } from "./team.js";
 import { HOME, MARKS, field } from "./pitch.js";
 
@@ -14,8 +14,10 @@ const WHISTLES = new Set(["half_time", "extra_time", "post_match", "set_piece", 
 const WAIT = 10000;                                     // [confirmed: F030, 0791:CC7B] with no key the current pick stands
 const away = 1 - HOME;
 
+let played = null;                                      // the desk's view that this round was opened from: its competition and its country
 /** *Play next game*: the round's screens in turn; `back(words)` returns to the desk. */
-export async function playRound(back) {
+export async function playRound(back, desk) {
+  played = desk;
   const answer = await busy(() => ask("round"), error => back(error.message));
   if (answer) next(answer.screens, back);
 }
@@ -31,7 +33,7 @@ function next([screen, ...rest], back) {
 const step = (name, args, back) => busy(() => ask(name, args), async error => { await ask("leave"); back(error.message); });
 
 // -- S14 ---------------------------------------------------------------------------------------------------------
-const PACES = [1600, 1000, 600, 300, 120], LINES = 17;   // [designed: T167] milliseconds between two results
+const PACES = [1600, 1000, 600, 300, 120], LINES = 16;   // [designed: T167] milliseconds between two results
 function results({ after, settled = [], match, rows }, on) {
   const shown = after ? [...settled, ...match ? [{ ...match, note: "your match" }] : []] : [], coming = [...rows];
   let pace = 2, paused = false, timer = 0;
@@ -41,16 +43,13 @@ function results({ after, settled = [], match, rows }, on) {
     clearTimeout(timer);
     if (coming.length && !paused) timer = setTimeout(arrive, PACES[pace]);
     show("round", () => {
-      corner();
-      stencil(page, "RESULTS", 66, 1, 22, 3, "text-bright");
-      if (coming.length) text(page, `${paused ? "paused" : "results arriving"} · speed ${pace + 1}/${PACES.length}`, "value right", 50, 0, 39);
-      const box = put(page, "section", 6, 5, 78, 21, "box"), mine = after ? null : { ...match, note: "your match is next" };
-      box.style.borderColor = "var(--heading)";
+      const [, [speedRow, speedAt]] = panels.places.results, mine = after ? null : { ...match, note: "your match is next" };
+      sheet(page, `results${Number(Boolean(played))}${Number(coming.length > 0)}`);
+      if (played) banner(page, played);
+      if (coming.length) { text(page, "»".repeat(pace + 1), "value", speedAt, speedRow); text(page, `${paused ? "paused" : "results arriving"} · speed ${pace + 1}/${PACES.length}`, "value", panels.places.matches[1][0], 25); }
+      const side = (number, name) => [name, countryInk(number, name === played?.team?.name)];
       (mine ? [...shown.slice(1 - LINES), mine] : shown.slice(-LINES)).forEach((row, i) => {
-        const line = put(box, "div", 2, 1 + i, 74, 1), tone = row.note ? "value" : "";
-        line.dataset.result = i;
-        text(line, row.home_name, "value right", 0, 0, 16); text(line, row.score ? row.score.join(" - ") : "v", `${tone || "bright"} center`, 16, 0, 9);
-        text(line, row.away_name, "value", 25, 0, 16); text(line, row.note ? `${row.kind_name} · ${row.note}` : row.kind_name, `${tone || "hint"} cut`, 41, 0, 33);
+        matchRow(i, { first: side(row.home, row.home_name), second: side(row.away, row.away_name), kind: row.kind_name, friendly: row.kind === 1, said: row.note ?? "", own: Boolean(row.note), score: row.score }).dataset.result = i;
       });
       const faster = by => () => { pace = Math.max(0, Math.min(PACES.length - 1, pace + by)); draw(); };
       return [...coming.length ? [key(" ", "Space", paused ? "resume" : "pause", () => { paused = !paused; draw(); }), key("ArrowLeft", "", "", faster(-1)), key("ArrowRight", "", "", faster(1)), key([], "←→", "speed")] : [],

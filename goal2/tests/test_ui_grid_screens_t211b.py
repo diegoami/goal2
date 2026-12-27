@@ -83,7 +83,7 @@ class Base(GridBase):
         self.relayout(window)
         self.assertIs(window.current(), screen)
         self.assertEqual(fixed_page.problems(window), [], f"{name}, the page's own size")
-        self.on_the_grid(window, None if name not in self.EMPTY else 20)
+        self.on_the_grid(window, None if name not in self.EMPTY else 15)
         shown = self.window()
         shown_screen = self.make(shown)
         put(shown_screen)
@@ -392,7 +392,7 @@ class TeamInfoOnTheGrid(Base):
         self.assertEqual(screen.group_note.text(), f"{start + 1}–{start + 16} of 128")
 
     def test_the_countries_have_the_originals_colours(self):
-        """[confirmed: 1771:0F30 `country_colour`] White for your own, its continent's for another: in the list and on the card."""
+        """[confirmed: 1771:0E24 `country_colour`] White for your own, its continent's for another: in the list and on the card."""
         window, screen = self.canonical(self.make)
         ink = {"Europe": 14, "America": 3, "Africa": 2, "Asia": 12, 1: 14, 2: 3, 3: 2, 4: 12}
         managed = screen.model.state.managed_country
@@ -450,6 +450,7 @@ class TeamInfoOnTheGrid(Base):
 class FixturesOnTheGrid(Base):
     """S11: the round (longer than the screen), a country's coming fixtures, each message it says and the states without a list."""
     EMPTY = ("no schedule", "stage complete")
+    SEEN = 25      # [T416] the page paints its frames and matches: no widgets of their own
 
     def make(self, window, country=None, back="desk"):
         model = played_round(career())   # round 2 is longer than the screen
@@ -504,89 +505,70 @@ class FixturesOnTheGrid(Base):
     def test_it_is_not_on_either_pending_list(self):
         self.not_pending("FixturesScreen", FixturesScreen)
 
-    def test_its_panel_is_a_frame_with_the_heading_on_its_rule_and_the_columns_are_labels(self):
+    def test_the_page_is_the_originals_with_the_round_beside_its_title(self):
+        """[designed: owner, 2026-12-26, #1241; T416; confirmed: 1771:7BA2, t156-224-fixture-list.png]"""
         window, screen = self.canonical(self.make)
-        frames = screen.findChildren(Frame)
-        self.assertEqual([frame.label for frame in frames], [screen.heading().lower()])
-        # [designed: T247] the stencil title above the list says `Fixtures`: the rule names the round instead
-        self.assertEqual(frames[0].rule.text()[:6], "-round")
+        self.assertEqual(screen.area.sheet.runs(), panels.fixtures().runs())
+        self.assertEqual(screen.findChildren(Frame), [])
         self.assertEqual(grid_check.cards(window), [])
-        header = [w for w in screen.findChildren(Clickable, "listRow") if w.index == -1][0]
-        self.assertEqual(header.texts(), ["watch", "", "", "", "match", "at kick-off"])
+        self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
+        line = screen.area.shown_text().splitlines()[panels.FIXTURES_HEAD[0]]
+        self.assertIn(f"and results · {screen.heading()} ", line)
+        self.assertIn(f" 1 of {len(screen.items)} ", line)
+        _, country = self.canonical(lambda w: self.make(w, country=20, back="team info"))
+        self.assertIn("Holland", country.area.shown_text().splitlines()[panels.FIXTURES_HEAD[0]], "a country's fixtures name it")
 
     def test_it_shows_sixteen_rows_the_originals(self):
         """[confirmed: docs/original-game/images/fixtures-watch.png] the original's list is sixteen rows; S11 held fourteen at 24 px."""
         window, screen = self.canonical(self.make)
         self.assertEqual(VISIBLE, 16)
         self.assertEqual(len(screen.shown_rows()), 16)
-        self.assertEqual(s11_fixtures.WIDTHS, (6, 16, 3, 16, 34, 15))
-        self.assertEqual(sum(s11_fixtures.WIDTHS), theme.COLS, "across the 90 columns of the page")
 
-    def test_a_row_is_a_row_of_cells_and_the_columns_stand_in_the_same_cells_on_each_row(self):
+    def test_a_match_stands_at_the_originals_cells_and_the_cursors_is_lit(self):
         window, screen = self.canonical(self.make)
-        cell = cells.cell_w(screen)
-        xs = {tuple(cell_.x() for cell_ in row.cells) for row in screen.rows}
-        self.assertEqual(len(xs), 1, "every row's cells are at the same columns")
-        for row in screen.rows:
-            self.assertEqual([round(widget.width() / cell) for widget in row.cells], list(s11_fixtures.WIDTHS))
-        self.assertEqual(round(screen.rows[0].width() / cell), theme.COLS)
+        lines = screen.area.shown_text().splitlines()
+        home, cols = panels.MATCH_HOME
+        for row, item in zip(screen.rows, screen.items):
+            line = lines[row.row]
+            self.assertEqual(line[home:home + cols], item["first_name"].rjust(cols, "-"))
+            self.assertEqual(line[panels.MATCH_V], "v")
+            self.assertEqual(line[panels.MATCH_AWAY[0]:panels.MATCH_AWAY[0] + cols], item["second_name"].ljust(cols, "-"))
+            self.assertEqual(line[panels.MATCH_KIND[0]:].startswith(item["kind_name"][:panels.MATCH_KIND[1]]), True)
+        self.assertEqual([row.lit.lit for row in screen.rows], [panels.MATCH_LIT_COLS] + [0] * (VISIBLE - 1))
 
-    def test_the_count_the_note_and_what_enter_said_take_the_rows_they_have(self):
+    def test_every_kind_of_the_game_has_its_cells(self):
+        """The original's words for a kind [confirmed: 1771:580B `fixture_kind_title`] and goal2's word after it are not cut."""
+        kinds = ("CANCELLED", "friendly", "qualifying", "play-off", "group stage", "qtr-final", "semi-final", "final", "3rd place", "last 16", "runners-up")
+        self.assertLessEqual(max(map(len, kinds)), panels.MATCH_KIND[1])
+        for said in ("your match", "auto result", "watch match", "cancelled"):
+            self.assertLessEqual(panels.MATCH_SAID + len(said), panels.MATCH_LIT_AT + panels.MATCH_LIT_COLS)
+
+    def test_the_note_and_what_enter_said_take_the_rows_they_have(self):
         window, screen = self.canonical(self.make)
-        for message in (LATER_WATCH, LATER_FRIENDLY, OWN_WATCHED, "x" * 150):
+        for message in (LATER_WATCH, LATER_FRIENDLY, OWN_WATCHED, "x" * 150, ""):
             screen.message = message
             screen._show()
+            self.relayout(window)
+            self.assertTrue(screen.note.text())
             self.assertLessEqual(len(screen.note.lines()), self.rows_of(screen.note), message)
-        self.assertEqual(self.rows_of(screen.empty), 1)
-        self.assertLessEqual(len("No coming fixtures: the stage is complete, and the next one is not reached yet (T170)."), theme.COLS)
-        note = [w for w in screen.findChildren(CellPara) if w.text().startswith(s11_fixtures.NOTE[:10])][0]
-        self.assertLessEqual(len(note.lines()), self.rows_of(note))
+        self.assertFalse(screen.empty.isVisibleTo(screen))
+        for words in s11_fixtures.STAGE_NOTE, s11_fixtures.EDIT_NOTE, s11_fixtures.TOGGLE_NOTE, s11_fixtures.NOTE:
+            screen.say(words)
+            self.relayout(window)
+            self.assertLessEqual(len(screen.note.lines()), self.rows_of(screen.note), words)
 
-    def test_the_originals_corner_stencil_title_and_hints_carry_the_top(self):
-        """[designed: owner, 2026-11-28, #673/#674; T247; confirmed: fixtures-watch.png] the corner block at the top left,
-        `Fixtures` in outline beside it with `and results` in cyan under it, and the Enter note in the hints' magenta at
-        the top right, where the original puts `Use ↑↓ to scroll`."""
-        window, screen = self.canonical(self.make)
-        corner = screen.findChild(CornerBlock)
-        self.assertIs(screen.corner, corner)
-        self.assertEqual((corner.x(), corner.y()), (0, 0), "the corner block at the page's top left")
-        self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
-        self.assertIsInstance(screen.stencil, StencilTitle)
-        self.assertEqual(screen.stencil.text, "Fixtures")
-        self.assertEqual(screen.subtitle.text(), "and results")
-        self.assertGreaterEqual(screen.stencil.x(), corner.x() + corner.width(), "the title beside the corner")
-        self.assertGreaterEqual(screen.subtitle.y(), screen.stencil.y() + screen.stencil.height(), "the subtitle under it")
-        first_row = screen.rows[0].mapTo(screen, QPoint(0, 0)).y()
-        self.assertGreaterEqual(first_row, corner.mapTo(screen, QPoint(0, 0)).y() + corner.height(), "the list below both")
-        self.assertGreaterEqual(first_row, screen.subtitle.mapTo(screen, QPoint(0, 0)).y() + screen.subtitle.height())
-        self.assertEqual(screen.note.palette().color(QPalette.ColorRole.WindowText).name(), theme.KEY_HINT,
-                         "the Enter note in the hints' magenta")
-        self.assertGreaterEqual(screen.note.x(), screen.subtitle.x() + screen.subtitle.width() * 2,
-                                "the note at the top right, clear of the title")
-        window_country, country_screen = self.canonical(lambda w: self.make(w, country=20, back="team info"))
-        self.assertIn("Holland", country_screen.subtitle.text(), "a country's fixtures name it under the title")
-
-    def test_the_scroll_hint_shares_the_band_with_enter_feedback(self):
+    def test_a_short_or_an_empty_list_shows_its_matches_alone(self):
         window, screen = self.fitting(self.make)
-        hint = getattr(screen, "scroll_hint", None)
-        self.assertIsNotNone(hint)
-        self.assertTrue(hint.isVisibleTo(screen))
-        self.assertEqual(hint.text(), "Use ↑↓ to scroll")
-        self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
-        self.assertEqual(hint.x(), screen.note.x())
-        self.assertLess(hint.geometry().bottom(), screen.note.y())
-
-        screen.enter()
-        self.assertTrue(screen.note.text())
-        self.assertTrue(hint.isVisibleTo(screen))
         self.assertEqual(len(screen.shown_rows()), VISIBLE)
         for count in (1, 0):
             screen.items = screen.items[:count]
             screen._show()
-            self.assertFalse(hint.isVisibleTo(screen))
             self.assertEqual(len(screen.shown_rows()), count)
+            self.assertEqual(sum(" v " in line[panels.MATCH_V - 1:panels.MATCH_V + 2] for line in screen.area.shown_text().splitlines()[7:23]), count)
+        self.assertTrue(screen.empty.isVisibleTo(screen))
 
-    def test_the_enter_cue_matches_the_selected_fixture_until_feedback(self):
+    def test_the_enter_cue_matches_the_selected_fixture(self):
+        """[confirmed: t156-224-fixture-list.png] Under *use ↑↓ to scroll* the original says what Enter does for the lit match."""
         from PySide6.QtTest import QTest
 
         window, screen = self.fitting(self.make)
@@ -598,16 +580,17 @@ class FixturesOnTheGrid(Base):
                 ("Watch match: later", LATER_WATCH),
                 ("Cancel or rearrange: later", LATER_FRIENDLY))):
             self.assertEqual(screen.index, index)
-            self.assertEqual(screen.note.lines(), ["Enter for details", caption])
+            lines = screen.area.shown_text().splitlines()
+            self.assertIn(" Hit ◄┘ to ", lines[3])
+            self.assertIn(f" {caption[0].lower()}{caption[1:]} ", lines[4])
             self.assertEqual(screen.enter_hint_text(), caption)
             QTest.keyClick(window, Qt.Key.Key_Return)
             self.assertEqual(screen.note.text(), explanation)
-            self.assertLessEqual(len(screen.note.lines()), self.rows_of(screen.note))
             if index < len(screen.items) - 1:
                 screen.click_row(index + 1)
         screen.items = []
         screen._show()
-        self.assertEqual(screen.note.text(), "")
+        self.assertNotIn("Hit", screen.area.shown_text())
 
     def test_the_bar_keeps_its_two_rows_for_each_enter_hint(self):
         window, screen = self.canonical(self.make)

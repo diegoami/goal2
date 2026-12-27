@@ -13,10 +13,9 @@ from goal2.ui.s14_round import RoundScreen
 from goal2.ui.s15_match_menu import MenuScreen, SavedGoalMenu
 from goal2.ui.s20_board import BoardScreen, COUNTERS
 from goal2.ui.kits import for_fixture
-from goal2.ui import cells
 from goal2.ui.cells import CellLabel, CellPara, Cells
 from goal2.ui.corner_block import CornerBlock
-from goal2.ui import theme
+from goal2.ui import cells, panels, theme
 from goal2.ui.frame import FrameRule
 from goal2.ui.pitch import HOME
 from goal2.ui.stencil import StencilTitle
@@ -105,7 +104,7 @@ class MatchDayOnTheGrid(Base):
 
     def test_round_frames_the_results_and_updates_the_controls_as_they_arrive(self):
         completed = dict(home_name="Trinidad/Tobago", away_name="Luxembourg", score=[12, 1],
-                         kind_name="continental semi-finals and final")
+                         kind_name="semi-final", kind=7)
         pending = dict(completed, score=None)
         before = dict(round=2, results=[completed], match=pending)
         after = dict(round=2, results=[completed], match=completed)
@@ -115,14 +114,9 @@ class MatchDayOnTheGrid(Base):
                 window, screen = self.canonical(lambda w: w.push(
                     RoundScreen(w, before, lambda: continued.append(destination), after=publication)))
                 screen.timer.stop()
-                panel = screen.findChild(Cells, "roundResults")
-                self.assertIsNotNone(panel)
-                self.assertGreater(panel.x(), 0)
-                self.assertLessEqual(abs(2 * panel.x() + panel.width() - panel.parentWidget().width()), 1)
-                image = panel.grab().toImage()
-                for x, y in ((0, image.height() // 2), (image.width() - 1, image.height() // 2),
-                             (image.width() // 2, 0), (image.width() // 2, image.height() - 1)):
-                    self.assertEqual(image.pixelColor(x, y).name(), theme.HEADING)
+                self.assertEqual(screen.area.sheet.runs(), panels.results(screen.drawn, True).runs())
+                self.assertIn("spacebar", screen.area.shown_text())
+                self.assertEqual(screen.speed.text(), "»»»")
                 self.assertIn("speed 3/5", screen.state_label.text())
                 key(window, Qt.Key.Key_Space)
                 initial_rows = screen.visible()
@@ -139,9 +133,9 @@ class MatchDayOnTheGrid(Base):
                 self.assertFalse(any(label in ("pause", "resume", "speed") for _, label in screen.key_texts()))
                 self.assertEqual(screen.enter_hint_text(), destination)
                 self.assertEqual(len(screen.visible()), 2 if publication is None else 3)
-                for row in screen.rows[:len(screen.visible())]:
-                    label = row.cells[3]
-                    self.assertLessEqual(len(label.lines()), self.rows_of(label), label.text())
+                self.assertNotIn("spacebar", screen.area.shown_text(), "the keys go when the last result is there")
+                lines = screen.area.shown_text().splitlines()
+                self.assertIn("Trinidad/Tobago 12v1  Luxembourg-----   semi-final", lines[panels.LIST_FIRST])
                 key(window, Qt.Key.Key_Return)
                 self.assertEqual(continued, [destination])
 
@@ -149,19 +143,15 @@ class MatchDayOnTheGrid(Base):
         self.kind = RoundScreen
         window, screen = self.canonical(self.make)
         self.assertFalse(screen.name_label.isVisibleTo(screen))
-        corner = screen.findChild(CornerBlock)
-        title = next(t for t in screen.findChildren(StencilTitle) if t.text == "RESULTS")
-        self.assertEqual((corner.x(), corner.y()), (0, 0))
-        # [confirmed: round-results.png; designed: T298] the line-art banner between the corner and `RESULTS`; the pace
-        # above `RESULTS` and the round's number under it
-        banner = screen.banner
-        self.assertEqual([line.text for line in banner.lines], ["European", "Championship"])
-        self.assertTrue(banner.isVisibleTo(screen))
-        self.assertGreater(banner.x(), corner.geometry().right())
-        self.assertLess(banner.geometry().right(), title.x())
-        self.assertLessEqual(screen.state_label.geometry().bottom(), title.y())
+        # [designed: owner, 2026-12-26, #1241; T416; confirmed: t156-041-round1-results.png] the competition's banner and *Results* on the original's cells
+        self.assertEqual(screen.area.sheet.runs(), panels.results(True, False).runs())
+        cell = cells.cell_w(screen)
+        self.assertTrue(screen.banner.isVisibleTo(screen))
+        self.assertEqual((round(screen.banner.x() / cell), screen.banner.y()), (panels.RESULTS_BANNER, 0))
+        self.assertEqual(screen.banner.kind, 1)
         self.assertEqual(screen.round_label.text(), "round 2")
-        self.assertGreaterEqual(screen.round_label.y(), title.geometry().bottom())
+        self.assertGreaterEqual(screen.round_label.x(), screen.banner.geometry().right())
+        self.assertLessEqual(screen.round_label.geometry().right(), panels.RESULTS_TITLE_AT * cell)
         # the longest pace line, while results arrive, keeps every letter in its cells
         from goal2.ui.s14_round import PACES
         screen.arriving = [dict(screen.shown_rows[0])]
@@ -170,10 +160,7 @@ class MatchDayOnTheGrid(Base):
         self.relayout(window)
         self.assertIn("results arriving", screen.state_label.text())
         self.text_fits_its_cells(screen, "the pace line")
-        panel = screen.results_area
-        self.assertEqual(panel.y(), corner.height())
-        self.assertLessEqual(title.y() + title.height(), panel.y())
-        self.assertEqual(len(screen.visible()), 17)
+        self.assertEqual(len(screen.visible()), 16, "the original's sixteen, your match the last")
         self.assertIn("your match is next", screen.visible()[-1][-1])
         self.key_bar_is_two_rows(window, screen)
 
