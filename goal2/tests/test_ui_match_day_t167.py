@@ -205,7 +205,7 @@ class MatchDay(unittest.TestCase):
                 elif kind == "BoardScreen":
                     out.setdefault("boards", {})[screen.phase] = {
                         "banner": quick_page(screen), "rows": list(screen.stat_rows),
-                        "scorers": list(screen.scorer_texts), "data": screen.data}
+                        "scorers": list(screen.scorer_texts), "data": screen.data, "note": screen.note.text()}
                     key(window, Qt.Key.Key_N if screen.save_summary else Qt.Key.Key_Return)
                 elif kind == "MenuScreen":
                     out.setdefault("menus", {})[screen.phase] = {
@@ -482,7 +482,8 @@ class MatchDay(unittest.TestCase):
     def test_the_half_time_board_shows_only_what_the_route_has(self):
         board = self.out["friendly"]["boards"]["half"]
         rows = dict((r[1], (r[0], r[2])) for r in board["rows"])
-        self.assertEqual(rows["corners"], ("at full time", "at full time"))
+        self.assertEqual(rows["corners"], ("", ""))
+        self.assertEqual(board["note"], "The other figures come at full time.")          # said once, at the foot (T419)
         data = board["data"]
         self.assertIsNone(data["bars"])
         self.assertIsNotNone(data["half_time"])
