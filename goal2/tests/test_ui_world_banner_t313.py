@@ -22,9 +22,8 @@ from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget  # noqa: E402
 
 from goal2.desktop import data_setup, fixed_page  # noqa: E402
-from goal2.ui import cells, theme  # noqa: E402
-from goal2.ui.competition_banner import CompetitionBanner  # noqa: E402
-from goal2.ui.corner_block import CornerBlock  # noqa: E402
+from goal2.ui import cells, panels, theme  # noqa: E402
+from goal2.ui.panel_parts import PanelBanner  # noqa: E402
 from goal2.ui.window import Window  # noqa: E402
 
 WORLD = {"year": 2030, "name": "World Cup", "phase": "FINALS"}
@@ -45,88 +44,55 @@ class Base(unittest.TestCase):
 
 
 class Banner(Base):
+    """The banner that S06, S12 and S14 show since T410: the original's own, for each competition."""
+
     def banner(self, competition=None, fallback="", **options):
         host = QWidget()
         layout = QVBoxLayout(host)
         layout.setContentsMargins(0, 0, 0, 0)
-        banner = CompetitionBanner(50)
+        banner = PanelBanner()
         layout.addWidget(banner)
         host.show()
         self.addCleanup(lambda: (host.close(), host.deleteLater()))
-        banner.show_banner(competition, fallback, **options)
-        for _ in range(3):
-            self.app.processEvents()
+        self.show(banner, competition, fallback, **options)
         return banner
 
-    def row(self, widget, banner):
-        return round(widget.y() / cells.row_px(banner))
+    def show(self, banner, competition, fallback="", **options):
+        banner.show_banner(competition, fallback, **options)
+        for _ in range(3):
+            self.app.processEvents()   # the grid places a moved label on its next pass
 
-    def test_a_world_cup_is_one_line_with_the_year_above_and_the_phase_below(self):
-        banner = self.banner(WORLD)
-        row, cell = cells.row_px(banner), cells.cell_w(banner)
-        self.assertEqual(banner.one_line.text, "World cup", "the original's line-art spelling")
-        self.assertTrue(banner.one_line.isVisibleTo(banner))
-        self.assertTrue(all(not line.isVisibleTo(banner) for line in banner.lines), "no stacked lines")
-        self.assertEqual((banner.year.text(), banner.phase.text()), ("2030", "FINALS"))
-        self.assertEqual((self.row(banner.year, banner), self.row(banner.one_line, banner), self.row(banner.phase, banner)),
-                         (0, 1, CornerBlock.ROWS - 1))
-        self.assertEqual(round(banner.one_line.height() / row), 3)
-        self.assertLessEqual(abs(banner.height() - cells.span_px(banner, CornerBlock.ROWS)), 1,
-                             "the corner's rows, no taller (a Cells widget is a pixel under them)")
-        title_right = banner.one_line.x() + banner.one_line.ink_box().right()
-        self.assertLessEqual(banner.year.geometry().right(), title_right, "the year ends inside the title's right end")
-        self.assertGreater(banner.year.geometry().right(), title_right - 2 * cell, "a cell or two inside it")
-        self.assertEqual((banner.one_line.colour, ink(banner.phase), ink(banner.year)),
-                         (theme.TITLE_BANNER, theme.VALUE, theme.VALUE))
+    def place(self, widget, banner):
+        return round(widget.y() / cells.row_px(banner)), round(widget.x() / cells.cell_w(banner))
+
+    def test_a_world_cup_has_its_own_letters_the_year_above_and_the_phase_below(self):
+        banner = self.banner(dict(WORLD, host="Yugoslavia"))
+        self.assertEqual(banner.page.sheet.runs(), panels.banner("world").runs())
+        self.assertEqual((banner.year.text(), banner.phase.text(), banner.host.text()), ("2030", "FINALS", "Yugoslavia"))
+        self.assertEqual([self.place(label, banner) for label in (banner.year, banner.phase, banner.host)], list(panels.banner_places("world")))
+        self.assertEqual(ink(banner.phase), theme.VALUE)
         self.assertEqual(banner.text(), "2030 World Cup · FINALS")
 
-    def test_the_hubs_arrangement_is_unchanged_for_a_continental_name(self):
-        banner = self.banner(EUROPE)
-        self.assertEqual([line.text for line in banner.lines], ["European", "Championship"])
-        self.assertTrue(all(line.isVisibleTo(banner) for line in banner.lines))
-        self.assertFalse(banner.one_line.isVisibleTo(banner))
-        self.assertFalse(banner.year.isVisibleTo(banner))
-        self.assertEqual(banner.phase.text(), "2028 QUALIFYING")
-        self.assertEqual(self.row(banner.phase, banner), 2)
-        self.assertEqual(ink(banner.phase), theme.VALUE)
-        self.assertLessEqual(abs(banner.height() - cells.span_px(banner, CornerBlock.ROWS)), 1)
-        self.assertEqual(banner.text(), "2028 European Championship · QUALIFYING")
-
-    def test_a_fallback_keeps_the_hubs_arrangement(self):
+    def test_a_competition_without_a_name_of_the_original_is_said_in_words(self):
         banner = self.banner(None, "European Championship")
-        self.assertEqual([line.text for line in banner.lines], ["European", "Championship"])
-        self.assertEqual(banner.phase.text(), "")
-        self.assertFalse(banner.one_line.isVisibleTo(banner))
-        self.assertEqual(banner.text(), "European Championship")
+        self.assertFalse(banner.page.isVisibleTo(banner))
+        self.assertEqual((banner.plain.text(), banner.text(), banner.phase.text()), ("European Championship", "European Championship", ""))
 
     def test_the_phase_takes_the_colour_asked_and_returns_to_yellow(self):
         banner = self.banner(WORLD, phase_colour=theme.TITLE_BANNER)
         self.assertEqual(ink(banner.phase), theme.TITLE_BANNER)
-        self.assertEqual(ink(banner.year), theme.VALUE, "the year stays yellow")
-        banner.show_banner(WORLD, "")
+        self.show(banner, WORLD)
         self.assertEqual(ink(banner.phase), theme.VALUE)
-        banner.show_banner(WORLD_QUALIFYING, "", phase_colour=theme.TITLE_BANNER)
-        self.assertEqual(banner.phase.text(), "QUALIFYING")
-        self.assertEqual(ink(banner.phase), theme.TITLE_BANNER)
-        banner.show_banner(EUROPE, "", phase_colour=theme.TITLE_BANNER)
-        self.assertEqual(ink(banner.phase), theme.TITLE_BANNER, "a caller's colour reaches the stacked banner too")
 
-    def test_going_from_one_arrangement_to_the_other_keeps_every_label_in_its_row(self):
+    def test_going_from_one_competition_to_the_other_changes_letters_and_places(self):
+        """[T418] Until T416 the window drew Europe's letters for every competition."""
         banner = self.banner(EUROPE)
-        height = banner.height()
-        for competition in (WORLD, EUROPE, WORLD_QUALIFYING, EUROPE, WORLD):
-            banner.show_banner(competition, "")
-            for _ in range(3):
-                self.app.processEvents()   # the grid places the moved label on its next pass
-            self.assertLessEqual(abs(banner.height() - height), 1)
-            if competition["name"] == "World Cup":
-                self.assertTrue(banner.one_line.isVisibleTo(banner) and banner.year.isVisibleTo(banner))
-                self.assertTrue(all(not line.isVisibleTo(banner) for line in banner.lines))
-                self.assertEqual(self.row(banner.phase, banner), CornerBlock.ROWS - 1)
-            else:
-                self.assertTrue(all(line.isVisibleTo(banner) for line in banner.lines))
-                self.assertFalse(banner.one_line.isVisibleTo(banner) or banner.year.isVisibleTo(banner))
-                self.assertEqual(self.row(banner.phase, banner), 2)
+        for competition, kind in ((WORLD, "world"), (EUROPE, 1), (WORLD_QUALIFYING, "world"), (dict(EUROPE, name="American Championship"), 2),
+                                  (dict(EUROPE, name="African Championship"), 3), (dict(EUROPE, name="Asian Championship"), 4), (EUROPE, 1)):
+            self.show(banner, competition)
+            self.assertEqual((banner.kind, banner.page.sheet.runs()), (kind, panels.banner(kind).runs()), competition["name"])
+            self.assertEqual([self.place(label, banner) for label in (banner.year, banner.phase)], list(panels.banner_places(kind))[:2])
+            self.assertEqual((banner.year.text(), banner.phase.text()), (str(competition["year"]), competition["phase"]))
 
 
 class Bracket(Base):
@@ -174,16 +140,10 @@ class Bracket(Base):
             page = self.window.current()
             self.assertIsInstance(page, TournamentScreen)
             self.assertEqual(page.display, 2)
-            self.assertTrue(page.bracket_area.isVisible())
-            # [designed: owner, 2026-12-05, #1077; T320] the bracket's band is the original's six rows (`tall_banner`); the
-            # other displays kept the corner's five (`banner`) until T322 [designed: owner, 2026-12-06]: every World Cup display
-            # has the six-row band with its host.
-            banner = page.tall_banner
-            self.assertEqual((banner.one_line.text, banner.year.text(), banner.phase.text()), ("World cup", "2030", "FINALS"))
-            self.assertTrue(banner.one_line.isVisibleTo(page))
-            self.assertTrue(all(not line.isVisibleTo(page) for line in banner.lines))
+            banner = page.banner
+            self.assertEqual((banner.kind, banner.year.text(), banner.phase.text()), ("world", "2030", "FINALS"))
+            self.assertEqual(ink(banner.year), theme.TEXT_BRIGHT, "the year in white")
             self.assertEqual(ink(banner.phase), theme.TITLE_BANNER, "the bracket's FINALS, in the banner's light red")
-            self.assertGreater(banner.height(), page.corner.height(), "the bracket's band is a row taller than the corner")
             self.key(Qt.Key.Key_Left)
             self.assertEqual(page.display, 1)
             self.assertEqual((banner.phase.text(), ink(banner.phase)), ("FINALS", theme.VALUE))
@@ -193,7 +153,6 @@ class Bracket(Base):
             self.key(Qt.Key.Key_Right)
             self.key(Qt.Key.Key_Right)
             self.assertEqual(page.display, 2)
-            banner = page.tall_banner
             self.assertEqual((banner.phase.text(), ink(banner.phase)), ("FINALS", theme.TITLE_BANNER))
             for width, height in SIZES:
                 self.window.resize(width, height)

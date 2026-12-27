@@ -83,7 +83,7 @@ class Base(GridBase):
         self.relayout(window)
         self.assertIs(window.current(), screen)
         self.assertEqual(fixed_page.problems(window), [], f"{name}, the page's own size")
-        self.on_the_grid(window, None if name not in self.EMPTY else 15)
+        self.on_the_grid(window, None if name not in self.EMPTY else 10)
         shown = self.window()
         shown_screen = self.make(shown)
         put(shown_screen)
@@ -606,6 +606,7 @@ class TournamentOnTheGrid(Base):
     """S12: the groups and their matches, on the continents and the displays, and the top band the original has."""
 
     EMPTY = ("finals", "championship")
+    SEEN = 15      # [T418] the page paints its frames, teams and matches: no widgets of their own
 
     def make(self, window):
         model = played_round(career())
@@ -631,66 +632,49 @@ class TournamentOnTheGrid(Base):
     def test_the_tournament_fits_in_every_state_at_every_size_and_is_on_the_grid(self):
         self.every_state_fits()
 
-    def test_the_originals_corner_banner_and_results_carry_the_top(self):
-        """[designed: owner, 2026-11-28, #673/#674; T248; confirmed: m244-tournament-group-f.png] the corner block at
-        the top left, the competition's banner beside it and `RESULTS` in outline at the top right, with the tabs under
-        them and the two frames below the tabs."""
+    def test_the_page_is_the_originals_for_each_display(self):
+        """[designed: owner, 2026-12-26, #1241; T418; confirmed: 1771:958D, t156-227-tournament-europe.png]"""
         window, screen = self.canonical(self.make)
-        corner = screen.findChild(CornerBlock)
-        self.assertIs(screen.corner, corner)
-        self.assertEqual((corner.x(), corner.y()), (0, 0), "the corner block at the page's top left")
         self.assertFalse(screen.name_label.isVisibleTo(screen), "no title bar")
-        self.assertIsInstance(screen.stencil, StencilTitle)
-        self.assertEqual(screen.stencil.text, "RESULTS")
         self.assertIn("European Championship", screen.banner.text())
-        self.assertGreaterEqual(screen.banner.x(), corner.x() + corner.width(), "the banner beside the corner")
-        self.assertGreater(screen.stencil.x(), screen.banner.x() + screen.banner.width() - 1, "RESULTS to the right")
-        self.assertLessEqual(screen.stencil.x() + screen.stencil.width(), window.page.width(), "inside the page")
-        tab_y = screen.display_tabs[0].mapTo(screen, QPoint(0, 0)).y()
-        self.assertGreaterEqual(tab_y, corner.mapTo(screen, QPoint(0, 0)).y() + corner.height(), "the tabs under the corner")
-        # [designed: owner, 2026-12-05, #1077; T321] the tabs at the foot, as the original's buttons: the frames above them
-        self.assertLess(screen.table_rows[0].mapTo(screen, QPoint(0, 0)).y(), tab_y, "the frames above the tabs")
+        self.assertEqual((round(screen.banner.x() / cells.cell_w(screen)), screen.banner.y()), (panels.RESULTS_BANNER, 0))
+        for display in range(3):
+            screen.choose_display(display)
+            self.assertEqual(screen.area.sheet.runs(), panels.tournament(display, other="championship" if display == 1 else None).runs())
 
-    def test_the_tournament_hints_follow_the_group_and_tabs(self):
+    def test_the_keys_named_on_the_page_do_what_it_says(self):
         from PySide6.QtTest import QTest
 
         window, screen = self.fitting(self.make)
-        group_hint = getattr(screen, "group_hint", None)
-        self.assertIsNotNone(group_hint)
-        self.assertEqual(group_hint.text(), "Use ↑↓ to select group")
-        self.assertEqual(screen.display_hint.text(), "Use ←→ to select display")
-        self.assertEqual(screen.continent_hint.text(), "Space selects continent")
-        for hint in (group_hint, screen.display_hint, screen.continent_hint):
-            self.assertTrue(hint.isVisibleTo(screen))
-            self.assertEqual(hint.palette().color(hint.foregroundRole()).name(), theme.KEY_HINT)
-        table_bottom = screen.table_rows[-1].geometry().bottom()
-        self.assertGreater(group_hint.y(), table_bottom)
-        self.assertLess(screen.display_hint.geometry().bottom(), screen.display_tabs[0].y())
-        self.assertLess(screen.continent_hint.geometry().bottom(), screen.continent_tabs[0].y())
-
+        page = screen.area.shown_text()
+        for words in ("Use ↓↑ to select group", "spacebar", "Use ←→ to select display", "Esc-exit"):
+            self.assertIn(words, page)
         group = screen.group
         QTest.keyClick(window, Qt.Key.Key_Up if group else Qt.Key.Key_Down)
         self.assertNotEqual(screen.group, group)
+        self.assertIn(f"│ Group {'ABCDEFGH'[screen.group]} ", screen.area.shown_text())
         region = screen.continent()
         QTest.keyClick(window, Qt.Key.Key_Space)
         self.assertNotEqual(screen.continent(), region)
         QTest.keyClick(window, Qt.Key.Key_Right)
         self.assertEqual(screen.display, 1)
-        self.assertFalse(group_hint.isVisibleTo(screen))
-        self.assertTrue(screen.display_hint.isVisibleTo(screen))
         QTest.keyClick(window, Qt.Key.Key_Left)
-        self.assertTrue(group_hint.isVisibleTo(screen))
+        self.assertEqual(screen.display, 0)
 
-    def test_the_table_and_the_matches_are_consecutive_rows(self):
-        """[confirmed: m244-tournament-group-f.png] the original's four teams and its twelve matches are one row each,
-        under their headings, not spread across the frame."""
+    def test_the_table_and_the_matches_stand_at_the_originals_cells(self):
+        """[confirmed: m244-tournament-group-f.png] the original's four teams and its twelve matches are one row each."""
         window, screen = self.canonical(self.make)
-        row = cells.row_px(screen)
-        for name, rows in (("table", screen.table_rows), ("matches", screen.match_rows)):
-            ys = [w.mapTo(screen, QPoint(0, 0)).y() for w in rows if not w.isHidden()]
-            self.assertEqual(len(ys), len(rows), f"{name}: {len(rows)} rows")
-            self.assertEqual([round(y / row) for y in ys],
-                             list(range(round(ys[0] / row), round(ys[0] / row) + len(ys))), f"{name} in consecutive rows")
+        group, lines = screen.shown_group(), screen.area.shown_text().splitlines()
+        for i, team in enumerate(group["rows"]):
+            line = lines[panels.GROUP_ROWS + i]
+            self.assertEqual(line[3:18], team["name"].ljust(15, "-"))
+            self.assertEqual(line[18:36].replace("│", " ").replace("║", " ").split(),
+                             [str(team[key]) for key in ("played", "won", "drawn", "lost", "goals_for", "goals_against", "points")])
+        for i, match in enumerate(group["matches"]):
+            line = lines[panels.GROUP_MATCHES[0] + i]
+            self.assertEqual(line[panels.GROUP_HOME:panels.GROUP_HOME + 15], match["first_name"].rjust(15, "-"))
+            self.assertEqual(line[panels.GROUP_AWAY:panels.GROUP_AWAY + 15], match["second_name"].ljust(15, "-"))
+            self.assertEqual(line[panels.GROUP_V - 3:panels.GROUP_V + 4].strip(), "v" if match["score"] is None else "{}v{}".format(*match["score"]))
 
 
 @CAREER

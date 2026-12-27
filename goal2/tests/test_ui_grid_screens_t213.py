@@ -294,23 +294,15 @@ class MatchDayOnTheGrid(Base):
         self.assertLess(rows[0][1].mapTo(screen, rows[0][1].rect().topLeft()).y(),
                         rows[1][1].mapTo(screen, rows[1][1].rect().topLeft()).y())
 
-    def test_the_tournament_names_its_competition_in_the_line_art_banner(self):
-        """[confirmed: m244-tournament-group-f.png; designed: owner, 2026-12-02, #1035; T297] The hub's banner beside the
-        corner, light-red lines over the yellow year and phase, left of `RESULTS`; it follows the continent's tab."""
+    def test_the_tournament_shows_the_banner_of_the_continent(self):
+        """[confirmed: m244-tournament-group-f.png, t156-228-tournament-americas.png; T418] The original's banner; it follows the continent."""
         self.kind = TournamentScreen
         window, screen = self.canonical(self.make)
-        corner = screen.findChild(CornerBlock)
-        banner = screen.banner
-        self.assertEqual([line.text for line in banner.lines], ["European", "Championship"])
-        self.assertTrue(all(line.colour == theme.TITLE_BANNER for line in banner.lines))
-        self.assertTrue(banner.phase.text().endswith("QUALIFYING"))
-        self.assertGreater(banner.x(), corner.geometry().right())
-        self.assertLess(banner.geometry().right(), screen.stencil.x())
-        self.assertEqual(banner.height(), corner.height())
-        screen.choose_continent(1)
-        self.assertEqual(banner.lines[0].text, "African")
-        self.assertIn("African Championship", banner.text())
-        self.on_the_grid(window, 20)
+        for tab, number in enumerate((1, 3, 2, 4)):
+            screen.choose_continent(tab)
+            self.assertEqual((screen.banner.kind, screen.banner.page.sheet.runs()), (number, panels.banner(number).runs()))
+            self.assertEqual(screen.banner.phase.text(), "QUALIFYING")
+        self.on_the_grid(window, 10)
 
     def test_tournament_tabs_missing_stages_and_results_message_fit(self):
         self.kind = TournamentScreen
@@ -326,7 +318,7 @@ class MatchDayOnTheGrid(Base):
             screen.choose_display(display)
             screen.championship_results()
             self.relayout(window)
-            self.on_the_grid(window,20)
+            self.on_the_grid(window,10)
             for text in (screen.note,screen.message_label):
                 self.assertLessEqual(len(text.lines()),self.rows_of(text))
 

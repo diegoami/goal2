@@ -17,7 +17,8 @@ from goal2.game import engine_tables
 
 PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190, "championship": 0x1230, "player": 0x486E, "select your team": 0x57F0,
           "assistant": 0x58E6, "pool strip": 0x454C, "players": 0x5A1A, "tactics and substitutions": 0x1704, "substitutions left": 0x47CC, "in the match": 0x6192, "clock": 0x613E, "match corner": 0x5796,
-          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A, "select your country": 0x14F4, "fixtures": 0x20AC, "latest results": 0x5C0C, "results": 0x142A, "history": 0x3BD8}
+          "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A, "select your country": 0x14F4, "fixtures": 0x20AC, "latest results": 0x5C0C, "results": 0x142A, "history": 0x3BD8, "group": 0x351E, "displays": 0x2D7A, "continents": 0x2C68, "select group": 0x2D5A,
+          "select display": 0x2E36, "championship results": 0x2E0C, "world cup results": 0x2DE4, "top scorers": 0x1766, "winners": 0x2C02, "semi-finals": 0x3308, "last sixteen": 0x2EF4}
 CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
 COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
 EMPTY = (32, 7)
@@ -416,6 +417,44 @@ def history():
         split = next(col for until, col in HISTORY_WIDER if row < until)
         for col in range(80):
             sheet.put(row, col + 10 * (col >= split), source.cells[row][col])
+    return sheet.unpack("corner")
+
+
+# -- S12, the tournament ----------------------------------------------------------------------------------------------------
+# [confirmed: 1771:958D `competition_table_view` and its tables `view_column`, `continent_row`, `finals_row`, `knockout_row` ...] What the original has at the right stands
+# ten columns further, at the page's edge.
+GROUP_LETTER, GROUP_ROWS, GROUP_COUNTS = (8, 10), 10, ((19, 1), (21, 1), (23, 1), (25, 1), (28, 2), (31, 2), (34, 2))     # a team's name is at column 3; the last cell of each count
+GROUP_MATCHES, GROUP_HOME, GROUP_V, GROUP_AWAY = (7, 1), 49, 67, 71          # qualifying: the first match's row and the step to the next; the finals': FINALS_MATCHES
+FINALS_MATCHES = (8, 2)
+DISPLAY_TABS = ((22, 49, 12), (22, 64, 8), (22, 75, 14))                    # *Qualifying*, *Finals*, *Championship*, as they are lit: (row, column, cells)
+CONTINENT_TABS = {1: (18, 3, 8), 2: (21, 3, 10), 3: (18, 14, 8), 4: (21, 16, 6)}
+SCORERS = (2, 71, 86)                                                      # the first row, the name, the last cell of the goals
+WINNERS = {False: ((9, 59), (11, 59), (13, 59)), True: ((1, 74), (3, 74), (5, 74))}
+
+
+@lru_cache(maxsize=None)
+def tournament(display, *, world=False, places=False, tabs=True, continents=True, other=None):
+    """[confirmed: 1771:958D; t156-227-tournament-europe.png, t156-229-tournament-finals.png, t156-230-tournament-championship.png, m244-world-finals-bracket.png] `display`: 0 the
+    qualifying groups, 1 the finals' groups, 2 the bracket. `tabs`: with the page's choices, or the page shown after a match. `other`: the results that Ins shows."""
+    left, right = Sheet(25, 80), Sheet(25, 80)
+    left.unpack("group" if display < 2 else "last sixteen" if world else "semi-finals")
+    right.unpack("results" if display == 0 else "top scorers")
+    if places:
+        right.unpack("winners")
+    if tabs:
+        right.unpack("displays").unpack("select display")
+        if display < 2:
+            left.unpack("select group")
+        if continents:
+            left.unpack("continents")
+        if other:
+            left.unpack(f"{other} results")
+    sheet = Sheet()
+    for part, shift in ((left, 0), (right, 10)):
+        for row in range(25):
+            for col in range(80):
+                if part.cells[row][col][0] != 32:
+                    sheet.put(row, col + shift, part.cells[row][col])
     return sheet.unpack("corner")
 
 

@@ -1,43 +1,19 @@
-"""[designed: T170bw/T170bx/T170by] S12 from the committed native Desk.
+"""[designed: T170bw/T170bx/T170by; T418] S12 from the committed native Desk, on the original's sheets.
 
-[confirmed: m244-world-finals-bracket.png, t156-230-tournament-championship.png; designed: owner, 2026-12-05, #1077; T320]
-The Championship display is the original's bracket screen: the World Cup's six-row band with the host, a framed TOP
-SCORERS box where the other displays print `RESULTS`, the bracket under the band, the display tabs at the foot on the
-right and a continental bracket's continent tabs at the foot on the left. The key line is its one hint line (the hint
-rows under the band are hidden). Qualifying and Finals keep their layout, but for the band: [designed: owner, 2026-12-06;
-T322] every World Cup display has the six-row band with the host. The bracket's data and keys are T170bx/T170by's.
+[confirmed: 1771:958D `competition_table_view`, 9028, 91CE, 937C; m244-world-finals-bracket.png, t156-230-tournament-championship.png] The bracket's matches stand at the
+original's coordinates, which `goal2.core.views.bracket` reads from its tables. A match that is not drawn up yet leaves the sheet's own words: *winner:group A*, or dots.
 """
-
-from html import escape
 
 from PySide6.QtCore import Qt
 
-from goal2.desktop.bracket_page import bracket_lines
 from goal2.desktop.model import CHAMPIONSHIPS
-from goal2.desktop.player_card import CYAN, GOLD, GREEN, GREY, WHITE, YELLOW
-from goal2.ui import theme
-from goal2.ui.cell_parts import CellTableRow
-from goal2.ui.cells import Cells
-from goal2.ui.country_parts import framed
-from goal2.ui.s12_tournament import BANNER_COLS, DISPLAYS, TABS, TABS_AT, TournamentScreen
+from goal2.ui import panels, theme
+from goal2.ui.panel_parts import goals_ink
+from goal2.ui.s12_tournament import DISPLAYS, TABS, TournamentScreen
 
 
-BRACKET_COLS = 88
-BRACKET_AT = 6         # [T320] the canvas starts under the six-row band
-BRACKET_ROWS = 17      # rows 6-22: the World round labels on row 6, the sixteen teams on rows 7-22
-WORLD_OFFSET = 5       # [T320] the World slots' rows lifted onto the canvas: the first team on row 7 (the original's 6)
-CONTINENTAL_OFFSET = WORLD_OFFSET   # [T323] the same lift: t156-230's first team on row 7 is the canvas's row 8
-FOOT = TABS_AT        # [confirmed: m244-world-finals-bracket.png] the display buttons under the bracket's last rows
-SCORERS_AT, SCORERS_COLS = 66, 24   # where the other displays print `RESULTS`
 # [confirmed: opengoal2 98663526, manage.pas, `finals_group_count`; the vendored DS:1136] by `world`
 FINALS_GROUPS = {False: 2, True: 8}
-# [confirmed: opengoal2 98663526, globals.pas, packed_3308 and packed_2EF4; t156-230] Who comes where, by the bracket's slot: the places of its
-# first round as the original prints them until the match is drawn up. [T403, #1232]
-PLACES = {False: {7: ('winner:group A', 'second:group B'), 8: ('winner:group B', 'second:group A')},
-          True: {slot: (f'winner:group {"ABCDEFGH"[slot - 1]}', f'second:group {"HGFEDCBA"[slot - 1]}') for slot in range(1, 9)}}
-BRACKET_PALETTE = {CYAN: theme.HEADING, GREEN: theme.GOALKEEPER, GOLD: theme.VALUE, GREY: theme.FRAME_DARK,
-                   WHITE: theme.TEXT_BRIGHT, YELLOW: theme.VALUE}
-
 
 class NativeTournamentScreen(TournamentScreen):
     GRID = True
@@ -79,29 +55,10 @@ class NativeTournamentScreen(TournamentScreen):
 
     def _build(self):
         super()._build()
-        # [designed: T170bx] Six group fixtures leave room for the original's
-        # three competition scorers within the match column.
-        self.scorers, inner = framed('top scorers', 44, 3)
-        self.scorer_rows = []
-        for index in range(3):
-            row = CellTableRow(-1, (32, 10), aligns=(None, Qt.AlignmentFlag.AlignRight))
-            row.setCursor(Qt.CursorShape.ArrowCursor)
-            inner.put(row, 0, index, 44)
-            self.scorer_rows.append(row)
-        self.no_scorers = inner.text('No scorers recorded.', 'sub', 1, 0, 40)
-        self.matches_area.put(self.scorers, 0, 8, 44, 4)
-        self.bracket_area = Cells(BRACKET_COLS, BRACKET_ROWS, 'nativeChampionshipBracket')
-        self.bracket_rows = [self.bracket_area.text('', '', 0, row, BRACKET_COLS) for row in range(BRACKET_ROWS)]
-        self.body_area.put(self.bracket_area, 1, BRACKET_AT, BRACKET_COLS, BRACKET_ROWS)
-        # [confirmed: m244-world-finals-bracket.png, t156-230; T320] the bracket's TOP SCORERS box, top right
-        self.bracket_scorers, inner = framed('top scorers', SCORERS_COLS, 4)
-        self.bracket_scorer_rows = [inner.text('', 'value', 1, 1 + index, SCORERS_COLS - 2) for index in range(3)]
-        self.body_area.put(self.bracket_scorers, SCORERS_AT, 0, SCORERS_COLS, 5)
-        # [confirmed: m244-world-finals-bracket.png; T320] the World Cup's six-row band, host and year on its first row
-        from goal2.ui.competition_banner import CompetitionBanner
-        from goal2.ui.corner_block import CornerBlock
-        self.tall_banner = CompetitionBanner(BANNER_COLS, rows=6)
-        self.body_area.put(self.tall_banner, CornerBlock.COLS + 1, 0, BANNER_COLS, 6)
+        page = self.area
+        first, name, goals = panels.SCORERS
+        self.scorer_rows = [(page.write(first + i, name, 13), page.write(first + i, goals - 2, 3, right=True)) for i in range(3)]
+        self.bracket_texts, self.bracket_leaders = [], []
 
     def _initial_display(self):
         if self.model.bracket(self.model.continent()) is not None:
@@ -157,88 +114,92 @@ class NativeTournamentScreen(TournamentScreen):
         light red; the other displays keep it yellow, as m244-world-qualifying-a.png and t156-229 print it."""
         return theme.TITLE_BANNER if self._bracket is not None and self.model.world else None
 
+    def _sheet(self):
+        """[confirmed: 1771:958D] What the original has on each display; without the choices after a match (`browsing` 0)."""
+        world, bracket = self.model.world, getattr(self, "_bracket", None)
+        tabs = self.onward is None
+        other = None if self.current_competition.alternate is None else "championship" if world else "world cup"
+        return panels.tournament(self.display, world=world, places=self.display == 2 and world and bool(bracket and bracket["places"]), tabs=tabs,
+                                 continents=not self._no_continents(), other=other)
+
     def _show(self):
+        self._clear_bracket()
         self._bracket = None
         if self.display == 2:
             self._bracket = self.model.bracket(self.continent()) or self.model.bracket_plan(self.continent())
+        regional, tabs = not self._no_continents(), self.onward is None
+        for tab in self.display_tabs:
+            tab.setEnabled(tabs)
+            tab.setVisible(tabs)
+        for tab in self.continent_tabs:
+            tab.setEnabled(regional and tabs)
+            tab.setVisible(regional and tabs)
         super()._show()
-        bracket = self._bracket
-        self.bracket_area.setVisible(bracket is not None)
-        self.table_panel.setVisible(bracket is None)
-        self.matches_panel.setVisible(bracket is None)
-        if bracket is not None:
-            lines = bracket_lines(dict(bracket, named=PLACES[bracket['world']]), (self.model.managed_country,), width=BRACKET_COLS, height=BRACKET_ROWS,
-                                  world_offset=WORLD_OFFSET, scorers=False, continental_offset=CONTINENTAL_OFFSET)
-            for row, parts in zip(self.bracket_rows, lines):
-                # The canvas is fixed-width; right padding must not set the label's minimum width.
-                tail, tone = parts[-1]
-                parts[-1] = (tail.rstrip(), tone)
-                row.setText(''.join(f'<span style="color:{BRACKET_PALETTE[colour]}">'
-                                    f'{escape(value).replace(" ", "&nbsp;")}</span>' for value, colour in parts))
-        regional = not self._no_continents()
-        self.continent_hint.setVisible(regional)
         caption = 'Championship results' if self.model.world else 'World Cup results'
         if self.continent_key.shown != regional or self.ins_key.text != caption:
             self.continent_key.shown, self.ins_key.text = regional, caption
             self._refresh_bar()
-        for tab in self.continent_tabs:
-            tab.setEnabled(regional)
-        self._bracket_layout(bracket)
-        if self.onward is not None:
-            for widget in (*self.display_tabs, *self.continent_tabs, self.display_hint, self.continent_hint, self.group_hint):
-                widget.hide()
-        finals = self.display == 1 and self.shown_group() is not None
-        self.scorers.setVisible(finals)
-        if not finals:
-            return
-        scorers = self.model.top_scorers(self.continent())
-        self.no_scorers.setVisible(not scorers)
-        for index, row in enumerate(self.scorer_rows):
-            row.setVisible(index < len(scorers))
-            if index < len(scorers):
-                scorer = scorers[index]
-                row.set((scorer['name'], str(scorer['goals'])), (theme.TEXT_BRIGHT, theme.VALUE))
+        places = self.display == 2 and self.model.world and bool(self._bracket and self._bracket["places"])
+        scorers = [] if self.display == 0 or places else list(self._bracket.get('top_scorers', ()) if self._bracket else self.model.top_scorers(self.continent()))[:3]
+        for i, (name, goals) in enumerate(self.scorer_rows):
+            name.setText(scorers[i]['name'] if i < len(scorers) else '')
+            goals.setText(scorers[i]['goals'] if i < len(scorers) else '')
+        self._show_bracket()
 
-    def _bracket_layout(self, bracket):
-        """[designed: owner, 2026-12-05, #1077; T320] The bracket screen's own places, or the other displays' back."""
-        on = bracket is not None
-        world_bracket = on and self.model.world
-        # [designed: owner, 2026-12-06; T322] the six-row band with the host on every World Cup display: the original's
-        # header 1771:5AC4 prints the host on each of them [confirmed: goal2-archaeology named/seg_1771_04.c]
-        world_band = self.model.world
-        for tab in self.continent_tabs:   # [T321] every display has its tabs at the foot; a World bracket has no continent's
-            tab.setVisible(not world_bracket)
-        if on:
-            self.display_hint.hide()
-            self.continent_hint.hide()
-        else:
-            self.display_hint.show()
-        self.stencil.setVisible(not on)
-        self.bracket_scorers.setVisible(on)
-        self.banner.setVisible(not world_band)
-        self.tall_banner.setVisible(world_band)
-        if world_band:
-            phase = None if self.display == 0 else "FINALS"
-            self.tall_banner.show_banner(self.model.competition(self.continent(), phase), "",
-                                         phase_colour=self._phase_colour())
-        if on:
-            scorers = list(bracket.get('top_scorers', ()))[:3]
-            for index, row in enumerate(self.bracket_scorer_rows):
-                if index < len(scorers):
-                    scorer = scorers[index]
-                    row.setText(f"{index + 1}) {scorer['name']:<14}{scorer['goals']:>3}".replace(' ', '\xa0'))
-                else:
-                    row.setText(f"{index + 1})")
+    def _clear_bracket(self):
+        """What the last bracket wrote, before the page is written again."""
+        for text in self.bracket_texts:
+            self.area.texts.remove(text)
+        for place in self.bracket_leaders:
+            self.area.leaders.pop(place, None)
+        self.bracket_texts, self.bracket_leaders = [], []
 
-    def bracket_scorer_lines(self):
-        """The TOP SCORERS box as it reads, one string a line."""
-        return [row.text().replace('\xa0', ' ') for row in self.bracket_scorer_rows]
+    def _show_bracket(self):
+        """[confirmed: 1771:8CCF, 91CE, 937C] Each match drawn up: its two sides one under the other, the goals, and `<` beside the winner; then the first three."""
+        page = self.area
+
+        def write(row, col, words, cols, ink, right=False):
+            text = page.write(row, col, cols, ink, right)
+            text.setText(words)
+            self.bracket_texts.append(text)
+            return text
+
+        for match in (self._bracket or {'matches': ()})['matches']:
+            col = match['x'] - 1
+            for down, side in enumerate(('first', 'second')):
+                row, name = match['y'] - 1 + down, match[f'{side}_name']
+                page.leaders[row, col] = (0, 15 - len(name))
+                self.bracket_leaders.append((row, col))
+                write(row, col, name, 15, self._ink(match[side]), right=True)
+                if match['winner'] == match[side]:
+                    write(row, col + 15, self._bracket['winner_mark'], 1, 6)
+            row, col, score = match['score_y'] - 1, match['score_x'] - 1, match['score']
+            write(row, col, 'v', 1, 5)
+            if score is not None:
+                write(row, col - 2, score[0], 2, goals_ink(score), right=True)
+                write(row, col + 1, score[1], 2, goals_ink(score))
+        if self._bracket:
+            for (row, col), place in zip(panels.WINNERS[self.model.world], self._bracket['places']):
+                page.leaders[row, col] = (len(place['name']), 15)
+                self.bracket_leaders.append((row, col))
+                write(row, col, place['name'], 15, self._ink(place['country']))
+        page.changed()
+
+    def bracket_lines(self):
+        """The bracket as it reads, a line a row."""
+        return self.area.shown_text().splitlines()[6:23] if self._bracket is not None else []
+
+    def scorer_lines(self):
+        """The TOP SCORERS box as it reads: (name, goals)."""
+        return [(name.text(), goals.text()) for name, goals in self.scorer_rows if name.text()]
 
     def _managed_country(self):
         return self.model.managed_country
 
     def _empty_panel(self):
         display = DISPLAYS[self.display]
+        if self.display == 2 and self._bracket is not None and self._bracket['matches']:
+            return display, ''
         note = 'Qualifying groups are unavailable for this stage.' if self.display == 0 else f'{display} is not reached yet.'
         return f'{display} · unavailable', note
 
