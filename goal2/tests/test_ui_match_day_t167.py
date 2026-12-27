@@ -257,7 +257,7 @@ class MatchDay(unittest.TestCase):
                 pump(lambda: controller.drawn >= 0 and len(pitch.pitch.painted) >= 20, 120, "no kick-off drawn")
                 out["painted"] = list(pitch.pitch.painted)
                 out["kits"] = pitch.kits
-                out["home_label"] = (pitch.home.text(), pitch.home.styleSheet())
+                out["home_label"] = (pitch.score_head.shown_text().splitlines()[1][13:28], pitch.band.names[0].attribute)
                 for _ in range(4):
                     key(window, Qt.Key.Key_Right)   # the fastest speed
             elif n == 2:
@@ -510,11 +510,10 @@ class MatchDay(unittest.TestCase):
         for slot, team, text, colour, box in painted:
             self.assertEqual(colour, kits.colour(team, slot in KEEPERS))
         names = self.model.goaldat.country_names
-        from goal2.ui.s17_pitch import SIDE_COLS
-        self.assertEqual(out["home_label"][0], names[fixture.side_b].ljust(SIDE_COLS, "-"))   # [confirmed: t156-045, NORWAY------]
+        self.assertEqual(out["home_label"][0], names[fixture.side_b].upper().ljust(15, "-"))   # [confirmed: t156-045, NORWAY------]
         from goal2.ui.pitch import HOME
         # [designed: owner, 2026-12-03, #1054; T304] the home name in its kit colour (the original's is light red)
-        self.assertIn(kits.colour(HOME).lower(), out["home_label"][1].lower())
+        self.assertEqual(kits.shirt[HOME], out["home_label"][1])
         self.assertIn(f"location:{names[fixture.side_b]}", out["menu_before"]["situation"])
 
 

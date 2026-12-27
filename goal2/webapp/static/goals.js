@@ -3,7 +3,7 @@ import { corner, frame, page, put, text } from "./grid.js";
 import { ask, busy, enter, key, savedGames, show, store } from "./shell.js";
 import { MARKS, field } from "./pitch.js";
 import { over, question, say } from "./parts.js";
-import { SPEEDS, band, clock, menu } from "./match.js";
+import { SPEEDS, matchBand, menu } from "./match.js";
 
 export const SHOWN = 600;                               // [designed: T181] ten seconds at the normal speed
 export const ACTION_REPLAY = "Do you want an action replay?", SAVE_GOAL = "Do you want to save this goal?", REPLAY = "REPLAY";      // [confirmed: T156-R1 steps 175-177]
@@ -91,10 +91,7 @@ function watch(goal, back) {
   }
   function draw() {
     show("goal", () => {
-      corner();
-      const inside = band(goal.countries, goal.kits, sample?.score ?? goal.score, goal.kind, 50);
-      text(inside, `${goal.scorer} · ${goal.minute}′`, "bright", 0.5, 1);
-      clock(sample?.minute > 0 ? sample.remaining : null);
+      matchBand({ names: goal.countries, kits: goal.kits, score: sample?.score ?? goal.score, kind: goal.kind, plain: 15, alone: true, left: sample?.minute > 0 ? sample.remaining : null, recent: [[`${goal.scorer} · ${goal.minute}′`, null]] });
       page.append(picture.canvas);
       const box = frame(page, "commentary", 65, 6, 25, 20);
       text(box, `${goal.minute}′ ${goal.scorer} scores\n${goal.countries[1]} ${goal.score[1]} - ${goal.score[0]} ${goal.countries[0]}`, "wrap", 0.25, 1, 24.5, 6);

@@ -28,7 +28,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 
 from goal2.desktop.model import CHAMPIONSHIPS
-from goal2.ui import panels, theme
+from goal2.ui import panels
 from goal2.ui.panel_parts import FootNote, MatchText, PageTab, PanelBanner, PanelPage
 from goal2.ui.screen import Screen
 from goal2.ui.squad_card import last_on_the_bar

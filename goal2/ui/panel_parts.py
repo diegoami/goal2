@@ -648,12 +648,12 @@ class MatchBand:
         self.events = [page.write(row, panels.BAND_EVENTS_AT, panels.BAND_EVENT_COLS) for row in (1, 2, 3)]
         self.clock = PanelClock(page)
 
-    def show(self, score, recent=(), left=None):
-        """`score`: by team; `recent`: (words, team or None), the newest last."""
+    def show(self, score, recent=(), left=None, *, plain=12):
+        """`score`: by team; `recent`: (words, team or None), the newest last; `plain`: the colour of a line of neither side."""
         for text, team in zip(self.goals, (1, 0)):
             text.setText(score[team])
         for text, (words, team) in zip(self.events, [*recent][-3:] + [("", None)] * 3):
-            text.setText(words, 12 if team is None else kit_ink(self.kits, team))
+            text.setText(words, plain if team not in (0, 1) else kit_ink(self.kits, team))
         self.clock.show_left(left)
 
 
