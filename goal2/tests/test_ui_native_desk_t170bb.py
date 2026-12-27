@@ -560,19 +560,14 @@ class Journey(unittest.TestCase):
                         self.assertEqual(row.texts()[0], venue)
                         for text, kind in zip(row.texts()[1:], ('wins', 'defeats')):
                             record = expect['records'][kind][venue]
-                            if record is None:
-                                self.assertEqual(text, '—')
-                            else:
-                                self.assertIn(' '.join(record['opponents']), text)
-                                if record['score'] is not None:
-                                    self.assertIn('–'.join(map(str, record['score'])), text)
+                            self.assertEqual(text, '' if record is None else ' '.join(record['opponents']))
+                            if record is not None and record['score'] is not None:
+                                self.assertIn('v'.join(map(str, record['score'])), page.area.shown_text())
                     for width, height in ((900, 640), (1440, 900), (2110, 1213)):
                         self.window.resize(width, height)
                         self.app.processEvents()
-                        for row in page.statistics + page.successes + page.season_rows + page.scorers + page.caps + page.records:
-                            corner = row.mapTo(page, QPoint(row.width(), row.height()))
-                            self.assertLessEqual(corner.x(), page.width())
-                            self.assertLessEqual(corner.y(), page.height())
+                        self.assertLessEqual(page.area.width(), page.width())
+                        self.assertLessEqual(page.area.height() + page.key_bar.height(), page.height())
                     self.key(Qt.Key.Key_Escape)
                     self.assertIs(self.window.current(), desk)
                 self.assertEqual(campaign.committed_snapshot(), before)

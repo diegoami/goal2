@@ -168,6 +168,18 @@ class Captures(unittest.TestCase):
         title = [(row, col) for row in range(6) for col in range(66, 90)]
         self.assertEqual(differences("t156-041-round1-results.png", panels.results(), title, lambda row, col: (row, col - 10)), [])
 
+    def test_the_history(self):
+        """[T417] The boxes, their headings, the rules between the columns and the title, whole."""
+        written = {(row, end - i) for row in range(2, 6) for end in (37, 41, 45, 49, 53, 57) for i in range(3)} | {(row, end - i) for row in (3, 5) for end in (65, 69, 73, 77) for i in range(3)}
+        written |= {(8, col) for col in range(1, 38)} | {(19, col) for col in range(64, 79)}
+        places = [(row, col) for row in range(24) for col in range(80) if (row, col) not in written]
+        def ten(row, col):
+            return col + 10 * (col >= next(split for until, split in panels.HISTORY_WIDER if row < until))
+        sheet, back = panels.history(), {(row, ten(row, col)): (row, col) for row, col in places}
+        self.assertEqual(differences("m244-history.png", sheet, list(back), lambda row, col: back[row, col]), [])
+        empty = [(row, col) for row in range(24) for col in range(90) if (row, col) not in {(r, ten(r, c)) for r in range(24) for c in range(80)}]
+        self.assertTrue(all(sheet.cells[row][col][0] == 32 for row, col in empty), "nothing in the columns between")
+
     def test_the_bench(self):
         """[T413] The titles and the two boxes, without what the match says in them."""
         said = {(row, col + i) for row, col, cols in (panels.BENCH_MODE, panels.BENCH_LEFT) for i in range(cols)}
