@@ -365,7 +365,7 @@ class Offers(unittest.TestCase):
         screen.refresh()
         self.assertEqual(screen.lines[-1], '59′ ' + text)
         self.assertEqual(' '.join(screen.commentary.lines()), '59′ ' + text)
-        self.assertEqual(screen.recent[0]._full_text, text)
+        self.assertEqual(screen.band.events[0].text(), text)
 
 
 @requires.need(modules=('PySide6',), files=('GOAL.DAT',))
