@@ -17,6 +17,10 @@ on:
       notes:
         description: "The release notes file, e.g. docs/releases/v0.1.0.md"
         required: true
+      prerelease:
+        description: "A prerelease for the playtest: never the latest release"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -64,7 +68,9 @@ jobs:
         run: |
           set -euo pipefail
           zip=$(ls zip/goal2-*-win64.zip)
-          gh release create "${{ inputs.tag }}" "$zip" zip/SHA256SUMS.txt \
+          kind=(--latest)
+          [ "${{ inputs.prerelease }}" = true ] && kind=(--prerelease --latest=false)
+          gh release create "${{ inputs.tag }}" "$zip" zip/SHA256SUMS.txt "${kind[@]}" \
             --target "${{ steps.run.outputs.sha }}" --title "goal2 ${{ inputs.tag }}" \
             --notes-file "${{ inputs.notes }}"
           gh release view "${{ inputs.tag }}" --json url,assets --jq '.url, (.assets[] | [.name, .size] | @tsv)'

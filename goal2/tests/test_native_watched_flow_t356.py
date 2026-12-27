@@ -179,12 +179,15 @@ class Day(unittest.TestCase):
         # [T401, #1222] the boards of the original come here too, then the menu's exit and the group's table; the pitch does not
         from goal2.ui.s15_match_menu import MenuScreen
         from goal2.ui.s20_board import BoardScreen
-        shown, kind = [], self.day.native.fixture.kind
+        shown, kind, watched = [], self.day.native.fixture.kind, self.day.native.fixture
+        self.assertEqual(kind, 1)                   # a friendly; the managed match that follows is a qualifier
 
         def step():
             current = self.window.current()
             if not shown or shown[-1] is not current:
                 shown.append(current)
+            elif isinstance(current, BoardScreen) and current.phase == 'full' and self.day.native.fixture == watched:
+                pass                                # [T428] read as a player reads it: the engine is at the managed match by then
             elif isinstance(current, (BoardScreen, MenuScreen)) or type(current).__name__ == 'NativeTournamentScreen':
                 self.key(Qt.Key.Key_Return)
         self.until(lambda: self.day.phase == 'prematch', step=step, limit=600)

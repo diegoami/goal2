@@ -616,3 +616,4 @@ operational status.
 - [T425](T425.md): the 0.3.0 release prepared: version, the ZIP's README and the draft notes (#1130).
 - [T426](T426.md): the desktop's commentary has the career's names again (#1236).
 - [T427](T427.md): four slow test modules read the redrawn screens (found by the full suite at the 0.3.0 candidate).
+- [T428](T428.md): the table after a watched computer match is that match's own; the release workflow makes prereleases.
