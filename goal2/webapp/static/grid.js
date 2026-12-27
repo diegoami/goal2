@@ -87,7 +87,7 @@ export function sheet(parent, name, col = 0, row = 0) {
   box.ariaHidden = "true";
   for (const line of panels[name]) {
     const node = document.createElement("p");
-    for (const [words, attribute] of line) node.append(Object.assign(document.createElement("span"), { textContent: words, style: `color: ${dos(attribute)}` }));
+    for (const [words, attribute] of line) node.append(Object.assign(document.createElement("span"), { textContent: words, style: `color: ${dos(attribute)}${attribute >> 4 ? `; background: ${dos(attribute >> 4)}; padding-bottom: 1px` : ""}` }));
     box.append(node);
   }
   return box;

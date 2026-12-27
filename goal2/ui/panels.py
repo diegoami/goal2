@@ -19,7 +19,7 @@ PANELS = {"desk": 0x649A, "corner": 0x26F2, "strip": 0x15A4, "world cup": 0x1190
           "assistant": 0x58E6, "pool strip": 0x454C, "players": 0x5A1A, "tactics and substitutions": 0x1704, "substitutions left": 0x47CC, "in the match": 0x6192, "clock": 0x613E, "match corner": 0x5796,
           "eleven": 0x1ECC, "shoot-out": 0x245E, "kick order": 0x5FC4, "order keys": 0x4780, "team": 0x4BBE, "tactics": 0x280E, "ranking": 0x17A8, "competitors": 0x18E6, "team history": 0x1D3A, "select your country": 0x14F4, "fixtures": 0x20AC, "latest results": 0x5C0C, "results": 0x142A, "history": 0x3BD8, "group": 0x351E, "displays": 0x2D7A, "continents": 0x2C68, "select group": 0x2D5A,
           "select display": 0x2E36, "championship results": 0x2E0C, "world cup results": 0x2DE4, "top scorers": 0x1766, "winners": 0x2C02, "semi-finals": 0x3308, "last sixteen": 0x2EF4,
-          "match statistics": 0x414A, "any key": 0x276E, "quick result": 0x1B58, "man of the match": 0x14C8, "half time": 0x5B10, "match menu": 0x534A, "replays": 0x2598, "watch": 0x3A36}
+          "match statistics": 0x414A, "any key": 0x276E, "quick result": 0x1B58, "man of the match": 0x14C8, "half time": 0x5B10, "match menu": 0x534A, "replays": 0x2598, "watch": 0x3A36, "news": 0x4ED8, "hit any key": 0x14A6}
 CONTINENT_BANNER, BANNER_BYTES = 0x1296, 101      # [confirmed: globals.pas `packed_continent`, 1771:5AC4] one a continent, 1 to 4
 COLS, ROWS = 90, 26                               # the page's body: the two rows of keys are under it
 EMPTY = (32, 7)
@@ -107,13 +107,13 @@ class Sheet:
         for cells in self.cells:
             row = []
             for code, attribute in cells:
-                if code == 32 and row:
-                    attribute = row[-1][1]              # a space has no colour of its own: every ground here is black
+                if code == 32 and row and not attribute >> 4 and not row[-1][1] >> 4:
+                    attribute = row[-1][1]              # on the black ground a space has no colour of its own
                 if row and row[-1][1] == attribute:
                     row[-1][0] += glyph(code)
                 else:
                     row.append([glyph(code), attribute])
-            while row and not row[-1][0].strip():
+            while row and not row[-1][1] >> 4 and not row[-1][0].strip():
                 row.pop()
             if row:
                 row[-1][0] = row[-1][0].rstrip()
@@ -439,6 +439,36 @@ def match_menu(kind="play", side=None, stats=True):
     return sheet
 
 
+# -- S05, the news --------------------------------------------------------------------------------------------------------------
+# [confirmed: 000E:038E `news_background`, 000E:062F, 000E:070B, 000E:075F; bulletin.png, t156-012-bulletin-groups.png] Each paper: its first story row in the original, the
+# cells a line is centred in, its colours. goal2 spreads the three over its wider page.
+NEWS_PAPERS = {"left": (10, 6, 18, 0x70), "middle": (8, 35, 20, 0x17), "right": (10, 66, 18, 0x20)}
+NEWS_SHIFTS = ((2, 24, 2), (28, 52, 5), (56, 78, 8))                         # the first cell, the cell after the last, the cells to the right
+
+
+@lru_cache(maxsize=None)
+def news():
+    source, sheet = Sheet(25, 80).unpack("news"), Sheet()
+    for row in range(24):
+        for col in range(14 if row < 6 else 0, sheet.cols):
+            sheet.put(row, col, (196, 8))
+        for first, end, shift in NEWS_SHIFTS:
+            for col in range(first, end):
+                if source.cells[row][col] != (196, 8) and not (row < 6 and col < 24):
+                    sheet.put(row, col + shift, source.cells[row][col])
+    sheet.unpack("corner")
+    for col, cell in enumerate(Sheet(25, 80).unpack("hit any key").cells[24]):
+        if cell[0] != 32 or cell[1] >> 4:
+            sheet.put(24, col + 5, cell)
+    return sheet
+
+
+def news_line(paper, words):
+    """Where a line begins on its paper: centred, the odd space at the left. [confirmed: 000E:03C4]"""
+    _, first, width, _ = NEWS_PAPERS[paper]
+    return first + max(0, width - len(words) + 1) // 2 - (len(words) > width)
+
+
 # -- S16, a player chosen -------------------------------------------------------------------------------------------------------
 ELEVEN_ROW, ORDER_ROW, ELEVEN_COUNTRY = 7, 13, (22, 74)       # the first man's row; the first kick's; the country's box under the eleven
 
@@ -581,12 +611,12 @@ def web():
             "choose": choose().runs(), **{f"order{kicks}": choose(True, kicks).runs() for kicks in range(1, 12)},
             "team": team_card().runs(), "select": select().runs(), **{f"tactics{places}": tactics(places).runs() for places in PLACES},
             "fixtures": fixtures().runs(), **{f"results{int(banner)}{int(rolling)}": results(banner, rolling).runs() for banner in (False, True) for rolling in (False, True)},
-            "band": band(Sheet()).runs()[:BAND_ROWS],
+            "news": news().runs(), "band": band(Sheet()).runs()[:BAND_ROWS],
             **{f"statistics{int(quick)}{int(motm)}{int(half)}": statistics(quick, motm, half, False).runs() for quick, motm in ((False, False), (False, True), (True, False))
                for half in (False, True)},
             **{f"menu {name}": match_menu(kind, side, stats).runs() for name, kind, side, stats in (("watch", "watch", 0, True), ("saved", "saved", None, True),
                *((f"{side}{int(stats)}", "play", side, stats) for side in (0, 1) for stats in (False, True)))},
-            "places": {"menu": [MENU_NAMES, MENU_FORMATIONS, MENU_ELEVENS, MENU_CODE, MENU_LOCATION, MENU_REPLAYS],
+            "places": {"news": NEWS_PAPERS, "menu": [MENU_NAMES, MENU_FORMATIONS, MENU_ELEVENS, MENU_CODE, MENU_LOCATION, MENU_REPLAYS],
                        "menu boxes": {"tactics": MENU_TACTICS, "players": MENU_PLAYERS, "tournament": MENU_TOURNAMENT, "stats": MENU_STATISTICS, "play": MENU_PLAY, "yes": MENU_YES, "no": MENU_NO},
                        "clock": {digit: [[row, col, glyph(code)] for row, col, code in clock(digit)] for digit in range(100)},
                        "statistics": [STATISTICS_NAMES, STATISTICS_COUNTS, STATISTICS_SCORERS, STATISTICS_INKS, STATISTICS_BARS, STATISTICS_MOTM, HALF_TIME, SCORER_ROWS, SCORER_MINUTE],

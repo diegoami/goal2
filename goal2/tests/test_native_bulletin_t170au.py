@@ -40,8 +40,8 @@ class Projection(unittest.TestCase):
         pages = native_bulletins(first, second)
         self.assertEqual([page['left']['lines'] for page in pages],
                          [['Entry one'], ['Entry two'], ['Final'], ['Final']])
-        self.assertEqual(pages[0]['middle'], {'masthead': 'Middle', 'lines': ['<last line>']})
-        self.assertEqual(pages[0]['right'], {'masthead': 'Right', 'lines': ['Café']})
+        self.assertEqual(pages[0]['middle'], {'masthead': 'Middle', 'lines': ['<last line>'], 'rows': [20]})
+        self.assertEqual(pages[0]['right'], {'masthead': 'Right', 'lines': ['Café'], 'rows': [18]})
         pages[2]['left']['lines'].append('Edited presentation')
         self.assertEqual(pages[3]['left']['lines'], ['Final'])
         self.assertEqual((first, second), source)
@@ -98,10 +98,10 @@ class Window(unittest.TestCase):
         self.day.deliver_boundary()
         page = self.window.current()
         self.assertIsInstance(page, BulletinScreen)
-        self.assertEqual(page.panels['left'][3].text(), 'Entry')
+        self.assertEqual(page.story('left'), ['Entry'])
         finish = page.then
         QTest.keyClick(self.window, Qt.Key.Key_Return)
-        self.assertEqual(page.panels['left'][3].text(), 'Final')
+        self.assertEqual(page.story('left'), ['Final'])
         self.callback.assert_not_called()
         QTest.keyClick(self.window, Qt.Key.Key_Return)
         finish()

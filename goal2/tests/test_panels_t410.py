@@ -25,7 +25,7 @@ def differences(name, sheet, places, shift=lambda row, col: (row, col)):
     out = []
     for row, col in places:
         code, attribute = sheet.cells[row][col]
-        found, wanted = inks(image, *shift(row, col)), set() if code == 32 else {INK[attribute & 15]}
+        found, wanted = inks(image, *shift(row, col)), ({INK[attribute >> 4]} | (set() if code == 32 else {INK[attribute & 15]})) - {INK[0]}
         if found != wanted:
             out.append(((row, col), panels.glyph(code), wanted, found))
     return out
@@ -229,6 +229,17 @@ class Captures(unittest.TestCase):
         added = {(row, left + i) for row in range(5, 25) for left, right in [split(row)] for i in (*range(5), *range(right - left + 5, right - left + 10))}
         places = [(row, col) for row in range(5, 25) for col in range(90) if (row, col) not in live | added]
         self.assertEqual(differences("t156-042-match-menu.png", panels.match_menu(), places, shift), [])
+
+    def test_the_news(self):
+        """[T422] The three papers with their grounds, the rows of print under the stories, and the ruled page between them."""
+        def shift(row, col):
+            return row, next((col - by for first, end, by in panels.NEWS_SHIFTS if first + by <= col < end + by), 26)        # 26: the ruled page
+
+        stories = {(row, col) for row, _, _ in [(row, 0, 0) for row in range(8, 21)] for first, start, width, _ in panels.NEWS_PAPERS.values() if first <= row < first + 4 or start == 35
+                   for col in range(start, start + width)}
+        places = [(row, col) for row in range(6, 24) for col in range(90) if (row, col) not in stories]
+        self.assertEqual(differences("t156-012-bulletin-groups.png", panels.news(), places, shift), [])
+        self.assertEqual([panels.news_line("middle", words) - 35 for words in ("K EES", "GROUPS ARE ANNOUNCED", "AND BULGARIA")], [8, 0, 4])
 
     def test_the_history(self):
         """[T417] The boxes, their headings, the rules between the columns and the title, whole."""

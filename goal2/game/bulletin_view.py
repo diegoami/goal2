@@ -13,9 +13,10 @@ def bulletin_columns(read):
     """Project story text from a reader of inclusive ranges of decoded cells."""
     result = {}
     for name, (head, first, last, left, right) in BULLETIN_PANELS.items():
-        lines = [read(row, left, right).strip() for row in range(first, last + 1)]
-        result[name] = {'masthead': read(head, left, right).strip(),
-                        'lines': [text for text in lines if text and not set(text) <= FILLER]}
+        lines = [(row, read(row, left, right).strip()) for row in range(first, last + 1)]
+        story = [(row, text) for row, text in lines if text and not set(text) <= FILLER]
+        result[name] = {'masthead': read(head, left, right).strip(), 'lines': [text for _, text in story],
+                        'rows': [row for row, _ in story]}                        # [T422] where on the paper each line stands
     return result
 
 

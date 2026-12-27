@@ -294,10 +294,9 @@ changing its 14-character limit or the game rules.
 
 - **Purpose**: the news: a new manager, the groups, after each round, at the end of a stage.
 - **Shows**: the Soccer Bulletin's three panels, page *n of m*.
-- **Layout**: the corner is above the ruled spread and the blue paper is taller. Filler takes fewer rows so the
-  projected stories remain visible. The rebuild's page count at the top right tells readers how many pages remain.
-  The centred plate makes the any-key action visible. The short Enter label also fits in constrained windows.
-  [designed: #673, #680, T269]
+- **Layout**: [designed: owner, 2026-12-26, #1241; T422; confirmed: 000E:038E, 000E:03C4, bulletin.png, t156-012-bulletin-groups.png] the original's page (`panels.news`): the
+  *Daily Rag*, *The Soccer Bulletin* and the *Sporting Times* in their colours, spread over the wider page, with their rows of print and pictures; each line of a story
+  stands on its own row of the original and takes the place of the print there. goal2 adds which page it is at the top right. It supersedes T269's own papers.
 - **Actions**: **Enter** (any key) next page.
 - **Replaces**: `bulletin`, `t156-011-bulletin-welcome`, `t156-012-bulletin-groups`,
   `t156-200-bulletin-after-match`, `t156-317-bulletin-round2`, `m244-elimination-bulletin`.

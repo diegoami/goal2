@@ -45,7 +45,7 @@ const [url, goalDat, pictures] = process.argv.slice(2);
     await page.keyboard.press("Enter");
     await at(page, "bulletin"); await shot(page, "bulletin");
     seen.news = await page.$$eval("article", papers => papers.map(paper => paper.textContent));
-    await page.keyboard.press("Space"); await page.click("text=hit any key");
+    await page.keyboard.press("Space"); await page.click('[aria-label="hit any key"]');
     await at(page, "desk"); await page.keyboard.press("ArrowDown"); await shot(page, "desk");
     seen.desk = await page.textContent("#page"); seen.links.push(await leads(page, () => page.click("a.link")));
     // No file on the host: the player's own, refused when it is another file, then kept in the browser.
