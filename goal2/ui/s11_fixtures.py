@@ -245,11 +245,11 @@ class FixturesScreen(Screen):
         if self.job is not None:
             return
         try:
-            countries = self.model.friendly_opponents()
-        except (RuntimeError, ValueError) as exc:
+            screen = OpponentScreen(self.window_, self.model, lambda number: self.edit(row, number))
+        except (IndexError, KeyError, RuntimeError, TypeError, ValueError) as exc:
             self.message = str(exc)
             return self.say(self.message)
-        self.window_.push(OpponentScreen(self.window_, countries, lambda number: self.edit(row, number)))
+        self.window_.push(screen)
 
     def toggle(self, row):
         """[designed: T356, #570] One tick or untick on the shared pipe; the list is read again from the published career."""

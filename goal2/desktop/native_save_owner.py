@@ -74,18 +74,6 @@ class NativeSaveOwner:
                                     input_hash=reply['input_hash'], output_hash=reply['output_hash'])
         return 'cancelled' if reply['opponent'] is None else 'rearranged'
 
-    def friendly_opponents(self):
-        """[(number, name)] in the original picker's order (`native_friendly_edit.picker_order`), without the manager's own country."""
-        from goal2.core.views import Memory
-        from goal2.engine.original_match import Image
-        from goal2.game import engine_tables
-        from goal2.game.native_friendly_edit import picker_order
-
-        image = Image.from_state(self.campaign.committed_snapshot()[0], engine_tables.load())
-        country, = image.managed_countries()
-        memory = Memory(image)
-        return [(number, memory.country_name(number)) for number in picker_order(image)[1:] if number and number != country]
-
     def fixture_list(self, country=None):
         if country is not None:
             raise ValueError('Open country fixtures from Team info.')

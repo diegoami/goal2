@@ -51,7 +51,7 @@ const [url, save, pictures] = process.argv.slice(2);
     await settled("watch", () => press("Enter")); seen.ticked = [await status(), await page.textContent("[data-fixture].on")];
     for (let i = 0; i < 40; i++) await press("ArrowDown");
     await settled("cancel", () => press("Enter")); seen.cancelled = [await status(), await page.textContent("[data-fixture].on")]; await shot("fixtures-cancelled");
-    await press("Enter"); await at("opponents"); await press("PageDown", "ArrowDown", "Home", "ArrowDown", "ArrowDown", "ArrowDown"); seen.opponent = await page.textContent("[data-country].on"); await shot("opponents");
+    await press("Enter"); await at("opponents"); await press("PageDown", "ArrowDown", "Home", "ArrowDown", "ArrowDown", "ArrowDown"); seen.opponent = await page.$eval("[data-country].on", node => node.dataset.country); await page.waitForSelector(".card"); await shot("opponents");
     await settled("arrange", () => press("Enter")); await at("fixtures"); seen.arranged = [await status(), await page.textContent("[data-fixture].on")];
     await press("Escape"); await at("desk");
     // Saved under a name; another save's name asks; the browser keeps it over a reload.

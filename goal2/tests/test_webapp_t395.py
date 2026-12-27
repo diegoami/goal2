@@ -68,7 +68,8 @@ def journey(folder):
     step("watch", fixture=own)                              # refused: the own match is always watched
     step("friendly", fixture=own)
     seen["opponents"] = ask("opponents")
-    step("friendly", fixture=own, opponent=seen["opponents"]["countries"][5][0])
+    seen["opponent card"] = ask("opponent", country=seen["opponents"]["by_continent"][5])
+    step("friendly", fixture=own, opponent=seen["opponents"]["by_continent"][5])
     seen["team"], seen["desk"] = ask("team"), ask("desk")
     saved = ask("save", name=" My   second ")
     seen["saved"], seen["file"] = saved, base64.b64encode(Path(saved["file"]).read_bytes()).decode()
@@ -193,8 +194,8 @@ class Career(unittest.TestCase):
         cancelled, arranged = (answer for _, _, answer, *_ in self.steps("friendly"))
         self.assertIn("Your friendly is cancelled.", cancelled["said"])
         own = next(row for row in arranged["rows"] if row["own"])
-        self.assertEqual([side for side, _ in own["sides"] if side != "Holland"], [self.seen["opponents"]["countries"][5][1]])
-        self.assertEqual((own["enter"], self.seen["desk"]["opponent"]["name"]), ("Cancel the friendly", self.seen["opponents"]["countries"][5][1]))
+        self.assertEqual([side for side, _ in own["sides"] if side != "Holland"], [self.seen["opponent card"]["name"]])
+        self.assertEqual((own["enter"], self.seen["desk"]["opponent"]["name"]), ("Cancel the friendly", self.seen["opponent card"]["name"]))
 
     def test_the_teams_tactics(self):
         before = {row["element"]: row["word"] for row in self.seen["team"]["tactics"]}

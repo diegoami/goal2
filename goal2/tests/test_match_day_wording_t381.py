@@ -75,11 +75,6 @@ class Screens(unittest.TestCase):
         self.addCleanup(window.close)
         return window
 
-    def test_the_picker_lists_names_only(self):
-        from goal2.ui.s11_opponent import OpponentScreen
-        screen = OpponentScreen(self.window(), [(12, 'Belgium'), (27, 'Wales')], lambda number: None)
-        self.assertEqual(screen.shown_rows(), [('Belgium',), ('Wales',)])
-
     def board(self, goals=0, bars=((699, 555), (0, 0)), phase='full'):
         from goal2.ui.s20_board import COUNTERS, BoardScreen, board
         full = {'final_score': [1, 0], 'statistics': {k: [1, 2] for k, _ in COUNTERS}, 'bars': [list(b) for b in bars],

@@ -4,6 +4,7 @@
 opponents' lists and refuses any other difference.
 """
 import unittest
+from unittest.mock import patch
 
 from goal2.tests import requires
 
@@ -254,8 +255,16 @@ class FakeModel:
         self.kind, self.opponent = 1, reply['opponent']
         return 'rearranged'
 
-    def friendly_opponents(self):
-        return [(12, 'Belgium'), (27, 'Wales'), (33, 'Spain')]
+
+def picker():
+    """A stand-in for S11a over a model without a career: Enter picks Belgium."""
+    from goal2.ui.screen import Screen
+
+    class Picker(Screen):
+        def __init__(self, window, owner, picked):
+            super().__init__(window)
+            self.set_enter('Pick', lambda: (self.window_.pop(), picked(12)))
+    return patch('goal2.ui.s11_opponent.OpponentScreen', Picker)
 
 
 def window_harness():
@@ -279,7 +288,9 @@ class S11(unittest.TestCase):
     def test_cancel_then_rearrange_through_the_picker_and_a_refusal_keeps_it_cancelled(self):
         from PySide6.QtCore import Qt
         from goal2.ui.s11_fixtures import FRIENDLY_SAID
-        from goal2.ui.s11_opponent import OpponentScreen
+        stand_in = picker()
+        stand_in.start()
+        self.addCleanup(stand_in.stop)
         model = FakeModel()
         screen = self.screen(model)
         self.assertEqual((screen.shown_rows()[0][4:], screen.enter_text.text()), (('friendly', 'your match'), 'Cancel the friendly'))
@@ -289,11 +300,7 @@ class S11(unittest.TestCase):
         self.assertEqual((screen.note.text(), screen.shown_rows()[0][4:]), (FRIENDLY_SAID['cancelled'], ('cancelled', 'cancelled')))
         self.assertEqual(screen.enter_text.text(), 'Rearrange')
         self.key(Qt.Key.Key_Return)                                  # the picker
-        picker = self.window.current()
-        self.assertIsInstance(picker, OpponentScreen)
-        self.assertEqual(picker.shown_rows(), [('Belgium',), ('Wales',), ('Spain',)])   # [T381] names, no internal numbers
-        self.key(Qt.Key.Key_Down)
-        self.key(Qt.Key.Key_Up)
+        self.assertIsNot(self.window.current(), screen)
         self.key(Qt.Key.Key_Escape)                                  # Esc leaves the friendly cancelled and sends nothing
         self.assertIs(self.window.current(), screen)
         self.assertEqual(len(model.jobs), 1)
@@ -308,6 +315,9 @@ class S11(unittest.TestCase):
     def test_a_refused_country_says_so_and_leaves_the_list_as_it_was(self):
         from PySide6.QtCore import Qt
         from goal2.ui.s11_fixtures import FRIENDLY_SAID
+        stand_in = picker()
+        stand_in.start()
+        self.addCleanup(stand_in.stop)
         model = FakeModel(refuse=True)
         screen = self.screen(model)
         self.key(Qt.Key.Key_Return)
@@ -321,6 +331,7 @@ class S11(unittest.TestCase):
         from PySide6.QtCore import Qt
         from goal2.desktop.native_save_owner import NativeSaveOwner
         from goal2.game.season_publication import SeasonCampaign
+        from goal2.ui.s11_opponent import OWN
         owner = NativeSaveOwner(SeasonCampaign(reference_state()))
         screen = self.screen(owner)
         campaign = owner.campaign
@@ -329,12 +340,17 @@ class S11(unittest.TestCase):
         self.until(lambda: screen.job is None, limit=120, check_failures=False)
         self.assertEqual((campaign.revision, [t.lower() for t in screen.shown_rows()[0][4:]]), (1, ['cancelled', 'cancelled']))
         self.key(Qt.Key.Key_Return)
-        picker = self.window.current()
-        countries = picker.countries
-        self.assertEqual(len(countries), 127)
-        self.assertNotIn(7, [number for number, _ in countries])
+        picked = self.window.current()                               # the original's page [T424; confirmed: 1771:26B9, purpose 4]
+        self.assertIn('PLEASE SELECT YOUR OPPONENTS', picked.area.shown_text())
+        self.assertEqual((len(picked.order), picked.chosen()[0]), (128, 7))
+        self.key(Qt.Key.Key_Return)
+        self.assertIs(self.window.current(), picked)                 # the own country is refused here
+        self.assertEqual(picked.note.text(), OWN)
         self.key(Qt.Key.Key_Down)
-        wanted = countries[1]
+        wanted = picked.chosen()
+        self.assertIn(wanted[1], picked.area.shown_text())
+        picked.settle()
+        self.assertEqual(picked.card['name'], wanted[1])
         self.key(Qt.Key.Key_Return)
         self.until(lambda: screen.job is None, limit=120, check_failures=False)
         self.assertEqual(campaign.revision, 2, screen.note.text())
