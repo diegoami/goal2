@@ -25,7 +25,7 @@ from goal2.game.watched_jobs import MatchEngine
 QUICK_STEP = .5         # seconds of a quick result before the page hears of it
 ROLES = {2: "corner", 3: "penalty", 4: "free kick", 5: "goal kick"}     # [confirmed: F030, DS:0A29]
 QUEUED = "Substitution requested. The bench opens at the next stoppage."
-EDITS = ("substitute", "request", "position", "club", "tactic", "team")
+EDITS = ("substitute", "request", "position", "position back", "club", "tactic", "team")
 BENCH = ("half_time", "extra_time", "substitution", "pause")
 
 
@@ -460,7 +460,7 @@ class MatchDay(SubstitutionOffers):
         if action == "tactic":
             return next_player_tactic(self.view, player, element)
         record = self.view.record(player)       # [confirmed: F008] +6 his position, +7 his club position
-        target = record[7] if action == "club" else (record[6] + 1) % 14
+        target = record[7] if action == "club" else (record[6] + (-1 if action == "position back" else 1)) % 14
         return {"positions": {player: target}} if target < 14 and target != record[6] else None
 
     def answer(self, decision, action, player=None, order=None, pair=None, element=None):

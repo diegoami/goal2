@@ -35,6 +35,7 @@ const [url, save, pictures] = process.argv.slice(2);
     seen.empty = await lit(); await press("Enter"); await press("ArrowUp"); seen.chosen = await lit();
     await settled("fill", () => press("Enter")); seen.filled = [await status(), await lit()];
     await settled("position", () => press("r")); seen.position = await all();
+    await settled("position", () => press("Shift+R")); seen["position back"] = await all();
     await settled("club", () => press("c"));
     await press("t"); await at("player-tactics"); seen.own = await own();
     await settled("own", () => press("Enter")); seen.own_after = await own(); await shot("player-tactics");

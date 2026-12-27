@@ -46,6 +46,7 @@ def journey(folder):
     seen["squad"] = squad
     twenty, pool = [row["player"] for row in squad["squad"] if row], [row["player"] for row in squad["pool"]]
     step("position", player=twenty[3], key="R")
+    step("position", player=twenty[3], key="R-")
     step("position", player=twenty[3], key="C")
     step("own_tactic", player=twenty[3], element=1)
     step("own_tactic", player=pool[4], element=2)
@@ -293,6 +294,8 @@ class Browser(unittest.TestCase):
         self.assertEqual((len(seen["pool"]), seen["second_page"]), (20, "pool 21-40 of 80"))
         self.assertEqual(seen["empty"], "Empty place")
         self.assertEqual(seen["filled"], ["Extra place filled.", seen["chosen"]])
+        self.assertIn("Shift+R previous position", seen["position"])
+        self.assertNotEqual(seen["position"], seen["position back"])                  # [#1237]
         self.assertEqual((len(seen["own"]), seen["own"] == seen["own_after"]), (4, False))
         self.assertIn("Recruited", seen["assistant"])
         self.assertNotIn("Empty place", seen["recommended"])

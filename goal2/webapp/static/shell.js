@@ -56,7 +56,8 @@ addEventListener("keydown", event => {
   const any = bindings.find(b => b.keys.includes("any"));
   if (["Shift", "Control", "Alt", "Meta"].includes(event.key)) return;
   if (typing && (event.key === "Backspace" || event.key.length === 1)) { event.preventDefault(); typing(event.key); return; }
-  const binding = bindings.find(b => b.keys.some(key => key.toLowerCase() === event.key.toLowerCase())) ?? any;
+  const pressed = event.key.toLowerCase(), has = key => bindings.find(b => b.keys.some(one => one.toLowerCase() === key));
+  const binding = event.shiftKey && has(`shift+${pressed}`) || has(pressed) || any;
   if (!binding) return;
   event.preventDefault();
   binding.run?.();
