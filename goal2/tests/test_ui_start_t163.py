@@ -653,9 +653,9 @@ class HelpImport(App):
 
 class Bulletin(App):
     def page(self, n):
-        return {"left": {"masthead": f"LEFT {n}", "lines": ["a side story"]},
-                "middle": {"masthead": f"FRONT {n}", "lines": ["A HEADLINE", "a line"]},
-                "right": {"masthead": f"RIGHT {n}", "lines": ["another story"]}}
+        return {"left": {"masthead": "", "lines": ["a side story"]},
+                "middle": {"masthead": "", "lines": [f"FRONT {n}", "a line"]},
+                "right": {"masthead": "", "lines": [f"RIGHT {n}"]}}
 
     def test_three_pages_n_of_m_then_on(self):
         window = self.window()
@@ -663,14 +663,14 @@ class Bulletin(App):
         screen = window.replace_home(BulletinScreen(window, [self.page(n) for n in (1, 2, 3)],
                                                     lambda: done.append(True)))
         self.assertEqual(screen.count_text(), "FRONT PAGE · 1 OF 3")
-        self.assertIn("FRONT 1", screen.panels["middle"][2].text())
+        self.assertEqual(screen.story("middle"), ["FRONT 1", "a line"])
         self.assertEqual(screen.enter_hint_text(), "Next page")
         self.fits(window)
         self.key(window, Qt.Key.Key_Return)
         self.assertEqual(screen.count_text(), "FRONT PAGE · 2 OF 3")
         self.key(window, Qt.Key.Key_K)
         self.assertEqual(screen.count_text(), "FRONT PAGE · 3 OF 3", "any key turns the page")
-        self.assertIn("RIGHT 3", screen.panels["right"][2].text())
+        self.assertEqual(screen.story("right"), ["RIGHT 3"])
         self.assertEqual(done, [])
         self.click(screen.advance_plate)
         self.assertEqual(done, [True], "Clicking the plate after the last page goes on")

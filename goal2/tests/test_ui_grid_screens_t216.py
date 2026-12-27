@@ -8,7 +8,7 @@ from goal2.tests.test_ui_match_day_t167 import CAREER,career,tearDownModule
 requires.require(modules=('PySide6',))
 from PySide6.QtCore import Qt
 from goal2.desktop import fixed_page
-from goal2.ui import grid_check,replays
+from goal2.ui import grid_check,panels,replays
 from goal2.ui.home import HomeScreen
 from goal2.ui.s05_bulletin import BulletinScreen
 from goal2.ui.s21_save import SaveScreen,QuestionScreen
@@ -164,59 +164,42 @@ class SmallOnTheGrid(Base):
         self.assertEqual(image.pixelColor(round((point.x()-8)*ratio),round((point.y()+80)*ratio)).name(),theme.GROUND)
 
 
-    def test_bulletin_places_the_corner_above_three_complete_papers(self):
+    def test_the_papers_have_every_line_of_their_stories_whole(self):
+        """[designed: owner, 2026-12-26, #1241; T422; confirmed: 000E:038E] The longest lines and the fullest papers, inside their frames and on their own ground."""
         self.kind = "BulletinScreen"
 
         def make(window):
             screen = self.make(window)
             page = screen.pages[0]
-            page["tag"] = "SAMPLE"
-            for name in screen.papers:
+            for name in panels.NEWS_PAPERS:
                 lines, width = (13, 22) if name == "middle" else (9, 20)
+                page[name].pop("rows", None)
                 page[name]["lines"] = [f"{index:02d}" + "W" * (width - 2) for index in range(lines)]
             screen._show()
             return screen
 
         def complete(window, screen):
-            self.assertFalse(screen.name_label.isVisibleTo(screen))
-            corner = screen.findChild(CornerBlock)
-            self.assertIsNotNone(corner)
-            self.assertEqual((corner.x(), corner.y()), (0, 0))
-            body = corner.parentWidget()
-            middle = screen.papers["middle"]
-            self.assertLess(corner.geometry().bottom(), middle.y())
-            self.assertLess(middle.y(), screen.papers["left"].y())
-            self.assertLess(middle.y(), screen.papers["right"].y())
-            self.assertGreater(middle.height(), screen.papers["left"].height())
-            self.assertGreater(screen.panels["middle"][0].x(), middle.geometry().center().x())
-            plate = screen.advance_plate
-            self.assertGreater(plate.y(), middle.geometry().bottom())
-            self.assertAlmostEqual(plate.geometry().center().x(), body.rect().center().x(), delta=1)
-            for name in screen.papers:
-                story = screen.panels[name][3]
-                self.assertEqual(story.lines(), screen.pages[0][name]["lines"])
-                self.assertLessEqual(len(story.lines()), self.rows_of(story))
-
+            cells = screen.area.picture_cells()
+            for name, (first, start, width, ink) in panels.NEWS_PAPERS.items():
+                self.assertEqual(screen.story(name), screen.pages[0][name]["lines"])
+                for index, words in enumerate(screen.pages[0][name]["lines"]):
+                    row = cells[first + index]
+                    self.assertEqual("".join(panels.glyph(code) for code, _ in row[start - 1:start + width + 1]), words)
+                    self.assertEqual({attribute for _, attribute in row[start - 1:start + width + 1]}, {ink})
+                    self.assertEqual((panels.glyph(row[start - 2][0]), panels.glyph(row[start + width + 1][0])), ("│", "│"))
         window, screen = self.fitting(make, complete)
-        window.resize(720, 450)
-        for _ in range(3):
-            self.app.processEvents()
-        self.assertEqual(fixed_page.problems(window), [])
         complete(window, screen)
 
-    def test_bulletin_papers_keep_their_colours_and_every_source_line(self):
-        self.kind='BulletinScreen'
-        window,screen=self.canonical(self.make)
-        image=window.grab().toImage();ratio=image.devicePixelRatio()
-        from PySide6.QtCore import QPoint
-        from goal2.ui.cells import cell_w,row_px
-        for name,colour in (('left','#aaaaaa'),('middle','#0000aa'),('right','#00aa00')):
-            paper=screen.papers[name]
-            point=paper.mapTo(window,QPoint(round(3*cell_w(paper)),row_px(paper)//2))
-            self.assertEqual(image.pixelColor(round(point.x()*ratio),round(point.y()*ratio)).name(),colour)
-            self.assertEqual(screen.panels[name][2].text(),screen.pages[0][name]['masthead'])
-            self.assertEqual(screen.panels[name][3].text(),'\n'.join(screen.pages[0][name]['lines']))
-
+    def test_a_storys_lines_stand_at_the_originals_rows(self):
+        self.kind = "BulletinScreen"
+        window, screen = self.canonical(self.make)
+        screen.pages[0]["middle"] = {"masthead": "", "lines": ["K EES", "FANS SAY:"], "rows": [8, 13]}
+        screen._show()
+        lines = screen.area.shown_text().splitlines()
+        self.assertEqual((lines[8][34:56], lines[13][34:56]), ("K EES".rjust(14).ljust(22), "FANS SAY:".rjust(16).ljust(22)))
+        self.assertIn("≡≡≡≡", lines[9][34:56])
+        plate = screen.advance_plate
+        self.assertEqual(lines[round(plate.y() / row_px(screen))][36:50].strip(), "hit any key")
 
     def test_prompt_is_anchored_at_the_foot_without_clipping_long_errors(self):
         from PySide6.QtGui import QColor
