@@ -116,11 +116,11 @@ class Readable(unittest.TestCase):
             for _ in range(3):self.app.processEvents();self.pitch.refresh()
             # [owner playtest, 2026-12-03, #1058; T306] no PAUSED banner; the score band stays while reading
             self.assertFalse(self.pitch.wait_box.isVisible())
-            self.assertTrue(self.pitch.home.isVisible())
+            self.assertTrue(self.pitch.score_head.isVisible())
             assert_fits(self, self.window, (width,height))
         QTest.keyClick(self.window,Qt.Key.Key_Space)
         self.app.processEvents()
-        self.assertTrue(self.pitch.home.isVisible())
+        self.assertTrue(self.pitch.score_head.isVisible())
         self.assertTrue(self.pitch.wait_box.isHidden())
 
     def test_recent_header_excerpts_cannot_push_the_live_pitch_below_the_page(self):
@@ -136,8 +136,8 @@ class Readable(unittest.TestCase):
             for _ in range(3):self.app.processEvents();self.pitch.refresh()
             assert_fits(self, self.window, (width,height))
             self.assertIn(text,self.pitch.commentary.text())
-            for label in self.pitch.recent:
-                self.assertLessEqual(label.fontMetrics().horizontalAdvance(label.text()),label.width())
+            for line in self.pitch.band.events[:2]:                 # [T421] a line longer than the band ends at its frame
+                self.assertEqual(line.text(),text[:line.cols])
 
     def test_import_paragraphs_fit_a_fractionally_scaled_page(self):
         from goal2.ui.s01_import import ImportScreen

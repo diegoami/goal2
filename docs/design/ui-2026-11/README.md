@@ -530,7 +530,10 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
   derived: t156-045, match-commentary.png and e031-shootout-start.png show the home name light red and the away name white
   whatever the kits; designed: #862] [designed: owner, 2026-12-03, #1054; T304] A departure: the names wear their kit
   colours, as the players and the commentary lines do (T303), so a side's name is recognised at a glance.
-- [designed: #673, T258] The score, events and clock fit beside the corner. A player can still read the complete
+- [designed: owner, 2026-12-26, #1241; T421; confirmed: 0791:A841, 0791:054C, t156-045-kick-off.png] The band is the original's own (`panels.band`, `MatchBand`), five rows
+  with its corner and its digits, in the window, in the web app and over a saved goal; the match menu and the statistics have the same one. The pitch, its marks and the
+  commentary beside it keep goal2's own drawing.
+- [designed: #673, T258] A player can still read the complete
   events in the commentary, and the field uses the same screen area. The corner stays in view during reading pause.
 - [designed: #573, T261] The 2.32:1 field has penalty areas, goal areas and external goals, with a halfway line.
   A dark solid surround makes off-field activity easier to see. Kit-coloured outfield discs, square keepers and
