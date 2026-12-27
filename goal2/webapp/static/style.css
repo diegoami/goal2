@@ -33,7 +33,6 @@ svg { overflow: visible; fill: none; stroke-width: 2; }
 #page .dim { background: var(--ground); opacity: 0.6; } #page .over { background: var(--ground); }
 .box { border: 2px solid var(--frame-dark); }
 .bar { background: var(--bar-empty); } .bar > i { display: block; height: 100%; background: var(--bar-filled); }
-.paper { border: 2px solid; outline: 2px solid; outline-offset: -8px; text-align: center; }
 #keys button { position: static; } #keys { width: 1440px; }
 @media (prefers-reduced-motion: no-preference) { .busy::after { content: "_"; animation: blink 1s steps(2) infinite; } }
 @keyframes blink { 50% { opacity: 0; } }

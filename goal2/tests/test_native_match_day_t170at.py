@@ -344,8 +344,8 @@ class Window(unittest.TestCase):
         for page in pages:
             self.assertEqual(campaign.revision, 0)
             for name, story in page.items():
-                self.assertEqual(bulletin.panels[name][2].text(), story['masthead'])
-                self.assertEqual(bulletin.panels[name][3].text(), '\n'.join(story['lines']))
+                self.assertIn(story['masthead'], bulletin.area.shown_text())           # the sheet's own [T422]
+                self.assertEqual(bulletin.story(name), story['lines'])
             self.key(Qt.Key.Key_Return)
         self.assertEqual(self.day.phase, 'finished')
         self.assertEqual(len(self.boundaries), 1)

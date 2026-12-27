@@ -1,5 +1,5 @@
 // [designed: T393, T395, T396, #1130] What the career's and the match's screens share: a line that is read out, a list's keys, a player's card, the news.
-import { COLS, W, corner, dos, frame, named, page, panels, put, sheet, text } from "./grid.js";
+import { COLS, dos, frame, named, page, panels, put, sheet, text } from "./grid.js";
 import { enter, key, show } from "./shell.js";
 
 /** What a screen has to say, read out as it changes. */
@@ -103,27 +103,25 @@ export function matchRow(i, { first, second, kind, friendly, said = "", own, tic
 }
 
 // -- S05 ---------------------------------------------------------------------------------------------------------
-/** [confirmed: bulletin.png, t156-011; #680, T269] The news: three papers, any key for the next page. */
+/** The news: the original's three papers, whose rows of print the stories replace; any key for the next page.
+    [designed: owner, 2026-12-26, #1241; T422; confirmed: 000E:038E, 000E:03C4, bulletin.png] */
 export function bulletin(pages, then, at = 0) {
   if (!pages.length) return then();
   const next = () => at + 1 < pages.length ? bulletin(pages, then, at + 1) : then();
   show("bulletin", () => {
-    for (let row = 1; row < 25; row++) Object.assign(put(page, "i", row <= 5 ? 13 : 0, row, 1, 1).style, { width: `${(row <= 5 ? 77 : 90) * W}px`, height: "2px", background: "var(--frame-dark)", marginTop: "-2px" });
-    corner();
-    const styles = { left: [2, 7, 27, 16, "#aaaaaa", "#aa0000", "#000000"], middle: [30, 5, 30, 19, "#0000aa", "#ffaa00", "#ffffff"], right: [61, 7, 27, 16, "#00aa00", "#ffffff", "#000000"] };
-    for (const [name, [col, row, cols, rows, ground, head, ink]] of Object.entries(styles)) {
-      const { masthead, lines } = pages[at][name], paper = put(page, "article", col, row, cols, rows, "paper");
-      Object.assign(paper.style, { background: ground, color: ink, borderColor: ground, outlineColor: ink });
-      text(paper, masthead, "center", 1, 1, cols - 2).style.color = head;
-      text(paper, lines.join("\n"), "center", 1, 3, cols - 2, lines.length);
-      for (let line = lines.length + 4; line < rows - 1; line++)
-        for (const from of [1, cols / 2 + 0.5]) Object.assign(put(paper, "i", from, line, cols / 2 - 1.5, 1).style, { background: `repeating-linear-gradient(90deg, ${ground} 0 5px, transparent 5px 16px), linear-gradient(transparent 9px, ${ink} 9px 11px, transparent 11px 15px, ${ink} 15px 17px, transparent 17px 21px, ${ink} 21px 23px, transparent 23px)` });
-      if (name === "left" && rows - lines.length - 4 >= 6) put(paper, "i", 5, lines.length + 5, cols - 10, rows - lines.length - 8).style.background =
-        `conic-gradient(${ink} 25%, transparent 0 50%, ${ink} 0 75%, transparent 0) 0 0 / 4px 4px`;     // the halftone picture
+    sheet(page, "news");
+    for (const [name, [first, start, width, ink]] of Object.entries(panels.places.news)) {
+      const paper = put(page, "article", start, first, width, 9);
+      pages[at][name].lines.forEach((words, i) => {
+        const line = put(paper, "div", 0, (pages[at][name].rows?.[i] ?? first + i) - first, width, 1);
+        Object.assign(line.style, { background: dos(ink >> 4), paddingBottom: "1px", color: dos(ink) });
+        text(line, words, "", Math.max(0, width - words.length + 1 >> 1) - (words.length > width), 0);
+      });
     }
-    const count = text(page, `FRONT PAGE · ${at + 1} OF ${pages.length}`, "bright right", 59, 0, 29);
-    count.style.background = "var(--ground)";
-    put(page, "button", 38, 25, 14, 1, "plate center", "hit any key").onclick = next;
+    const words = ` FRONT PAGE · ${at + 1} OF ${pages.length}`;
+    text(page, words, "bright over", 89 - words.length, 0);
+    put(page, "button", 36, 24, 14, 1).ariaLabel = "hit any key";
+    page.lastElementChild.onclick = next;
     return [key("any", "", "", next), enter("Next page", next)];
   });
 }
