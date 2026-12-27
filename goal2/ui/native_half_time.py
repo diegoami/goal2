@@ -517,6 +517,10 @@ class _SubstitutionMenuDay:
         screen = self.screen
         return open_tournament(screen.window_, Image.from_memory_component(screen.state.mem), screen.driver.name_intent)
 
+    def moment(self):
+        from goal2.game.match_board import moment
+        return moment(self.screen.pitch.controller)
+
     def show_stats(self, _menu):
         return self.screen._open_board()
 

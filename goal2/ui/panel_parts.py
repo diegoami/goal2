@@ -830,25 +830,33 @@ class FootNote(CellPara):
 
 class PanelOption(Option):
     """An option in a box that the sheet draws: the widget is the box's cells, so a click anywhere in it counts, and only the words are lit, as the original's.
-    With `boxed=False` it is a line of words alone."""
+    With `boxed=False` it is a line of words alone. `pad`: the cells beside the words that are lit with them."""
 
-    def __init__(self, screen, text, handler, key=None, enter=None, *, boxed=True):
+    def __init__(self, screen, text, handler, key=None, enter=None, *, boxed=True, pad=0):
         Clickable.__init__(self, "panelOption")
-        self.screen, self.handler, self.key, self.boxed = screen, handler, key, boxed
+        self.screen, self.handler, self.key, self.boxed, self.pad = screen, handler, key, boxed, pad
         self.enter = enter if enter is not None else text
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(theme.CELL_W if boxed else 0, 0, theme.CELL_W if boxed else 0, 0)
+        side = theme.CELL_W * (boxed + pad)
+        layout.setContentsMargins(side, 0, 0 if pad else side, 0)
         layout.setSpacing(0)
         self.text_label = CellLabel(text, "optionText")
         layout.addWidget(self.text_label)
         layout.addStretch(1)
         self.setProperty("on", False)
         self.clicked.connect(lambda: screen.activate(self))
+        if pad:
+            self.set_on(False)
+
+    def set_on(self, on):
+        super().set_on(on)
+        if self.pad:                                       # the menu's words are grey, the desk's cyan [confirmed: t156-042-match-menu.png, t156-013-hub.png]
+            colour(self.text_label, theme.GROUND if on else theme.TEXT_NORMAL)
 
     def paintEvent(self, event):
         if self.property("on"):
             edge = cell_w(self) if self.boxed else 0
-            words = len(self.text_label.text()) * cell_w(self)
+            words = min((len(self.text_label.text()) + 2 * self.pad) * cell_w(self), self.width() - 2 * edge)
             top = row_px(self) if self.boxed else 0
             painter = QPainter(self)
             painter.fillRect(round(edge), top, round(words), row_px(self), QColor(theme.HIGHLIGHT))

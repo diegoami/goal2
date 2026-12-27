@@ -200,7 +200,7 @@ class MatchDay(unittest.TestCase):
                     key(window, Qt.Key.Key_N if screen.save_summary else Qt.Key.Key_Return)
                 elif kind == "MenuScreen":
                     out.setdefault("menus", {})[screen.phase] = {
-                        "situation": screen.situation.text(), "play": screen.play.text_label.text(),
+                        "situation": screen.situation, "play": screen.play.text_label.text(), "note": screen.note.text(),
                         "lineups": dict(screen.lineups), "home": screen.home_country}
                     if screen.phase != "before":
                         key(window, Qt.Key.Key_Return)
@@ -228,7 +228,7 @@ class MatchDay(unittest.TestCase):
         key(window, Qt.Key.Key_Return)
         menu = window.current()
         out["order"].append(name(menu))
-        out["menu_before"] = {"situation": menu.situation.text(), "play": menu.play.text_label.text(),
+        out["menu_before"] = {"situation": menu.area.shown_text(), "play": menu.play.text_label.text(), "note": menu.note.text(),
                               "lineups": dict(menu.lineups), "replay": menu.replay_label.text()}
         return menu
 
@@ -332,8 +332,8 @@ class MatchDay(unittest.TestCase):
         self.assertEqual(without_takers(out["order"]), ORDER)
         self.assertIn("ChooseScreen:taker", out["order"], "a set piece's taker card")
         self.assertEqual(out["captain_card"]["headline"], "Choose your captain to kick off")
-        self.assertEqual(out["menu_before"]["play"], "▶ play     next: choose your captain, then kick-off")
-        self.assertIn("next: second half", out["menus"]["half"]["play"])
+        self.assertEqual((out["menu_before"]["play"], out["menu_before"]["note"]), ("play", "Next: choose your captain, then kick-off"))
+        self.assertIn("Next: second half", out["menus"]["half"]["note"])
         self.assertEqual(out["menus"]["full"]["play"], "exit")
         self.assertIn("HALF TIME", out["menus"]["half"]["situation"])
         self.assertIn("FULL TIME", out["menus"]["full"]["situation"])
@@ -515,7 +515,7 @@ class MatchDay(unittest.TestCase):
         from goal2.ui.pitch import HOME
         # [designed: owner, 2026-12-03, #1054; T304] the home name in its kit colour (the original's is light red)
         self.assertIn(kits.colour(HOME).lower(), out["home_label"][1].lower())
-        self.assertIn(f"location: {names[fixture.side_b]}", out["menu_before"]["situation"])
+        self.assertIn(f"location:{names[fixture.side_b]}", out["menu_before"]["situation"])
 
 
 @CAREER

@@ -10,7 +10,7 @@ const [url, save, pictures] = process.argv.slice(2);
   const at = name => page.waitForSelector(`#page[data-screen=${name}]`, { timeout: 60000 }), shot = async name => pictures && page.screenshot({ path: `${pictures}/${name}.png` });
   const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); }, all = () => page.textContent("#page"), which = () => page.$eval("#page", node => node.dataset.screen);
   const says = words => page.waitForFunction(words => document.getElementById("page").textContent.includes(words), words, { timeout: 60000 }), sample = () => page.$eval("#page", node => Number(node.dataset.sample));
-  const cues = name => page.evaluate(name => heard.filter(cue => cue === name).length, name), ins = async () => (await all()).match(/action replay (ON|OFF)/)[1], picture = () => page.$eval("canvas", canvas => canvas.toDataURL().length + canvas.toDataURL().slice(3000, 9000));
+  const cues = name => page.evaluate(name => heard.filter(cue => cue === name).length, name), ins = () => page.textContent("#replays"), picture = () => page.$eval("canvas", canvas => canvas.toDataURL().length + canvas.toDataURL().slice(3000, 9000));
   const to_menu = async () => { await page.goto(url); await at("start"); await page.setInputFiles("#save-file", save); await page.waitForSelector("#page:is([data-screen=desk], [data-screen=question])"); if (await which() === "question") await press("y"); await at("desk"); for (let i = 0; i < 5; i++) await press("ArrowDown"); await press("Enter"); await at("round"); await press("Enter"); await at("menu"); };
   try {
     await to_menu(); seen.ins = [await ins()]; await press("Enter"); await at("choose"); await press("Enter"); await at("pitch");

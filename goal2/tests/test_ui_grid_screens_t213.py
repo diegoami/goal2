@@ -14,11 +14,8 @@ from goal2.ui.s15_match_menu import MenuScreen, SavedGoalMenu
 from goal2.ui.s20_board import BoardScreen, COUNTERS
 from goal2.ui.kits import for_fixture
 from goal2.ui.cells import CellLabel, CellPara, Cells
-from goal2.ui.corner_block import CornerBlock
 from goal2.ui import cells, panels, theme
-from goal2.ui.frame import FrameRule
 from goal2.ui.pitch import HOME
-from goal2.ui.stencil import StencilTitle
 
 @CAREER
 class MatchDayOnTheGrid(Base):
@@ -157,120 +154,81 @@ class MatchDayOnTheGrid(Base):
                         if label.isVisibleTo(screen):
                             self.assertLessEqual(len(label.lines()),self.rows_of(label),label.text())
 
-    def test_match_menu_and_saved_goal_keep_the_corner_and_bench_title(self):
+    def test_the_menu_is_the_originals_page_and_so_is_a_saved_goals(self):
+        """[designed: owner, 2026-12-26, #1241; T420; confirmed: 0791:A75D, 0791:ED8A, 0791:E80D; t156-042-match-menu.png]"""
         self.watch = None
-        for kind in (MenuScreen, SavedGoalMenu):
-            self.kind = kind
-            with self.subTest(screen=kind.__name__):
-                window, screen = self.canonical(self.make)
-                self.assertFalse(screen.name_label.isVisibleTo(screen))
-                corner = screen.findChild(CornerBlock)
-                title = screen.findChild(StencilTitle)
-                self.assertEqual((corner.x(), corner.y()), (0, 0))
-                self.assertEqual(title.text, "bench")
-                if kind is MenuScreen:
-                    self.assertTrue(screen.wait_box.isVisibleTo(screen))
-                    self.assertFalse(title.isVisibleTo(screen))
-                    self.assertLessEqual(len(screen.wait_detail.lines()), self.rows_of(screen.wait_detail))
-                    screen.wait_for(None)
-                    screen.situation.setText("CONTINENTAL SEMI-FINALS AND FINAL · location: Trinidad/Tobago"
-                                             " · SUBSTITUTION OPPORTUNITY")
-                    self.assertLessEqual(len(screen.situation.lines()), self.rows_of(screen.situation))
-                    self.relayout(window)
-                self.assertTrue(title.isVisibleTo(screen))
-                self.assertLessEqual(abs(2 * title.x() + title.width() - title.parentWidget().width()),
-                                     round(cells.cell_w(screen)))
-                self.key_bar_is_two_rows(window, screen)
-
-    def test_match_menu_hints_follow_watch_question_and_replay_state(self):
-        self.watch = None
-        window, screen = self.fitting(self.make)
-        hint = getattr(screen, "navigation_hint", None)
-        self.assertIsNotNone(hint)
-        self.assertFalse(hint.isVisibleTo(screen))
-        self.assertFalse(screen.replay_label.isVisibleTo(screen))
+        window, screen = self.canonical(self.make)
+        self.assertEqual(screen.area.sheet.runs(), panels.match_menu("watch").runs())
+        self.assertFalse(any(option.isVisibleTo(screen) for option in screen.options))
+        self.assertEqual(screen.note.text(), "Y: watch on the pitch · N: quick result (same as R during play)")
         key(window, Qt.Key.Key_Y)
-        for label in (hint, screen.replay_label):
-            self.assertTrue(label.isVisibleTo(screen))
-            self.assertEqual(label.palette().color(label.foregroundRole()).name(), theme.KEY_HINT)
-        self.assertEqual(hint.lines(), ["Use ↑↓←→ to select", "Enter to open option"])
-        self.assertLess(hint.geometry().bottom(), screen.shared_options[0].y())
-        # [T377] the line names what Ins would do next, as the original's (E031 C37)
+        self.assertEqual(screen.area.sheet.runs(), panels.match_menu().runs())
+        self.assertTrue(all(option.isVisibleTo(screen) for option in screen.options))
+        self.relayout(window)
+        self.on_the_grid(window, 15)
+        self.key_bar_is_two_rows(window, screen)
+        self.kind = SavedGoalMenu
+        window, screen = self.canonical(self.make)
+        self.assertEqual(screen.area.sheet.runs(), panels.match_menu("saved").runs())
+        self.assertIn("X Abcdefghij 120′", screen.area.shown_text().splitlines()[2])
+        self.assertEqual([screen.elevens.texts(side) for side in (0, 1)], [[("D", "X Abcdefghij")] * 11] * 2)
+        self.key_bar_is_two_rows(window, screen)
+
+    def test_the_question_takes_a_click(self):
+        for number, watch in enumerate((True, False)):
+            self.watch = None
+            _, screen = self.canonical(self.make)
+            screen.answers[number].clicked.emit()
+            self.assertIs(screen.day.watch, watch)
+            self.assertFalse(any(box.isVisibleTo(screen) for box in screen.answers))
+
+    def test_ins_and_the_word_that_names_what_it_does(self):
+        """[T377; confirmed: E031 C37] The line names what Ins would do next."""
+        window, screen = self.fitting(self.make)
         on = screen.day.replay_auto
-        self.assertTrue(screen.replay_label.text().endswith("OFF" if on else "ON"))
+        line = lambda: screen.area.shown_text().splitlines()[24]
+        self.assertIn("Hit INS to turn automatic action replay " + ("OFF" if on else "ON"), line())
         screen.day.set_replay_auto = lambda on: setattr(screen.day, "replay_auto", on)
         key(window, Qt.Key.Key_Insert)
-        self.assertTrue(screen.replay_label.text().endswith("ON" if on else "OFF"))
+        self.assertIn("Hit INS to turn automatic action replay " + ("ON" if on else "OFF"), line())
         key(window, Qt.Key.Key_Up)
         self.assertIs(screen.highlighted(), screen.shared_options[1])
-        self.assertTrue(all(len(rows) == 11 for rows in screen.lineup_rows.values()))
 
-        self.kind = SavedGoalMenu
-        _, recording = self.canonical(self.make)
-        self.assertEqual(recording.navigation_hint.text(), "Use ↑↓ to select · Enter to open")
-        self.assertLess(recording.navigation_hint.geometry().bottom(), recording.play.y())
-
-    def test_half_time_menu_has_even_lineups_and_boxed_actions(self):
+    def test_each_choice_stands_in_the_originals_box_beside_its_side(self):
         self.phase = "half"
         _, screen = self.canonical(self.make)
-        for rows in screen.lineup_rows.values():
-            self.assertEqual(len(rows), 11)
-            self.assertEqual([row.y() - rows[0].y() for row in rows],
-                             [index * rows[0].height() for index in range(11)])
-        for option in screen.options:
-            if option is screen.highlighted():
-                continue
-            image = option.grab().toImage()
-            for x, y in ((0, image.height() // 2), (image.width() // 2, 0),
-                         (image.width() - 1, image.height() // 2), (image.width() // 2, image.height() - 1)):
-                self.assertEqual(image.pixelColor(x, y).name(), theme.FRAME, option.text_label.text())
-
-    def test_match_menu_groups_each_side_with_its_own_actions(self):
-        self.phase = "half"
-        _, screen = self.canonical(self.make)
-        left = screen.lineup_headings[screen.home_country].parentWidget()
-        right = screen.lineup_headings[screen.away_country].parentWidget()
-        for country, panel in ((screen.home_country, left), (screen.away_country, right)):
-            for option in screen.country_options[country]:
-                self.assertTrue(panel.isAncestorOf(option))
-            labels = [rule.label for rule in panel.findChildren(FrameRule)]
-            self.assertEqual("view only" in labels, country != screen.model.state.managed_country)
-        for option in screen.shared_options:
-            self.assertLess(left.geometry().right(), option.x())
-            self.assertLess(option.geometry().right(), right.x())
+        lines, cell, row = screen.area.shown_text().splitlines(), cells.cell_w(screen), cells.row_px(screen)
+        own = screen.model.state.managed_country
+        for i, country in enumerate((screen.home_country, screen.away_country)):
+            for option, places, words in zip(screen.country_options[country], (panels.MENU_TACTICS, panels.MENU_PLAYERS), ("team tactics", "players")):
+                self.assertEqual((round(option.y() / row), round(option.x() / cell), round(option.width() / cell)), places[i])
+                top, col, cols = places[i]
+                self.assertIn(lines[top][col] + lines[top][col + cols - 1], ("┌┐", "┬┬"))
+                self.assertEqual(option.text_label.text(), words)
+                self.assertEqual("(view only)" in option.enter, country != own)
         self.assertIs(screen.highlighted(), screen.play)
-        self.assertGreater(screen.replay_label.y(), left.geometry().bottom())
-
         self.phase = "full"
         _, full = self.canonical(self.make)
-        for heading in full.lineup_headings.values():
-            self.assertIn("view only", [rule.label for rule in heading.parentWidget().findChildren(FrameRule)])
-        self.assertEqual(full.highlighted().enter, "Exit")
+        self.assertTrue(all("(view only)" in option.enter for pair in full.country_options.values() for option in pair))
+        self.assertEqual((full.play.text_label.text(), full.highlighted().enter), ("exit", "Exit"))
 
-    def test_match_menu_boxes_two_scores_and_keeps_each_formation_with_its_eleven(self):
+    def test_the_band_and_the_elevens_say_what_the_match_holds(self):
         self.phase = "half"
         self.score = (12, 3)
         _, screen = self.canonical(self.make)
-        for country in (screen.home_country, screen.away_country):
-            heading = screen.lineup_headings[country]
-            self.assertEqual(heading.label, screen.model.goaldat.country_names[country].lower())
-            label = screen.formation_labels[country]
-            self.assertEqual(label.text(), f"formation {screen.lineups[country][0]}")
-            self.assertIs(label.parentWidget().parentWidget(), screen.lineup_rows[country][0].parentWidget())
-            self.assertLess(label.parentWidget().geometry().bottom(), screen.lineup_rows[country][0].y())
-        # [designed: owner, 2026-12-06, #862; T324] The original's band (match-menu.png): each name run out with dashes, its
-        # goals boxed on its row, `versus` between them.
-        rows = list(zip(screen.score_names, screen.score_goals))
-        names = screen.model.goaldat.country_names
-        self.assertEqual([(name.text().rstrip("-"), score.text()) for name, score in rows],
-                         [(names[screen.home_country], str(self.score[HOME])),
-                          (names[screen.away_country], str(self.score[1 - HOME]))])
-        self.assertTrue(all(name.text().endswith("-") for name, _ in rows), "names run out with dashes")
-        self.assertEqual(screen.versus.text(), "versus")
-        self.assertEqual(rows[0][1].mapTo(screen, rows[0][1].rect().topLeft()).x(),
-                         rows[1][1].mapTo(screen, rows[1][1].rect().topLeft()).x())
-        self.assertLess(rows[0][1].mapTo(screen, rows[0][1].rect().topLeft()).y(),
-                        rows[1][1].mapTo(screen, rows[1][1].rect().topLeft()).y())
+        names, lines = screen.model.goaldat.country_names, screen.area.shown_text().splitlines()
+        sides = screen.home_country, screen.away_country
+        for side, country in enumerate(sides):
+            row = lines[panels.BAND_NAMES[side]]
+            self.assertEqual(row[panels.BAND_NAME_AT:panels.BAND_NAME_AT + 15], names[country].upper().ljust(15, "-"))
+            self.assertEqual(row[29:31].strip(), str(self.score[HOME if side == 0 else 1 - HOME]))
+            formation, eleven = screen.lineups[country]
+            self.assertEqual(screen.elevens.sides[side].formation.text(), formation)
+            self.assertEqual([name for _, name in screen.elevens.texts(side)], [name for _, name in eleven])
+            self.assertEqual(lines[7][panels.MENU_NAMES[1][side]:][:15], names[country].ljust(15, "-"))
+        self.assertIn("---- HALF TIME ----", lines[1])
+        self.assertIn("location:" + names[screen.model.home(screen.day.fixture)], lines[6])
+        self.assertEqual(screen.band.clock.digits(), "45")
 
     def test_the_tournament_shows_the_banner_of_the_continent(self):
         """[confirmed: m244-tournament-group-f.png, t156-228-tournament-americas.png; T418] The original's banner; it follows the continent."""
