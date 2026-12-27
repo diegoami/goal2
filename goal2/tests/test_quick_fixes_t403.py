@@ -152,21 +152,22 @@ class Tournament(unittest.TestCase):
         self.assertEqual((screen.display, screen.model.finals_count), (0, 0))
         words = lambda: ' '.join(label.text() for label in screen.findChildren(QLabel) if label.isVisible())
         self.key(Qt.Key.Key_Right)
-        self.assertEqual(screen.table_heading.text().lower().strip('-'), 'group a · finals')
-        self.assertTrue(screen.header.isVisible())
+        self.assertEqual(screen.group_name, 'group a · finals')
+        self.assertIn('║P W D L║ F  A║ T│', screen.area.shown_text())
         self.assertEqual(screen.table(), [])
         self.assertEqual(screen.matches(), [])
         self.key(Qt.Key.Key_Down)
-        self.assertEqual(screen.table_heading.text().lower().strip('-'), 'group b · finals')
+        self.assertEqual(screen.group_name, 'group b · finals')
         self.key(Qt.Key.Key_Down)
-        self.assertEqual(screen.table_heading.text().lower().strip('-'), 'group a · finals')       # two groups, round and round
+        self.assertEqual(screen.group_name, 'group a · finals')       # two groups, round and round
         self.assertNotIn('native', words().lower())
         self.key(Qt.Key.Key_Right)
-        shown = re.sub('<[^>]+>', '', ' '.join(row.text() for row in screen.bracket_rows)).replace('&nbsp;', ' ')
+        shown = ' '.join(screen.bracket_lines())
         self.assertEqual(re.findall(r'(?:winner|second):group [A-H]', shown),
                          ['winner:group A', 'second:group B', 'winner:group B', 'second:group A'])
         self.assertIn('third', shown)
-        self.assertEqual(screen.bracket_scorer_lines(), ['1)', '2)', '3)'])
+        self.assertEqual(screen.scorer_lines(), [])
+        self.assertEqual(screen.note.text(), 'Championship is not reached yet.')
         self.assertNotIn('native', words().lower())
         self.key(Qt.Key.Key_Left)
         self.key(Qt.Key.Key_Left)
@@ -174,9 +175,10 @@ class Tournament(unittest.TestCase):
 
     def test_the_world_cups_places_stand_in_the_order_of_the_original(self):
         """[confirmed: opengoal2 98663526, globals.pas, packed_2EF4] From the top: A-H, B-G, C-F, D-E, E-D, F-C, G-B, H-A."""
-        from goal2.ui.native_tournament import PLACES
-        self.assertEqual([tuple(name[-1] for name in PLACES[True][slot]) for slot in range(1, 9)],
-                         [tuple(pair) for pair in ('AH', 'BG', 'CF', 'DE', 'ED', 'FC', 'GB', 'HA')])
+        from goal2.ui import panels
+        lines = panels.tournament(2, world=True, continents=False)
+        shown = ' '.join(''.join(words for words, _ in row) for row in lines.runs())
+        self.assertEqual([letter for _, letter in re.findall(r'(winner|second):group ([A-H])', shown)], list('AHBGCFDEEDFCGBHA'))
 
     def test_no_text_of_a_screen_says_native(self):
         """The player's words, not the program's: string literals shown by the tournament."""

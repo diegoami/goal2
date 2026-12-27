@@ -73,13 +73,14 @@ class Tournament(unittest.TestCase):
         screen = window.push(TournamentScreen(window, model))
         own = model.state.managed_country
         group = screen.shown_group()
-        tones = {data["country"]: row.tones[0] for row, data in zip(screen.table_rows, group["rows"])}
-        self.assertEqual(tones.pop(own), theme.TEXT_BRIGHT)
-        self.assertEqual(set(tones.values()), {theme.VALUE})
-        screen.next_continent()
-        other = screen.shown_group()
-        if other is not None:
-            self.assertEqual({row.tones[0] for row, _ in zip(screen.table_rows, other["rows"])}, {theme.HEADING})
+        inks = {data["country"]: row.name.attribute for row, data in zip(screen.table_rows, group["rows"])}
+        self.assertEqual(inks.pop(own), 15)
+        self.assertEqual(set(inks.values()), {14})
+        for tab, ink in ((1, 2), (2, 3), (3, 12)):                 # Africa green, America cyan, Asia red [confirmed: 1771:0E24; T418]
+            screen.choose_continent(tab)
+            other = screen.shown_group()
+            if other is not None:
+                self.assertEqual({row.name.attribute for row, _ in zip(screen.table_rows, other["rows"])}, {ink})
 
 
 if __name__ == '__main__':

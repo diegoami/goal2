@@ -33,8 +33,7 @@ from goal2.engine.original_match.image import Image  # noqa: E402
 from goal2.game import engine_tables  # noqa: E402
 from goal2.game.season_publication import SeasonCampaign  # noqa: E402
 from goal2.tests.test_core_world_t113 import ARTIFACTS, loaded  # noqa: E402
-from goal2.ui import cells, native_tournament  # noqa: E402
-from goal2.ui.cells import plain  # noqa: E402
+from goal2.ui import panels  # noqa: E402
 from goal2.ui.native_tournament import NativeTournamentScreen  # noqa: E402
 from goal2.ui.window import Window  # noqa: E402
 
@@ -92,13 +91,6 @@ class Screen(unittest.TestCase):
         QTest.keyClick(self.window, key)
         self.app.processEvents()
 
-    def row(self, page, widget):
-        """The body row a widget of the page's body starts on."""
-        return round(widget.mapTo(page.body_area, widget.rect().topLeft()).y() / cells.cell_h(page.body_area))
-
-    def canvas(self, page):
-        return [plain(row.text()).replace("\xa0", " ") for row in page.bracket_rows]
-
     def test_the_world_and_the_continental_bracket_are_the_originals_screen(self):
         owner = knockout_owner()
         before = owner.campaign.committed_snapshot()
@@ -110,63 +102,47 @@ class Screen(unittest.TestCase):
         self.assertEqual(page.display, 2)
         self.assertTrue(page.model.world)
 
-        # The six-row band: the host and the year on its first row, the phase on its sixth.
+        # The World Cup's own banner: the host and the year on its first row, the phase on its sixth.
         host = page.model.host(1)
-        self.assertTrue(page.tall_banner.isVisible())
-        self.assertFalse(page.banner.isVisible())
-        self.assertTrue(plain(page.tall_banner.host.text()).startswith(host))
-        self.assertEqual(page.tall_banner.year.text(), str(page.model.year))
-        self.assertEqual(self.row(page, page.tall_banner.host), 0)
-        self.assertEqual(self.row(page, page.tall_banner.phase), 5)
-        self.assertEqual(page.tall_banner.phase.text(), "FINALS")
+        self.assertEqual((page.banner.kind, page.banner.page.sheet.runs()), ("world", panels.banner("world").runs()))
+        self.assertEqual((page.banner.host.text(), page.banner.year.text(), page.banner.phase.text()), (host, str(page.model.year), "FINALS"))
 
-        # TOP SCORERS in its box where RESULTS was; the canvas leaves them to it.
+        # TOP SCORERS in its box, and the bracket at the original's coordinates [confirmed: 1771:937C, `knockout_row`]
         bracket = page.model.bracket(page.continent())
-        self.assertFalse(page.stencil.isVisible())
-        self.assertTrue(page.bracket_scorers.isVisible())
-        lines = page.bracket_scorer_lines()
-        for index, scorer in enumerate(bracket["top_scorers"][:3]):
-            self.assertTrue(lines[index].startswith(f"{index + 1}) {scorer['name']}"), lines)
-            self.assertTrue(lines[index].endswith(str(scorer["goals"])), lines)
-        canvas = self.canvas(page)
-        self.assertFalse(any("TOP SCORERS" in line for line in canvas))
-        self.assertIn("LAST 16", canvas[0])
-        first = min(bracket["slots"], key=lambda slot: slot["y"])
-        match = next(m for m in bracket["matches"] if m["slot"] == first["slot"])
-        self.assertIn(match["first_name"], canvas[1], "the first team on the row under the round labels")
-
-        # The display tabs at the foot, under the bracket's last row; no continent tabs, no hints under the band.
-        last = self.row(page, page.bracket_area) + len(page.bracket_rows)
-        for tab in page.display_tabs:
-            self.assertEqual(self.row(page, tab), native_tournament.FOOT)
-            self.assertGreaterEqual(self.row(page, tab), last)
+        self.assertEqual(page.scorer_lines(), [(scorer["name"], str(scorer["goals"])) for scorer in bracket["top_scorers"][:3]])
+        lines = page.area.shown_text().splitlines()
+        self.assertIn("TOP SCORERS", lines[0])
+        self.assertTrue(bracket["matches"])
+        for match in bracket["matches"]:
+            for down, side in enumerate(("first", "second")):
+                at = match["x"] - 1
+                self.assertEqual(lines[match["y"] - 1 + down][at:at + 15], match[f"{side}_name"].rjust(15, "-"))
+            self.assertEqual(lines[match["score_y"] - 1][match["score_x"] - 1], "v")
+        self.assertTrue(all(tab.isVisible() for tab in page.display_tabs))
         self.assertTrue(all(tab.isHidden() for tab in page.continent_tabs))
-        self.assertFalse(page.display_hint.isVisible())
-        self.assertFalse(page.continent_hint.isVisible())
+        self.assertIn("Hit Ins for Championship results", lines[24])
 
-        # Insert: the historical European Championship keeps its two-line banner, with the continent tabs at the foot, left.
+        # Insert: the European Championship before it, played to its end: scores, `<` beside each winner and the first three.
         self.key(Qt.Key.Key_Insert)
         self.assertFalse(page.model.world)
-        self.assertEqual(page.display, 2)
-        self.assertFalse(page.tall_banner.isVisible())
-        self.assertTrue(page.banner.isVisible())
-        self.assertTrue(page.bracket_scorers.isVisible())
-        self.assertFalse(any("TOP SCORERS" in line for line in self.canvas(page)))
-        rightmost = max(tab.mapTo(page, tab.rect().topRight()).x() for tab in page.continent_tabs)
-        for tab in page.continent_tabs:
-            self.assertTrue(tab.isVisible())
-            self.assertEqual(self.row(page, tab), native_tournament.FOOT)
-        self.assertLess(rightmost, min(tab.mapTo(page, tab.rect().topLeft()).x() for tab in page.display_tabs))
-        self.assertFalse(page.continent_hint.isVisible())
+        self.assertEqual((page.display, page.banner.kind), (2, page.continent()))
+        bracket, lines = page.model.bracket(page.continent()), page.area.shown_text().splitlines()
+        for match in bracket["matches"]:
+            row = match["y"] - 1 + (match["winner"] == match["second"])
+            self.assertEqual(lines[row][match["x"] + 14], "<")
+            goals = lines[match["score_y"] - 1][match["score_x"] - 3:match["score_x"] + 2]
+            self.assertEqual(goals.split(), [f"{match['score'][0]}v{match['score'][1]}"])
+        self.assertEqual([lines[row][col:col + 15].rstrip("-") for row, col in panels.WINNERS[False]], [place["name"] for place in bracket["places"]])
+        self.assertTrue(all(tab.isVisible() for tab in page.continent_tabs))
+        self.assertIn("Hit Ins for World Cup results", lines[24])
 
-        # ←: Finals has its own layout back.
+        # ←: Finals has its table, whole, and nothing of the bracket.
         self.key(Qt.Key.Key_Left)
         self.assertEqual(page.display, 1)
-        self.assertTrue(page.stencil.isVisible())
-        self.assertFalse(page.bracket_scorers.isVisible())
-        self.assertTrue(page.display_hint.isVisible())
-        for tab in page.display_tabs + page.continent_tabs:   # [T321] the foot on every display
-            self.assertEqual(self.row(page, tab), native_tournament.FOOT)
+        lines = page.area.shown_text().splitlines()
+        self.assertNotIn("winner", "".join(lines))
+        for row, team in zip(page.table_rows, page.shown_group()["rows"]):
+            self.assertEqual(lines[row.row][3:18], team["name"].ljust(15, "-"))
         self.key(Qt.Key.Key_Escape)
         self.assertIs(self.window.current(), desk)
         self.assertEqual(owner.campaign.committed_snapshot(), before)

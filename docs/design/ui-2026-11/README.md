@@ -424,38 +424,12 @@ S15–S16 is the [pre-match action inventory](prematch-actions.md).
 - **Purpose**: the groups, their tables and matches, the finals and the bracket.
 - [confirmed: opengoal2 98663526, `show_updated_group_tables` 0791:E929; t156-316; T401] After a competitive match, yours or another you
   watched, it opens by itself on that match's group with the match counted, without the tabs, and any key goes on.
-- **Shows**: the display (Qualifying, Finals, Championship) and the continent, as tabs; the group table
-  (P W D L F A T) beside the group's matches; on Finals the top scorers; on Championship the bracket.
-  [designed: owner, 2026-11-28, #673/#674/T248; confirmed: m244-tournament-group-f.png] The original's top band:
-  the corner block at the top left, the competition's banner beside it, **RESULTS** in stencil line-art at the top
-  right and the two frames below. The four teams and the group's twelve matches are one row
-  each under their headings, as the original's are, not spread across the frame. [designed: #679, T278] The
-  magenta group cue sits below the standings, with display and continent cues above their tabs.
-  [confirmed: m244-world-qualifying-a.png, t156-230-tournament-championship.png; designed: owner, 2026-12-05, #1077;
-  T321] On every display the tabs sit at the foot, as the original's buttons do: the display tabs on the right, the
-  continent tabs on the left, each with its cue on the row above. The continent cue
-  clears when native World Cup Finals disables those tabs.
-  [confirmed: m244-world-qualifying-a.png, m244-world-finals-bracket.png; designed: T313, #674] A World Cup's banner
-  is one line of line art, `World cup`, with the year above and the phase below, where a continental championship
-  stacks two lines (T297): yellow on the qualifying display, in the banner's light red on the Championship bracket,
-  which only the native route reaches. [designed] The title is three rows tall, all the corner's five rows leave.
-  [confirmed: m244-world-finals-bracket.png, t156-230-tournament-championship.png; goal2-archaeology named/seg_1771_04.c,
-  1771:5AC4; designed: owner, 2026-12-05, #1077; T320] The **Championship** display is the original's bracket screen:
-  - a World Cup's band is six rows: the host (game `+0x36`, printed when the original has drawn one) and a dark-grey
-    leader to the year on the first row, `World cup` four rows tall, `FINALS` in light red on the sixth;
-  - a framed **TOP SCORERS** box with the bracket's three scorers stands where the other displays print `RESULTS`;
-  - the bracket starts under the band (the World round labels on its first row, the sixteen teams under them);
-  - the tabs at the foot (T321, as on every display); a World bracket has no continent tabs;
-  - the key line is the original's one hint line: the cues above the tabs are hidden;
-  - [designed: owner, 2026-12-06; T323] the World bracket has no Space (no continent to choose, as on World Finals), and
-    the continental bracket sits at the original's rows, one lower as the World one does (t156-230's first team on row 7,
-    the rebuild's on row 8).
-
-  Qualifying and Finals keep the layout above, except the band. [confirmed: goal2-archaeology named/seg_1771_04.c, 1771:5AC4,
-  drawn for every display; designed: owner, 2026-12-06, T322] In the native route every World Cup display has the six-row
-  band with its host: `QUALIFYING` and Finals' `FINALS` in yellow on its sixth row. A continental competition keeps its
-  two-line banner. [measured: T208's density check, 2026-12-06] The bracket has empty
-  quarters as the original's has (7 of 16 tiles under 1.5 % on m244-world-finals-bracket.png and on the rebuild's).
+- **Shows**: [designed: owner, 2026-12-26, #1241; T418; confirmed: 1771:958D, 91CE, 937C; t156-227-tournament-europe.png, t156-229-tournament-finals.png,
+  t156-230-tournament-championship.png, m244-world-finals-bracket.png] the original's page for each display (`panels.tournament`), with what stands at its right end moved
+  ten columns to the page's: the banner of the competition, `RESULTS` or the box of the top scorers, the group's table with its twelve (or six) matches, or the bracket with
+  its dots, scores and `<` beside each winner; the displays and the continents in the original's boxes, which a click takes too. A country has its continent's colour, the
+  manager's own is white; a result has the colour of who won. On the World Cup's bracket `FINALS` is in the banner's red, and the first three take the scorers' place at its end.
+  It supersedes T248, T278, T297, T313 and T320–T323's own arrangements. A World Cup's finals and bracket have no continents to choose (T323).
 - [confirmed: t156-229, t156-230; opengoal2 98663526, 1771:9028, 91CE, 937C; T403] Before the finals, **Finals** is the empty table of each group
   there will be, and **Championship** the bracket with its first places by name (`winner:group A`, `second:group B`).
 - **Actions**: **↑↓** group, **Space** continent, **←→** display, **Esc** desk. Read only. [designed: T242]

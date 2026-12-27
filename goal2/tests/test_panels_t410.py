@@ -168,6 +168,27 @@ class Captures(unittest.TestCase):
         title = [(row, col) for row in range(6) for col in range(66, 90)]
         self.assertEqual(differences("t156-041-round1-results.png", panels.results(), title, lambda row, col: (row, col - 10)), [])
 
+    def test_the_tournament(self):
+        """[T418] The table, the choices and the instructions of each display; the brackets' lines and what stands for a match that is not drawn up."""
+        lit = {(row, col - 10 + i) for row, col, cols in panels.DISPLAY_TABS for i in range(cols)} | {(row, col + i) for row, col, cols in panels.CONTINENT_TABS.values() for i in range(cols)}
+        table = {(8, 10)} | {(row, col) for row in range(10, 14) for col in range(3, 35)}
+        table_rules = {(row, col) for row in range(10, 14) for col in (18, 20, 22, 24, 26, 29, 32)}
+        matches = {(row, col) for row in range(7, 21) for col in range(38, 78)}
+
+        def compare(name, sheet, live):
+            shown = {(row, col): (row, col + 10 * (col >= 38 and row != 24 or row == 24 and col >= 38 or col >= 56)) for row in range(6, 25) for col in range(80) if (row, col) not in live}
+            back = {place: at for at, place in shown.items()}
+            self.assertEqual(differences(name, sheet, list(back), lambda row, col: back[row, col]), [], name)
+        compare("t156-227-tournament-europe.png", panels.tournament(0), lit | matches | (table - table_rules))
+        compare("t156-229-tournament-finals.png", panels.tournament(1), lit | matches | (table - table_rules) | {(6, col) for col in range(80)})
+        for name, sheet in (("t156-230-tournament-championship.png", panels.tournament(2)),):
+            places = [(row, col) for row in range(7, 21) for col in range(80) if (row, col) not in lit]
+            self.assertEqual(differences(name, sheet, places), [], name)
+        later = [(row, col) for row in range(6, 21) for col in range(24, 80)]
+        self.assertEqual(differences("m244-world-finals-bracket.png", panels.tournament(2, world=True, continents=False, other="championship"), later), [])
+        box = [(row, col) for row in range(6) for col in range(66, 90) if not (row in (2, 3, 4) and col > 69)]
+        self.assertEqual(differences("t156-229-tournament-finals.png", panels.tournament(1), box, lambda row, col: (row, col - 10)), [])
+
     def test_the_history(self):
         """[T417] The boxes, their headings, the rules between the columns and the title, whole."""
         written = {(row, end - i) for row in range(2, 6) for end in (37, 41, 45, 49, 53, 57) for i in range(3)} | {(row, end - i) for row in (3, 5) for end in (65, 69, 73, 77) for i in range(3)}

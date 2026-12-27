@@ -24,35 +24,23 @@ right [designed: s12-tournament.html; t156-227: Europe, Africa / Americas, Asia]
 """
 from __future__ import annotations
 
-import html
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout
 
 from goal2.desktop.model import CHAMPIONSHIPS
-from goal2.ui import theme
-from goal2.ui.screen import Clickable, Screen, label, set_para
-from goal2.ui.squad_card import colour, last_on_the_bar
+from goal2.ui import panels, theme
+from goal2.ui.panel_parts import FootNote, MatchText, PageTab, PanelBanner, PanelPage
+from goal2.ui.screen import Screen
+from goal2.ui.squad_card import last_on_the_bar
 
-BANNER_COLS = 50     # [designed: T297] the cells between the corner and `RESULTS`
 DISPLAYS = ("Qualifying", "Finals", "Championship")   # [confirmed: t156-227, the display buttons]
 # (continent number, tab) in the tabs' order. [confirmed: t156-227's continent buttons; F007 numbers 1..4 Europe,
 # America, Africa, Asia]
 TABS = ((1, "Europe"), (3, "Africa"), (2, "Americas"), (4, "Asia"))
 GROUPS = 8   # [confirmed: F023 §3, eight groups per continent]
 LETTERS = "ABCDEFGH"   # [confirmed: t156-227 "Group C"]
-TABLE = (17, 4, 4, 4, 4, 4, 4, 4)   # team, P W D L F A T [designed: s12-tournament.html]
-MATCH = (17, 10, 17)   # first side, score or v, second side
 MATCH_ROWS = 12   # [confirmed: F023 §3, a double round robin of four: twelve matches; t156-227 lists twelve]
-BODY_ROWS = theme.ROWS - 2   # [designed: owner, 2026-11-28, #673; T248] no title bar: the corner block takes its row
-# [confirmed: m244-world-qualifying-a.png, t156-230-tournament-championship.png; designed: owner, 2026-12-05, #1077; T321]
-# The display tabs at the foot on the right and the continent tabs at the foot on the left, as the original's buttons
-# are; their cues on the row above them (T278: a cue stays with its control); the frames between the band and the cues.
-TABS_AT = BODY_ROWS - 2      # the tabs' row, 24: a row under them before the key line
-HINTS_AT = TABS_AT - 1       # the cues' row, 23
-LIST_AT = 6                  # the two frames' first row, under the top band: the corner block is five rows and a cell
-LIST_ROWS = HINTS_AT - LIST_AT - 1   # the frames' inner rows: 16, a rule row each above them
-DISPLAY_TABS_AT, CONTINENT_TABS_AT = 45, 0   # the display tabs on the right, the continent tabs on the left
+NOTE_ROW = 25     # goal2's words: under the original's row of keys
 NOT_REACHED = "not reached yet"
 LATER = ("The {display} display is not reached yet: this route plays only the opening stage until T170, and keeps "
          "no finals.")
@@ -60,22 +48,21 @@ NO_GROUPS = "This route keeps no groups for this stage yet: not reached yet (T17
 INS = "The Championship results come with a World Cup bracket, which this route does not reach yet (T170)."
 
 
-class Tab(Clickable):
-    """A tab, as the mockup's `.btn`, highlighted as the original's selected button."""
+class TableRow:
+    """A team of the group's table: its name with the original's dashes, and its seven counts."""
 
-    def __init__(self, text, handler):
-        super().__init__("option")
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(14, 6, 14, 6)
-        self.text_label = label(text, "optionText")
-        layout.addWidget(self.text_label)
-        self.setProperty("on", False)
-        self.clicked.connect(handler)
+    def __init__(self, page, row):
+        self.page, self.row = page, row
+        self.name = page.write(row, 3, 15)
+        self.counts = [page.write(row, end - cols + 1, cols, right=True) for end, cols in panels.GROUP_COUNTS]
 
-    def set_on(self, on):
-        self.setProperty("on", bool(on))
-        from goal2.ui.start_look import refresh
-        refresh(self)
+    def set(self, texts, ink=14):
+        self.page.lead(self.row, 3, 15 if texts[0] else 0, texts[0])
+        for text, words in zip((self.name, *self.counts), texts):
+            text.setText(words, ink)
+
+    def texts(self):
+        return [self.name.text(), *(count.text() for count in self.counts)]
 
 
 class TournamentScreen(Screen):
@@ -92,13 +79,9 @@ class TournamentScreen(Screen):
         view = self._group_view()
         own = next((g for g in view["groups"] if g["managed"]), None) if view else None
         continent = own["continent"] if own else model.continent()
-        self.home_continent = continent   # [T382] the managed country's continent: its countries are drawn in yellow
         self.tab = next(i for i, (number, _) in enumerate(TABS) if number == continent)
         self.group = own["group"] - 1 if own else 0
         self.message = ""
-        # [confirmed: m244-tournament-group-f.png; designed: owner, 2026-12-02, #1035; T297] the hub's line-art banner
-        from goal2.ui.competition_banner import CompetitionBanner
-        self.banner = CompetitionBanner(BANNER_COLS)
         self.bind((Qt.Key.Key_Up,), "", lambda: self.move_group(-1), shown=False)
         self.bind((Qt.Key.Key_Down,), "", lambda: self.move_group(1), shown=False)
         self.bind((), "group", None, captions=("↑", "↓"))
@@ -118,88 +101,25 @@ class TournamentScreen(Screen):
         self._show()
 
     def _build(self):
-        """[designed: owner, #667; T213; T248] The original's top band (the corner block, the competition's banner and
-        `RESULTS` in outline), the table and the twelve matches in two framed cell columns under it, then the tabs at the
-        foot with their cues above them [T321]."""
-        from goal2.ui.cells import Cells, CellPara, CellLabel, FittedCellLabel
-        from goal2.ui.cell_parts import CellTableRow
-        from goal2.ui.corner_block import CornerBlock
-        from goal2.ui.country_parts import framed
-        from goal2.ui.stencil import StencilTitle
-        body = Cells(90, BODY_ROWS, "tournamentBody")
-        self.body_area = body
-        self.body_layout.addWidget(body, 1)
-        # [confirmed: m244-tournament-group-f.png, m244-world-qualifying-a.png] the corner block at the top left, the
-        # competition's banner beside it, `RESULTS` in outline at the top right.
-        self.corner = CornerBlock()
-        body.put(self.corner, 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
-        body.put(self.banner, CornerBlock.COLS + 1, 0, BANNER_COLS, CornerBlock.ROWS)
-        self.stencil = StencilTitle("RESULTS", 3, columns=22)
-        body.put(self.stencil, 66, 1, 22, 3)
-        # [designed: #679, T278] Keep the navigation cues together with their controls.
-        self.display_hint = FittedCellLabel("Use ←→ to select display", "hint")
-        self.continent_hint = FittedCellLabel("Space selects continent", "hint")
-        for hint, column in ((self.display_hint, DISPLAY_TABS_AT), (self.continent_hint, CONTINENT_TABS_AT)):
-            colour(hint, theme.KEY_HINT)
-            body.put(hint, column, HINTS_AT, 30)
-        self.display_tabs = []
-        self.continent_tabs = []
-        for labels, store, start, step, width, choose in (
-                (DISPLAYS,self.display_tabs,DISPLAY_TABS_AT,15,15,self.choose_display),
-                ([name for _,name in TABS],self.continent_tabs,CONTINENT_TABS_AT,11,11,self.choose_continent)):
-            for i, text in enumerate(labels):
-                tab = Tab(text, lambda i=i, choose=choose: choose(i))
-                tab.setObjectName("gridLine")
-                tab.layout().setContentsMargins(0,0,0,0)
-                old = tab.text_label
-                tab.layout().removeWidget(old)
-                old.setParent(None)
-                old.deleteLater()
-                tab.text_label = CellLabel(text,"optionText")
-                tab.layout().addWidget(tab.text_label)
-                body.put(tab,start+i*step,TABS_AT,width)
-                store.append(tab)
-        table, inner = framed("", 45, LIST_ROWS)
-        self.table_panel = table
-        self.table_area = inner
-        self.table_heading = table.rule
-        self.header = CellTableRow(-1,TABLE)
-        self.header.set(("team","P","W","D","L","F","A","T"),(theme.HEADING,)*8)
-        self.header.setCursor(Qt.CursorShape.ArrowCursor)
-        self._centre(self.header)
-        inner.put(self.header,0,0,45)
-        self.table_rows = []
-        for i in range(4):
-            row = CellTableRow(i,TABLE)
-            row.setCursor(Qt.CursorShape.ArrowCursor)
-            self._centre(row)
-            inner.put(row,0,i+1,45)   # [designed: T248] four teams in four consecutive rows, as the original's table
-            self.table_rows.append(row)
-        self.group_hint = FittedCellLabel("Use ↑↓ to select group", "hint")
-        colour(self.group_hint, theme.KEY_HINT)
-        inner.put(self.group_hint, 1, 6, 43)
-        self.note = CellPara("", "sub")
-        inner.put(self.note,0,13,45,3)
-        self.message_label = CellPara("","sub")
-        colour(self.message_label,theme.VALUE)
-        inner.put(self.message_label,0,10,45,3)
-        body.put(table,0,LIST_AT,45,LIST_ROWS+1)
-        matches, inner = framed("",44,LIST_ROWS)
-        self.matches_panel = matches
-        self.matches_area = inner
-        self.matches_heading = matches.rule
-        self.match_rows = []
-        for i in range(MATCH_ROWS):
-            row = CellTableRow(i,MATCH,aligns=(Qt.AlignmentFlag.AlignRight,Qt.AlignmentFlag.AlignHCenter,None))
-            row.setCursor(Qt.CursorShape.ArrowCursor)
-            inner.put(row,0,i+1,44)   # [designed: T248] the group's matches in consecutive rows
-            self.match_rows.append(row)
-        body.put(matches,46,LIST_AT,44,LIST_ROWS+1)
+        """[designed: owner, 2026-12-26, #1241; T418; confirmed: 1771:958D, t156-227-tournament-europe.png] The original's page: the competition's banner, the group's table and
+        its matches or the bracket, and the page's choices in their boxes, which a click takes too."""
+        page = self.area = PanelPage(self._sheet(), "tournamentBody")
+        self.body_layout.addWidget(page, 1)
+        self.banner = page.put(PanelBanner(), panels.RESULTS_BANNER, 0, PanelBanner.COLS, PanelBanner.ROWS)
+        self.letter = page.write(*panels.GROUP_LETTER, 1)
+        self.table_rows = [TableRow(page, panels.GROUP_ROWS + i) for i in range(4)]
+        match = lambda row: MatchText(page, row, panels.GROUP_HOME, panels.GROUP_V, panels.GROUP_AWAY)
+        (first, step), (final, wide) = panels.GROUP_MATCHES, panels.FINALS_MATCHES
+        self.match_rows = [match(first + i * step) for i in range(MATCH_ROWS)]
+        self.final_rows = [match(final + i * wide) for i in range(6)]
+        self.display_tabs = [PageTab(page, place, words, lambda i=i: self.choose_display(i)) for i, (place, words) in enumerate(zip(panels.DISPLAY_TABS, DISPLAYS))]
+        self.continent_tabs = [PageTab(page, panels.CONTINENT_TABS[number], words, lambda i=i: self.choose_continent(i)) for i, (number, words) in enumerate(TABS)]
+        self.group_name = ""
+        self.note = FootNote(page, NOTE_ROW, 90)
+        self.message_label = self.note
 
-    @staticmethod
-    def _centre(row):
-        for cell in row.cells[1:]:
-            cell.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    def _sheet(self):
+        return panels.tournament(self.display, other="championship" if self._shows_championship_results() else None)
 
     # What is shown.
     def continent(self):
@@ -236,73 +156,52 @@ class TournamentScreen(Screen):
     def _group_count(self):
         return GROUPS
 
-    def _group_note(self, group):
-        return f"Group {group['group']} of {self._group_count()}"
-
     def _phase_colour(self):
         """The banner's phase in another colour than yellow, where a display prints it so (T313); None for yellow."""
         return None
 
+    def _ink(self, country):
+        """[confirmed: 1771:0E24] White for the manager's own country, its continent's colour for another."""
+        return panels.country_ink(country, country == self._managed_country()) if country else 14
+
     def _show(self):
+        self.area.show_sheet(self._sheet())
         for i, tab in enumerate(self.display_tabs):
-            tab.set_on(i == self.display)
+            tab.set_on(i == self.display and tab.isEnabled())
         for i, tab in enumerate(self.continent_tabs):
-            tab.set_on(i == self.tab)
-        banner = self.model.competition(self.continent(), None if self.display == 0 else "FINALS")
-        self.banner.show_banner(banner, "", phase_colour=self._phase_colour())
+            tab.set_on(i == self.tab and tab.isEnabled())
+        self.banner.show_banner(self.model.competition(self.continent(), None if self.display == 0 else "FINALS"), "",
+                                phase_colour=self._phase_colour())
         group = self.shown_group()
-        self.group_hint.setVisible(group is not None and self._group_count() > 1)
-        own = self._managed_country()
+        self.group_name, note = "", ""
         if group is None:
-            self.table_area.move(self.note,0,3,45,5)
-            self.table_area.move(self.message_label,0,10,45,6)
             heading, note = self._empty_panel()
-            self.table_heading.setText(heading.upper())
-            self.matches_heading.setText("MATCHES")
-            self.header.hide()
-            for row in self.table_rows + self.match_rows:
-                row.hide()
-            set_para(self.note, note)
+            self.group_name = heading.lower()
         else:
-            self.table_area.move(self.note,0,13,45,3)
-            self.table_area.move(self.message_label,0,10,45,3)
-            letter = LETTERS[group["group"] - 1]
-            what = self._group_phase(group)
-            self.table_heading.setText(f"GROUP {letter} · {what}".upper())
-            self.matches_heading.setText(f"GROUP {letter} MATCHES")
-            self.header.show()
-            # [confirmed: t156-227-tournament-europe.png, t156-228-tournament-americas.png, m244-tournament-group-f.png,
-            # m244-tournament-group-g.png] the managed country in white, the other countries of its continent in yellow,
-            # another continent's in cyan [T382]
-            others = theme.VALUE if self.continent() == getattr(self, "home_continent", None) else theme.HEADING
-            name_tone = lambda country: theme.TEXT_BRIGHT if country == own else others
-            for row, data in zip(self.table_rows, group["rows"]):
-                tone = name_tone(data["country"])
-                row.set((data["name"], str(data["played"]), str(data["won"]), str(data["drawn"]), str(data["lost"]),
-                         str(data["goals_for"]), str(data["goals_against"]), str(data["points"])),
-                        (tone,) * len(TABLE))
-                row.show()
-            for row in self.table_rows[len(group["rows"]):]:   # [T403] a group whose places are not decided: an empty table
-                row.set(("",) * len(TABLE))
-            for i, row in enumerate(self.match_rows):
-                if i >= len(group["matches"]):
-                    row.hide()
-                    continue
-                match = group["matches"][i]
-                score = "v" if match["score"] is None else f"{match['score'][0]}–{match['score'][1]}"
-                row.set((match["first_name"], score, match["second_name"]),
-                        (name_tone(match["first"]), theme.TEXT_BRIGHT if match["score"] else theme.TEXT_NORMAL,
-                         name_tone(match["second"])))
-                row.show()
-            set_para(self.note, self._group_note(group))
-        set_para(self.message_label, self.message)
+            self.group_name = f"group {LETTERS[group['group'] - 1]} · {self._group_phase(group)}".lower()
+        self.letter.setText(LETTERS[self.group] if self.display < 2 else "")
+        teams = group["rows"] if group else ()
+        for i, row in enumerate(self.table_rows):
+            data = teams[i] if i < len(teams) else None
+            row.set(("",) * 8 if data is None else tuple(str(data[key]) for key in ("name", "played", "won", "drawn", "lost", "goals_for", "goals_against", "points")),
+                    self._ink(data["country"]) if data else 14)
+        played = group["matches"] if group else ()
+        short = self.display == 1
+        for rows, matches in ((self.match_rows, () if short else played), (self.final_rows, played if short else ())):
+            for i, row in enumerate(rows):
+                if i < len(matches):
+                    match = matches[i]
+                    row.set(match["first_name"], match["second_name"], match["score"], (self._ink(match["first"]), self._ink(match["second"])))
+                elif row.first.text():
+                    row.set()
+        self.note.setText(self.message or note)
 
     def table(self):
         """The table as it reads: (team, P, W, D, L, F, A, T) per row; [] when not reached, an empty table included [T403]."""
-        return [tuple(row.texts()) for row in self.table_rows if not row.isHidden() and any(row.texts())]
+        return [tuple(row.texts()) for row in self.table_rows if any(row.texts())]
 
     def matches(self):
-        return [tuple(row.texts()) for row in self.match_rows if not row.isHidden()]
+        return [tuple(row.texts()) for row in self.match_rows + self.final_rows if not row.isHidden()]
 
     # The keys.
     def move_group(self, step):
@@ -335,16 +234,4 @@ class TournamentScreen(Screen):
 
     def championship_results(self):
         self.message = INS
-        set_para(self.message_label, INS)
-
-
-def banner_text(banner):
-    """The banner as rich text: the year in yellow, the name in the banner's light red, the phase in yellow, as the
-    mockup draws it [designed: s12-tournament.html, s06-hub.html]."""
-    if banner is None:
-        return ""
-    year = f'<span style="color:{theme.VALUE}">{banner["year"]}</span> '
-    name = f'<span style="color:{theme.TITLE_BANNER}">{html.escape(banner["name"])}</span>'
-    phase = (f' <span style="color:{theme.TEXT_NORMAL}">·</span> <span style="color:{theme.VALUE}">'
-             f'{html.escape(banner["phase"])}</span>' if banner["phase"] else "")
-    return year + name + phase
+        self._show()
