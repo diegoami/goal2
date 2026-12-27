@@ -611,7 +611,7 @@ class Journey(unittest.TestCase):
                     self.key(Qt.Key.Key_Insert)
                     self.assertEqual(page.message, '')
                     self.click(page.display_tabs[2])
-                    self.assertIn('winner:group&nbsp;A', ''.join(row.text() for row in page.bracket_rows))    # [T403] its places, by name
+                    self.assertIn('winner:group A', ''.join(page.bracket_lines()))    # [T403] its places, by name
                     self.click(page.display_tabs[0])
                     self.assertTrue(page.table())
                     self.key(Qt.Key.Key_Escape)
@@ -663,15 +663,13 @@ class Journey(unittest.TestCase):
                     self.assertEqual(page.display, 1)
                     self.assertEqual(len(page.table()), 4)
                     self.assertEqual(len(page.matches()), 6)
-                    self.assertIn('finals', page.table_heading.text())
+                    self.assertIn('finals', page.group_name)
                     self.assertEqual(page.ins_key.shown, is_world)
                     source = read(owner.campaign)
                     scorers = source.top_scorers(page.continent())
                     self.assertEqual(bool(scorers), scored)
-                    self.assertTrue(page.scorers.isVisible())
-                    self.assertEqual(page.no_scorers.isVisible(), not scored)
-                    self.assertEqual([row.texts() for row in page.scorer_rows if row.isVisible()],
-                                     [[row['name'], str(row['goals'])] for row in scorers])
+                    self.assertIn('TOP SCORERS', page.area.shown_text())
+                    self.assertEqual(page.scorer_lines(), [(row['name'], str(row['goals'])) for row in scorers[:3]])     # the original's three [T418]
                     start = page.group
                     self.key(Qt.Key.Key_Down)
                     group = (start + 1) % source.finals_count
@@ -683,7 +681,7 @@ class Journey(unittest.TestCase):
                         self.assertEqual(page.continent(), region)
                         self.assertEqual(page.table(), table)
                         self.assertFalse(page.continent_key.shown)
-                        self.assertFalse(page.continent_hint.isVisibleTo(page))
+                        self.assertNotIn('spacebar', page.area.shown_text())
                         self.assertFalse(any(tab.isEnabled() for tab in page.continent_tabs))
                     else:
                         self.assertNotEqual(page.continent(), region)
@@ -691,9 +689,9 @@ class Journey(unittest.TestCase):
                     self.key(Qt.Key.Key_Left)
                     self.assertEqual(page.display, 0)
                     self.assertEqual(len(page.matches()), 12)
-                    self.assertTrue(page.scorers.isHidden())
+                    self.assertNotIn('TOP SCORERS', page.area.shown_text())
                     self.assertTrue(all(tab.isEnabled() for tab in page.continent_tabs))
-                    self.assertTrue(page.continent_hint.isVisibleTo(page))
+                    self.assertIn('spacebar', page.area.shown_text())
                     self.click(page.display_tabs[1])
                     self.assertEqual(page.display, 1)
                     self.assertEqual(len(page.matches()), 6)
@@ -702,10 +700,7 @@ class Journey(unittest.TestCase):
                 self.assertEqual(owner.campaign.committed_snapshot(), before)
 
     def test_native_desk_championship_draws_partial_and_historical_brackets(self):
-        from PySide6.QtCore import QPoint
-
         from goal2.tests.test_core_world_t113 import ARTIFACTS, loaded
-        from goal2.ui.cells import plain
         from goal2.ui.s12_tournament import TournamentScreen
 
         requires.require(modules=('unicorn',), files=(ARTIFACTS[1]['name'],))
@@ -719,9 +714,8 @@ class Journey(unittest.TestCase):
             page = self.window.current()
             self.assertIsInstance(page, TournamentScreen)
             self.assertEqual(page.display, 2)
-            self.assertTrue(page.bracket_area.isVisible())
-            self.assertFalse(page.table_panel.isVisible())
-            canvas = '\n'.join(plain(row.text()).replace('\xa0', ' ') for row in page.bracket_rows)
+            self.assertEqual(page.table(), [])
+            canvas = '\n'.join(page.bracket_lines())
             initial = page.model.bracket(page.continent())
             for match in initial['matches']:
                 self.assertIn(match['first_name'], canvas)
@@ -730,24 +724,20 @@ class Journey(unittest.TestCase):
             self.assertIn('............', canvas)
             # [designed: owner, 2026-12-05, #1077; T320] the scorers moved from the canvas to the bracket's TOP SCORERS box
             self.assertNotIn('TOP SCORERS', canvas)
-            self.assertTrue(page.bracket_scorers.isVisible())
+            self.assertIn('TOP SCORERS', page.area.shown_text())
             self.assertEqual(page.ins_key.text, 'Championship results')
             def fits():
                 for width, height in ((900, 640), (1440, 900), (1920, 1080), (2110, 1213)):
                     self.window.resize(width, height)
                     self.app.processEvents()
-                    for row in page.bracket_rows:
-                        corner = row.mapTo(page, QPoint(row.width(), row.height()))
-                        self.assertLessEqual(corner.y(), page.height())
-                        self.assertLessEqual(row.fontMetrics().horizontalAdvance(plain(row.text())), row.width())
+                    self.assertTrue(page.rect().contains(page.area.geometry().translated(page.area.parentWidget().mapTo(page, page.area.parentWidget().rect().topLeft()))))
 
             fits()
             self.key(Qt.Key.Key_Insert)
             self.assertEqual(page.display, 2)
             self.assertFalse(page.model.world)
             self.assertEqual(page.ins_key.text, 'World Cup results')
-            self.assertTrue(page.bracket_area.isVisible())
-            historical = '\n'.join(plain(row.text()).replace('\xa0', ' ') for row in page.bracket_rows)
+            historical = '\n'.join(page.bracket_lines())
             self.assertIn('Scotland', historical)
             self.assertIn('Yugoslavia', historical)
             self.assertIn('Germany', historical)
@@ -761,8 +751,8 @@ class Journey(unittest.TestCase):
             self.assertEqual(page.model.year, page.current_competition.year - 2)
             self.key(Qt.Key.Key_Left)
             self.assertEqual(page.display, 1)
-            self.assertTrue(page.table_panel.isVisible())
-            self.assertTrue(page.bracket_area.isHidden())
+            self.assertEqual(len(page.table()), 4)
+            self.assertEqual(page.bracket_lines(), [])
             self.key(Qt.Key.Key_Insert)
             self.assertEqual(page.display, 1)
             self.assertTrue(page.model.world)
