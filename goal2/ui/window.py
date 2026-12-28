@@ -77,11 +77,13 @@ class Window(QMainWindow):
     def fit_screen(self):
         """[T437; measured: the owner's playtest of 0.3.0-rc.3, 1920 x 1080 at 125 %] The opening size is the inside's, so the title bar pushed the last
         row, where a match asks its questions, under the taskbar. Once the frame is known the window with its frame goes inside the free area. A size
-        that somebody chose stays, and so does a window without a frame of the system."""
+        above the opening one was chosen and stays, and so does a window without a frame of the system. A smaller one goes inside too: Windows cuts a
+        window that is higher than the screen, so the opening size can come back smaller [measured: hosted Windows, 1061 for 1080]."""
         margins, available = self._surroundings()
         if margins.isNull() or available is None or available.isEmpty() or self.isMaximized() or self.isFullScreen():
             return
-        if (self.width(), self.height()) != self.default_size(available):
+        opening = self.default_size(available)
+        if self.width() > opening[0] or self.height() > opening[1]:
             return
         across, down = margins.left() + margins.right(), margins.top() + margins.bottom()
         width, height = min(self.width(), available.width() - across), min(self.height(), available.height() - down)

@@ -112,7 +112,26 @@ class Cell(unittest.TestCase):
                 self.assertLessEqual(x + width, area[0] + area[2])
                 self.assertLessEqual(y + height, area[1] + area[3])
                 self.assertEqual(fixed_page.problems(window), [])
-        self.assertEqual((window.width(), window.height()), (1440, 1080), "a large screen has the page's own size")
+
+    def test_a_large_screen_has_the_pages_own_size(self):
+        """Measured on a window that is never shown: a desktop as high as the page cuts a window that is (hosted Windows, 1061 for 1080)."""
+        from unittest.mock import patch
+        from PySide6.QtCore import QMargins, QRect
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="goal2-t437-") as tmp, \
+                patch.object(Window, "_surroundings", lambda _: (QMargins(7, 30, 7, 7), QRect(0, 0, 2560, 1400))):
+            window = Window(data_setup.Paths(Path(tmp) / "goal2"))
+            self.addCleanup(window.deleteLater)
+            window.resize(1440, 1080)
+            window.fit_screen()
+            self.assertEqual((window.width(), window.height()), (1440, 1080))
+
+    def test_a_window_that_the_system_cut_goes_inside_the_screen_too(self):
+        """[measured: hosted Windows, 2026-12-28] Where the taskbar hides itself the free area is the whole screen: Windows cuts the opening size of
+        1440 x 1080 to 1061, which with its frame is still higher than the screen."""
+        _, x, y, width, height = self.opened((0, 0, 1920, 1080), size=(1440, 1061))
+        self.assertGreaterEqual((x, y), (0, 0))
+        self.assertLessEqual(y + height, 1080)
 
     def test_a_chosen_size_and_a_window_without_a_frame_stay(self):
         window, *_ = self.opened((0, 0, 1536, 816), size=(1000, 900))
