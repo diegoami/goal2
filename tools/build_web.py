@@ -95,6 +95,16 @@ def compiled():
     return module, str(Path(record["source"]).with_name(record["module"]).as_posix())
 
 
+def rust_engine():
+    """[designed: step 6] The Rust match engine's module and its record; refused unless the module is the recorded one. Returns the module
+    and the record's place in the zip."""
+    record = json.loads((COMPILED / "rust.json").read_text(encoding="utf8"))
+    module = COMPILED / record["module"]
+    if hashlib.sha256(module.read_bytes()).hexdigest() != record["sha256"]:
+        raise SystemExit(f"{module} is not the one of {COMPILED / 'rust.json'}: build the module again (docs/web-app.md)")
+    return module, (COMPILED / "rust.json", "goal2/webapp/engine/rust.json")
+
+
 def theme_css():
     """goal2/ui/theme.py's colours as custom properties."""
     from goal2.ui import theme
@@ -148,8 +158,10 @@ def build(out=OUT, goal_dat_url="GOAL.DAT", downloads=ROOT / ".cache" / "web"):
     with tarfile.open(package) as archive:
         for name in RUNTIME:
             (out / "pyodide" / name).write_bytes(archive.extractfile(f"package/{name}").read())
+    kit, kit_record = rust_engine()
+    shutil.copy(kit, out)
     with zipfile.ZipFile(out / "goal2.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        for path, name in [*((path, path.relative_to(ROOT).as_posix()) for path in modules()), compiled()]:
+        for path, name in [*((path, path.relative_to(ROOT).as_posix()) for path in modules()), compiled(), kit_record]:
             # A fixed date: the same source gives the same file.
             archive.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), path.read_bytes(), zipfile.ZIP_DEFLATED)
     for name in ("kick", "whistle"):

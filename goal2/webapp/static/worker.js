@@ -1,11 +1,15 @@
 // [designed: T393, #1130] The page's Web Worker: Python (Pyodide) with goal2's own files, and host.py answering the page's requests in turn.
 import { loadPyodide } from "./pyodide/pyodide.mjs";
+import { loadKit } from "./kit.js";
 
 const FOLDER = "/goal2";
 let host;
 
 async function open() {
+  // [designed: step 6] without the Rust engine the matches run in Python, as before
+  const kit = loadKit("goal2_kit.wasm").catch((error) => console.warn("Rust match engine:", error.message));
   const [python, files] = await Promise.all([loadPyodide({ indexURL: "./pyodide/" }), bytes("goal2.zip")]);
+  self.goal2Kit = await kit;
   python.unpackArchive(files, "zip", { extractDir: FOLDER });
   python.FS.mkdirTree("/data");
   host = python.runPython(`import sys\nsys.path.insert(0, "${FOLDER}")\nfrom goal2.webapp.host import Host\nHost("/data")`);
