@@ -92,7 +92,7 @@ export function menu(match, phase, options, { note = "", keys = [], escape, on =
       named(page, team.country, ink, nameAt[i], nameRow);
       if (team.number && !i) named(page, team.country, ink, placeAt, placeRow);        // [confirmed: F031] side B, the home side
       text(page, team.formation, "right", shapeAt[i] - 6, shapeRow, 7);
-      team.eleven.forEach(([letter, line, name], n) => { text(page, name, `${line} cut`, elevenAt[i], first + n, 13); text(page, letter, line, elevenAt[i] + code, first + n); });
+      team.eleven.forEach(([letter, line, name], n) => { text(page, name, `${line} cut`, elevenAt[i], first + n, 12); text(page, letter, line, elevenAt[i] + code, first + n); });
     });
     options.forEach(([box, words, run], i) => {
       const [row, col, cols] = Array.isArray(boxes[box][0]) ? boxes[box][own] : boxes[box], button = put(page, "button", col, row, cols, 3);
@@ -181,7 +181,7 @@ function statistics(board, names, kits, kind, on, minute = 90) {
     sheet(page, `statistics${Number(board.quick)}${Number(Boolean(board.best))}${Number(Boolean(board.half_time))}`);
     const recent = board.recent.some(([words]) => words.includes(TIMES[board.phase])) ? board.recent : [...board.recent, [`---- ${TIMES[board.phase]} ----`, null]];
     matchBand({ names, kits, score: board.score, kind, recent, left: LEFT[board.phase] ?? (minute > 90 ? 121 : 91) - minute });
-    if (board.half_time) sides.forEach((side, i) => text(page, board.half_time[side], "right", halfAt[i] - 1, halfRow, 2));
+    if (board.half_time) sides.forEach((side, i) => text(page, board.half_time[side], i ? "" : "right", halfAt[i] - (i ? 0 : 1), halfRow, 2));
     sides.forEach((side, i) => {
       text(page, names[side], "over", nameAt[i], nameRow).style.color = colour(side);
       const goals = board.scorers[side], full = goals.length > most;
@@ -192,7 +192,7 @@ function statistics(board, names, kits, kind, on, minute = 90) {
       if (full) text(page, `and ${goals.length - most + 1} more`, "", scorerAt[i], scorerRow + most - 1, 15);
       if (!board.quick) board.counters.forEach(([, values], row) => { text(page, values[side], "right", countAt[i] - 2, countRow + row, 3).style.color = dos(inks[row]); });
     });
-    if (board.best) text(page, board.best, board.best_line ?? "", bestAt, bestRow, 13);
+    if (board.best) text(page, board.best, board.best_line ?? "", bestAt, bestRow, 14);
     if (!board.quick) bars.forEach(([row, col], i) => {
       const lit = board.bars[i];
       if (lit === null) return;

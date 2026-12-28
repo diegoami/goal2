@@ -421,8 +421,8 @@ class MatchDay(SubstitutionOffers):
                         unlimited=self.fixture.kind == 1 or data["substitutions_left"] == 255,
                         players=[word and dict(self._player(state, goaldat, word), hurt=word in injured, marks=bool(self.view.marking_targets(word))) or None
                                  for word in words],
-                        # [confirmed: 0791:8062, archaeology #754] positions at a legal substitution, a player's own tactics at a pause too
-                        positions=data["substitutions_now"] is True and context != "extra_time", own=context != "extra_time", team=self._team(state))
+                        # [confirmed: opengoal2 98663526, 0791:E44F; goal2-archaeology #763, T152] an ordinary pause takes his position too (#1269)
+                        positions=context == "pause" or data["substitutions_now"] is True and context != "extra_time", own=context != "extra_time", team=self._team(state))
         return stop
 
     def _team(self, state):

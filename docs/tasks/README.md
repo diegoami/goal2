@@ -617,3 +617,4 @@ operational status.
 - [T426](T426.md): the desktop's commentary has the career's names again (#1236).
 - [T427](T427.md): four slow test modules read the redrawn screens (found by the full suite at the 0.3.0 candidate).
 - [T428](T428.md): the table after a watched computer match is that match's own; the release workflow makes prereleases.
+- [T429](T429.md): the milestone review's four findings (#1266 to #1269).

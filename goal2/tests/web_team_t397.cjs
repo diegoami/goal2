@@ -32,9 +32,10 @@ const [url, save, pictures] = process.argv.slice(2);
     // The team's tactics, and the menu with the new eleven.
     await settled("", () => press("t")); await at("team-tactics"); await press("ArrowDown"); await settled("team", () => press("Enter")); seen.team = await status(); await shot("team-tactics");
     await settled("", () => press("Escape")); await at("menu"); seen.menu = await all(); await press("ArrowDown", "ArrowDown", "Enter"); await at("choose"); await press("Enter");
-    // A pause: a player's own tactics, no positions.
+    // A pause: a player's position and his own tactics.
     await at("pitch"); await page.waitForFunction(() => Number(document.getElementById("page").dataset.sample) > 5, null, { timeout: 60000 }); await press("Escape");
-    await until("bench"); seen["pause keys"] = await all(); await shot("pause"); await down(4); await press("t"); await at("player-tactics"); seen["pause tactic"] = [await lines()];
+    await until("bench"); seen["pause keys"] = await all(); await shot("pause"); await down(4); const place = () => page.textContent("[data-value=position]");
+    seen["pause position"] = [await place()]; await settled("pause position", () => press("r")); seen["pause position"].push(await place()); await press("t"); await at("player-tactics"); seen["pause tactic"] = [await lines()];
     await settled("pause tactic", () => press("Enter")); seen["pause tactic"].push(await lines()); await shot("pause-tactics"); await press("Escape"); await at("bench"); await press(" ");
     // Half time: the menu, the team, the bench with a new position.
     await at("pitch"); await press("r"); await until("board"); await press("Enter"); await at("menu"); seen["half menu"] = await all(); await shot("half-menu");

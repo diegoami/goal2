@@ -62,7 +62,7 @@ class Elevens:
         for name, formation, eleven in zip(names, formations, elevens):
             self.sides.append(SimpleNamespace(
                 name=page.write(name_row, name, 15), at=(name_row, name), formation=page.write(row, formation - 6, 7, right=True),
-                rows=[(page.write(first + i, eleven, 13), page.write(first + i, eleven + panels.MENU_CODE, 1)) for i in range(11)]))
+                rows=[(page.write(first + i, eleven, panels.MENU_NAME_COLS), page.write(first + i, eleven + panels.MENU_CODE, 1)) for i in range(11)]))
 
     def show(self, side, country, ink, formation, players):
         """`players`: (letter, line, name, injured) of each of the eleven."""

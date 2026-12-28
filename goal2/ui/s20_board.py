@@ -90,8 +90,9 @@ class BoardScreen(Screen):
         self.band.show(data["score"], recent, data.get("left", LEFT.get(phase)))
         if half is not None:
             row, places = panels.HALF_TIME
-            for col, team in zip(places, (home, away)):
-                page.write(row, col - 1, 2, right=True).setText(half[team])
+            # [confirmed: 0791:0000 `draw_shootout_score_numbers`] the home side's up to the colon, the other's from behind it (#1267)
+            page.write(row, places[0] - 1, 2, right=True).setText(half[home])
+            page.write(row, places[1], 2).setText(half[away])
         row, places = panels.STATISTICS_NAMES
         self.names = []
         for col, team in zip(places, (home, away)):
@@ -99,7 +100,7 @@ class BoardScreen(Screen):
             text.setText(names[team])
             self.names.append(text)
         self.scorer_texts = [self._scorers(page, team, col) for team, col in zip((home, away), panels.STATISTICS_SCORERS[1])]
-        self.stat_rows, self.bar_cells, self.motm = [], [], page.write(*panels.STATISTICS_MOTM, 13)
+        self.stat_rows, self.bar_cells, self.motm = [], [], page.write(*panels.STATISTICS_MOTM, 14)
         self.motm.setText(motm_name, self._ink(motm))
         self.note = FootNote(page, NOTE_ROW, 90)
         if not quick:

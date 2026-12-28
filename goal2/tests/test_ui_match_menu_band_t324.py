@@ -42,6 +42,18 @@ class Band(Base):
         self.assertIn(TIMES["half"], lines[1])
         self.assertIn(f"location:{names[screen.model.home(screen.day.fixture)]}", lines[6])
 
+    def test_a_long_name_stops_at_the_frames_rule(self):
+        """[#1266; confirmed: 1771:2E93 `player_name`, a string of 12] The rule between the name and the position's letter stays, on both sides."""
+        from goal2.ui import panels
+        _, screen = self.canonical(self.make)
+        first, elevens = panels.MENU_ELEVENS
+        for side, col in enumerate(elevens):
+            screen.elevens.show(side, "ONE", 7, "4-4-2", [("K", "attack", "J Abcdefghijkl", False)] * 11)
+            cells = screen.area.picture_cells()
+            for row in range(first, first + 11):
+                self.assertEqual((cells[row][col + 11][0], cells[row][col + 12]), (ord("j"), (179, 7)))
+                self.assertEqual(cells[row][col + panels.MENU_CODE][0], ord("K"))
+
 
 if __name__ == "__main__":
     unittest.main()

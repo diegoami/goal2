@@ -311,5 +311,18 @@ class MatchDayOnTheGrid(Base):
         self.assertEqual([len(goals) for goals in made.scorer_texts], [12, 12])
         self.key_bar_is_two_rows(window, made)
 
+    def test_the_half_time_score_and_the_man_of_the_match_have_the_originals_cells(self):
+        """[#1267, #1268; confirmed: 0791:0000, 0791:0106] Ten goals of the away side stand behind the colon, and a surname of twelve letters is whole."""
+        self.kind, self.phase = BoardScreen, "full"
+        window, screen = self.canonical(self.make)
+        model = window.career
+        for score, words in (((1, 2), " 2:1 )"), ((10, 2), " 2:10)"), ((10, 12), "12:10)")):
+            data = dict(screen.data, half_time=list(score), man_of_the_match=model.state.managed_squad[1], motm_name="J Abcdefghijkl")
+            window.pop()
+            made = window.push(BoardScreen(window, model, ["ONE", "TWO"], "FRIENDLY", "full", data, lambda *a: None, for_fixture(model, model.state.campaign.next_fixture)))
+            lines = made.area.shown_text().splitlines()
+            self.assertEqual(lines[5][12:18], words)
+            self.assertIn("J Abcdefghijkl", lines[21])
+
 
 if __name__=="__main__": unittest.main()
