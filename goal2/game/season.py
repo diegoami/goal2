@@ -15,7 +15,7 @@ from threading import Lock
 from goal2.engine.original_match import route
 from goal2.engine.original_match.image import Image
 from goal2.engine.original_match.port.tables import from_record,to_record,TablesError
-from goal2.game import engine_tables
+from goal2.game import engine_tables, rust_match
 
 
 def canonical_hash(state):
@@ -216,7 +216,8 @@ class SeasonSession:
             self._input_hash=input_hash
         self._state=value
         self._status=step.status
-        self._pending=step.match
+        # [designed: owner, 2026-12-28, step 6] the engine of the pending match: Rust's face on it when installed (rust_match)
+        self._pending=rust_match.wrap(step.match,step.continuation)
         self._continuation=step.continuation
         self._fixture_cursor=len(fixtures)
         self._news_cursor=len(pages)
@@ -261,5 +262,5 @@ class SeasonSession:
                 raise ValueError('foreign or already consumed season match')
             if not match.over:
                 raise ValueError('season match is incomplete')
-            step=route.resume_round(self._continuation,match)
+            step=route.resume_round(self._continuation,rust_match.resumable(match))
             return self._accept(step)
