@@ -76,6 +76,7 @@ class NativeMatchDay(QObject):
         self.bulletin = None
         self.preferences = None
         self.entry_observation = None
+        self.earlier = []    # [T433, #1213] the round's observations up to each watched match: each has only what was played since the last
         self.publication = SeasonPublication(campaign) if campaign is not None else None
         self.campaign_revision = campaign.revision if campaign is not None else None
         self.squad_capacity = campaign.squad_capacity if campaign is not None else 20
@@ -156,7 +157,7 @@ class NativeMatchDay(QObject):
         [T386, #1194; confirmed: goal2-archaeology static/goal-exe/named/seg_0791_01.c, 0791:0C65 `action_replay`] the goal questions
         depend on the Ins flag and on a match being set up, on no managed side: the stored flag counts here too. There is no
         pre-match menu to take a saved goal's elevens from, so the pitch reads them from the memory it starts on."""
-        self.take_observation()
+        self.earlier.append(self.take_observation())
         connection = self.native.handoff()
         self.pitch = self.window.push(NativePitchScreen(
             self.window, self.model, self.native, connection=connection,
@@ -195,12 +196,19 @@ class NativeMatchDay(QObject):
         pitch.closing()
         self.phase = 'advancing'
 
+    def earlier_rows(self, packet):
+        """[T433, #1213] The results before the round's watched matches, which the season reports only once."""
+        from goal2.game.native_round_view import RoundFixtureRows
+        fixtures = RoundFixtureRows(packet['state'], self.model.goaldat.country_names)
+        return [row for seen in self.earlier for row in fixtures.rows(seen['observation'])]
+
     def open_round_results(self):
         from goal2.game.native_round_view import NativeRoundResults
         from goal2.ui.s14_round import RoundScreen
 
         self.results = NativeRoundResults(self.entry_observation, self.native.fixture,
                                           self.model.goaldat.country_names, self.round_number)
+        self.results.before['results'][:0] = self.earlier_rows(self.entry_observation)
         self.phase = 'before_results'
         self.round_screen = self.window.push(RoundScreen(self.window, self.results.before, self.finish_before_results,
                                                          competition=self.competition, managed=self.model.state.managed_country))
@@ -331,6 +339,7 @@ class NativeMatchDay(QObject):
 
         if self.results is None:
             before = completed_round_results(observation, self.model.goaldat.country_names, self.round_number)
+            before['results'][:0] = self.earlier_rows(observation)
             if not before['results']:
                 return False
             after = None
@@ -356,8 +365,8 @@ class NativeMatchDay(QObject):
             from goal2.game.bulletin_view import native_bulletins
             from goal2.ui.s05_bulletin import BulletinScreen
 
-            packets = (self.entry_observation, observation) if self.entry_observation is not None else (observation,)
-            pages = native_bulletins(*(packet['observation'] for packet in packets))
+            packets = (*self.earlier, self.entry_observation, observation)
+            pages = native_bulletins(*(packet['observation'] for packet in packets if packet is not None))
             if pages:
                 self.phase = 'bulletin'
                 self.bulletin = self.window.push(BulletinScreen(
