@@ -10,8 +10,16 @@ EVENT_COUNTERS = {"bookings": "booking", "red_cards": "sending_off"}   # counted
 BAR_CELLS = 24   # [confirmed: 0791:006C] the bar's cells
 
 
-# The minutes left at a stop whose match says nothing of them. [confirmed: t156-119-halftime-board.png, t156-192-fulltime-board.png]
-LEFT = {"half": 45, "extra": 30, "full": 0}
+def minutes_left(phase, minute=None):
+    """The big clock at a stop whose match says nothing of it: 45 at half time, 15 at that of extra time, 0 at the end and before extra time (T435, #1273).
+    [confirmed: t156-119-halftime-board.png, t156-270-quick-halftime.png, m244-extra-time-halftime.png, m244-extra-time-menu.png, t156-192-fulltime-board.png;
+    opengoal2 98663526, `first_half` 0791:998C, `play_first_extra_time_half` 0791:9B0C] In play it runs down from 91, in extra time from 31;
+    None where no minute is known."""
+    if phase in ("extra", "full"):
+        return 0
+    if phase == "half":
+        return 15 if (minute or 0) > 90 else 45
+    return None if minute is None else max(0, (121 if minute > 90 else 91) - minute)
 
 
 def player_line(state, word):
@@ -28,9 +36,17 @@ def recent_lines(events):
     return [[e["data"].get("text", ""), e["data"].get("team")] for e in events if e["kind"] == "commentary"][-3:]
 
 
-def moment(controller):
-    """[T420] What the band over a match says while it waits: the last lines of the commentary, and the minutes left or None."""
-    return recent_lines(controller.shown()), (getattr(controller.display, "frame", None) or {}).get("remaining")
+def clock(controller, phase):
+    """[T435, #1273] The minutes left at a stop of a watched match: the shown sample's, but after R no sample is drawn any more and its number is old."""
+    frame, events = getattr(controller.display, "frame", None) or {}, controller.shown()
+    if "remaining" in frame and not controller.quick:
+        return frame["remaining"]
+    return minutes_left(phase, events[-1]["minute"] if events else None)
+
+
+def moment(controller, phase):
+    """[T420] What the band over a match says while it waits: the last lines of the commentary, and the minutes left."""
+    return recent_lines(controller.shown()), clock(controller, phase)
 
 
 def summary_bar(first, second):

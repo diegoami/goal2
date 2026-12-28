@@ -623,3 +623,4 @@ operational status.
 - [T432](T432.md): the 0.3.0 notes cover the Rust engine and the review.
 - [T433](T433.md): the results and news from before a watched computer match are shown (#1213).
 - [T434](T434.md): the desktop's kick is heard, by the web app's rule (#1215).
+- [T435](T435.md): the big clock at a stop is the original's, after R and in extra time (#1273).

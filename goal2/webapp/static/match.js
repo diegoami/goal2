@@ -1,5 +1,6 @@
 // [designed: T396, #1130] The screens of a match day: the round's results (S14), the match menu (S15), a player chosen (S16), the pitch (S17) with
 // its stops (S18), the bench (S19) and the board (S20), drawn as goal2/ui draws them. match.py plays the round; the page only paces what it shows.
+import { minutesLeft } from "./clock.js";
 import { COLS, banner, dos, frame, named, page, panels, put, runs, sheet, squadStrip, text } from "./grid.js";
 import { ask, broken, busy, enter, key, prefer, settings, show } from "./shell.js";
 import { ACTION_REPLAY, REPLAY, SAVE_GOAL, SHOWN, nameGoal, reel } from "./goals.js";
@@ -86,7 +87,7 @@ export function menu(match, phase, options, { note = "", keys = [], escape, on =
     const [[nameRow, nameAt], [shapeRow, shapeAt], [first, elevenAt], code, [placeRow, placeAt], [replayRow, replayAt]] = panels.places.menu, boxes = panels.places["menu boxes"];
     sheet(page, `menu ${kind || `${own}${Number(options.some(([box]) => box === "stats"))}`}`);
     const recent = phase === "before" ? [] : phase in TIMES ? [...(match.board?.recent ?? []).filter(([words]) => !words.includes(TIMES[phase])), [`---- ${TIMES[phase]} ----`, null]] : [["saved goal", null], [phase, null]];
-    matchBand({ names: [teams[1].country, teams[0].country], kits, score, kind: match.kind, recent, left: phase === "before" || !(phase in TIMES) ? null : LEFT[phase] ?? (match.minute > 90 ? 121 : 91) - match.minute });
+    matchBand({ names: [teams[1].country, teams[0].country], kits, score, kind: match.kind, recent, left: phase === "before" || !(phase in TIMES) ? null : minutesLeft(phase, match.minute) });
     teams.forEach((team, i) => {
       const ink = team.number ? countryInk(team.number, team.country === side) : kits.shirt[1 - i];
       named(page, team.country, ink, nameAt[i], nameRow);
@@ -172,7 +173,7 @@ function choose({ players, current, available, title, words, wait, verb, side, t
 }
 
 // -- S20 ---------------------------------------------------------------------------------------------------------
-const CELLS = 24, LEFT = { half: 45, extra: 30, full: 0 };    // [confirmed: 0791:006C; t156-119-halftime-board.png, t156-192-fulltime-board.png]
+const CELLS = 24;    // [confirmed: 0791:006C]
 /** [designed: owner, 2026-12-26, #1241; T419; confirmed: 0791:0106, t156-119-halftime-board.png] The original's page, each value at its cells. */
 function statistics(board, names, kits, kind, on, minute = 90) {
   show("board", () => {
@@ -180,7 +181,7 @@ function statistics(board, names, kits, kind, on, minute = 90) {
     const sides = [HOME, away], colour = side => dos(kits.shirt[side]);
     sheet(page, `statistics${Number(board.quick)}${Number(Boolean(board.best))}${Number(Boolean(board.half_time))}`);
     const recent = board.recent.some(([words]) => words.includes(TIMES[board.phase])) ? board.recent : [...board.recent, [`---- ${TIMES[board.phase]} ----`, null]];
-    matchBand({ names, kits, score: board.score, kind, recent, left: LEFT[board.phase] ?? (minute > 90 ? 121 : 91) - minute });
+    matchBand({ names, kits, score: board.score, kind, recent, left: minutesLeft(board.phase, minute) });
     if (board.half_time) sides.forEach((side, i) => text(page, board.half_time[side], i ? "" : "right", halfAt[i] - (i ? 0 : 1), halfRow, 2));
     sides.forEach((side, i) => {
       text(page, names[side], "over", nameAt[i], nameRow).style.color = colour(side);

@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 
-from goal2.game.match_board import BAR_CELLS, COUNTERS, EVENT_COUNTERS, LEFT, board, player_line, summary_bar  # noqa: F401
+from goal2.game.match_board import BAR_CELLS, COUNTERS, EVENT_COUNTERS, board, minutes_left, player_line, summary_bar  # noqa: F401
 from goal2.ui import panels
 from goal2.ui.panel_parts import FootNote, MatchBand, PanelPage, kit_ink
 from goal2.ui.pitch import HOME
@@ -87,7 +87,7 @@ class BoardScreen(Screen):
         recent = [tuple(line) for line in data.get("recent", ())]
         if not any(TIMES[phase] in line for line, _ in recent):
             recent.append((f"---- {TIMES[phase]} ----", None))
-        self.band.show(data["score"], recent, data.get("left", LEFT.get(phase)))
+        self.band.show(data["score"], recent, data["left"] if "left" in data else minutes_left(phase))
         if half is not None:
             row, places = panels.HALF_TIME
             # [confirmed: 0791:0000 `draw_shootout_score_numbers`] the home side's up to the colon, the other's from behind it (#1267)
