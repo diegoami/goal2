@@ -12,9 +12,10 @@ const [url, save, pictures] = process.argv.slice(2);
   /** Until `wanted` is the screen; the stops on the way are played on. */
   const until = async (wanted, more = () => false) => {
     for (const end = Date.now() + 120000; Date.now() < end; await page.waitForTimeout(40)) {
-      const now = await which();
-      if (now === wanted || await more()) return;
-      if (now === "choose" || await page.$("section.over") && now === "pitch") await press("Enter");
+      // [T430] the screen and its line in one look: an offer that came between two looks was taken for a line to play on from
+      const [now, over] = await page.evaluate(() => [document.getElementById("page").dataset.screen, document.querySelector("section.over")?.textContent ?? null]);
+      if (now === wanted || more(over ?? "")) return;
+      if (now === "choose" || over !== null && now === "pitch") await press("Enter");
     }
     throw new Error(`waited for ${wanted}`);
   };
@@ -32,7 +33,7 @@ const [url, save, pictures] = process.argv.slice(2);
     await press("ArrowDown"); await page.waitForTimeout(100); seen.styles.push(await picture()); await press("ArrowUp"); await shot("pitch");
     // Enter asks for a substitution; the offer, the bench, two players changed over, the menu and the board over the stop.
     await press("Enter");
-    await until("offer", async () => (await all()).includes("Open the bench")); seen.offer = await all(); await shot("offer"); await press("Enter");
+    await until("offer", line => line.includes("SUBSTITUTION OPPORTUNITY")); seen.offer = await all(); await shot("offer"); await press("Enter");
     await at("bench"); seen.bench = [await roster()]; await press("ArrowDown", "Enter"); for (let i = 0; i < 11; i++) await press("ArrowDown"); await shot("bench");
     from = Date.now(); await press("Enter"); await page.waitForFunction(() => document.querySelector("[role=status]")?.textContent.includes(" on for ")); seen.times.substitution = Date.now() - from;
     seen.made = await page.textContent("[role=status]"); seen.bench.push(await roster()); await shot("bench-made");
