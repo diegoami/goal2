@@ -104,8 +104,8 @@ desktop's window leaves.
 - **The way**: the round's results so far (S14), the match menu (S15), the captain (S16), the pitch (S17), the board and the menu at half time (S20, S15),
   the board at the end, the round's results and the news, the desk. A round is published at its end; a page closed before that loses the round.
 - **The pitch**: the page asks for four samples at a time, keeps 0.4 s of them in stock and draws the marks between two samples, so the picture moves
-  60 times a second. [measured: 2026-12-25, headless Chromium in a cloud container] The engine gives 29 samples a second, half the *normal* speed: a whole watched
-  match takes about 2 min 10 s, and a speed above the engine's own changes nothing.
+  60 times a second. [measured: 2026-12-28, headless Chromium in a cloud container] With the Rust engine it draws 60.0 samples a second at the *normal* speed,
+  which is all it asks for. The Python engine gave 29 on 2026-12-25; where it plays, a speed above the engine's own changes nothing.
 - **Keys**: ←→ speed, ↑↓ display, R the quick result, Space the commentary, Enter a request for a substitution, Esc the bench. A set-piece taker, the
   order of a shoot-out and a substitution offer are asked as on the desktop.
 - **The team** [designed: T397]: at the menu before the match the squad (S08, S09) and the team's tactics (S10) are the desk's screens over the match that waits, so swaps, the
