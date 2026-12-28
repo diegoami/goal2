@@ -35,7 +35,7 @@ from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
 
-from goal2.game.match_board import LEFT
+from goal2.game.match_board import minutes_left
 from goal2.ui import panels
 from goal2.ui.kits import for_fixture
 from goal2.ui.panel_parts import FootNote, MatchBand, PanelOption, PanelPage
@@ -227,11 +227,11 @@ class MenuScreen(Screen):
 
     def _show_band(self, situation):
         """The goals, the last lines of the commentary under which the band says why the match waits, and the minutes left. Before the kick-off it says nothing."""
-        recent, left = self.day.moment() if self.phase != "before" and hasattr(self.day, "moment") else ((), None)
+        recent, left = self.day.moment(self.phase) if self.phase != "before" and hasattr(self.day, "moment") else ((), None)
         recent, self.situation = [tuple(line) for line in recent], situation
         if self.phase != "before" and not any(situation in line for line, _ in recent):
             recent.append((f"---- {situation} ----", None))
-        self.band.show(self.score, recent, LEFT.get(self.phase) if left is None else left)
+        self.band.show(self.score, recent, minutes_left(self.phase) if left is None else left)
 
     def highlight(self, index):
         super().highlight(index)

@@ -278,7 +278,8 @@ class MatchDayOnTheGrid(Base):
     def test_the_board_is_the_originals_for_each_phase(self):
         """[designed: owner, 2026-12-26, #1241; T419; confirmed: 0791:0106, t156-119-halftime-board.png, t156-192-fulltime-board.png, t156-270-quick-halftime.png]"""
         self.kind = BoardScreen
-        for phase, quick, clock in (("half", False, "45"), ("extra", False, "30"), ("full", False, "0"), ("half", True, "45"), ("full", True, "0")):
+        # [T435; confirmed: m244-extra-time-menu.png] before extra time the clock stands at 0; T419 had 30 here without a capture
+        for phase, quick, clock in (("half", False, "45"), ("extra", False, "0"), ("full", False, "0"), ("half", True, "45"), ("full", True, "0")):
             self.phase, self.quick = phase, quick
             with self.subTest(phase=phase, quick=quick):
                 window, screen = self.canonical(self.make)
