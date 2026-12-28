@@ -16,7 +16,7 @@ is pushed.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QMargins, QTimer, Qt
 from PySide6.QtWidgets import QMainWindow, QStackedWidget
 
 from goal2.desktop import data_setup, fixed_page
@@ -44,6 +44,7 @@ class Window(QMainWindow):
         self.career = None   # the open career, a DesktopModel, once S02 or S04 opened one
         self.leaving = False   # the player chose to quit: closing asks nothing more [designed: T168]
         self.resize(*self.default_size())
+        self._opened = False   # shown once: the system's frame is known from then on [T437]
 
     def _font(self):
         return theme.text_font(self.family)
@@ -61,6 +62,33 @@ class Window(QMainWindow):
         if available is None or available.isEmpty():
             return theme.PICTURE
         return min(theme.PICTURE[0], available.width()), min(theme.PICTURE[1], available.height())
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self._opened:
+            self._opened = True
+            QTimer.singleShot(0, self.fit_screen)
+
+    def _surroundings(self):
+        """(the system's frame round the window as QMargins, the screen's free area)."""
+        handle, screen = self.windowHandle(), self.screen()
+        return (handle.frameMargins() if handle is not None else QMargins()), (screen.availableGeometry() if screen is not None else None)
+
+    def fit_screen(self):
+        """[T437; measured: the owner's playtest of 0.3.0-rc.3, 1920 x 1080 at 125 %] The opening size is the inside's, so the title bar pushed the last
+        row, where a match asks its questions, under the taskbar. Once the frame is known the window with its frame goes inside the free area. A size
+        that somebody chose stays, and so does a window without a frame of the system."""
+        margins, available = self._surroundings()
+        if margins.isNull() or available is None or available.isEmpty() or self.isMaximized() or self.isFullScreen():
+            return
+        if (self.width(), self.height()) != self.default_size(available):
+            return
+        across, down = margins.left() + margins.right(), margins.top() + margins.bottom()
+        width, height = min(self.width(), available.width() - across), min(self.height(), available.height() - down)
+        self.resize(width, height)
+        frame = self.frameGeometry().topLeft()
+        self.move(max(available.left(), min(frame.x(), available.left() + available.width() - width - across)),
+                  max(available.top(), min(frame.y(), available.top() + available.height() - height - down)))
 
     # The stack.
     def current(self):

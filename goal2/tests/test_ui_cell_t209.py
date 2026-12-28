@@ -86,6 +86,40 @@ class Cell(unittest.TestCase):
         screen = self.app.primaryScreen().availableGeometry()
         self.assertEqual((window.width(), window.height()), Window.default_size(screen), "it asks for the rule's size")
 
+    def opened(self, available, margins=(7, 30, 7, 7), size=None):
+        """A window opened on a screen with this free area and this frame of the system."""
+        from unittest.mock import patch
+        from PySide6.QtCore import QMargins, QRect
+        import tempfile
+        tmp = tempfile.mkdtemp(prefix="goal2-t437-")
+        self.addCleanup(__import__("shutil").rmtree, tmp, True)
+        area = QRect(*available)
+        with patch.object(Window, "_surroundings", lambda _: (QMargins(*margins), area), create=True):
+            window = Window(data_setup.Paths(Path(tmp) / "goal2"))
+            self.addCleanup(lambda: (window.close(), window.deleteLater(), self.app.processEvents()))
+            window.resize(*(size or Window.default_size(area)))
+            window.move(60, 40)                         # the system puts a new window somewhere
+            window.show()
+            self.settle(window)
+        return window, window.x(), window.y(), window.width() + margins[0] + margins[2], window.height() + margins[1] + margins[3]
+
+    def test_the_window_opens_with_its_frame_inside_the_free_screen(self):
+        """[T437; measured: the owner's playtest, 1920 x 1080 at 125 %] The last row, where a match asks its questions, was under the taskbar."""
+        for area in ((0, 0, 1536, 816), (0, 0, 1920, 1040), (0, 0, 1280, 720), (0, 40, 1366, 728), (0, 0, 2560, 1400)):
+            with self.subTest(area=area):
+                window, x, y, width, height = self.opened(area)
+                self.assertGreaterEqual((x, y), area[:2])
+                self.assertLessEqual(x + width, area[0] + area[2])
+                self.assertLessEqual(y + height, area[1] + area[3])
+                self.assertEqual(fixed_page.problems(window), [])
+        self.assertEqual((window.width(), window.height()), (1440, 1080), "a large screen has the page's own size")
+
+    def test_a_chosen_size_and_a_window_without_a_frame_stay(self):
+        window, *_ = self.opened((0, 0, 1536, 816), size=(1000, 900))
+        self.assertEqual((window.width(), window.height()), (1000, 900))
+        window, *_ = self.opened((0, 0, 1536, 816), margins=(0, 0, 0, 0))
+        self.assertEqual((window.width(), window.height()), (1440, 816))
+
     def test_a_page_of_1440_by_1080_has_no_side_bars_and_scale_1(self):
         """[designed: owner, 2026-11-09, #667] Measured on a widget that is never shown, so no desktop can clamp its size."""
         import tempfile
