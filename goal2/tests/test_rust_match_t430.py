@@ -42,7 +42,7 @@ class Files(unittest.TestCase):
         self.addCleanup(rust_match.uninstall)
         self.assertFalse(rust_match.install(object(), {"match.py": "0"}))
         match = object()
-        self.assertIs(rust_match.wrap(match, {}), match)
+        self.assertIs(rust_match.wrap(match, None), match)      # the continuation is not read without an engine
         self.assertIs(rust_match.resumable(match), match)
 
     def test_the_web_apps_module_is_the_recorded_one(self):

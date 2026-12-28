@@ -47,9 +47,11 @@ def uninstall():
     _installed = None
 
 
-def wrap(match, context):
-    """The season's pending match: Rust's face on it when a Rust engine is installed, else the Python match itself."""
-    return match if _installed is None else RustMatch(match, context, _installed[0])
+def wrap(match, continuation):
+    """The season's pending match: Rust's face on it when a Rust engine is installed, else the Python match itself (or no match)."""
+    if match is None or _installed is None:
+        return match
+    return RustMatch(match, continuation.pending_context, _installed[0])
 
 
 def resumable(match):

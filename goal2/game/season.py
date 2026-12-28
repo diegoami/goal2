@@ -217,8 +217,7 @@ class SeasonSession:
         self._state=value
         self._status=step.status
         # [designed: owner, 2026-12-28, step 6] the engine of the pending match: Rust's face on it when installed (rust_match)
-        self._pending=(None if step.match is None
-                       else rust_match.wrap(step.match,step.continuation.pending_context))
+        self._pending=rust_match.wrap(step.match,step.continuation)
         self._continuation=step.continuation
         self._fixture_cursor=len(fixtures)
         self._news_cursor=len(pages)
