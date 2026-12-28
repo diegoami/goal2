@@ -165,6 +165,10 @@ changing a screen. Make a new capture or ask the owner only if the existing evid
     committed like the engine, so a player needs no GOAL.EXE to play. This supersedes the owner's
     2026-10-29 "built on the player's machine, never committed" for these two files only; GOAL.EXE
     itself, other assets and savestates stay out.
+    [designed: owner, 2026-12-28, #1260] The public web app may carry `panels.json`, the original's text screens that
+    `tools/build_web.py` unpacks from `ds.hex`. The two tables are in its `goal2.zip` too, because the engine runs in the
+    page, as they are in the Windows ZIP. GOAL.DAT stays out of the repository, the releases and the build: the
+    deployment serves it (2026-12-16, above).
 15. **The fidelity test is the arbiter.** When the rebuild and the vendored model disagree on a
     case the model is seed-exact for, the rebuild is wrong until proven otherwise.
 16. **Tests fail before and pass after.** Every new behaviour arrives with the test that visits

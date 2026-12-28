@@ -619,3 +619,4 @@ operational status.
 - [T428](T428.md): the table after a watched computer match is that match's own; the release workflow makes prereleases.
 - [T429](T429.md): the milestone review's four findings (#1266 to #1269).
 - [T430](T430.md): the web app plays the season's matches in Rust (goal2rust step 6).
+- [T431](T431.md): the web app may carry the original's screens (owner), and a browser test that took an offer for a line to play on from.
