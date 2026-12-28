@@ -9,7 +9,8 @@ let requests = 0;
 /** Whether the open career has changes that are not saved. */
 export let unsaved = false;
 addEventListener("beforeunload", event => { if (unsaved) event.preventDefault(); });
-worker.onmessage = ({ data: { id, answer, failure } }) => {
+worker.onmessage = ({ data: { id, answer, failure, progress } }) => {
+  if (progress) return void dispatchEvent(new CustomEvent("goal2-doing", { detail: progress }));
   const { resolve, reject } = waiting.get(id);
   if (answer) unsaved = Boolean(answer.unsaved);
   waiting.delete(id);

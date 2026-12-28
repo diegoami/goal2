@@ -248,10 +248,21 @@ function countries(list) {
   draw();
 }
 
+/** [designed: owner, 2026-12-28, T438] Under the original's words: which of the worker's three steps is being waited for, and for how long. A first
+ *  visit downloads Python and the game, and a page that does not change looks broken. */
+function waiting() {
+  const line = text(page, "", "center", 0, 25, COLS), since = Date.now();
+  let step = "starting";
+  const say = () => { line.textContent = `${step}: ${Math.floor((Date.now() - since) / 1000)} s`; };
+  addEventListener("goal2-doing", ({ detail }) => { step = detail; say(); });
+  const clock = setInterval(() => line.isConnected ? say() : clearInterval(clock), 500);
+  say();
+}
+
 // -- the start ---------------------------------------------------------------------------------------------------
 fit();
 addEventListener("resize", fit);
-show("loading", () => { titlePage(`${HANG_ON}: loading the game`).classList.add("busy"); });
+show("loading", () => { titlePage(`${HANG_ON}: loading the game`).classList.add("busy"); waiting(); });
 try {
   setGlyphs(await (await fetch("glyphs.json")).json());
   setPanels(await (await fetch("panels.json")).json());

@@ -17,6 +17,7 @@ const fs = require("fs");
       let number = 0;
       const waiting = new Map();
       worker.onmessage = ({ data }) => {
+        if (data.progress) return;                  // T438: the loading screen's steps, no answer
         const [done, fail] = waiting.get(data.id);
         waiting.delete(data.id);
         if (data.failure) fail(new Error(data.failure));

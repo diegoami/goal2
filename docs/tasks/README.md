@@ -626,3 +626,4 @@ operational status.
 - [T435](T435.md): the big clock at a stop is the original's, after R and in extra time (#1273).
 - [T436](T436.md): the page before a round has the corner and the original's words (#673).
 - [T437](T437.md): the window opens inside the screen, so a match's questions are seen (#1274).
+- [T438](T438.md): the web app's loading screen shows its progress.
