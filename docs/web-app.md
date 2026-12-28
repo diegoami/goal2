@@ -115,8 +115,8 @@ desktop's window leaves.
 - **Goals** [designed: T398; confirmed: T156-R1 steps 175-178, 0791:0C65]: after a goal the match waits for *action replay?* and, after Y, *save this goal?*. The replay is the
   last 600 samples shown at most, drawn again by the page; the engine plays nothing twice. **Ins** at a match menu turns the questions off and on. A saved goal is the desktop's
   `.g2goal` file, written and checked by `goal2/ui/replays.py` and kept in IndexedDB; **F3** on the desk lists, plays, exports and removes them.
-- **Sound** [designed: #431, T398]: goal2's own kick and whistle, written by the build from `goal2/ui/match_sound.py`; **F9** mutes them. The kick has its own rule, since the
-  desktop's finds none in the engine's samples (#1215). No title tune: the desktop reads it from the player's GOAL.EXE, which the web app does not have. Ins and F9 are kept in localStorage.
+- **Sound** [designed: #431, T398]: goal2's own kick and whistle, written by the build from `goal2/ui/match_sound.py`; **F9** mutes them. The kick's rule is the desktop's too
+  since T434 (#1215). No title tune: the desktop reads it from the player's GOAL.EXE, which the web app does not have. Ins and F9 are kept in localStorage.
 - **Not yet**: a new name for a player, the saved boards, the other side's players and tactics.
 
 ## Putting it on Cloudflare

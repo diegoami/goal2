@@ -622,3 +622,4 @@ operational status.
 - [T431](T431.md): the web app may carry the original's screens (owner), and a browser test that took an offer for a line to play on from.
 - [T432](T432.md): the 0.3.0 notes cover the Rust engine and the review.
 - [T433](T433.md): the results and news from before a watched computer match are shown (#1213).
+- [T434](T434.md): the desktop's kick is heard, by the web app's rule (#1215).
