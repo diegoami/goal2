@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from PySide6.QtCore import Qt
 
 from goal2.game.memory_names import overlay
-from goal2.ui.cells import Cells
+from goal2.ui.cells import CellPara, Cells
 from goal2.ui.native_half_time import NativeBenchStopScreen, keep_replay_setting
 from goal2.ui.native_review import match_board
 from goal2.ui.s15_match_menu import MenuScreen
@@ -38,11 +38,13 @@ def open_tournament(window, image, name_intent):
 
 
 class HangOn(Screen):
-    """What stands between the match and the round while the engine plays the round's other matches."""
+    """What stands while the engine works on a round: before its first page [T436], and between the match and its last results. The corner, and the original's words
+    [confirmed: t156-002-hang-on-a-tick.png, t156-267-quick-hang-on.png]."""
     GRID = True
     title = 'round'
     escape_text = None
     shows_title_bar = False
+    waits_for = "The other matches of the round are being played."
 
     def __init__(self, window):
         super().__init__(window)
@@ -52,7 +54,8 @@ class HangOn(Screen):
         self.body_layout.addWidget(body, 1)
         body.put(CornerBlock(), 0, 0, CornerBlock.COLS, CornerBlock.ROWS)
         self.head = body.text(HANG_ON, 'h1', CornerBlock.COLS + 1, 1, 60)
-        self.detail = body.text("The other matches of the round are being played.", 'sub', CornerBlock.COLS + 1, 3, 60)
+        self.detail = CellPara(self.waits_for, 'sub')
+        body.put(self.detail, CornerBlock.COLS + 1, 3, 90 - CornerBlock.COLS - 2, 4)
 
 
 class Ending:
