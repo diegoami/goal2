@@ -206,6 +206,79 @@ class Day(unittest.TestCase):
         self.assertEqual(self.failures, [])
 
 
+    def test_the_results_before_a_watched_match_are_not_lost(self):
+        """[T433, #1213] The season reports a round in parts, each since the last match it stopped for: with fixture 3 watched, the list before the
+        own match has 2, 3 and 4."""
+        from PySide6.QtCore import Qt
+        from goal2.ui.native_match_day import NativeMatchDay
+        self.day = NativeMatchDay(
+            self.window, self.model, toggle_fixture_watch(second_round(), 3)['state'], watch=True, watch_computer=True, show_round_results=True,
+            on_boundary=lambda day, packet: self.fail('no boundary is published before the managed match'),
+            on_failure=lambda _, message: self.failures.append(message), on_goal=lambda screen, _: screen.release_goal(),
+            on_tournament=lambda _: self.fail('Unexpected tournament request'), on_stats=lambda *_: self.fail('Unexpected statistics request'))
+        self.addCleanup(self.dispose)
+        self.until(lambda: self.day.phase == 'watching')
+        self.key(Qt.Key.Key_R)
+        self.until(lambda: self.day.phase == 'before_results', limit=600,
+                   step=lambda: type(self.window.current()).__name__ in ('BoardScreen', 'MenuScreen') and self.key(Qt.Key.Key_Return))
+        self.assertEqual([row['fixture_id'] for row in self.day.results.before['results']], [2, 3, 4])
+        self.assertEqual(self.day.results.before['match']['fixture_id'], 5)
+        self.assertEqual(self.failures, [])
+
+
+@requires.need(modules=('PySide6',), files=('GOAL.DAT',))
+class Parts(unittest.TestCase):
+    """[T433, #1213] What the day shows of a round that stopped for watched matches: every part, in its order."""
+
+    def setUp(self):
+        from types import SimpleNamespace
+        from goal2.data.goaldat import load
+        self.names = load((requires.CACHE / 'GOAL.DAT').read_bytes()).country_names
+        state = second_round()
+
+        def packet(status, *fixtures):
+            rows = tuple(dict(fixture=n, first=a, second=b, kind=1, score=(1, 0), winner_flag=0) for n, a, b in fixtures)
+            return dict(state=state, observation=dict(status=status, call_number=1, input_hash='x', played_fixtures=rows, news_pages=(f'page {len(rows)}',)))
+        self.packet = packet
+        self.pushed = []
+        self.window = SimpleNamespace(push=lambda screen: self.pushed.append(screen) or screen)
+        self.fixture = SimpleNamespace(index=5, side_a=7, side_b=5, kind=2)
+
+    def day(self, entry=None):
+        from types import SimpleNamespace
+        from goal2.ui.native_match_day import NativeMatchDay
+        day = SimpleNamespace(earlier=[self.packet('match', (2, 6, 32)), self.packet('match', (3, 4, 26), (4, 18, 5))], entry_observation=entry, results=None,
+                              native=SimpleNamespace(fixture=self.fixture), round_number=1, window=self.window, competition=None, finish_before_results=None,
+                              model=SimpleNamespace(goaldat=SimpleNamespace(country_names=self.names), state=SimpleNamespace(managed_country=7)))
+        day.earlier_rows = lambda packet: NativeMatchDay.earlier_rows(day, packet)
+        return day
+
+    def test_the_results_before_the_own_match(self):
+        from unittest.mock import patch
+        from goal2.ui.native_match_day import NativeMatchDay
+        day = self.day(self.packet('match', (1, 8, 9)))
+        with patch('goal2.ui.s14_round.RoundScreen') as screen:
+            NativeMatchDay.open_round_results(day)
+        self.assertEqual([row['fixture_id'] for row in screen.call_args.args[1]['results']], [2, 3, 4, 1])
+
+    def test_a_round_without_an_own_match(self):
+        from unittest.mock import patch
+        from goal2.ui.native_match_day import NativeMatchDay
+        day = self.day()
+        with patch('goal2.ui.s14_round.RoundScreen') as screen:
+            self.assertTrue(NativeMatchDay.open_boundary_results(day, self.packet('complete')))
+        self.assertEqual([row['fixture_id'] for row in screen.call_args.args[1]['results']], [2, 3, 4])
+
+    def test_the_news_of_every_part(self):
+        from unittest.mock import patch
+        from goal2.ui.native_match_day import NativeMatchDay
+        day = self.day(self.packet('match', (1, 8, 9)))
+        day.show_bulletins = True
+        with patch('goal2.game.bulletin_view.native_bulletins', return_value=['page']) as pages, patch('goal2.ui.s05_bulletin.BulletinScreen'):
+            NativeMatchDay.show_boundary(day, self.packet('complete'))
+        self.assertEqual([len(seen['played_fixtures']) for seen in pages.call_args.args], [1, 2, 1, 0])
+
+
 class FakeJob:
     operation = 'fixture_watch'
 

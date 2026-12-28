@@ -621,3 +621,4 @@ operational status.
 - [T430](T430.md): the web app plays the season's matches in Rust (goal2rust step 6).
 - [T431](T431.md): the web app may carry the original's screens (owner), and a browser test that took an offer for a line to play on from.
 - [T432](T432.md): the 0.3.0 notes cover the Rust engine and the review.
+- [T433](T433.md): the results and news from before a watched computer match are shown (#1213).

@@ -36,7 +36,7 @@ class WatchedGoal(unittest.TestCase):
             store_action_replay(case.win.target.root / SETTINGS, stored)
         used, case.owner = case.owner, _computer.Owner()   # `open_watched` takes the hand-off itself
         case.owner.status, case.owner.controller, case.owner.fixture = used.status, used.controller, used.fixture
-        day = SimpleNamespace(window=case.win, model=case.model, native=case.owner, take_observation=lambda: None,
+        day = SimpleNamespace(window=case.win, model=case.model, native=case.owner, take_observation=lambda: None, earlier=[],
                               unexpected_stop=lambda *a: self.fail('a computer match decides nothing'),
                               on_goal=NativeDeskScreen._goal, watched_completed=lambda s: None, fail=case.failures.append)
         for name in ('_settings_path', '_settings'):
