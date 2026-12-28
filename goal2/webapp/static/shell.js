@@ -65,8 +65,12 @@ addEventListener("keydown", event => {
 export const key = (keys, caption, words, run, more) => ({ keys: [keys].flat(), caption, words, run, ...more });
 export const enter = (words, run) => key("Enter", "Enter", words, run, { enter: true });
 
-/** Hand the worker a GOAL.DAT. The page notes whether the engine's compiled part is in use. */
-export const load = async file => { page.dataset.compiled = (await ask("load", {}, file)).compiled; };
+/** Hand the worker a GOAL.DAT. The page notes whether the engine's compiled part is in use, and which engine plays the matches. */
+export const load = async file => {
+  const loaded = await ask("load", {}, file);
+  page.dataset.compiled = loaded.compiled;
+  page.dataset.engine = loaded.engine;
+};
 
 /** A failure no screen has words for: what happened, and the way back. */
 export function broken(error) {

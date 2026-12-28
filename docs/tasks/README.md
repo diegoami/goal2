@@ -618,4 +618,5 @@ operational status.
 - [T427](T427.md): four slow test modules read the redrawn screens (found by the full suite at the 0.3.0 candidate).
 - [T428](T428.md): the table after a watched computer match is that match's own; the release workflow makes prereleases.
 - [T429](T429.md): the milestone review's four findings (#1266 to #1269).
-- [T430](T430.md): the owner's decision on the web app's screens, and the final 0.3.0 notes.
+- [T430](T430.md): the web app plays the season's matches in Rust (goal2rust step 6).
+- [T431](T431.md): the web app may carry the original's screens (owner), and a browser test that took an offer for a line to play on from.

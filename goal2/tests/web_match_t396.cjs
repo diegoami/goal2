@@ -12,7 +12,7 @@ const [url, save, pictures] = process.argv.slice(2);
   /** Until `wanted` is the screen; the stops on the way are played on. */
   const until = async (wanted, more = () => false) => {
     for (const end = Date.now() + 120000; Date.now() < end; await page.waitForTimeout(40)) {
-      // [T430] the screen and its line in one look: an offer that came between two looks was taken for a line to play on from
+      // [T431] the screen and its line in one look: an offer that came between two looks was taken for a line to play on from
       const [now, over] = await page.evaluate(() => [document.getElementById("page").dataset.screen, document.querySelector("section.over")?.textContent ?? null]);
       if (now === wanted || more(over ?? "")) return;
       if (now === "choose" || over !== null && now === "pitch") await press("Enter");

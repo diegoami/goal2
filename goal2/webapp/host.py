@@ -10,6 +10,8 @@ import datetime
 import json
 from pathlib import Path
 
+from goal2.game import rust_match
+
 SHIRTS = 0x9D80         # [confirmed: F008/F002, original 1771:157D; T200] three colours a country, as goal2/ui/kits.py's TABLE
 
 
@@ -36,6 +38,20 @@ def team_page(image, country, opponent):
             "tactics": [{name: row[name] for name in ("element", "name", "word")} for row in views.team_tactics(image, country)["rows"]]}
 
 
+def rust_engine():
+    """[designed: owner, 2026-12-28, step 6] Play the season's matches in Rust when the page loaded the engine and goal2's engine files are
+    the ones it was proven against (goal2/game/rust_match.py). Returns which engine plays."""
+    try:
+        from js import goal2Kit
+        from pyodide.ffi import to_js
+    except ImportError:
+        return "python"                  # outside the browser, or the page has no Rust engine
+    if not goal2Kit:
+        return "python"
+    record = json.loads((Path(__file__).parent / "engine" / "rust.json").read_text(encoding="utf8"))
+    return "rust" if rust_match.install(rust_match.BrowserBackend(goal2Kit, to_js), record["engine"]) else "python"
+
+
 class Host:
     REQUESTS = ("load", "opening", "browse", "card", "start", "desk", "squad", "position", "own_tactic", "pick", "move", "fill", "assistant",
                 "team", "team_tactic", "fixtures", "watch", "friendly", "opponents", "opponent", "save", "not_kept", "open", "close",
@@ -50,6 +66,7 @@ class Host:
         self.worlds = {}
         self.day = None                 # the round being played (match.py)
         self.assisted = None            # the campaign and the revision the assistant left, for a second request on the same page (T183l)
+        self.engine = rust_engine()     # which engine plays the matches
 
     def request(self, name, text="{}"):
         """The page's entry: a request's name and its arguments as JSON; the answer, or {"error": why}, as JSON."""
@@ -76,7 +93,7 @@ class Host:
         self.goal_dat, self.tables = data, engine_tables.load()
         self.leave()
         self.worlds, self.career = {}, None
-        return {"ok": True, "compiled": _compiled.native is not None}
+        return {"ok": True, "compiled": _compiled.native is not None, "engine": self.engine}
 
     @staticmethod
     def _start_year(year):

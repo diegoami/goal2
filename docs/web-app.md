@@ -80,6 +80,21 @@ tactics (S10), the fixture list (S11), saving (S21) and *play next game* (below)
 [designed: owner, 2026-12-26; T411] The title page, the import page and the desk link to the repository's newest release. The link opens in a page of its own; the
 page asks GitHub nothing by itself.
 
+## The match engine in Rust
+[designed: owner, 2026-12-28; T430] The season's matches run in Rust, the engine of diegoami/goal2rust compiled to WebAssembly
+(`goal2/webapp/engine/goal2_kit.wasm`, 6 MB, 1.3 MB compressed). The season code, the screens and every result are unchanged: the season builds
+its match as before, `goal2/game/rust_match.py` plays it in Rust, and the memory, the registers and the result go back into the Python match
+before the season resumes. [confirmed: goal2rust T83] Through `SeasonWorker` over both of its saved seasons, every reply, sample, preview and
+season state equals the Python engine's. One field differs on purpose: a result's record of the engine's parts (`ports`) names `goal2rust`.
+
+It plays only while every file of `goal2/engine/original_match` is one of those listed in `goal2/webapp/engine/rust.json`; after a re-vendor,
+or when the module does not load, matches run in Python as before. To turn it on again, goal2rust proves the new files and its
+`tools/build_goal2_kit.py` writes the module and the record into a goal2 checkout (the same source and toolchain give the same bytes).
+
+[measured: T430, `measurements/T430/`] One round of a new career in headless Chromium, the own match from kick-off to its end with every sample:
+**20.6 s in Rust, 138.3 s in Python**, every reply equal. A watched match is no longer held back by the engine: the page's speed setting is what
+paces it.
+
 ## The match day
 [designed: T396] *Play next game* plays the round with the desktop's own parts: `NativeSeasonOwner`, `PrematchController`, `NativeMatchDriver` and
 `SeasonPublication` run unchanged in the worker, and `match.py`'s `LocalEngine` answers them in the place of the desktop's PyPy process. [measured:
