@@ -40,8 +40,7 @@ class MatchSounds:
         self._folder = None
         self._effects = {}
         self._pending_cue = None
-        self._holder = 0
-        self._ball = None
+        self._feet = 0                          # the pitch slot of the player whose feet the ball was last at
 
     def toggle(self):
         self.muted = not self.muted
@@ -51,15 +50,23 @@ class MatchSounds:
         return self.muted
 
     def frame(self, frame):
-        """Use accepted paint only. A visible ball leaving a player's possession can make a kick cue."""
+        """Use accepted paint only. [T434, #1215; measured: T398, a first match of Chile, 2,501 samples] In play the sample's holder is never nobody, so
+        the kick is the visible ball two cells or more away from the player who had it at his feet; goal2/webapp/static/sound.js has the same rule."""
+        x, y, hidden = frame['ball']
         holder = frame.get('officials', {}).get('holder', 0)
-        ball = frame['ball']
-        if 1 <= self._holder <= 22 and not 1 <= holder <= 22 and not ball[2] and self._ball != ball[:2]:
+
+        def away(slot):
+            return max(abs(frame['players'][slot - 1][4] - x), abs(frame['players'][slot - 1][5] - y))
+        if self._feet and not hidden and away(self._feet) > 1:
+            self._feet = 0
             self._play('kick')
-        self._holder, self._ball = holder, ball[:2]
+        if hidden:
+            self._feet = 0
+        elif 1 <= holder <= 22 and away(holder) <= 1:
+            self._feet = holder
 
     def whistle(self):
-        self._holder = 0
+        self._feet = 0
         self._play('whistle')
 
     def _play(self, cue):
@@ -104,7 +111,7 @@ class MatchSounds:
 
     def stop(self):
         self._pending_cue = None
-        self._holder, self._ball = 0, None
+        self._feet = 0
         for effect in self._effects.values():
             effect.stop()
 
