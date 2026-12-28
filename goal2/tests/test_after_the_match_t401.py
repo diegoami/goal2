@@ -140,6 +140,25 @@ class Screens(unittest.TestCase):
         self.assertEqual(len(gone), 5)
         self.assertEqual(type(self.window.current()).__name__, 'HelpScreen')
 
+    def test_the_page_before_a_round_is_the_originals_wait(self):
+        """[T436, #673; confirmed: t156-002-hang-on-a-tick.png] The corner and *HANG ON A TICK*; a round that cannot go on says why, whole."""
+        from PySide6.QtCore import Qt
+        from goal2.desktop import fixed_page
+        from goal2.ui.corner_block import CornerBlock
+        from goal2.ui.native_match_day import NativeMatchOpening
+        closed = []
+        screen = self.window.push(NativeMatchOpening(SimpleNamespace(window=self.window, close=lambda: closed.append(True))))
+        self.app.processEvents()
+        corner = screen.findChild(CornerBlock)
+        self.assertEqual((corner.mapTo(screen, corner.rect().topLeft()).x(), screen.head.text()), (0, 'HANG ON A TICK'))
+        why = 'ValueError: ' + 'the round differs from its saved boundary, ' * 4 + 'so it stops here.'
+        screen.failed(why)
+        self.app.processEvents()
+        self.assertEqual((screen.head.text(), screen.detail.text(), fixed_page.problems(self.window)), ('', why, []))
+        self.key(Qt.Key.Key_Escape)
+        self.assertEqual(closed, [True])
+        self.assertIsNot(self.window.current(), screen)
+
     def test_only_a_match_with_a_table_is_followed_by_it(self):
         from goal2.ui import native_match_day
         for kind, tables in ((1, 0), (3, 1), (10, 1)):

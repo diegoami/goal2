@@ -7,24 +7,24 @@ from PySide6.QtCore import QObject, QTimer
 from goal2.game.native_season import NativeSeasonOwner
 from goal2.game.season import SeasonSession, canonical_hash
 from goal2.game.season_publication import SeasonCampaign, SeasonPublication
-from goal2.ui.cells import Cells
 from goal2.ui.held_prematch import HeldPrematchFlow
 from goal2.ui.match_day import MatchDay, action_replay_setting
+from goal2.ui.native_full_time import HangOn
 from goal2.ui.native_pitch import NativePitchScreen
-from goal2.ui.screen import Screen
 
 
-class NativeMatchOpening(Screen):
-    GRID = True
-    title = 'Native match'
+class NativeMatchOpening(HangOn):
+    """The page under the round's own pages, seen until its first one is ready. [T436, #673]"""
     escape_text = 'Cancel'
+    waits_for = 'The round begins.'
 
     def __init__(self, day):
         super().__init__(day.window)
         self.closing = day.close
-        body = Cells(90, 25, 'nativeMatchOpening')
-        self.body_layout.addWidget(body, 1)
-        self.status = body.text('Opening the native match…', 'h1', 0, 0, 90)
+
+    def failed(self, message):
+        self.head.setText('')
+        self.detail.setText(message)
 
     def escape(self):
         self.closing()
@@ -401,7 +401,7 @@ class NativeMatchDay(QObject):
             return
         self.close()
         self.phase = 'failed'
-        self.opening.status.setText(message or 'The native match could not continue.')
+        self.opening.failed(message or 'The round could not continue.')
         self.on_failure(self, message)
 
     def close(self, *_):
