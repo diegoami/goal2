@@ -58,6 +58,9 @@ versions in `build.json`, then goal2-archaeology's `tools/build_fast_engine.py -
 engine, never loads it.
 
 ## The page, and how to try it
+[designed: owner, 2026-12-28, T438] While the page loads, a line under the original's "loading the game" names the step (Python and the game, unpacking, starting)
+and counts the seconds: a first visit downloads about 10 MB, and a still screen looked broken.
+
 [designed: T393] `goal2/webapp`: `static/` is the page (`grid.js` the 90 x 28 grid's parts, `shell.js` the requests, the keys and the store, `app.js` the screens up to the
 desk, `career.js` those of an open career, `match.js` those of a match day with `pitch.js`'s field, `team.js` the squad's and the tactics' for both, `goals.js` the replays and the saved goals, `sound.js` the match's sounds, `parts.js` what they share, `worker.js` the Web
 Worker that holds Python) and `host.py`, with `match.py` for the match day, answers the page's requests in the worker, from the readers the desktop's screens use. No career rule is
