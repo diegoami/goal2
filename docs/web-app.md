@@ -85,6 +85,7 @@ page asks GitHub nothing by itself.
 `SeasonPublication` run unchanged in the worker, and `match.py`'s `LocalEngine` answers them in the place of the desktop's PyPy process. [measured:
 `goal2/tests/test_webapp_t396.py`] Two rounds give the same answers, samples and careers as over that process, and a round gives the career that the
 desktop's window leaves.
+- **The original's screens** [designed: owner, 2026-12-28, #1260; CLAUDE.md rule 14]: the build may carry `panels.json`, unpacked from the vendored `ds.hex`.
 - **The way**: the round's results so far (S14), the match menu (S15), the captain (S16), the pitch (S17), the board and the menu at half time (S20, S15),
   the board at the end, the round's results and the news, the desk. A round is published at its end; a page closed before that loses the round.
 - **The pitch**: the page asks for four samples at a time, keeps 0.4 s of them in stock and draws the marks between two samples, so the picture moves
