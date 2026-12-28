@@ -93,9 +93,9 @@ desktop's window leaves.
 - **Keys**: ←→ speed, ↑↓ display, R the quick result, Space the commentary, Enter a request for a substitution, Esc the bench. A set-piece taker, the
   order of a shoot-out and a substitution offer are asked as on the desktop.
 - **The team** [designed: T397]: at the menu before the match the squad (S08, S09) and the team's tactics (S10) are the desk's screens over the match that waits, so swaps, the
-  pool, positions, a player's tactics and the man he marks can still change; the assistant and the empty extra places are the desk's. [confirmed: goal2-archaeology #754,
-  0791:8062] At half time and at an offered stop the bench has substitutions, positions, a player's tactics and marks; at a pause his tactics, his mark and the request; the team's
-  tactics are in the menu at every stop. Each change goes to the engine at once, and its refusal is said. The career has them when the round is published.
+  pool, positions, a player's tactics and the man he marks can still change; the assistant and the empty extra places are the desk's. [confirmed: goal2-archaeology #754, #763;
+  opengoal2 98663526, 0791:E44F] At half time and at an offered stop the bench has substitutions, positions, a player's tactics and marks; at a pause all of these but the
+  substitutions, and the request for one; the team's tactics are in the menu at every stop. Each change goes to the engine at once, and its refusal is said. The career has them when the round is published.
 - **Goals** [designed: T398; confirmed: T156-R1 steps 175-178, 0791:0C65]: after a goal the match waits for *action replay?* and, after Y, *save this goal?*. The replay is the
   last 600 samples shown at most, drawn again by the page; the engine plays nothing twice. **Ins** at a match menu turns the questions off and on. A saved goal is the desktop's
   `.g2goal` file, written and checked by `goal2/ui/replays.py` and kept in IndexedDB; **F3** on the desk lists, plays, exports and removes them.

@@ -389,6 +389,7 @@ def statistics(quick=False, motm=False, half=False, keys=True):
 # -- S15, the menu of a match ---------------------------------------------------------------------------------------------------
 # [confirmed: 0791:A75D `draw_match_lineups`, 0791:ED8A `in_match_menu`, `line_up_column`, `line_up_player_column`, `menu_item_row`; t156-042-match-menu.png] The elevens keep
 # the page's edges, the choices its middle. The home side first.
+MENU_NAME_COLS = 12          # [confirmed: 1771:2E93 `player_name`, a string of 12] the frame's rule stands behind the twelfth cell (#1266)
 MENU_NAMES, MENU_FORMATIONS, MENU_ELEVENS, MENU_CODE = (7, (10, 65)), (10, (11, 84)), (12, (2, 75)), 13     # the row, the first cell; a formation's last cell
 MENU_LOCATION, MENU_REPLAYS = (6, 42), (24, 65)
 MENU_TACTICS, MENU_PLAYERS = ((9, 26, 16), (9, 48, 16)), ((11, 29, 11), (11, 50, 11))                    # the boxes: the row of the top, the first cell, the cells

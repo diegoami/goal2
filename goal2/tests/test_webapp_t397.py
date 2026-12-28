@@ -149,12 +149,11 @@ class Changes(unittest.TestCase):
                 self.assertEqual(sum(a != b for a, b in zip(*words)), 1)
                 moved = stop["players"][5]["player"]
                 positions = [by_player(answers[name])[moved]["position"] for name in ("team", "position", "club")]
-                # [T405, #1223; confirmed: goal2-archaeology T152] the engine takes a position at a pause too, as the original does; the page
-                # offers its keys there once `positions` says so
+                # [T405, #1223, #1269; confirmed: goal2-archaeology T152] a position at a pause too, as the original does
                 self.assertNotEqual(positions[0], positions[1])
                 self.assertEqual(positions[2], by_player(stop)[moved]["club_position"])
                 self.assertEqual(by_player(answers["back"])[moved]["position"], positions[0])
-        self.assertEqual([self.seen["stops"][context]["positions"] for context in ("pause", "half_time")], [False, True])
+        self.assertEqual([self.seen["stops"][context]["positions"] for context in ("pause", "half_time")], [True, True])        # [#1269]
 
 
 @requires.need(slow=True, files=("GOAL.DAT", "web/pyodide-314.0.8.tgz"))
@@ -192,7 +191,8 @@ class Browser(unittest.TestCase):
 
     def test_at_a_pause_and_at_half_time(self):
         seen = self.seen
-        self.assertNotIn("next position", seen["pause keys"])
+        self.assertIn("next position", seen["pause keys"])
+        self.assertNotEqual(*seen["pause position"])
         self.assertIn("his tactics", seen["pause keys"])
         self.assertNotEqual(*seen["pause tactic"])
         self.assertNotEqual(*seen["half position"])
