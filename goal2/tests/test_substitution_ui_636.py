@@ -103,7 +103,12 @@ class TimedOpportunity(unittest.TestCase):
     def show(self, keeper=False):
         data=dict(keeper_unavailable=keeper,timeout_polls=1000 if keeper else 400,poll_ms=10)
         self.responses=[]
+        # [measured: T440, the owner's PC, 2026-12-29] a computer that is busy for longer than the blink showed the other colour; the test blinks by itself
+        blink=self.pitch.stop_box.blink_timer
+        self.assertEqual(blink.interval(),250)
+        blink.setInterval(3_600_000)
         self.pitch.stop_box.show_opportunity(data,self.responses.append)
+        self.assertTrue(blink.isActive())
         self.app.processEvents()
 
     def test_timer_metadata_blink_colours_and_exactly_once_timeout(self):
