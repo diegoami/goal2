@@ -166,7 +166,9 @@ def main(argv=None) -> int:
     shutil.copy2(HERE / "smoke_window.py", window)
     windows = {"new_window": dict(launched, QT_QPA_PLATFORM="offscreen")}
     if args.rust_harness is not None:
-        windows["new_window_rust"] = dict(windows["new_window"], GOAL2_RUST_LIBRARY=str(library))
+        checks["default_rust"] = {"pass": launched.get("GOAL2_RUST_LIBRARY") == str(library)}
+        windows["new_window_rust"] = windows["new_window"]
+        windows["new_window"] = dict(windows["new_window"], GOAL2_RUST_LIBRARY="")
     for name, window_env in windows.items():
         shown = work / f"{name}.json"
         try:

@@ -9,6 +9,7 @@ The folder it sits in is the build's root (`python/`, `pypy/`, `goal2.cmd`, this
 The environment it sets is inherited by every worker:
 - GOAL2_ENGINE_PYTHON: the bundled `pypy\\pypyw.exe`, PyPy's windowless build (T340; goal2/game/engine_python.py takes it
   as given).
+- GOAL2_RUST_LIBRARY: the bundled DLL when present and no override is set. The PyPy worker verifies its build record.
 - PYTHONSAFEPATH=1: a worker starts with `-m` in the CPython's site-packages (goal2/game/watched_jobs.py's cwd), which
   `-m` would put first on PyPy's sys.path; without it PyPy would import goal2 from the UI's site-packages instead of
   its own copy [designed: T147, hazard "PyPy picking up the UI's site-packages"]. The embeddable CPython ignores it
@@ -37,6 +38,9 @@ def environment(root, env) -> dict:
     """`env` as the launcher leaves it for a build rooted at `root`."""
     out = {k: v for k, v in env.items() if k.upper() not in DROPPED}
     out["GOAL2_ENGINE_PYTHON"] = str(Path(root).joinpath(*ENGINE))
+    library = Path(root) / "rust" / "goal2_kit.dll"
+    if library.is_file() and not any(key.upper() == "GOAL2_RUST_LIBRARY" for key in out):
+        out["GOAL2_RUST_LIBRARY"] = str(library)
     out["PYTHONSAFEPATH"] = "1"
     out["PYTHONNOUSERSITE"] = "1"
     return out

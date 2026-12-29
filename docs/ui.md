@@ -25,9 +25,10 @@ round (the route's quick friendly), S21's save box, quit question and save quest
 (S02's standalone friendly with its country chosen, S08's pool search, the desk's manager's name line), and T181's
 goal questions/replay/name box, summary question/name box and F3/F4 lists, when it finds GOAL.DAT in the data root's `data` or in a checkout's `.cache/` (T333: a native journey; the match day's pictures are no longer in it).
 
-## Optional Rust match engine
+## Rust match engine
 
-[designed: desktop opt-in, goal2rust T83] With a sibling `goal2rust` checkout and Cargo on PATH, build the shared library for
+[designed: #1290, goal2rust T83] The Windows package selects the bundled Rust library by default. Use `goal2.cmd --pypy-engine`
+to force PyPy for a run. From a source checkout with a sibling `goal2rust` checkout and Cargo on PATH, build the shared library for
 the current platform, then pass the printed path to the desktop launcher:
 
 ```sh

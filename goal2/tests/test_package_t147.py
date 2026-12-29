@@ -264,6 +264,19 @@ class Originals(unittest.TestCase):
 
 
 class Launcher(unittest.TestCase):
+    def test_prefers_the_bundled_rust_kit_and_respects_overrides(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.assertNotIn("GOAL2_RUST_LIBRARY", goal2_launch.environment(root, {}))
+            library = root / "rust" / "goal2_kit.dll"
+            library.parent.mkdir()
+            library.touch()
+            self.assertEqual(goal2_launch.environment(root, {})["GOAL2_RUST_LIBRARY"], str(library))
+            self.assertEqual(goal2_launch.environment(root, {"GOAL2_RUST_LIBRARY": ""})["GOAL2_RUST_LIBRARY"], "")
+            self.assertEqual(goal2_launch.environment(root, {"goal2_rust_library": "other.dll"}),
+                             {"goal2_rust_library": "other.dll", "GOAL2_ENGINE_PYTHON": str(root / "pypy" / "pypyw.exe"),
+                              "PYTHONSAFEPATH": "1", "PYTHONNOUSERSITE": "1"})
+
     def test_it_gives_the_workers_the_bundled_pypy_and_passes_its_arguments_through(self):
         root = Path(tempfile.gettempdir()) / "goal2 portable ä"
         seen = {}
