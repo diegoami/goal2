@@ -88,6 +88,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser()
     for name in ("--zip", "--at", "--cache", "--source", "--reference-python", "--reference-engine", "--out"):
         p.add_argument(name, type=Path, required=True)
+    p.add_argument("--rust-harness", type=Path, help="directory with the pinned goal2rust career parity harness")
     args = p.parse_args(argv)
     at = args.at.resolve()
     with zipfile.ZipFile(args.zip) as zf:
@@ -123,6 +124,19 @@ def main(argv=None) -> int:
                       "answers": r.stdout.strip(), "goal2": str(goal2_at), "pyside6_import_exit": q.returncode,
                       "stderr": (r.stderr + g.stderr)[-2000:]}
 
+    if args.rust_harness is not None:
+        library = root / "rust" / "goal2_kit.dll"
+        script = work / "smoke_rust_round.py"
+        shutil.copy2(HERE / script.name, script)
+        career = args.cache.resolve() / "e0afff6751747233-e006-1000-r0001.sav"
+        receipt = work / "rust-round.json"
+        compare, seconds = run([str(pypy), str(script), "--library", str(library),
+                                "--harness", str(args.rust_harness.resolve()), "--save", str(career),
+                                "--out", str(receipt)], cwd=work, env=dict(launched, PYTHONHASHSEED="0"), timeout=1800)
+        passed = compare.returncode == 0 and receipt.is_file()
+        checks["rust_career_round"] = {"pass": passed, "s": seconds, "stderr": compare.stderr[-3000:],
+                                       "comparison": json.loads(receipt.read_text()) if passed else None}
+
     # 2b. [designed: T340, #1104] the title tune's audio output imports from the package: PySide6.QtMultimedia is only in the
     # Addons wheel, which the trim keeps for it; a trim that lost it would silence the tune and no other check would see
     m, _ = run([str(root / "python" / "python.exe"), "-c",
@@ -150,17 +164,21 @@ def main(argv=None) -> int:
     # 4. the player's path (T169): the new window, S01's import of GOAL.DAT, a native new career, its first round
     window = work / "smoke_window.py"        # a copy, as smoke_match.py's
     shutil.copy2(HERE / "smoke_window.py", window)
-    shown = work / "window.json"
-    try:
-        r, s = run([str(root / "python" / "python.exe"), str(window), "--cache", str(args.cache.resolve()),
-                    "--at", str(work / "window"), "--out", str(shown), "--expect-root", str(root)],
-                   cwd=work, env=dict(launched, QT_QPA_PLATFORM="offscreen"), timeout=2400)
-        exit_, stderr = r.returncode, r.stderr[-3000:]
-    except subprocess.TimeoutExpired as exc:
-        exit_, s, stderr = "timeout", exc.timeout, str(exc.stderr or "")[-3000:]
-    w = json.loads(shown.read_text()) if shown.is_file() else None
-    checks["new_window"] = {"pass": exit_ == 0 and bool(w and w.get("pass")), "exit": exit_, "s": s,
-                            "seen": w, "stderr": stderr}
+    windows = {"new_window": dict(launched, QT_QPA_PLATFORM="offscreen")}
+    if args.rust_harness is not None:
+        windows["new_window_rust"] = dict(windows["new_window"], GOAL2_RUST_LIBRARY=str(library))
+    for name, window_env in windows.items():
+        shown = work / f"{name}.json"
+        try:
+            r, s = run([str(root / "python" / "python.exe"), str(window), "--cache", str(args.cache.resolve()),
+                        "--at", str(work / name), "--out", str(shown), "--expect-root", str(root)],
+                       cwd=work, env=window_env, timeout=2400)
+            exit_, stderr = r.returncode, r.stderr[-3000:]
+        except subprocess.TimeoutExpired as exc:
+            exit_, s, stderr = "timeout", exc.timeout, str(exc.stderr or "")[-3000:]
+        w = json.loads(shown.read_text()) if shown.is_file() else None
+        checks[name] = {"pass": exit_ == 0 and bool(w and w.get("pass")), "exit": exit_, "s": s,
+                        "seen": w, "stderr": stderr}
 
     result["development"] = (root / "goal2-desktop.cmd").is_file()
     if result["development"]:

@@ -25,9 +25,14 @@ the run's commit, after `check-zip` again; it refuses any other run and an exist
 | `pypy/Lib/site-packages/goal2/` | goal2 from the same wheel, nothing else | the workers import only goal2's pure-Python modules; PyPy never sees the UI's packages |
 | `pypy/vcruntime140*.dll` | copied from the CPython | [derived: T147, the pinned archive's file list and `pypy.exe`'s import table] `pypy.exe` (and `pypyw.exe`, which the workers run under) imports `VCRUNTIME140.dll` but PyPy does not ship it; without it a machine without the Visual C++ runtime cannot start a match |
 | `goal2.cmd`, `goal2_launch.py` | the launcher: the new window, `goal2.ui` (GOAL.DAT alone) | below |
+| `rust/goal2_kit.dll`, `rust/goal2_kit.json` | optional native match engine and its build record | Windows Package workflow |
 | `goal2-desktop.cmd` | a development build's only (`--development`): the superseded desktop's launcher | below |
 | `README.txt` | the player's README (`tools/portable/README.txt`, with Windows line ends): what goal2 is, the files needed and where they come from, how to start, where saves live, v0.1's limits | [designed: T225] |
-| `portable-files.json` | every file of the folder and its source (`cpython`, `pypy`, `wheels`, `goal2`, `launcher`, `readme`), and the build's kind, `release` or `development` | the original-file and launcher checks |
+| `portable-files.json` | every file of the folder and its source (`cpython`, `pypy`, `wheels`, `goal2`, `goal2rust`, `launcher`, `readme`), and the build's kind, `release` or `development` | the original-file and launcher checks |
+
+With the DLL bundled, run `goal2.cmd --rust-engine rust\goal2_kit.dll` from the extracted folder to opt in.
+PyPy remains the default. The Package smoke checks compare a career round from the same authorized save with both engines,
+using the bundled PyPy worker and the extracted DLL.
 
 pip's console-script launchers (`Scripts/`, `bin/` under each site-packages) are left out: they are bound to the
 building interpreter's path, and the launcher is `goal2.cmd`.

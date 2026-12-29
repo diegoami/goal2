@@ -258,6 +258,8 @@ def run_window(data_root=None) -> int:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m goal2.ui", description="goal2's new window (docs/ui.md)")
     parser.add_argument("--data-root", type=Path, help="the per-user goal2 folder (default: the user's)")
+    parser.add_argument("--rust-engine", type=Path, metavar="LIBRARY",
+                        help="opt in to the native Rust season match engine (PyPy fallback)")
     parser.add_argument("--screenshot", type=Path, metavar="DIR", help="write PNGs of the screens and exit")
     parser.add_argument("--import", dest="folder", type=Path, metavar="FOLDER",
                         help="import the data files in FOLDER (GOAL.HLP too, when it is there), then start")
@@ -268,6 +270,10 @@ def main(argv=None) -> int:
         return 0
     if args.folder is not None and import_data(args.folder, args.data_root):
         return 1
+    if args.rust_engine is not None:
+        import os
+        from goal2.game.rust_match import DESKTOP_LIBRARY_ENV
+        os.environ[DESKTOP_LIBRARY_ENV] = str(args.rust_engine.resolve())
     return run_window(args.data_root)
 
 

@@ -24,6 +24,7 @@ ENGINE = Path(__file__).resolve().parents[1] / "engine" / "original_match"
 OK, END, ERROR = 0, 1, 2
 ENGINE_RECORD = {"names": ["goal2rust"], "calls": {}}
 _installed = None                       # (backend, the engine files it was proven against), or None: the Python engine
+DESKTOP_LIBRARY_ENV = "GOAL2_RUST_LIBRARY"
 
 
 def proven(record, folder=ENGINE):
@@ -47,6 +48,20 @@ def uninstall():
     _installed = None
 
 
+def install_desktop(path):
+    """[designed: desktop opt-in] Load the native kit and the build record beside it in the PyPy worker."""
+    uninstall()
+    library = Path(path).resolve()
+    record = json.loads(library.with_suffix(".json").read_text(encoding="utf-8"))
+    if hashlib.sha256(library.read_bytes()).hexdigest() != record["sha256"]:
+        raise ValueError("the Rust library differs from its build record")
+    engine = record["engine"]
+    if not isinstance(engine, dict) or not proven(engine):
+        raise ValueError("the Rust library was proven against a different match engine")
+    if not install(CtypesBackend(library), engine):
+        raise ValueError("the match engine changed while loading the Rust library")
+
+
 def wrap(match, continuation):
     """The season's pending match: Rust's face on it when a Rust engine is installed, else the Python match itself (or no match)."""
     if match is None or _installed is None:
@@ -57,6 +72,12 @@ def wrap(match, continuation):
 def resumable(match):
     """What `route.resume_round` takes: the Python match, with a Rust match's outcome copied into it."""
     return match.completed() if isinstance(match, RustMatch) else match
+
+
+def discard(match):
+    """Release an abandoned native session on the worker thread that opened it."""
+    if isinstance(match, RustMatch):
+        match.close()
 
 
 class Memory:
@@ -183,13 +204,17 @@ class RustMatch:
             base.st["over"] = True
             base.result = lambda: result
             self._outcome = result
+            self.close()
+        return self.base
+
+    def close(self):
+        if self.handle is not None:
             self.backend.close(self.handle)
             self.handle = None
-        return self.base
 
 
 class CtypesBackend:
-    """The Rust engine as a shared library (goal2rust crates/goal2-kit), for tests outside the browser."""
+    """The Rust engine as a shared library (goal2rust crates/goal2-kit)."""
 
     def __init__(self, path):
         lib = ctypes.CDLL(str(path))

@@ -187,11 +187,19 @@ def check_folder(folder: Path) -> dict:
 
 
 def build(out: Path, wheel: Path, downloads: Path, manifest_path: Path = MANIFEST, run=subprocess.run,
-          python: str = sys.executable, name: str | None = None, development: bool = False) -> tuple[Path, Path, dict]:
+          python: str = sys.executable, name: str | None = None, development: bool = False,
+          rust_kit: Path | None = None) -> tuple[Path, Path, dict]:
     """Lay out the folder from the manifest's downloads and `wheel`, check it, zip it: (folder, zip, stats). The
     release build (the default) has goal2.cmd only; a `development` one also goal2-desktop.cmd."""
     started = time.monotonic()
     manifest = json.loads(manifest_path.read_text())
+    if rust_kit is not None:
+        try:
+            rust_record = json.loads(rust_kit.with_suffix(".json").read_text(encoding="utf-8"))
+            if rust_kit.name != "goal2_kit.dll" or sha256(rust_kit) != rust_record["sha256"]:
+                raise ValueError("the Windows DLL differs from its build record")
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            raise BuildError(f"invalid Rust kit: {exc}") from exc
     name = name or f"goal2-{version()}-win64"
     folder = out / name
     if folder.exists():
@@ -245,6 +253,11 @@ def build(out: Path, wheel: Path, downloads: Path, manifest_path: Path = MANIFES
             text = text.replace("\r\n", "\n").replace("\n", "\r\n")
         step("readme" if launcher == README else "launcher",
              lambda t=text, n=launcher: (folder / n).write_bytes(t.encode("utf-8")))
+    if rust_kit is not None:
+        rust_folder = folder / "rust"
+        rust_folder.mkdir()
+        for artifact in (rust_kit, rust_kit.with_suffix(".json")):
+            step("goal2rust", lambda artifact=artifact: shutil.copy2(artifact, rust_folder))
     record = {"name": name, "build": "development" if development else "release",
               "cpython": manifest["cpython"], "pypy": manifest["pypy"],
               "requirements": requirements_hashed(requirements)
@@ -329,6 +342,7 @@ def main(argv=None) -> int:
     b.add_argument("--downloads", type=Path, default=ROOT / ".cache" / "portable-downloads")
     b.add_argument("--out", type=Path, default=ROOT / "dist")
     b.add_argument("--stats", type=Path)
+    b.add_argument("--rust-kit", type=Path, help="include goal2_kit.dll and its adjacent JSON build record")
     b.add_argument("--development", action="store_true", help="also goal2-desktop.cmd (the superseded window, not for players)")
     c = sub.add_parser("check-zip")
     c.add_argument("zip", type=Path)
@@ -337,7 +351,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "build":
-            folder, archive, stats = build(args.out, args.wheel, args.downloads, development=args.development)
+            folder, archive, stats = build(args.out, args.wheel, args.downloads, development=args.development,
+                                           rust_kit=args.rust_kit)
             print(f"built {folder} and {archive} ({stats['zip_bytes']} bytes, {stats['build_s']} s)", flush=True)
             if args.stats:
                 args.stats.write_text(json.dumps(stats, indent=1) + "\n")
