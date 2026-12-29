@@ -15,10 +15,10 @@ def minutes_left(phase, minute=None):
     [confirmed: t156-119-halftime-board.png, t156-270-quick-halftime.png, m244-extra-time-halftime.png, m244-extra-time-menu.png, t156-192-fulltime-board.png;
     opengoal2 98663526, `first_half` 0791:998C, `play_first_extra_time_half` 0791:9B0C] In play it runs down from 91, in extra time from 31;
     None where no minute is known."""
-    if phase in ("extra", "full"):
+    if phase == "full":
         return 0
-    if phase == "half":
-        return 15 if (minute or 0) > 90 else 45
+    if phase in ("half", "extra"):                              # both stops of extra time are "extra" to the apps (T439, #1286): at 90 and at 105
+        return 15 if (minute or 0) >= 100 else 45 if phase == "half" else 0
     return None if minute is None else max(0, (121 if minute > 90 else 91) - minute)
 
 
@@ -37,9 +37,10 @@ def recent_lines(events):
 
 
 def clock(controller, phase):
-    """[T435, #1273] The minutes left at a stop of a watched match: the shown sample's, but after R no sample is drawn any more and its number is old."""
+    """[T435, #1273] The minutes left at a stop of a watched match: the shown sample's, but after R no sample is drawn any more and its number is old, and at
+    the end of a half the last sample still has a minute to go: 46 where the original's board has 45 (T439, #1283)."""
     frame, events = getattr(controller.display, "frame", None) or {}, controller.shown()
-    if "remaining" in frame and not controller.quick:
+    if "remaining" in frame and not controller.quick and phase not in ("half", "extra", "full"):
         return frame["remaining"]
     return minutes_left(phase, events[-1]["minute"] if events else None)
 

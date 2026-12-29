@@ -627,3 +627,4 @@ operational status.
 - [T436](T436.md): the page before a round has the corner and the original's words (#673).
 - [T437](T437.md): the window opens inside the screen, so a match's questions are seen (#1274).
 - [T438](T438.md): the web app's loading screen shows its progress.
+- [T439](T439.md): the clock at the end of a half: 45 without R too, and 15 at extra time's half time (#1283, #1286).
