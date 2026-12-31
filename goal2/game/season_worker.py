@@ -63,8 +63,9 @@ def validate_request(header):
 
 
 class SeasonWorker:
-    def __init__(self):
+    def __init__(self, *, prematch_factory=PrematchSeam):
         self.session = None
+        self._prematch_factory = prematch_factory
         self._reset_match()
         self._decision_number = 0
         self._assistant_instance = token_hex(16)
@@ -194,7 +195,7 @@ class SeasonWorker:
                     # out of the made pool since the campaign state: the engine plays those that are still in it
                     pool, core = set(match._pool()), set(match._squad(match.opts['managed']))
                     extras = [word for word in extras if word in pool and word not in core] or None
-                self.seam = PrematchSeam(match, captain=header.get('captain'),
+                self.seam = self._prematch_factory(match, captain=header.get('captain'),
                                          substitutions=header.get('substitutions'),frames=header.get('frames',False),
                                          post_match_review=header.get('post_match_review',False),
                                          extra_players=extras)

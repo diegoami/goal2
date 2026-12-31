@@ -29,7 +29,7 @@ class PrematchSeam:
     """The window's pre-kick-off sequence on one held pending route Match."""
 
     def __init__(self, match, captain=None, substitutions=None, *, frames=False, post_match_review=False,
-                 extra_players=None):
+                 extra_players=None, debug_run_id=None):
         # [T170i scope 1] Configure exactly once, before any event runs; the flags are the
         # seam's fixed inputs, the captain/budget the window's S16/fixture choices.
         if type(frames) is not bool:raise ValueError('frames must be boolean')
@@ -44,6 +44,9 @@ class PrematchSeam:
             # [designed: T335] the selected extras of a 22-place squad: the engine lists them on the bench
             # (`national_squad`, goal2/engine/original_match/match.py `_validate_extra_players`)
             options['extra_players'] = list(extra_players)
+        if debug_run_id is not None:
+            # [designed: Goal2 Lab #13] Only the local debug worker supplies this capability.
+            options.update(headless_debug=True, debug_run_id=debug_run_id)
         match.configure_route_entry(captain=captain, substitutions=substitutions,
                                     pre_match_edits=True, live_players=True, set_piece=True,
                                     substitution_control=True, record_draws=True, **options)
