@@ -49,6 +49,7 @@ def local_engine(archaeology):
 
 def serve(run_id):
     from goal2.game.prematch_seam import PrematchSeam
+    from goal2.game.season_wire import encode_observation
     from goal2.game.season_worker import SeasonRequestError, SeasonWorker
 
     worker = SeasonWorker(prematch_factory=partial(PrematchSeam, debug_run_id=run_id))
@@ -82,6 +83,9 @@ def serve(run_id):
                         raise SeasonRequestError("submit hold or an edit before answering pre-match")
                 reply = worker.dispatch(header)
                 opened |= action == "open"
+                reply.pop("state", None)
+                if "observation" in reply:
+                    reply["observation"] = encode_observation(reply["observation"])
             emit(dict(MODE, ok=True, **reply))
             if action in ("resume", "discard") and reply.get("action") == action:
                 return 0
