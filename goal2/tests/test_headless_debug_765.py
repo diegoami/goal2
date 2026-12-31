@@ -19,7 +19,8 @@ from goal2.tests import requires
 
 class LocalDebugWorker(unittest.TestCase):
     def test_stock_worker_refuses_debug_at_the_wire(self):
-        for action, fields in (("configure", {"debug_run_id": "local"}), ("debug_view", {})):
+        for action, fields in (("configure", {"debug_run_id": "local"}), ("debug_view", {}),
+                               ("debug_live_submit", {}), ("open_case", {})):
             with self.assertRaises(SeasonRequestError):
                 validate_request(dict(op="season", request=1, action=action, **fields))
 
@@ -32,12 +33,13 @@ class LocalDebugWorker(unittest.TestCase):
         return new_game(goal_dat, Clock(date(1990, 12, 25), (8, 0, 0, 0)), 20, "K Ees")
 
     @contextmanager
-    def worker(self, controllers=()):
+    def worker(self, controllers=(), *options):
         command = worker_command("tools.headless_debug_worker") + [
             "--archaeology", str(requires.archaeology()), "--run-id", "adapter-765",
         ]
         if controllers:
             command.extend(("--controllers", *controllers))
+        command.extend(options)
         with subprocess.Popen(command, cwd=requires.ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               text=True, encoding="utf-8") as child:
             packets = Queue()
@@ -154,4 +156,54 @@ class LocalDebugWorker(unittest.TestCase):
             self.assertEqual([team["tactics"] for team in teams], [87, 225])
             self.assertTrue(all(len(team["posts"]) == 11 for team in teams))
             ask("discard")
+            self.assertEqual(child.wait(timeout=10), 0)
+
+    @requires.need(archaeology=True)
+    def test_live_worker_owns_both_halftime_inputs_and_publishes_official_result(self):
+        state = self.fixture()
+        with self.worker(("script", "script"), "--live", "--rules", "owner") as (child, ask):
+            ask("open", state=state)
+            ask("advance")
+            ask("configure")
+            decisions = []
+            for _ in range(1024):
+                packet = ask("next")
+                decision = packet["decision"]
+                if decision is not None:
+                    phase = packet["events"][-1]["data"]["context"]
+                    if phase == "pre_match":
+                        while (identity := ask("debug_view")["debug"]["identity"]):
+                            ask("debug_submit", command=dict(identity, action="hold", action_id=f"setup-{identity['slot']}"))
+                        ask("answer", decision=decision, answer={})
+                        continue
+                    view = ask("debug_live_view")["debug"]
+                    while view["identity"]:
+                        identity = view["identity"]
+                        action = dict(identity, action_id=f"live-{decision}-{identity['slot']}", action="hold")
+                        if phase == "half_time":
+                            self.assertIn("exchange", view["actions"])
+                            self.assertNotIn("tactics", view["opponent"])
+                            self.assertNotIn("pool", view["team"])
+                            ask("answer", ok=False, decision=decision, answer={})
+                            ask("debug_live_submit", ok=False, command=dict(action, team=999))
+                            self.assertEqual(ask("debug_live_view")["debug"], view)
+                            action.update(action="edit", value={"defence_system": "full_pitch"})
+                            decisions.append(identity["slot"])
+                        receipt = ask("debug_live_submit", command=action)["debug"]
+                        self.assertEqual(ask("debug_live_submit", command=action)["debug"], receipt)
+                        if phase == "half_time":
+                            self.assertEqual(receipt["after"]["defence_system"], "full_pitch")
+                        view = ask("debug_live_view")["debug"]
+                    ask("debug_advance", decision=decision, live_decision=view["decision"])
+                if packet["exhausted"]:
+                    break
+            else:
+                self.fail("match did not reach the official result")
+            completed = ask("debug_result")["debug"]
+            self.assertEqual(decisions, [0, 1])
+            self.assertEqual(completed["result"]["substitution_budget"], [255, 255])
+            self.assertTrue(completed["draws"])
+            published = ask("resume")["observation"]
+            official, = [row for row in published["played_fixtures"] if row["fixture"] == 9]
+            self.assertEqual(official["score"], completed["result"]["score"])
             self.assertEqual(child.wait(timeout=10), 0)

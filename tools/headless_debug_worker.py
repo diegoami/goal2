@@ -24,7 +24,15 @@ SETUP_FILES = {
     "match.py": "038c1ef227ffa9c45d8bce0dcb8191a3ddb24b5c1a2999e5dc6ae00804de7c0a",
     "headless_setup.py": "c723bb38716d8a003db75207929cdc29ec4e8ef3227a568b0ef7a1dcf6f20d4f",
 }
+LIVE_UPSTREAM = "e54b7d85fd6890f035b4d82c1ee7513e2072d5d8"
+LIVE_FILES = {
+    **SETUP_FILES,
+    "match.py": "391b3225cb639fd54b332649e1e514705db77fedba05a9cbe24983275facd795",
+    "headless_setup.py": "6fad6c34289d283ccbb9c34d9cc38c65dee263985f5fd8a7d90ad10c820290c7",
+    "headless_live.py": "f504034d767e9913e5084e206fc346aa123abe631cf312a51b07a349cd8b5500",
+}
 DEBUG_ACTIONS = {"debug_view", "debug_submit", "debug_observe", "debug_audit"}
+LIVE_ACTIONS = {"debug_live_view", "debug_live_submit", "debug_advance", "debug_result"}
 
 
 @contextmanager
@@ -52,16 +60,16 @@ def local_engine(archaeology, revision, files):
         yield
 
 
-def serve(run_id, revision, controllers):
+def serve(run_id, revision, controllers, live=False, rules="original", case_image=None):
     from goal2.game.prematch_seam import PrematchSeam
     from goal2.game.season_wire import encode_observation
     from goal2.game.season_worker import SeasonRequestError, SeasonWorker
 
     mode = {"mode": "debug", "backend": "python-port", "engine_revision": revision}
     if controllers is not None:
-        mode["rules"] = "original-friendly"
+        mode["rules"] = rules if live else "original-friendly"
     worker = SeasonWorker(prematch_factory=partial(PrematchSeam, debug_run_id=run_id,
-                                                  debug_controllers=controllers))
+                                                  debug_controllers=controllers, debug_live=live))
     opened = False
     for line in sys.stdin:
         request = None
@@ -73,16 +81,30 @@ def serve(run_id, revision, controllers):
             action = header.get("action")
             match = worker.session.pending_match if worker.session else None
             debug = match.headless_debug if match is not None else None
-            if isinstance(action, str) and action in DEBUG_ACTIONS:
+            if action == "open_case":
+                if opened or case_image is None:
+                    raise SeasonRequestError("a synthetic trial requires its own pinned local case image")
+                reply = open_case(header, worker, case_image, run_id, controllers, rules)
+                opened = True
+            elif live and isinstance(action, str) and action in LIVE_ACTIONS:
+                reply = live_request(header, debug, worker, match)
+            elif isinstance(action, str) and action in DEBUG_ACTIONS:
                 reply = debug_request(header, debug, setup_mode=controllers is not None)
             else:
-                if action == "open" and (opened or "watch" in header or "keys" in header):
+                if action == "open" and (opened or case_image is not None or "watch" in header or "keys" in header):
                     raise SeasonRequestError("debug worker needs one managed fixture input")
+                if case_image is not None and action not in ("next", "answer", "pause", "discard"):
+                    raise SeasonRequestError("a synthetic trial does not publish to a season")
                 if action == "configure" and match is not None:
                     if match.side is None:
                         raise SeasonRequestError("debug requires a managed Python match")
                     if set(header) - {"op", "request", "action", "frames"}:
-                        raise SeasonRequestError("the local tactic proof uses native match configuration")
+                        raise SeasonRequestError("the local debug worker selects the rule profile")
+                    if live and match.opts["kind"] not in (1, 200):
+                        raise SeasonRequestError("live debug admits ordinary friendly or cup squads")
+                    if live and rules == "owner":
+                        from goal2.game.substitutions import owner_budget
+                        header = dict(header, substitutions=owner_budget(match.opts["kind"]))
                 waiting = (match.waiting if match is not None else None) or {}
                 if action == "answer" and debug is not None and waiting.get("context") == "pre_match":
                     answer = header.get("answer")
@@ -95,6 +117,9 @@ def serve(run_id, revision, controllers):
                             raise SeasonRequestError("select a debug captain through the scripted team's setup")
                         if debug.captain is not None:
                             header = dict(header, answer={"captain": debug.captain})
+                if (live and action == "answer" and debug is not None
+                        and waiting.get("context") != "pre_match"):
+                    raise SeasonRequestError("advance live decisions through the side-bound debug interface")
                 reply = worker.dispatch(header)
                 opened |= action == "open"
                 reply.pop("state", None)
@@ -145,6 +170,81 @@ def debug_request(header, debug, *, setup_mode):
     return dict(request=request, action=action, debug=result)
 
 
+def open_case(header, worker, case_image, run_id, controllers, rules):
+    from types import SimpleNamespace
+    from goal2.engine.original_match import Fixture, Image, Match
+    from goal2.game.season_worker import SeasonRequestError
+    from goal2.game.substitutions import owner_budget
+
+    fields = {"op", "request", "action", "source_sha256", "fixture", "managed", "seed", "delay", "frames"}
+    fixture = header.get("fixture")
+    request = header.get("request")
+    seed = header.get("seed")
+    if (header.get("op") != "season" or set(header) != fields or type(request) is not int or request < 1
+            or type(fixture) is not list or len(fixture) != 4 or any(type(n) is not int for n in fixture)
+            or fixture[3] not in (1, 200) or type(header["managed"]) is not int
+            or seed is not None and (type(seed) is not int or not 0 <= seed <= 65535)
+            or type(header["delay"]) is not int or not 0 <= header["delay"] <= 255
+            or type(header["frames"]) is not bool):
+        raise SeasonRequestError("invalid pinned synthetic case")
+    try:
+        raw = case_image.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != header["source_sha256"]:
+            raise ValueError("synthetic image SHA-256 differs from the declared source")
+        first, second, index, kind = fixture
+        match = Match.debug_fixture(
+            Image.from_savestate(raw), Fixture(first, second, index, kind),
+            managed=header["managed"], seed=seed, delay_byte=header["delay"],
+            controllers=controllers, run_id=run_id, ticks=header["frames"],
+            substitutions=owner_budget(kind) if rules == "owner" else None,
+        )
+    except (OSError, ValueError) as exc:
+        raise SeasonRequestError(str(exc)) from exc
+    worker.session = SimpleNamespace(pending_match=match)
+    worker.seam = object()
+    worker.stream = iter(match.events())
+    worker.frames = header["frames"]
+    return dict(request=request, action="open_case")
+
+
+def live_request(header, debug, worker, match):
+    from goal2.game.season_worker import SeasonRequestError
+
+    action, request = header["action"], header.get("request")
+    required = {"op", "action", "request"}
+    if action == "debug_live_submit":
+        required.add("command")
+    elif action == "debug_advance":
+        required.update(("decision", "live_decision"))
+    if (header.get("op") != "season" or set(header) != required
+            or type(request) is not int or request < 1 or debug is None):
+        raise SeasonRequestError("invalid live debug request")
+    try:
+        if action == "debug_live_view":
+            result = debug.live_view()
+        elif action == "debug_advance":
+            if type(header["decision"]) is not int or header["decision"] != worker.decision:
+                raise ValueError("advance requires the current native decision")
+            debug.advance_live(header["live_decision"])
+            worker.decision = None
+            result = None
+        elif action == "debug_result":
+            if not (match.over and worker.exhausted and worker.decision is None):
+                raise ValueError("read the official result after all events")
+            result = dict(result=match.result(), draws=match.st["draws"], native_changes=debug.native_changes,
+                          fixed_applications=debug.fixed_applications)
+        else:
+            command = header["command"]
+            required = {"run_id", "fixture", "phase", "decision", "revision", "slot", "team", "action_id", "action"}
+            if (not isinstance(command, dict) or not isinstance(command.get("fixture"), list)
+                    or not required <= command.keys() or command.keys() - required - {"value"}):
+                raise ValueError("invalid live debug command")
+            result = debug.submit_live(**dict(command, fixture=tuple(command["fixture"])))
+    except ValueError as exc:
+        raise SeasonRequestError(str(exc)) from exc
+    return dict(request=request, action=action, debug=result)
+
+
 def emit(packet):
     print(json.dumps(packet, sort_keys=True, separators=(",", ":"), allow_nan=False), flush=True)
 
@@ -155,14 +255,21 @@ def main():
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--controllers", nargs=2, choices=("native", "script"),
                         help="opt into two-sided setup in fixture slot order")
+    parser.add_argument("--live", action="store_true", help="enable live decisions for the declared controllers")
+    parser.add_argument("--rules", choices=("original", "owner"), default="original")
+    parser.add_argument("--case-image", type=Path, help="read a pinned local synthetic fixture source")
     args = parser.parse_args()
+    if (args.live and args.controllers is None) or ((args.rules == "owner" or args.case_image is not None) and not args.live):
+        parser.error("--live requires --controllers, and owner rules or a case image require --live")
     if not args.run_id.strip():
         parser.error("--run-id must be nonempty")
     if sys.implementation.name != "pypy":
         parser.error("the local debug worker requires PyPy")
     revision, files = (UPSTREAM, ENGINE_FILES) if args.controllers is None else (SETUP_UPSTREAM, SETUP_FILES)
+    if args.live:
+        revision, files = LIVE_UPSTREAM, LIVE_FILES
     with local_engine(args.archaeology, revision, files):
-        return serve(args.run_id, revision, args.controllers)
+        return serve(args.run_id, revision, args.controllers, args.live, args.rules, args.case_image)
 
 
 if __name__ == "__main__":

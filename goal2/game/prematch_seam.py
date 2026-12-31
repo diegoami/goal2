@@ -29,7 +29,7 @@ class PrematchSeam:
     """The window's pre-kick-off sequence on one held pending route Match."""
 
     def __init__(self, match, captain=None, substitutions=None, *, frames=False, post_match_review=False,
-                 extra_players=None, debug_run_id=None, debug_controllers=None):
+                 extra_players=None, debug_run_id=None, debug_controllers=None, debug_live=False):
         # [T170i scope 1] Configure exactly once, before any event runs; the flags are the
         # seam's fixed inputs, the captain/budget the window's S16/fixture choices.
         if type(frames) is not bool:raise ValueError('frames must be boolean')
@@ -49,6 +49,8 @@ class PrematchSeam:
             options.update(headless_debug=True, debug_run_id=debug_run_id)
             if debug_controllers is not None:
                 options['debug_controllers'] = debug_controllers
+            if debug_live:
+                options['debug_live'] = True
         match.configure_route_entry(captain=captain, substitutions=substitutions,
                                     pre_match_edits=True, live_players=True, set_piece=True,
                                     substitution_control=True, record_draws=True, **options)
