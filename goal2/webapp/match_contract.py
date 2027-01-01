@@ -9,7 +9,7 @@ CHOICE = ("set_piece", "shootout_order", "substitution_opportunity")
 def _player(view, word, defaults, targets):
     record = view.record(word)
     overrides = [bool(record[15] & 1 << bit) if record[15] & 16 << bit else None for bit in range(4)]
-    mark = view.marking_word(word) if record[16] & 64 else None
+    mark = view.marking_word(word) if word in view.squad and record[16] & 64 else None
     return dict(player=word, position=record[6], energy_bar=energy_bar(record[14]), available=view.available(word),
                 tactics=tactic_state(defaults, overrides), marking=mark, marking_current=mark_is_current(mark, targets))
 
@@ -57,11 +57,12 @@ class BrowserSide:
                      direct_player_input=False, substitutions_left=None, substitutions_now=None)
         actions = {"hold": {"default": "resume"}}
         if phase == "pre_match" or phase in BENCH:
-            eleven, bench = (view.eleven, view.bench) if phase == "pre_match" else split(data)[:2]
+            eleven, bench, extras = (view.eleven, view.bench, view.extras) if phase == "pre_match" else split(data)
+            bench = [*bench, *extras]
             team_mask = view.countries[country][0x2D]
             defaults = [bool(team_mask & 1 << bit) for bit in range(8)]
             targets = [word for word in view.opponents[1:11] if word and view.available(word)]
-            players = [_player(view, word, defaults, targets) for word in (*eleven, *bench) if word in view.squad and word]
+            players = [_player(view, word, defaults, targets) for word in (*eleven, *bench) if word]
             own.update(eleven=list(eleven), bench=list(bench), tactics=defaults, players=players)
             opposition["eleven"] = [dict(player=word, position=view.record(word)[6]) if word else None
                                     for word in view.opponents[:11]]
@@ -86,23 +87,29 @@ class BrowserSide:
         pre = phase == "pre_match"
         editable = pre or phase in ("pause", "extra_time") or data.get("substitutions_now") is True
         available = [row["player"] for row in players if row["available"]]
+        editable_players = [w for w in available if w in view.squad]
         if editable:
             actions["set_team_tactic"] = {"elements": list(range(1, 9))}
         if editable and phase != "extra_time" and (phase != "pause" or data.get("substitutions_now") is False):
-            actions["set_player_tactic"] = {"players": available, "elements": list(range(1, 5))}
-            actions["set_position"] = {"players": available, "positions": list(range(14))}
+            actions["set_player_tactic"] = {"players": editable_players, "elements": list(range(1, 5))}
+            actions["set_position"] = {"players": editable_players, "positions": list(range(14))}
             if pre:
-                markers = {str(w): [None, 0, *view.marking_targets] for w in available if view.can_mark(w)}
+                markers = {str(w): [None, 0, *view.marking_targets] for w in editable_players if view.can_mark(w)}
             else:
-                markers = {str(w): list(view.marking_targets(w)) for w in available if view.marking_targets(w)}
+                markers = {str(w): list(view.marking_targets(w)) for w in editable_players if view.marking_targets(w)}
             actions["set_marking"] = {"targets": markers}
         if pre:
             actions.update(hold={"default": "captain_default"}, kickoff={"available": list(view.captain_choices)})
             actions["exchange"] = {"outgoing": [w for w in eleven if w in available], "incoming": [w for w in bench if w in available]}
             return
-        rules.update(substitutions_left=data["substitutions_left"], substitutions_now=bool(data["substitutions_now"]) and phase != "extra_time")
+        rules.update(substitutions_left=data["substitutions_left"], substitutions_now=data["substitutions_now"] is True
+                     and phase in ("half_time", "substitution"))
         if rules["substitutions_now"] and rules["substitutions_left"]:
-            actions["exchange"] = {"outgoing": [w for w in eleven if w], "incoming": [w for w in bench if w in available]}
+            # An injured starter can come off. An already dismissed or withdrawn player cannot.
+            outgoing = [w for w in eleven if w and not view.record(w)[16] & 0x24]
+            incoming = [w for w in bench if w in available]
+            if outgoing and incoming:
+                actions["exchange"] = {"outgoing": outgoing, "incoming": incoming}
         if phase == "pause" and data.get("substitutions_now") is False and type(data.get("request_substitution")) is bool:
             actions["request_substitution"] = {"pending": data["request_substitution"],
                                                "values": [False, True] if rules["substitutions_left"] else [False]}
@@ -162,6 +169,8 @@ class BrowserSide:
             observed = own["tactics"][value[0] - 1]
         elif action == "exchange":
             observed = value[1] in own["eleven"] and value[0] not in own["eleven"]
+            if phase != "pre_match":
+                observed = observed and read["rules"]["substitutions_left"] == active["rules"]["substitutions_left"] - 1
             return ("applied" if observed else "refused"), {"eleven": own["eleven"]}
         else:
             row = next(row for row in own["players"] if row["player"] == player)

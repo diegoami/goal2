@@ -425,6 +425,7 @@ function bench(stop, side, { menu: up, play, board, edit, own, words, on }) {
   function press() {
     if (request) return edit("request", {}, on);
     if (!now || !left || !players[on]) return;
+    if (players[on].bench_eligible === false) { note = "That player is unavailable for this exchange."; draw(); return; }
     if (first === on) first = null;
     else if (first === null || first < 11 === on < 11) first = on;
     else return edit("substitute", { pair: (first < 11 ? [first, on] : [on, first]).map(i => players[i].player) }, on);

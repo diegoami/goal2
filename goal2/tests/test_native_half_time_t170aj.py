@@ -15,7 +15,7 @@ def decision():
     available[14] = 10
     return {'context': 'half_time', 'eleven': [11] * 11, 'bench': [12, 13],
             'substitutions_now': True, 'substitutions_left': 1,
-            'player_records': [[12, available.hex()], [13, bytes(20).hex()]]}
+            'player_records': [[11, available.hex()], [12, available.hex()], [13, bytes(20).hex()]]}
 
 
 class HalfTime(TestCase):
