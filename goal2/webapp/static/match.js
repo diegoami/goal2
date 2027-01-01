@@ -425,10 +425,18 @@ function bench(stop, side, { menu: up, play, board, edit, own, words, on }) {
   function press() {
     if (request) return edit("request", {}, on);
     if (!now || !left || !players[on]) return;
-    if (players[on].bench_eligible === false) { note = "That player is unavailable for this exchange."; draw(); return; }
     if (first === on) first = null;
     else if (first === null || first < 11 === on < 11) first = on;
-    else return edit("substitute", { pair: (first < 11 ? [first, on] : [on, first]).map(i => players[i].player) }, on);
+    else {
+      const [out, incoming] = first < 11 ? [first, on] : [on, first];
+      if (players[incoming].bench_eligible === false || players[out].bench_eligible === false) {
+        note = players[incoming].bench_eligible === false ? "That bench player is unavailable." : "That starter is dismissed or already withdrawn.";
+        first = null;
+        draw();
+        return;
+      }
+      return edit("substitute", { pair: [players[out].player, players[incoming].player] }, on);
+    }
     note = first === null ? "" : first < 11 ? "Select an available bench player to put on." : "Select a starter to take off.";
     draw();
   }
