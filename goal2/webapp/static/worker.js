@@ -3,6 +3,7 @@ import { loadPyodide } from "./pyodide/pyodide.mjs";
 import { loadKit } from "./kit.js";
 
 const FOLDER = "/goal2";
+const OPPONENT_ARM = null; // Set only by the local opponent proof build.
 let host;
 // [designed: owner, 2026-12-28, T438] what the loading screen says while the player waits
 const doing = step => postMessage({ progress: step });
@@ -10,13 +11,16 @@ const doing = step => postMessage({ progress: step });
 async function open() {
   doing("1/3 loading Python and the game (longest on a first visit)");
   // [designed: step 6] without the Rust engine the matches run in Python, as before
-  const kit = loadKit("goal2_kit.wasm").catch((error) => console.warn("Rust match engine:", error.message));
+  if (OPPONENT_ARM && !["127.0.0.1", "localhost", "[::1]"].includes(self.location.hostname)) {
+    throw new Error("The opponent proof build requires a loopback address.");
+  }
+  const kit = OPPONENT_ARM ? null : loadKit("goal2_kit.wasm").catch((error) => console.warn("Rust match engine:", error.message));
   const [python, files] = await Promise.all([loadPyodide({ indexURL: "./pyodide/" }), bytes("goal2.zip")]);
   self.goal2Kit = await kit;
   doing("2/3 unpacking the game");
   python.unpackArchive(files, "zip", { extractDir: FOLDER });
   python.FS.mkdirTree("/data");
-  host = python.runPython(`import sys\nsys.path.insert(0, "${FOLDER}")\nfrom goal2.webapp.host import Host\nHost("/data")`);
+  host = python.runPython(`import sys\nsys.path.insert(0, "${FOLDER}")\nfrom goal2.webapp.host import Host\nHost("/data", ${OPPONENT_ARM ? JSON.stringify(OPPONENT_ARM) : "None"})`);
   return python;
 }
 

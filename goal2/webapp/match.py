@@ -39,15 +39,16 @@ class LocalEngine:
     process = pid = None
     generation, cancel_deadline, busy = 0, 0, False
 
-    def __init__(self, reply):
+    def __init__(self, reply, trial=None):
         self.reply, self.worker, self.requests = reply, None, 0
+        self.trial = trial
 
     @property
     def season_active(self):
         return self.worker is not None
 
     def season_open(self, state, *, keys=None, watch=False):
-        self.worker = SeasonWorker()
+        self.worker = SeasonWorker(prematch_factory=self.trial.prematch) if self.trial else SeasonWorker()
         self._send("open", state=state, keys=keys, **({"watch": True} if watch else {}))
 
     def season_request(self, action, **values):
@@ -61,6 +62,9 @@ class LocalEngine:
         validate_request(header)
         self.requests += 1
         try:
+            if (self.trial and action == "answer" and header["decision"] == self.worker.decision
+                    and self.worker.session is not None):
+                self.trial.before_answer(self.worker.session.pending_match)
             result = self.worker.dispatch(header)
         except Exception as exc:        # as goal2/game/engine_server.py: a refused request leaves the match as it was, any other failure ends it
             lost = not isinstance(exc, SeasonRequestError)
@@ -75,14 +79,14 @@ class LocalEngine:
 
 
 class LocalMatchEngine(MatchEngine):
-    def __init__(self):
-        self.engine = LocalEngine(self._reply)
+    def __init__(self, trial=None):
+        self.engine = LocalEngine(self._reply, trial)
         self.bridges, self.game, self.match, self._lock = [], None, None, threading.Lock()
 
 
 class LocalSeason(NativeSeasonOwner):
-    def __init__(self, career, *args, **options):
-        career._match_engine = LocalMatchEngine()
+    def __init__(self, career, *args, trial=None, **options):
+        career._match_engine = LocalMatchEngine(trial)
         super().__init__(career, *args, **options)
 
     def close(self):
@@ -101,7 +105,7 @@ class MatchDay(SubstitutionOffers):
     """One round. `begin`, `kick_off` and `finish` answer the screens to show, in order; `play` the next samples of the match, up to its next
     stop; `answer` the player's answer to that stop."""
 
-    def __init__(self, career, goaldat, data_path):
+    def __init__(self, career, goaldat, data_path, trial=None):
         from goal2.game.season_publication import SeasonPublication
         campaign = career.campaign
         self.goaldat = goaldat
@@ -113,9 +117,11 @@ class MatchDay(SubstitutionOffers):
         self.wanted = None              # what a pause was asked for: "bench" or "substitution"
         self.requested, self.note = False, ""
         self.clock = 0
+        self.trial = trial
         extras = [word for word in campaign.extra_squad if word is not None]
+        trial_options = {"trial": trial} if trial is not None else {}
         self.season = LocalSeason(career, campaign.state, frames=True, post_match_review=True, extra_players=extras, watch=True,
-                                  owner_substitutions=True)
+                                  owner_substitutions=True, **trial_options)
 
     @property
     def controller(self):

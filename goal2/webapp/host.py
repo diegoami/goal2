@@ -55,18 +55,19 @@ def rust_engine():
 class Host:
     REQUESTS = ("load", "opening", "browse", "card", "start", "desk", "squad", "position", "own_tactic", "pick", "move", "fill", "assistant",
                 "team", "team_tactic", "fixtures", "watch", "friendly", "opponents", "opponent", "save", "not_kept", "open", "close",
-                "round", "menu", "kick_off", "play", "answer", "finish", "leave", "record")
+                "round", "menu", "kick_off", "play", "answer", "finish", "leave", "record", "opponent_trial")
 
     DURING = ("kick_off", "play", "answer", "finish", "leave", "load", "record")       # what the page may ask while a round is played
-    AT_MENU = ("menu", "squad", "position", "own_tactic", "pick", "move", "team", "team_tactic")     # and at the menu before its match, of that match
+    AT_MENU = ("menu", "squad", "position", "own_tactic", "pick", "move", "team", "team_tactic", "opponent_trial")     # and at the menu before its match, of that match
 
-    def __init__(self, folder):
+    def __init__(self, folder, opponent_arm=None):
         self.goal_dat_path = Path(folder) / "GOAL.DAT"
         self.goal_dat = self.tables = self.clock = self.career = None
         self.worlds = {}
         self.day = None                 # the round being played (match.py)
         self.assisted = None            # the campaign and the revision the assistant left, for a second request on the same page (T183l)
-        self.engine = rust_engine()     # which engine plays the matches
+        self.opponent_arm = opponent_arm
+        self.engine = "python" if opponent_arm is not None else rust_engine()     # which engine plays the matches
 
     def request(self, name, text="{}"):
         """The page's entry: a request's name and its arguments as JSON; the answer, or {"error": why}, as JSON."""
@@ -78,9 +79,30 @@ class Host:
             answer = getattr(self, name)(**json.loads(text))
         except ValueError as exc:       # the readers' and the engine's own refusals, in words for the player
             answer = {"error": str(exc)}
+        if self.opponent_arm is not None and "error" not in answer:
+            self._opponent_report(name, answer)
         if self.career is not None:
             answer["unsaved"] = self.career.unsaved or self.day is not None     # a round being played is lost with the page, too
         return json.dumps(answer, ensure_ascii=False)
+
+    def _opponent_report(self, name, answer):
+        trial = self.day.trial if self.day else None
+        if trial is None or trial.match is None:
+            answer["opponent_readback"] = None
+        elif self.day.at_menu and name in ("round", "menu", "opponent_trial", "team", "team_tactic"):
+            answer["opponent_readback"] = trial.report("pre_match")
+        elif answer.get("stop"):
+            answer["opponent_readback"] = trial.report(answer["stop"]["context"])
+        elif answer.get("frames") and not trial.reported_live:
+            trial.reported_live = True
+            answer["opponent_readback"] = trial.report("play")
+
+    def opponent_trial(self, identity=None):
+        """[designed: Lab #2] Bind the proof build's own action to the held stop."""
+        from goal2.webapp.match import Refused
+        if self.opponent_arm is None or self.day is None or not self.day.at_menu:
+            raise Refused("The opposing trial is unavailable.")
+        return {"opponent_receipt": self.day.trial.submit(identity)}
 
     def load(self):
         """Check the GOAL.DAT the page put at `goal_dat_path` [confirmed: F002 R001, its size and SHA-256]. `compiled`: whether the engine runs with
@@ -404,7 +426,9 @@ class Host:
             raise ValueError("No career is open.")
         if self.career.desk_view(data_path=self.goal_dat_path).sacked:
             raise ValueError("The manager has been dismissed.")
-        self.day = MatchDay(self.career, goaldat.load(self.goal_dat), self.goal_dat_path)
+        from goal2.webapp.opponent_trial import OpponentTrial
+        trial = OpponentTrial(self.opponent_arm) if self.opponent_arm is not None else None
+        self.day = MatchDay(self.career, goaldat.load(self.goal_dat), self.goal_dat_path, trial)
         return {"screens": self._round(lambda day: day.begin())}
 
     def menu(self):
@@ -418,6 +442,10 @@ class Host:
         return self._round(lambda day: day.play(count, key))
 
     def answer(self, **chosen):
+        from goal2.webapp.match import Refused
+        if (not {"decision", "action"} <= chosen.keys()
+                or chosen.keys() - {"decision", "action", "player", "order", "pair", "element"}):
+            raise Refused("Invalid match answer fields.")
         return self._round(lambda day: day.answer(**chosen))
 
     def finish(self):
