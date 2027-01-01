@@ -1,6 +1,6 @@
 """[designed: Goal2 Lab #3] The human's watched browser-side match adapter."""
 
-from goal2.game.match_contract import RefuseAction, SideDispatcher, energy_bar, mark_is_current, require, tactic_state, visible_events
+from goal2.game.match_contract import RefuseAction, SideDispatcher, energy_bar, mark_is_current, require, tactic_state, visible_events, visible_score
 
 BENCH = ("pause", "half_time", "extra_time", "substitution")
 CHOICE = ("set_piece", "shootout_order", "substitution_opportunity")
@@ -51,8 +51,8 @@ class BrowserSide:
         fixture = day.fixture
         own = {"team": country}
         opposition = {"team": sides[1 - slot]}
-        observations = dict(minute=minute, score=score, own=own, opponent=opposition,
-                            events=visible_events(day.driver.events_since(0)[:day._told]) if not day.at_menu else [])
+        played = day.driver.events_since(0)[:day._told] if not day.at_menu else []
+        observations = dict(minute=minute, **visible_score(score, played), own=own, opponent=opposition, events=visible_events(played))
         rules = dict(mode="watched_management", profile="browser_owner", fixture_kind=fixture.kind,
                      direct_player_input=False, substitutions_left=None, substitutions_now=None)
         actions = {"hold": {"default": "resume"}}

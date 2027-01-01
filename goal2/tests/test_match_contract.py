@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
 
-from goal2.game.match_contract import COMMAND, SideDispatcher, tactic_state
+from goal2.game.match_contract import COMMAND, SideDispatcher, tactic_state, visible_score
 from goal2.tests import requires
 
 
@@ -46,6 +46,12 @@ class Dispatcher(unittest.TestCase):
     def test_defaults_and_explicit_false(self):
         self.assertEqual(tactic_state([True, True, False, False, True], [None, False, True, None])["effective"],
                          [True, False, True, False])
+
+    def test_shootout_score_is_separate_from_the_played_score(self):
+        phases = [{"kind": "shootout", "data": {"score_120": [1, 1]}},
+                  {"kind": "shootout_kick", "data": {"shootout_score": [5, 4], "unpublished": 123}}]
+        self.assertEqual(visible_score([6, 5], phases), {"score": [1, 1], "shootout_score": [5, 4]})
+        self.assertEqual(visible_score([2, 1], []), {"score": [2, 1]})
 
 
 class BrowserContract(unittest.TestCase):

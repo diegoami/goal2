@@ -118,6 +118,19 @@ def visible_events(events):
             for event in events if event["kind"] in PUBLIC_EVENTS]
 
 
+def visible_score(score, events):
+    """[confirmed: F030] From the first shootout event the board counts kicks separately."""
+    regular, shootout = None, None
+    for event in events:
+        if event["kind"] == "shootout":
+            regular, shootout = list(event["data"]["score_120"]), [0, 0]
+        elif event["kind"] == "shootout_kick":
+            shootout = list(event["data"]["shootout_score"])
+    if regular is not None:
+        return {"score": regular, "shootout_score": shootout}
+    return {"score": list(score)}
+
+
 def energy_bar(energy):
     """[confirmed: F008] The card's 14-cell energy bar, not the underlying byte."""
     return energy * 14 // 32 if 0 <= energy <= 32 else None

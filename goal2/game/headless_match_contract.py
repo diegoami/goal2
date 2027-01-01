@@ -1,6 +1,6 @@
 """[designed: Goal2 Lab #3] Policy projection for the pinned local debug worker."""
 
-from goal2.game.match_contract import RefuseAction, SideDispatcher, energy_bar, mark_is_current, require, tactic_state, visible_events
+from goal2.game.match_contract import RefuseAction, SideDispatcher, energy_bar, mark_is_current, require, tactic_state, visible_events, visible_score
 
 CHOICES = {"set_piece": "taker", "opponent_set_piece": "taker", "shootout_order": "shootout_order",
            "opponent_shootout_order": "shootout_order", "opponent_captain": "kickoff"}
@@ -25,6 +25,7 @@ class HeadlessContract:
         self.profile = profile
         self.sides = (SideDispatcher(), SideDispatcher())
         self.events = []
+        self.score_events = []
         self.event = None
         self.end = self.last_identity = None
         self.ended = False
@@ -34,6 +35,7 @@ class HeadlessContract:
         events = reply.get("events", [])
         self.ended = reply["exhausted"]
         self.events.extend(visible_events(events))
+        self.score_events.extend(event for event in events if event["kind"] in ("shootout", "shootout_kick"))
         for event in events:
             if event["kind"] == "decision":
                 self.event = event
@@ -69,7 +71,7 @@ class HeadlessContract:
                 fixture = list(identity["fixture"])
                 rules = dict(mode="watched_management", profile=self.profile, fixture_kind=fixture[1],
                              direct_player_input=False, substitutions_left=None, substitutions_now=None)
-                match_end = dict(minute=self.end["minute"], score=list(self.end["score"]), own={"team": identity["team"]},
+                match_end = dict(minute=self.end["minute"], **visible_score(self.end["score"], self.score_events), own={"team": identity["team"]},
                                  opponent={"team": fixture[3 - slot]}, events=self.events)
                 view = self.sides[slot].publish(fixture=fixture, slot=slot, team=identity["team"],
                                              phase="post_match", decision=None, observation=match_end, rules=rules, actions={})
@@ -98,7 +100,8 @@ class HeadlessContract:
             # At the equivalent visible team screen, only opposing starters and roles.
             positions = {row["player"]: row["position"] for row in opponent.get("players", ())}
             other["eleven"] = [dict(player=word, position=positions.get(word)) if word else None for word in opponent["eleven"]]
-        observations = dict(minute=self.event["minute"], score=list(self.event["score"]), own=own, opponent=other, events=self.events)
+        observations = dict(minute=self.event["minute"], **visible_score(self.event["score"], self.score_events), own=own,
+                            opponent=other, events=self.events)
         prompt = {field: self.event["data"][field] for field in ("half", "role", "current", "keeper_unavailable")
                   if field in self.event["data"] and phase in ("extra_time", "set_piece", "opponent_set_piece", "substitution_opportunity")}
         if prompt:
