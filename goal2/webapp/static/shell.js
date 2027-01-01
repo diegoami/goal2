@@ -12,12 +12,32 @@ addEventListener("beforeunload", event => { if (unsaved) event.preventDefault();
 worker.onmessage = ({ data: { id, answer, failure, progress } }) => {
   if (progress) return void dispatchEvent(new CustomEvent("goal2-doing", { detail: progress }));
   const { resolve, reject } = waiting.get(id);
-  if (answer) unsaved = Boolean(answer.unsaved);
+  if (answer) {
+    unsaved = Boolean(answer.unsaved);
+    if ("opponent_readback" in answer) showOpponentReadback(answer.opponent_readback);
+  }
   waiting.delete(id);
   if (failure) reject(new Error(failure));
   else if (answer.error) reject(Object.assign(new Error(answer.error), { refusal: true }));
   else resolve(answer);
 };
+// [designed: Lab #2] Read-only status supplied only by the loopback proof build.
+function showOpponentReadback(readback) {
+  let output = document.getElementById("opponent-readback");
+  if (!readback) { output?.remove(); return; }
+  if (!output) {
+    output = document.createElement("output");
+    output.id = "opponent-readback";
+    output.setAttribute("aria-live", "polite");
+    document.body.append(output);
+  }
+  const opponent = readback.engine.teams.find(team => team.controller === "cpu");
+  const word = opponent.defence_system.replace("_", " ");
+  const label = "Eire defence";
+  const message = `Opponent trial · ${label}: ${word}`;
+  if (output.textContent !== message) output.textContent = message;
+  output.dataset.context = readback.context;
+}
 worker.onerror = event => { for (const { reject } of waiting.values()) reject(new Error(event.message || "the game's worker stopped")); waiting.clear(); };
 /** One request of host.py. A refusal in words for the player rejects with `refusal`. */
 export const ask = (name, args, file) => new Promise((resolve, reject) => {

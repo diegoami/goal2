@@ -21,6 +21,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import tarfile
 import urllib.request
@@ -143,8 +144,30 @@ def cue(name):
     return file.getvalue()
 
 
-def build(out=OUT, goal_dat_url="GOAL.DAT", downloads=ROOT / ".cache" / "web"):
+def opponent_engine(archaeology):
+    """[designed: Lab #2] Use the same checked #765 files as the local debug child."""
+    from headless_debug_worker import BASE_MATCH, ENGINE_FILES, UPSTREAM
+    source = ROOT / "goal2/engine/original_match/match.py"
+    if hashlib.sha256(source.read_bytes()).hexdigest() != BASE_MATCH:
+        raise SystemExit("The browser engine vendor differs from the #765 pin's parent.")
+    staged = {}
+    for name, digest in ENGINE_FILES.items():
+        relative = f"runtime/original_match/{name}"
+        data = subprocess.check_output(["git", "-C", str(archaeology), "show", f"{UPSTREAM}:{relative}"])
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise SystemExit(f"The opposing trial engine file differs from its pin: {name}")
+        staged[f"goal2/engine/original_match/{name}"] = data
+    return staged
+
+
+def build(out=OUT, goal_dat_url="GOAL.DAT", downloads=ROOT / ".cache" / "web", *,
+          opponent_arm=None, archaeology=None):
     """Write the folder anew; returns it."""
+    if (opponent_arm is None) != (archaeology is None) or opponent_arm not in (None, "hold", "full_pitch"):
+        raise ValueError("Provide both a supported opponent arm and its archaeology checkout.")
+    if opponent_arm and Path(out).resolve() == OUT.resolve():
+        raise ValueError("The opponent proof needs a separate --out folder.")
+    overlay = opponent_engine(archaeology) if opponent_arm else {}
     out, package = Path(out), fetch(downloads)
     if out.exists():
         if not (out / "config.json").is_file():
@@ -158,12 +181,25 @@ def build(out=OUT, goal_dat_url="GOAL.DAT", downloads=ROOT / ".cache" / "web"):
     with tarfile.open(package) as archive:
         for name in RUNTIME:
             (out / "pyodide" / name).write_bytes(archive.extractfile(f"package/{name}").read())
-    kit, kit_record = rust_engine()
-    shutil.copy(kit, out)
+    extra = [compiled()]
+    if opponent_arm:
+        worker = out / "worker.js"
+        script = worker.read_text(encoding="utf8")
+        declaration = "const OPPONENT_ARM = null;"
+        if script.count(declaration) != 1:
+            raise SystemExit("Cannot find the browser proof arm declaration.")
+        worker.write_text(script.replace(declaration, f"const OPPONENT_ARM = {json.dumps(opponent_arm)};"), encoding="utf8")
+    else:
+        kit, kit_record = rust_engine()
+        shutil.copy(kit, out)
+        extra.append(kit_record)
     with zipfile.ZipFile(out / "goal2.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        for path, name in [*((path, path.relative_to(ROOT).as_posix()) for path in modules()), compiled(), kit_record]:
+        for path, name in [*((path, path.relative_to(ROOT).as_posix()) for path in modules()), *extra]:
             # A fixed date: the same source gives the same file.
-            archive.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), path.read_bytes(), zipfile.ZIP_DEFLATED)
+            if name not in overlay:
+                archive.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), path.read_bytes(), zipfile.ZIP_DEFLATED)
+        for name, data in overlay.items():
+            archive.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
     for name in ("kick", "whistle"):
         (out / f"{name}.wav").write_bytes(cue(name))
     (out / "theme.css").write_text(theme_css(), encoding="utf8")
@@ -194,6 +230,8 @@ def main(argv=None):
     make = commands.add_parser("build")
     make.add_argument("--goal-dat-url", default="GOAL.DAT")
     make.add_argument("--downloads", default=ROOT / ".cache" / "web")
+    make.add_argument("--opponent-arm", choices=("hold", "full_pitch"))
+    make.add_argument("--archaeology", type=Path)
     serve = commands.add_parser("serve")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--goal-dat")
@@ -201,7 +239,10 @@ def main(argv=None):
         command.add_argument("--out", default=OUT)
     args = parser.parse_args(argv)
     if args.command == "build":
-        print(build(args.out, args.goal_dat_url, args.downloads))
+        if (args.opponent_arm is None) != (args.archaeology is None):
+            parser.error("--opponent-arm and --archaeology must be supplied together")
+        print(build(args.out, args.goal_dat_url, args.downloads,
+                    opponent_arm=args.opponent_arm, archaeology=args.archaeology))
         return
     with server(args.out, args.port, args.goal_dat) as httpd:
         print(f"http://127.0.0.1:{httpd.server_port}/  (Ctrl+C ends it)", flush=True)

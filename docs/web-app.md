@@ -154,3 +154,18 @@ says so, and the career stays unsaved. Leaving with changes that are not saved a
 4. **The team during the match** (T397): tactics, positions and marks at the stops, and the squad at the menu before the match.
 5. **Goals and sound** (T398): replays, saved goals, the kick and the whistle.
 6. **Release** (T399): on Cloudflare since 2026-12-25; the owner's GOAL.DAT and playtest are left.
+
+## Local opponent proof
+
+[designed: Goal2 Lab #2] Build separate loopback-only browser arms with
+`tools/build_web.py build --opponent-arm hold --archaeology /path/to/goal2-archaeology`
+and `--opponent-arm full_pitch`. Give each arm a different `--out` folder and
+serve each folder with `tools/build_web.py serve` on its own loopback port.
+The build stages the checked #765 engine files for Python in Pyodide and
+omits the Rust kit. The normal build uses its existing backend selection.
+
+In the recorded Holland–Eire fixture, the proof's worker reports the
+opposing slot and held identity. The build authorizes one hold or one
+Eire defence change. The browser displays the engine's readback at setup,
+after kickoff, and at a later stop. The human uses the ordinary tactics,
+captain and pause screens. [Browser fixture and acceptance](https://github.com/diegoami/Goal2-lab/issues/2) · [Native engine proof](https://github.com/diegoami/goal2-archaeology/issues/765) · [T156-R1 steps 41–48](original-game/playthrough.md#round-one-the-results-so-far-and-the-match-menu)

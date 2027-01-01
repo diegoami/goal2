@@ -125,6 +125,21 @@ class Folder(unittest.TestCase):
             with self.subTest(field), patch.object(build_web, "COMPILED", stale), self.assertRaises(SystemExit):
                 build_web.compiled()
 
+    def test_opponent_proof_stages_the_overlay_without_the_rust_kit(self):
+        with self.assertRaisesRegex(ValueError, "separate --out"):
+            build_web.build(opponent_arm="hold", archaeology=self.root)
+        name = "goal2/engine/original_match/match.py"
+        with patch.object(build_web, "fetch", return_value=self.root / "package.tgz"), \
+                patch.object(build_web, "opponent_engine", return_value={name: b"proof overlay"}):
+            proof = build_web.build(self.root / "opponent", opponent_arm="hold", archaeology=self.root)
+        with zipfile.ZipFile(proof / "goal2.zip") as archive:
+            self.assertEqual(archive.namelist().count(name), 1)
+            self.assertEqual(archive.read(name), b"proof overlay")
+            self.assertNotIn("goal2/webapp/engine/rust.json", archive.namelist())
+        self.assertFalse((proof / "goal2_kit.wasm").exists())
+        self.assertIn('const OPPONENT_ARM = "hold";', (proof / "worker.js").read_text())
+        self.assertIn("const OPPONENT_ARM = null;", (self.out / "worker.js").read_text())
+
     def test_the_same_source_gives_the_same_files(self):
         self.assertEqual((self.out / "goal2.zip").read_bytes(), (self.again / "goal2.zip").read_bytes())
 
