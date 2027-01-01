@@ -169,3 +169,18 @@ opposing slot and held identity. The build authorizes one hold or one
 Eire defence change. The browser displays the engine's readback at setup,
 after kickoff, and at a later stop. The human uses the ordinary tactics,
 captain and pause screens. [Browser fixture and acceptance](https://github.com/diegoami/Goal2-lab/issues/2) · [Native engine proof](https://github.com/diegoami/goal2-archaeology/issues/765) · [T156-R1 steps 41–48](original-game/playthrough.md#round-one-the-results-so-far-and-the-match-menu)
+
+## Side-specific watched match contract
+
+[designed: Goal2 Lab #3] The worker's `match_view`, `match_command` and
+`match_receipt` requests use the human's fixture slot. Views are available
+at verified stops. The command carries the view identity, an action ID and
+a desired value. The worker checks the native stop again before dispatch.
+The ordinary match screens continue to use their existing controls.
+
+The local #2 build also offers `opponent_policy_view` and
+`opponent_policy_command` for its one armed Eire choice. Both return the
+policy projection without the diagnostic readback. The pinned local debug
+worker uses the same contract with `--match-contract`. Its evaluator drives
+engine events and hands each policy only the view for its current slot.
+[Schema, visible fields and native stop matrix](https://github.com/diegoami/Goal2-lab/issues/3)

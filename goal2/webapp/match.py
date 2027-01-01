@@ -469,6 +469,30 @@ class MatchDay(SubstitutionOffers):
         target = record[7] if action == "club" else (record[6] + (-1 if action == "position back" else 1)) % 14
         return {"positions": {player: target}} if target < 14 and target != record[6] else None
 
+    def contract_edit(self, decision, context, change):
+        """[designed: Lab #3] Apply an explicit value through the same verified stop as the UI."""
+        driver = self.driver
+        values = {"edit_only": True, **change}
+        cursor = len(driver.events)
+        try:
+            self._answer_bench(decision, context, values)
+        except ValueError as exc:
+            raise Refused(str(exc)) from exc
+        self._settle()
+        if driver.status != "decision":
+            raise ValueError("The edit lost its verified stop.")
+        refused = next((event["data"].get("reason") for event in driver.events_since(cursor)
+                        if event["kind"] == "refused"), "")
+        return self._stop(driver.message or refused)["said"]
+
+    def _answer_bench(self, decision, context, values):
+        driver = self.driver
+        if context == "half_time":
+            driver.answer_half_time(values)
+        else:
+            {"pause": driver.answer_pause, "substitution": driver.answer_substitution,
+             "extra_time": driver.answer_extra_time}[context](decision, values)
+
     def answer(self, decision, action, player=None, order=None, pair=None, element=None):
         """The player's answer: "play" on, a "taker" (`player`, None for no key), an "order", an "offer" taken or "pass"ed, a substitution
         (`pair`: off, on), the "request" for one turned on or off, a `player`'s next "position" or his "club" position, the next step of his own
@@ -497,10 +521,7 @@ class MatchDay(SubstitutionOffers):
                     return self._told_so_far([], stop=self._stop())
                 values, before = {"edit_only": True, **change}, self._held_values(player)
             try:
-                if context == "half_time":
-                    driver.answer_half_time(values)
-                else:
-                    {"pause": driver.answer_pause, "substitution": driver.answer_substitution, "extra_time": driver.answer_extra_time}[context](decision, values)
+                self._answer_bench(decision, context, values)
             except ValueError as exc:   # refused before it was sent: the stop is as it was
                 return self._told_so_far([], stop=self._stop(str(exc)))
         self._settle()

@@ -55,16 +55,19 @@ def rust_engine():
 class Host:
     REQUESTS = ("load", "opening", "browse", "card", "start", "desk", "squad", "position", "own_tactic", "pick", "move", "fill", "assistant",
                 "team", "team_tactic", "fixtures", "watch", "friendly", "opponents", "opponent", "save", "not_kept", "open", "close",
-                "round", "menu", "kick_off", "play", "answer", "finish", "leave", "record", "opponent_trial")
+                "round", "menu", "kick_off", "play", "answer", "finish", "leave", "record", "opponent_trial",
+                "match_view", "match_command", "match_receipt", "opponent_policy_view", "opponent_policy_command")
 
-    DURING = ("kick_off", "play", "answer", "finish", "leave", "load", "record")       # what the page may ask while a round is played
-    AT_MENU = ("menu", "squad", "position", "own_tactic", "pick", "move", "team", "team_tactic", "opponent_trial")     # and at the menu before its match, of that match
+    DURING = ("kick_off", "play", "answer", "finish", "leave", "load", "record", "match_view", "match_command", "match_receipt",
+              "opponent_policy_view", "opponent_policy_command")
+    AT_MENU = ("menu", "squad", "position", "own_tactic", "pick", "move", "team", "team_tactic", "opponent_trial")
 
     def __init__(self, folder, opponent_arm=None):
         self.goal_dat_path = Path(folder) / "GOAL.DAT"
         self.goal_dat = self.tables = self.clock = self.career = None
         self.worlds = {}
         self.day = None                 # the round being played (match.py)
+        self.match_side = None          # lazily bind the human capability, only when requested
         self.assisted = None            # the campaign and the revision the assistant left, for a second request on the same page (T183l)
         self.opponent_arm = opponent_arm
         self.engine = "python" if opponent_arm is not None else rust_engine()     # which engine plays the matches
@@ -73,12 +76,19 @@ class Host:
         """The page's entry: a request's name and its arguments as JSON; the answer, or {"error": why}, as JSON."""
         if name not in self.REQUESTS:
             raise ValueError(f"unknown request {name!r}")
+        previous_day = self.day
         try:
             if self.day is not None and name not in self.DURING and not (name in self.AT_MENU and self.day.at_menu):
                 raise ValueError("Finish the round first.")
             answer = getattr(self, name)(**json.loads(text))
         except ValueError as exc:       # the readers' and the engine's own refusals, in words for the player
             answer = {"error": str(exc)}
+        if self.match_side is not None:
+            if self.day is not previous_day:
+                self.match_side.invalidate(None)
+                self.match_side = None
+            elif "error" not in answer and name in ("kick_off", "play", "answer", "finish", "position", "own_tactic", "pick", "move", "team_tactic"):
+                self.match_side.invalidate(self.day)
         if self.opponent_arm is not None and "error" not in answer:
             self._opponent_report(name, answer)
         if self.career is not None:
@@ -86,6 +96,8 @@ class Host:
         return json.dumps(answer, ensure_ascii=False)
 
     def _opponent_report(self, name, answer):
+        if name.startswith("match_") or name.startswith("opponent_policy_"):
+            return                    # these routes carry only the versioned projection or receipt
         trial = self.day.trial if self.day else None
         if trial is None or trial.match is None:
             answer["opponent_readback"] = None
@@ -103,6 +115,36 @@ class Host:
         if self.opponent_arm is None or self.day is None or not self.day.at_menu:
             raise Refused("The opposing trial is unavailable.")
         return {"opponent_receipt": self.day.trial.submit(identity)}
+
+    def match_view(self):
+        """[designed: Lab #3] The human controller is bound by the held fixture."""
+        if self.day is None or self.day.fixture.watched:
+            return {"view": None}
+        if self.match_side is None:
+            from goal2.webapp.match_contract import BrowserSide
+            self.match_side = BrowserSide()
+        view = self.match_side.view(self.day)
+        return {"view": view.to_wire() if view else None}
+
+    def match_command(self, command=None):
+        from goal2.game.match_contract import SideDispatcher
+        if self.day is None or self.day.fixture.watched or self.match_side is None:
+            return {"receipt": SideDispatcher._reply("expired", reason="decision_changed")}
+        return {"receipt": self._round(lambda day: self.match_side.submit(day, command))}
+
+    def match_receipt(self, session=None, action_id=None):
+        side = self.match_side
+        return {"receipt": side.receipt(action_id) if side is not None and side.dispatch.session == session else None}
+
+    def opponent_policy_view(self):
+        trial = self.day.trial if self.opponent_arm is not None and self.day is not None else None
+        return {"view": trial.policy_view() if trial is not None else None}
+
+    def opponent_policy_command(self, command=None):
+        from goal2.game.match_contract import SideDispatcher
+        trial = self.day.trial if self.opponent_arm is not None and self.day is not None else None
+        receipt = trial.policy_submit(command) if trial is not None else SideDispatcher._reply("expired", reason="decision_changed")
+        return {"receipt": receipt}
 
     def load(self):
         """Check the GOAL.DAT the page put at `goal_dat_path` [confirmed: F002 R001, its size and SHA-256]. `compiled`: whether the engine runs with
@@ -456,6 +498,9 @@ class Host:
         if self.day is not None:
             self.day.close()
             self.day = None
+        if self.match_side is not None:
+            self.match_side.invalidate(None)
+            self.match_side = None
         return {}
 
     # -- saved games (S02, S21) ----------------------------------------------------------------------------------------
