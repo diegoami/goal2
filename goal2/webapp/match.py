@@ -119,8 +119,9 @@ class MatchDay(SubstitutionOffers):
         self.clock = 0
         self.trial = trial
         extras = [word for word in campaign.extra_squad if word is not None]
+        trial_options = {"trial": trial} if trial is not None else {}
         self.season = LocalSeason(career, campaign.state, frames=True, post_match_review=True, extra_players=extras, watch=True,
-                                  owner_substitutions=True, trial=trial)
+                                  owner_substitutions=True, **trial_options)
 
     @property
     def controller(self):
