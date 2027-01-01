@@ -39,6 +39,7 @@ OPPONENT_FILES = {
 }
 DEBUG_ACTIONS = {"debug_view", "debug_submit", "debug_observe", "debug_audit"}
 LIVE_ACTIONS = {"debug_live_view", "debug_live_submit", "debug_advance", "debug_result"}
+CONTRACT_ACTIONS = {"match_view", "match_command", "match_receipt"}
 
 
 @contextmanager
@@ -66,7 +67,8 @@ def local_engine(archaeology, revision, files):
         yield
 
 
-def serve(run_id, revision, controllers, live=False, rules="original", case_image=None, opponent_choices=False):
+def serve(run_id, revision, controllers, live=False, rules="original", case_image=None, opponent_choices=False,
+          match_contract=False):
     from goal2.game.prematch_seam import PrematchSeam
     from goal2.game.season_wire import encode_observation
     from goal2.game.season_worker import SeasonRequestError, SeasonWorker
@@ -79,6 +81,10 @@ def serve(run_id, revision, controllers, live=False, rules="original", case_imag
     worker = SeasonWorker(prematch_factory=partial(PrematchSeam, debug_run_id=run_id, debug_live=live,
                                                   debug_controllers=controllers,
                                                   debug_opponent_choices=opponent_choices))
+    contract = None
+    if match_contract:
+        from goal2.game.headless_match_contract import HeadlessContract
+        contract = HeadlessContract(rules)
     opened = False
     for line in sys.stdin:
         request = None
@@ -95,8 +101,14 @@ def serve(run_id, revision, controllers, live=False, rules="original", case_imag
                     raise SeasonRequestError("a synthetic trial requires its own pinned local case image")
                 reply = open_case(header, worker, case_image, run_id, controllers, rules, opponent_choices)
                 opened = True
+            elif contract is not None and isinstance(action, str) and action in CONTRACT_ACTIONS:
+                reply = contract_request(header, debug, contract)
+            elif contract is not None and action in ("debug_submit", "debug_live_submit"):
+                raise SeasonRequestError("this worker admits script commands through its side-bound match contract")
             elif live and isinstance(action, str) and action in LIVE_ACTIONS:
                 reply = live_request(header, debug, worker, match, opponent_choices)
+                if contract is not None and action == "debug_advance":
+                    contract.advanced(debug)
             elif isinstance(action, str) and action in DEBUG_ACTIONS:
                 reply = debug_request(header, debug, setup_mode=controllers is not None)
             else:
@@ -130,6 +142,13 @@ def serve(run_id, revision, controllers, live=False, rules="original", case_imag
                         and waiting.get("context") != "pre_match"):
                     raise SeasonRequestError("advance live decisions through the side-bound debug interface")
                 reply = worker.dispatch(header)
+                if contract is not None:
+                    if action == "answer":
+                        contract.reset_stop()
+                    elif action == "next":
+                        contract.record(reply, debug)
+                    elif action in ("resume", "discard"):
+                        contract.finish()
                 opened |= action == "open"
                 reply.pop("state", None)
                 if "observation" in reply:
@@ -143,6 +162,27 @@ def serve(run_id, revision, controllers, live=False, rules="original", case_imag
             emit(dict(mode, ok=False, request=request, status="failed", error=str(exc)))
             return 1
     return 0
+
+
+def contract_request(header, debug, contract):
+    from goal2.game.season_worker import SeasonRequestError
+
+    action, request = header["action"], header.get("request")
+    arguments = {"match_command": {"command"}, "match_receipt": {"session", "action_id"}}
+    fields = {"op", "request", "action"} | arguments.get(action, set())
+    if header.get("op") != "season" or set(header) != fields or type(request) is not int or request < 1:
+        raise SeasonRequestError("invalid match contract request")
+    if action == "match_view":
+        current = contract.view(debug)
+        result = {"view": current[0].to_wire() if current else None}
+    elif action == "match_command":
+        result = {"receipt": contract.submit(debug, header["command"])}
+    else:
+        action_id, session = header["action_id"], header["session"]
+        if type(action_id) is not str or type(session) is not str:
+            raise SeasonRequestError("invalid match receipt address")
+        result = {"receipt": contract.receipt(session, action_id)}
+    return dict(result, request=request, action=action)
 
 
 def debug_request(header, debug, *, setup_mode):
@@ -273,11 +313,14 @@ def main():
     parser.add_argument("--case-image", type=Path, help="read a pinned local synthetic fixture source")
     parser.add_argument("--opponent-choices", action="store_true",
                         help="expose the scripted opposing side's additional native choice sites")
+    parser.add_argument("--match-contract", action="store_true", help="use the side-bound policy view and command interface")
     args = parser.parse_args()
     if (args.live and args.controllers is None) or ((args.rules == "owner" or args.case_image is not None) and not args.live):
         parser.error("--live requires --controllers, and owner rules or a case image require --live")
     if args.opponent_choices and not args.live:
         parser.error("--opponent-choices requires --live")
+    if args.match_contract and not args.live:
+        parser.error("--match-contract requires --live")
     if not args.run_id.strip():
         parser.error("--run-id must be nonempty")
     if sys.implementation.name != "pypy":
@@ -288,7 +331,8 @@ def main():
     elif args.live:
         revision, files = LIVE_UPSTREAM, LIVE_FILES
     with local_engine(args.archaeology, revision, files):
-        return serve(args.run_id, revision, args.controllers, args.live, args.rules, args.case_image, args.opponent_choices)
+        return serve(args.run_id, revision, args.controllers, args.live, args.rules, args.case_image,
+                     args.opponent_choices, args.match_contract)
 
 
 if __name__ == "__main__":
