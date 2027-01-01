@@ -137,14 +137,20 @@ class SeasonWorker:
         self.frames=False;self.frame_sequence=0;self.frame_watermark=0;self.event_count=0
         self.interval = False   # [T401] the last event read is a computer match's half time
 
+    def close(self):
+        from goal2.game.rust_match import discard
+        if self.session is not None:
+            discard(self.session.pending_match)
+        self.session = None
+        self._reset_match()
+
     def dispatch(self, header):
         action = validate_request(header)
         if self.assistant_pending and action != 'observe':
             raise SeasonRequestError('resolve the staged assistant proposal first')
         result = {'request': header['request'], 'action': action}
         if action == 'discard':
-            self.session = None
-            self._reset_match()
+            self.close()
             return result
         if action == 'open':
             # Construct/validate before replacing the current holding.
@@ -157,8 +163,8 @@ class SeasonWorker:
                 from goal2.game.watch_keys import WatchKeys
                 keys = WatchKeys()
             session = SeasonSession(header.get('state'), keys=keys)
+            self.close()
             self.session = session
-            self._reset_match()
         elif self.session is None:
             raise SeasonRequestError('no season is open; explicitly open a state/2')
         session = self.session

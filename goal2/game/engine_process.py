@@ -14,7 +14,7 @@ window turns the call into a signal). The protocol is docs/engine-process.md's.
 - A `cancel` the engine has not answered within `cancel_deadline` seconds is ended by killing the process: a death.
 - `close()` sends `quit`, waits briefly, then kills; that end is not reported.
 
-Replies and their values: `ready` {implementation, version, pid}; `opened`; `event` (an Event); `frame` (a pitch
+Replies and their values: `ready` {implementation, version, pid, season_match_engine}; `opened`; `event` (an Event); `frame` (a pitch
 sample, goal2.game.watched_pitch); `decision` {decision, event}; `answered` (the engine's report,
 watched_match._report); `pause_dropped` (the sample); `complete` (a WatchedOutcome); `cancelled`; `error` (its text).
 """

@@ -98,15 +98,31 @@ class Inputs:
         self.downloads, self.out = tmp / "downloads", tmp / "out"
         self.pip = FakePip()
 
-    def build(self):
+    def build(self, **options):
         return bp.build(self.out, self.wheel, self.downloads, self.manifest, run=self.pip, python="host-python",
-                        name="goal2-0.1.0-win64")
+                        name="goal2-0.1.0-win64", **options)
 
 
 class Layout(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="goal2 t147 "))
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
+
+    def test_optional_rust_dll_and_build_record_are_packaged_together(self):
+        inputs = Inputs(self.tmp)
+        dll = self.tmp / "goal2_kit.dll"
+        dll.write_bytes(b"test DLL")
+        manifest = dll.with_suffix(".json")
+        manifest.write_text(json.dumps({"sha256": hashlib.sha256(dll.read_bytes()).hexdigest()}))
+        folder, archive, _ = inputs.build(rust_kit=dll)
+        with zipfile.ZipFile(archive) as zipped:
+            for artifact in (dll, manifest):
+                self.assertEqual(zipped.read(f"{folder.name}/rust/{artifact.name}"), artifact.read_bytes())
+        self.assertEqual(bp.check_folder(folder)["files"]["rust/goal2_kit.dll"], "goal2rust")
+        bp.check_zip(archive)
+        dll.write_bytes(b"mismatched DLL")
+        with self.assertRaisesRegex(bp.BuildError, "differs from its build record"):
+            inputs.build(rust_kit=dll)
 
     def test_the_build_lays_out_python_pypy_and_the_launcher_and_zips_them(self):
         inputs = Inputs(self.tmp)
@@ -248,6 +264,19 @@ class Originals(unittest.TestCase):
 
 
 class Launcher(unittest.TestCase):
+    def test_prefers_the_bundled_rust_kit_and_respects_overrides(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.assertNotIn("GOAL2_RUST_LIBRARY", goal2_launch.environment(root, {}))
+            library = root / "rust" / "goal2_kit.dll"
+            library.parent.mkdir()
+            library.touch()
+            self.assertEqual(goal2_launch.environment(root, {})["GOAL2_RUST_LIBRARY"], str(library))
+            self.assertEqual(goal2_launch.environment(root, {"GOAL2_RUST_LIBRARY": ""})["GOAL2_RUST_LIBRARY"], "")
+            self.assertEqual(goal2_launch.environment(root, {"goal2_rust_library": "other.dll"}),
+                             {"goal2_rust_library": "other.dll", "GOAL2_ENGINE_PYTHON": str(root / "pypy" / "pypyw.exe"),
+                              "PYTHONSAFEPATH": "1", "PYTHONNOUSERSITE": "1"})
+
     def test_it_gives_the_workers_the_bundled_pypy_and_passes_its_arguments_through(self):
         root = Path(tempfile.gettempdir()) / "goal2 portable ä"
         seen = {}

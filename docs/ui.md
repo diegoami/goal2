@@ -25,6 +25,28 @@ round (the route's quick friendly), S21's save box, quit question and save quest
 (S02's standalone friendly with its country chosen, S08's pool search, the desk's manager's name line), and T181's
 goal questions/replay/name box, summary question/name box and F3/F4 lists, when it finds GOAL.DAT in the data root's `data` or in a checkout's `.cache/` (T333: a native journey; the match day's pictures are no longer in it).
 
+## Rust match engine
+
+[designed: #1290, goal2rust T83] The Windows package selects the bundled Rust library by default. Use `goal2.cmd --pypy-engine`
+to force PyPy for a run. From a source checkout with a sibling `goal2rust` checkout and Cargo on PATH, build the shared library for
+the current platform, then pass the printed path to the desktop launcher:
+
+```sh
+python tools/build_desktop_kit.py ../goal2rust
+python -m goal2.ui --rust-engine .cache/desktop-kit/libgoal2_kit.so
+```
+
+The Windows library is `goal2_kit.dll` and the macOS library is `libgoal2_kit.dylib`. Keep the generated JSON record beside
+the library. For a launcher that takes its configuration from the environment, set `GOAL2_RUST_LIBRARY` to the absolute path.
+
+The desktop's PyPy worker still owns the career, including save data, and uses the Rust library for season matches when the
+library and its recorded engine sources match. A missing, unloadable or mismatched library leaves the match engine on PyPy.
+The worker records the reason on stderr. Standalone friendlies use their existing PyPy match path.
+
+`GOAL2_RUST_LIBRARY=/absolute/path/to/libgoal2_kit.so python -m unittest goal2.tests.test_desktop_rust_engine` compares the
+same synthetic fixtures through the desktop season worker on both backends. It completes the friendly and compares the
+qualifier through its final review, before the tournament group update.
+
 ## The journey
 
 [designed: owner, 2026-11-03, #526, #527; T163, #537; T164, #538] S01 → S02 → (N) S03 → S04 → S06 the desk, or S02 →

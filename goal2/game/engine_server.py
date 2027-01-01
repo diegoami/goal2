@@ -219,8 +219,9 @@ def _event_value(event):
 
 
 class Server:
-    def __init__(self, stdin, out):
+    def __init__(self, stdin, out, *, season_match_engine="pypy"):
         self.out = out
+        self.season_match_engine = season_match_engine
         self.inbox: queue.Queue = queue.Queue()
         self.game = None
         from goal2.game.season_worker import SeasonWorker
@@ -253,7 +254,8 @@ class Server:
         import platform
         self.reader.start()
         self.send("ready", {"implementation": platform.python_implementation(),
-                            "version": list(sys.version_info[:2]), "pid": os.getpid()})
+                            "version": list(sys.version_info[:2]), "pid": os.getpid(),
+                            "season_match_engine": self.season_match_engine})
         while True:
             item = self.inbox.get()
             if item is _EOF:
@@ -488,6 +490,7 @@ class Server:
             # may have advanced private memory: invalidate, never continue that session.
             lost = not isinstance(exc, SeasonRequestError)
             if lost:
+                self.season.close()
                 from goal2.game.season_worker import SeasonWorker
                 self.season = SeasonWorker()
             self.send('season_error', {'request': request, 'error': f'{type(exc).__name__}: {exc}', 'lost': lost})
@@ -585,7 +588,16 @@ def main() -> int:
     sys.stdout.flush()
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
     sys.stdout = sys.stderr
-    code = Server(sys.stdin.buffer, out).serve()
+    from goal2.game import rust_match
+    season_match_engine = "pypy"
+    if library := os.environ.get(rust_match.DESKTOP_LIBRARY_ENV):
+        try:
+            rust_match.install_desktop(library)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            print(f"Rust match engine unavailable; using PyPy: {exc}", file=sys.stderr, flush=True)
+        else:
+            season_match_engine = "rust"
+    code = Server(sys.stdin.buffer, out, season_match_engine=season_match_engine).serve()
     # [designed: T160] Leave without the interpreter's shutdown: the request reader is a daemon thread that may be
     # blocked in a read of stdin (after `quit`), and CPython's shutdown then aborts on that stream's lock ("could not
     # acquire lock for <_io.BufferedReader name='<stdin>'>", exit -6). Every reply was flushed when it was sent.

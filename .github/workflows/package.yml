@@ -18,6 +18,7 @@ on:
     paths:
       - '.github/workflows/package.yml'
       - 'tools/build_portable.py'
+      - 'tools/build_desktop_kit.py'
       - 'tools/portable/**'
       - 'pyproject.toml'
       - 'goal2/tests/test_package_t147.py'
@@ -51,6 +52,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          repository: diegoami/goal2rust
+          ref: 0b2e8acc9522bcbbfde9c696e7f544e44246f56d
+          path: .cache/goal2rust-build
+          persist-credentials: false
       - name: PyPy 3.11 for the source tree's reference match (not on PATH)
         id: pypy
         uses: actions/setup-python@v5
@@ -97,7 +104,11 @@ jobs:
           python -m pip wheel -q --no-deps -w "$RUNNER_TEMP/wheel" .
           development=()
           [ "$DEVELOPMENT" = true ] && development=(--development)
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+          export RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc
+          python tools/build_desktop_kit.py .cache/goal2rust-build --out "$RUNNER_TEMP/rust"
           python tools/build_portable.py build "${development[@]}" --wheel "$(ls "$RUNNER_TEMP"/wheel/goal2-*.whl)" \
+            --rust-kit "$RUNNER_TEMP/rust/goal2_kit.dll" \
             --downloads "$RUNNER_TEMP/downloads" --out "$RUNNER_TEMP/portable" --stats "$RUNNER_TEMP/build-stats.json"
           ls -l "$RUNNER_TEMP"/portable/*.zip
       - name: The ZIP holds no original-game file and obeys its declared build type; its file list
@@ -117,7 +128,8 @@ jobs:
           python tools/portable/smoke.py --zip $zip.FullName --at "$env:RUNNER_TEMP\goal2 smoke ä" `
             --cache "$env:GITHUB_WORKSPACE\.cache" --source "$env:GITHUB_WORKSPACE" `
             --reference-python "${{ steps.python.outputs.python-path }}" `
-            --reference-engine "${{ steps.pypy.outputs.python-path }}" --out "$env:RUNNER_TEMP\smoke.json"
+            --reference-engine "${{ steps.pypy.outputs.python-path }}" `
+            --rust-harness "$env:GITHUB_WORKSPACE\.cache\goal2rust-build\crates\core\harness" --out "$env:RUNNER_TEMP\smoke.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: The run's measurements (ZIP size, build time, the packaged matches' times)
         if: always()

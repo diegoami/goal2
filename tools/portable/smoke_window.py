@@ -300,6 +300,8 @@ def main(argv=None) -> int:
         steps["match"] = {"pass": False, "not_started": type(window.current()).__name__}
         return done(1)
     day = desk.native_round
+    expected_engine = "rust" if os.environ.get("GOAL2_RUST_LIBRARY") else "pypy"
+    match_engine = None
     revision = desk.model.campaign.revision
     # Holland's first game is a friendly the manager watches: the round's results (Enter), the match menu (Enter), the
     # captain (C, the computer's), a live pause and tactic edit, then quick play and the boards back to the desk.
@@ -312,6 +314,7 @@ def main(argv=None) -> int:
         if day.phase == "failed":
             break
         if isinstance(current, NativePitchScreen):
+            match_engine = (day.native.shared.engine.ready or {}).get("season_match_engine", "pypy")
             if answer_live_stop(window, current, key):
                 pass
             elif quick is not current and day.phase == "playing":
@@ -405,11 +408,12 @@ def main(argv=None) -> int:
     wall = round(time.monotonic() - started, 1)
     worker = engine_python()
     steps["match"] = {"pass": window.current() is desk and day.phase != "failed" and desk.model.campaign.revision == revision + 1
+                      and match_engine == expected_engine
                       and bool(steps.get("prematch_marking", {}).get("pass"))
                       and bool(steps.get("paused_player_tactic", {}).get("pass"))
                       and (args.expect_root is None
                            or Path(worker).resolve() == args.expect_root.resolve() / "pypy" / "pypyw.exe"),
-                      "worker": worker, "match_wall_s": wall, "revision": desk.model.campaign.revision,
+                      "worker": worker, "match_engine": match_engine, "match_wall_s": wall, "revision": desk.model.campaign.revision,
                       "phase": day.phase, "then": type(window.current()).__name__}
     window.leave()
     app.processEvents()
