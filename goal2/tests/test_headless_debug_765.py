@@ -207,3 +207,46 @@ class LocalDebugWorker(unittest.TestCase):
             official, = [row for row in published["played_fixtures"] if row["fixture"] == 9]
             self.assertEqual(official["score"], completed["result"]["score"])
             self.assertEqual(child.wait(timeout=10), 0)
+
+    @requires.need(archaeology=True)
+    def test_explicit_opposing_choice_reaches_native_kickoff_and_result(self):
+        with self.worker(("script", "native"), "--live", "--opponent-choices") as (child, ask):
+            self.assertTrue(ask("open", state=self.fixture())["opponent_choices"])
+            ask("advance")
+            ask("configure")
+            picked = None
+            for _ in range(1024):
+                packet = ask("next")
+                decision = packet["decision"]
+                if decision is not None:
+                    phase = packet["events"][-1]["data"]["context"]
+                    if phase == "pre_match":
+                        identity = ask("debug_view")["debug"]["identity"]
+                        ask("debug_submit", command=dict(identity, action="hold", action_id="setup"))
+                        ask("answer", decision=decision, answer={})
+                        continue
+                    view = ask("debug_live_view")["debug"]
+                    while view["identity"]:
+                        identity = view["identity"]
+                        command = dict(identity, action_id=f"live-{decision}", action="hold")
+                        if phase == "opponent_captain":
+                            self.assertEqual((identity["slot"], identity["team"]), (0, 8))
+                            choices = view["actions"][phase]
+                            picked = next(w for w in choices["available"] if w != choices["default"])
+                            command.update(action=phase, value=picked)
+                            ask("debug_live_submit", ok=False, command=dict(command, slot=1))
+                            ask("answer", ok=False, decision=decision, answer={})
+                            self.assertEqual(ask("debug_live_view")["debug"], view)
+                        ask("debug_live_submit", command=command)
+                        view = ask("debug_live_view")["debug"]
+                    ask("debug_advance", decision=decision, live_decision=view["decision"])
+                if packet["exhausted"]:
+                    break
+            else:
+                self.fail("match did not reach the official result")
+            proof, = [row for row in ask("debug_result")["debug"]["opponent_choices"]
+                      if row["phase"] == "opponent_captain"]
+            self.assertIsNotNone(picked)
+            self.assertEqual((proof["submitted"], proof["kickoff_player"]), (picked, picked))
+            ask("discard")
+            self.assertEqual(child.wait(timeout=10), 0)

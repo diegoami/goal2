@@ -31,6 +31,12 @@ LIVE_FILES = {
     "headless_setup.py": "6fad6c34289d283ccbb9c34d9cc38c65dee263985f5fd8a7d90ad10c820290c7",
     "headless_live.py": "f504034d767e9913e5084e206fc346aa123abe631cf312a51b07a349cd8b5500",
 }
+OPPONENT_UPSTREAM = "e12df9955704d8f275900fb979b7a655a6cc41b8"
+OPPONENT_FILES = {
+    **LIVE_FILES,
+    "headless_live.py": "988ac8a75259c19290d25d65eb56fe1717417bd46779f2335f78f1691896e130",
+    "headless_opponent.py": "30fc07d295346ec8b43dc0fbe5b1ca66400ffa87208d93d212fecb73e7151bf6",
+}
 DEBUG_ACTIONS = {"debug_view", "debug_submit", "debug_observe", "debug_audit"}
 LIVE_ACTIONS = {"debug_live_view", "debug_live_submit", "debug_advance", "debug_result"}
 
@@ -60,7 +66,7 @@ def local_engine(archaeology, revision, files):
         yield
 
 
-def serve(run_id, revision, controllers, live=False, rules="original", case_image=None):
+def serve(run_id, revision, controllers, live=False, rules="original", case_image=None, opponent_choices=False):
     from goal2.game.prematch_seam import PrematchSeam
     from goal2.game.season_wire import encode_observation
     from goal2.game.season_worker import SeasonRequestError, SeasonWorker
@@ -68,8 +74,11 @@ def serve(run_id, revision, controllers, live=False, rules="original", case_imag
     mode = {"mode": "debug", "backend": "python-port", "engine_revision": revision}
     if controllers is not None:
         mode["rules"] = rules if live else "original-friendly"
-    worker = SeasonWorker(prematch_factory=partial(PrematchSeam, debug_run_id=run_id,
-                                                  debug_controllers=controllers, debug_live=live))
+    if opponent_choices:
+        mode["opponent_choices"] = True
+    worker = SeasonWorker(prematch_factory=partial(PrematchSeam, debug_run_id=run_id, debug_live=live,
+                                                  debug_controllers=controllers,
+                                                  debug_opponent_choices=opponent_choices))
     opened = False
     for line in sys.stdin:
         request = None
@@ -84,10 +93,10 @@ def serve(run_id, revision, controllers, live=False, rules="original", case_imag
             if action == "open_case":
                 if opened or case_image is None:
                     raise SeasonRequestError("a synthetic trial requires its own pinned local case image")
-                reply = open_case(header, worker, case_image, run_id, controllers, rules)
+                reply = open_case(header, worker, case_image, run_id, controllers, rules, opponent_choices)
                 opened = True
             elif live and isinstance(action, str) and action in LIVE_ACTIONS:
-                reply = live_request(header, debug, worker, match)
+                reply = live_request(header, debug, worker, match, opponent_choices)
             elif isinstance(action, str) and action in DEBUG_ACTIONS:
                 reply = debug_request(header, debug, setup_mode=controllers is not None)
             else:
@@ -170,7 +179,7 @@ def debug_request(header, debug, *, setup_mode):
     return dict(request=request, action=action, debug=result)
 
 
-def open_case(header, worker, case_image, run_id, controllers, rules):
+def open_case(header, worker, case_image, run_id, controllers, rules, opponent_choices):
     from types import SimpleNamespace
     from goal2.engine.original_match import Fixture, Image, Match
     from goal2.game.season_worker import SeasonRequestError
@@ -200,6 +209,8 @@ def open_case(header, worker, case_image, run_id, controllers, rules):
         )
     except (OSError, ValueError) as exc:
         raise SeasonRequestError(str(exc)) from exc
+    if opponent_choices:
+        match.headless_debug.enable_opponent_choices()
     worker.session = SimpleNamespace(pending_match=match)
     worker.seam = object()
     worker.stream = iter(match.events())
@@ -207,7 +218,7 @@ def open_case(header, worker, case_image, run_id, controllers, rules):
     return dict(request=request, action="open_case")
 
 
-def live_request(header, debug, worker, match):
+def live_request(header, debug, worker, match, opponent_choices):
     from goal2.game.season_worker import SeasonRequestError
 
     action, request = header["action"], header.get("request")
@@ -233,6 +244,8 @@ def live_request(header, debug, worker, match):
                 raise ValueError("read the official result after all events")
             result = dict(result=match.result(), draws=match.st["draws"], native_changes=debug.native_changes,
                           fixed_applications=debug.fixed_applications)
+            if opponent_choices:
+                result["opponent_choices"] = debug.opponent_choices
         else:
             command = header["command"]
             required = {"run_id", "fixture", "phase", "decision", "revision", "slot", "team", "action_id", "action"}
@@ -258,18 +271,24 @@ def main():
     parser.add_argument("--live", action="store_true", help="enable live decisions for the declared controllers")
     parser.add_argument("--rules", choices=("original", "owner"), default="original")
     parser.add_argument("--case-image", type=Path, help="read a pinned local synthetic fixture source")
+    parser.add_argument("--opponent-choices", action="store_true",
+                        help="expose the scripted opposing side's additional native choice sites")
     args = parser.parse_args()
     if (args.live and args.controllers is None) or ((args.rules == "owner" or args.case_image is not None) and not args.live):
         parser.error("--live requires --controllers, and owner rules or a case image require --live")
+    if args.opponent_choices and not args.live:
+        parser.error("--opponent-choices requires --live")
     if not args.run_id.strip():
         parser.error("--run-id must be nonempty")
     if sys.implementation.name != "pypy":
         parser.error("the local debug worker requires PyPy")
     revision, files = (UPSTREAM, ENGINE_FILES) if args.controllers is None else (SETUP_UPSTREAM, SETUP_FILES)
-    if args.live:
+    if args.opponent_choices:
+        revision, files = OPPONENT_UPSTREAM, OPPONENT_FILES
+    elif args.live:
         revision, files = LIVE_UPSTREAM, LIVE_FILES
     with local_engine(args.archaeology, revision, files):
-        return serve(args.run_id, revision, args.controllers, args.live, args.rules, args.case_image)
+        return serve(args.run_id, revision, args.controllers, args.live, args.rules, args.case_image, args.opponent_choices)
 
 
 if __name__ == "__main__":
