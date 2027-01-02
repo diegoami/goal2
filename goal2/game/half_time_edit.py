@@ -136,6 +136,10 @@ def _validate_pair(data, answer):
     if data['substitutions_left'] <= 0:
         raise ValueError('No substitutions remain.')
     # [confirmed: Match._available] Availability comes from this decision's live player record.
-    record = bytes.fromhex(dict(data['player_records']).get(incoming, ''))
+    records = dict(data['player_records'])
+    withdrawn = bytes.fromhex(records.get(outgoing, ''))
+    if len(withdrawn) != 20 or withdrawn[16] & 0x24:
+        raise ValueError('That starter is dismissed or already withdrawn.')
+    record = bytes.fromhex(records.get(incoming, ''))
     if len(record) != 20 or not 0 < record[14] < 128 or record[16] & 0xA4:
         raise ValueError('That bench player is unavailable.')

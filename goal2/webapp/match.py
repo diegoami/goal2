@@ -425,8 +425,11 @@ class MatchDay(SubstitutionOffers):
             stop.update(self._match(state, goaldat, self.view.sides, self.view.eleven), left=data["substitutions_left"],
                         now=data["substitutions_now"] is True and context != "extra_time", requested=data.get("request_substitution"),
                         unlimited=self.fixture.kind == 1 or data["substitutions_left"] == 255,
-                        players=[word and dict(self._player(state, goaldat, word), hurt=word in injured, marks=bool(self.view.marking_targets(word))) or None
-                                 for word in words],
+                        players=[word and dict(self._player(state, goaldat, word), hurt=word in injured,
+                                              marks=bool(self.view.marking_targets(word)),
+                                              bench_eligible=(self.view.available(word) if index >= 11
+                                                              else not self.view.record(word)[16] & 0x24)) or None
+                                 for index, word in enumerate(words)],
                         # [confirmed: opengoal2 98663526, 0791:E44F; goal2-archaeology #763, T152] an ordinary pause takes his position too (#1269)
                         positions=context == "pause" or data["substitutions_now"] is True and context != "extra_time", own=context != "extra_time", team=self._team(state))
         return stop

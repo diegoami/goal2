@@ -15,7 +15,7 @@ class Protocol(unittest.TestCase):
         available[14] = 10
         data = dict(context='substitution', eleven=[11], bench=[12, 13],
                     substitutions_now=True, substitutions_left=1,
-                    player_records=[[12, available.hex()], [13, bytes(20).hex()]])
+                    player_records=[[11, available.hex()], [12, available.hex()], [13, bytes(20).hex()]])
         worker = SeasonWorker()
         match = Mock(waiting=data)
         worker.session = SimpleNamespace(pending_match=match)
